@@ -34,6 +34,8 @@ All of this is stored only on your device (in the app's private storage).
 
 • To read road signs, find lane lines and the vehicle ahead with the optional ADAS camera and Drive vision. Pictures are analysed on the phone and are not saved, recorded or sent. Standard signs (stop, no entry, school, curves and similar) are recognised by a small model that is built into the app and runs offline. Only the small picture of a sign you choose to teach is kept.
 
+• To act on your spoken commands (for example "report pothole" or "speed report") when you tap the voice button. The phone's own speech recogniser listens once; the app does not record, store or send audio. Depending on your phone, the recogniser may work offline or through your phone maker's speech service, which has its own privacy policy.
+
 • To save a sign map: when a standard sign is recognised, the sign type and its approximate position are saved on the phone so the road assistant can warn you before you reach it next time. No pictures are stored in the sign map. You can clear it on the Signs page, and it is part of your own backup.
 
 • To suggest possible causes of fault codes and maintenance reminders using on-device rules. No data is sent to an AI service.
