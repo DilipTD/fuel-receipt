@@ -27,7 +27,7 @@ object Pro {
 
     /** Pages that need Pro, with the benefit shown in the paywall. */
     val pages = mapOf(
-        "Vision" to "Drive vision (ADAS)", "Signs" to "ADAS and sign recognition", "Reset" to "Service reset", "TripReplay" to "Trip replay",
+        "Vision" to "Drive vision (ADAS)", "Signs" to "ADAS and sign recognition", "TripReplay" to "Trip replay",
     )
 
     @Volatile var gated: Boolean = BuildConfig.GATED
@@ -47,7 +47,7 @@ object Pro {
         if (isPro()) return true
         try {
             AlertDialog.Builder(a, android.R.style.Theme_Material_Dialog_Alert).setTitle("$feature is a Pro feature")
-                .setMessage("Pro unlocks Drive vision (ADAS), the road assistant, voice commands, service reset and trip replay.\n\nLive data, fault codes, trips, fuel, garage, documents and backup stay free.")
+                .setMessage("Pro unlocks Drive vision (ADAS), the road assistant, voice commands and trip replay.\n\nLive data, fault codes, trips, fuel, garage, documents and backup stay free.")
                 .setPositiveButton("See Pro") { _, _ -> a.show("Pro") }.setNegativeButton("Not now", null).show()
         } catch (_: Throwable) {}
         return false

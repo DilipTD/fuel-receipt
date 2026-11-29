@@ -233,7 +233,6 @@ class MainActivity : Activity() {
         pages["Faq"] = FaqPage(this)
         pages["Reports"] = ReportsPage(this)
         pages["Calc"] = CalcPage(this)
-        pages["Reset"] = ServiceResetPage(this)
         pages["Pro"] = ProPage(this)
         for (p in pages.values) {
             p.view = p.build()

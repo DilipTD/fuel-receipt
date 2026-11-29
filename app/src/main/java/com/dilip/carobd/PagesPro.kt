@@ -22,7 +22,7 @@ class ProPage(a: MainActivity) : Page(a) {
             else "Unlock the driver-assist features. Live data, fault codes, trips, fuel, garage, documents and backup stay free."))
         box.addView(ui.section("Pro includes", Ic.CHECK))
         for (t in listOf("Drive vision (ADAS): lane lines, vehicle ahead, distance, traffic-light colour, pedestrians", "Road assistant: speed limits, speed breakers, cameras, school zones, sign map",
-            "Voice commands and hazard reporting by voice", "Service reset steps by car make, linked to the VIN", "Trip replay"))
+            "Voice commands and hazard reporting by voice", "Trip replay"))
             box.addView(ui.tv("•  $t", 13f, Ui.WHITE), ui.lp(3))
         if (Pro.gated && !on) {
             box.addView(ui.section("Choose", Ic.PLUG))

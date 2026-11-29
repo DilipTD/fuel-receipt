@@ -31,13 +31,12 @@ class SettingsPage(a: MainActivity) : Page(a) {
     private lateinit var tabsRow: LinearLayout
     private lateinit var body: LinearLayout
     private lateinit var saveBar: LinearLayout
-    private lateinit var customBox: LinearLayout
     private val saves = ArrayList<() -> Unit>()
     private var tab = 0
 
     private val tabDefs = listOf(
         Ic.PLUG to "Connection", Ic.SUN to "Display & units", Ic.SLIDERS to "Corrections", Ic.ROUTE to "Trips", Ic.BELL to "Alerts", Ic.PULSE to "Driving",
-        Ic.BOLT to "Auto", Ic.HOME to "Home Assistant", Ic.SLIDERS to "Custom PIDs", Ic.DATABASE to "Data", Ic.INFO to "About"
+        Ic.BOLT to "Auto", Ic.HOME to "Home Assistant", Ic.DATABASE to "Data", Ic.INFO to "About"
     )
 
     override fun build(): View {
@@ -142,8 +141,7 @@ class SettingsPage(a: MainActivity) : Page(a) {
             5 -> driving()
             6 -> automation()
             7 -> homeAssistant()
-            8 -> pids()
-            9 -> data()
+            8 -> data()
             else -> about()
         }
         saveBar.visibility = if (tab in 0..7) View.VISIBLE else View.GONE
@@ -331,62 +329,6 @@ class SettingsPage(a: MainActivity) : Page(a) {
         body.addView(ui.btn("Allow background running (battery optimisation)", Ui.CARD) {
             try { a.startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (_: Exception) {}
         }, ui.lp(10))
-    }
-
-    private fun pids() {
-        body.addView(ui.section("Custom PIDs (mode 22 / manufacturer)", Ic.SLIDERS))
-        body.addView(ui.tv("Header = module to ask (7E0 engine, 7E1 gearbox; blank = all). Request = hex, e.g. 221234. " +
-                "Formula uses reply bytes A, B, C… after the echoed request, e.g. (A*256+B)/10-40.", 12f, Ui.DIM))
-        customBox = ui.vbox()
-        body.addView(customBox, ui.lp())
-        val cName = ui.edit("Name (e.g. Gearbox oil temp)", "")
-        val cHead = ui.edit("Header (7E1)", "")
-        val cReq = ui.edit("Request (22xxxx)", "")
-        val cFormula = ui.edit("Formula (A-40)", "")
-        val cUnit = ui.edit("Unit (°C)", "")
-        body.addView(cName, ui.lp())
-        body.addView(ui.row(cHead, cReq), ui.lp(6))
-        body.addView(ui.row(cFormula, cUnit), ui.lp(6))
-        body.addView(ui.btn("Add custom PID") {
-            val name = cName.text.toString().trim()
-            val req = cReq.text.toString().replace(" ", "").uppercase()
-            val formula = cFormula.text.toString().trim().ifEmpty { "A" }
-            if (name.isEmpty() || req.length < 2 || req.length % 2 != 0 || !req.all { it in "0123456789ABCDEF" }) {
-                ui.toast("Enter a name and a valid hex request"); return@btn
-            }
-            try {
-                Expr(formula, Expr.varsFrom(intArrayOf(1, 2, 3, 4, 5, 6, 7, 8))).eval()
-            } catch (ex: Exception) {
-                ui.toast("Formula error: ${ex.message}"); return@btn
-            }
-            Prefs.customPids = Prefs.customPids.filter { it.name != name } +
-                    CustomPid(name, cHead.text.toString().trim().uppercase(), req, formula, cUnit.text.toString().trim())
-            cName.setText(""); cReq.setText(""); cFormula.setText(""); cUnit.setText("")
-            rebuildCustom()
-        }, ui.lp(8))
-        rebuildCustom()
-    }
-
-    private fun rebuildCustom() {
-        if (!::customBox.isInitialized) return
-        customBox.removeAllViews()
-        val list = Prefs.customPids
-        if (list.isEmpty()) customBox.addView(ui.tv("No custom PIDs yet.", 13f, Ui.DIM))
-        for (cp in list) {
-            val r = LinearLayout(a).apply {
-                background = ui.rounded(Ui.CARD, 12)
-                setPadding(ui.dp(12), ui.dp(8), ui.dp(8), ui.dp(8))
-                gravity = Gravity.CENTER_VERTICAL
-                addView(ui.vbox().apply {
-                    addView(ui.tv(cp.name, 14f, Ui.WHITE, true))
-                    addView(ui.tv("${cp.header.ifEmpty { "all" }} · ${cp.request} · ${cp.formula} ${cp.unit}", 11.5f, Ui.DIM))
-                }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-                addView(ui.btn("Delete", Ui.BAD) {
-                    Prefs.customPids = Prefs.customPids.filter { it.name != cp.name }; rebuildCustom()
-                })
-            }
-            customBox.addView(r, ui.lp(4))
-        }
     }
 
     private fun data() {

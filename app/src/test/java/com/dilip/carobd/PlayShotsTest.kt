@@ -52,7 +52,7 @@ class PlayShotsTest : SimBase() {
         val live = listOf("Home" to "home", "Dash" to "gauges", "Live" to "live_data", "Car" to "car_status", "Health" to "health", "Perf" to "performance", "Battery" to "battery")
         var n = 1
         for ((k, name) in live) { if (showPage(k)) { try { act.pages[k]!!.refresh() } catch (_: Throwable) {}; idle(400); shot(n++, name) } }
-        for ((k, name) in listOf("Diag" to "fault_codes", "Trips" to "trips", "Signs" to "adas", "Garage" to "garage", "Reset" to "service_reset", "Fuel" to "fuel_log", "Road" to "road_assistant")) {
+        for ((k, name) in listOf("Diag" to "fault_codes", "Trips" to "trips", "Signs" to "adas", "Garage" to "garage", "Fuel" to "fuel_log", "Road" to "road_assistant")) {
             if (showPage(k)) { try { act.pages[k]!!.refresh() } catch (_: Throwable) {}; idle(400); shot(n++, name) }
         }
         try { ObdManager.disconnect() } catch (_: Throwable) {}

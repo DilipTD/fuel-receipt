@@ -30,7 +30,7 @@ Use a good-quality ELM327 adapter. Leaving an adapter plugged in for long period
 
 ## Pro purchases
 
-Some driver-assist features (Drive vision, road assistant, voice commands, service reset, trip replay) need Pro in the Google Play version. Pro is a one-time lifetime purchase or a yearly subscription, both paid through Google Play. The subscription renews every year until you cancel it in Google Play (Play Store → profile → Payments and subscriptions). Refunds follow Google Play's refund policy. Free features stay free. The developer never sees your payment details; Google Play tells the app only whether Pro is active.
+Some driver-assist features (Drive vision, road assistant, voice commands, trip replay) need Pro in the Google Play version. Pro is a one-time lifetime purchase or a yearly subscription, both paid through Google Play. The subscription renews every year until you cancel it in Google Play (Play Store → profile → Payments and subscriptions). Refunds follow Google Play's refund policy. Free features stay free. The developer never sees your payment details; Google Play tells the app only whether Pro is active.
 
 Prices are shown in your currency by Google Play before you buy. Pro belongs to your Google account, so you can restore it on a new phone with More → Pro → Restore purchases.
 
