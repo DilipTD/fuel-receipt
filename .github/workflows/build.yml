@@ -24,14 +24,7 @@ jobs:
           gradle-version: '8.11.1'
 
       - name: Build APK
-        env:
-          SIDELOAD_STORE_B64: ${{ secrets.SIDELOAD_KEYSTORE_B64 }}
-          SIDELOAD_STORE_PASSWORD: ${{ secrets.SIDELOAD_STORE_PASSWORD }}
-          SIDELOAD_KEY_ALIAS: ${{ secrets.SIDELOAD_KEY_ALIAS }}
-          SIDELOAD_KEY_PASSWORD: ${{ secrets.SIDELOAD_KEY_PASSWORD }}
-        run: |
-          if [ -n "$SIDELOAD_STORE_B64" ]; then echo "$SIDELOAD_STORE_B64" | base64 -d > "$RUNNER_TEMP/sideload.jks"; export SIDELOAD_KEYSTORE_FILE="$RUNNER_TEMP/sideload.jks"; else echo "::warning::SIDELOAD secrets missing - APK signed with a random debug key and cannot update an older install"; fi
-          gradle :app:assembleRelease --no-daemon --stacktrace
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
 
       - name: Build Play bundle (AAB, Pro locked)
         env:

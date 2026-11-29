@@ -22,11 +22,6 @@ android {
         create("sideload") {
             storeFile = file("signing/sideload.jks"); storePassword = "drvittu-sideload"; keyAlias = "sideload"; keyPassword = "drvittu-sideload"
         }
-        // Fixed key for sideload APKs (from the SIDELOAD_* secrets) so every new version installs over the previous one.
-        create("sideload") {
-            val ks = System.getenv("SIDELOAD_KEYSTORE_FILE")
-            if (ks != null) { storeFile = file(ks); storePassword = System.getenv("SIDELOAD_STORE_PASSWORD"); keyAlias = System.getenv("SIDELOAD_KEY_ALIAS"); keyPassword = System.getenv("SIDELOAD_KEY_PASSWORD") }
-        }
         create("upload") {
             val ks = System.getenv("UPLOAD_KEYSTORE_FILE")
             if (ks != null) { storeFile = file(ks); storePassword = System.getenv("UPLOAD_STORE_PASSWORD"); keyAlias = System.getenv("UPLOAD_KEY_ALIAS"); keyPassword = System.getenv("UPLOAD_KEY_PASSWORD") }
@@ -36,10 +31,9 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Signed with the debug key so the release APK installs directly.
-            // APK: debug key (sideload). Play bundle: your upload key from the UPLOAD_* secrets.
+            // APK: fixed sideload key (app/signing/sideload.jks) so updates install over each other. Play bundle: your upload key from the UPLOAD_* secrets.
             val bundling = gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) }
-            signingConfig = if (bundling && System.getenv("UPLOAD_KEYSTORE_FILE") != null) signingConfigs.getByName("upload") else if (System.getenv("SIDELOAD_KEYSTORE_FILE") != null) signingConfigs.getByName("sideload") else signingConfigs.getByName("sideload")
+            signingConfig = if (bundling && System.getenv("UPLOAD_KEYSTORE_FILE") != null) signingConfigs.getByName("upload") else signingConfigs.getByName("sideload")
         }
     }
 
