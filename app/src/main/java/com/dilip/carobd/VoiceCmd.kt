@@ -64,6 +64,7 @@ object VoiceCmd {
     /** Listens once. Asks for the microphone the first time it is used (never during setup). */
     fun listen(a: MainActivity) {
         if (listening) return
+        if (!Pro.allow(a, "Voice commands")) return
         if (a.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             a.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ)
             a.ui.toast("Allow the microphone, then tap the voice button again")

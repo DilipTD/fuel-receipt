@@ -42,7 +42,7 @@ class MainActivity : Activity() {
     private val navIcons = HashMap<String, IconDrawable>()
     private val navLabels = HashMap<String, TextView>()
     private val titles = mapOf(
-        "Connect" to "Connect", "Home" to "Home", "Road" to "Road assistant", "Signs" to "ADAS", "Vision" to "Drive vision", "Welcome" to "Welcome", "Backup" to "Backup & cloud", "TripReplay" to "Driving replay", "Dash" to "Gauges", "Live" to "Live data", "Trips" to "Trips", "Diag" to "Diagnostics",
+        "Connect" to "Connect", "Home" to "Home", "Road" to "Road assistant", "Signs" to "ADAS", "Vision" to "Drive vision", "Pro" to "Pro", "Welcome" to "Welcome", "Backup" to "Backup & cloud", "TripReplay" to "Driving replay", "Dash" to "Gauges", "Live" to "Live data", "Trips" to "Trips", "Diag" to "Diagnostics",
         "More" to "My car", "Garage" to "Garage", "Fuel" to "Fuel log", "Maint" to "Maintenance", "Analysis" to "Analysis",
         "Settings" to "Settings", "Alerts" to "Alert centre", "Perf" to "Performance", "Battery" to "Battery",
         "About" to "About", "Docs" to "Documents", "Legal" to "Privacy & legal", "Perms" to "Permissions", "Health" to "Car health", "Car" to "Drive mode", "FuelAdd" to "Fill-up", "TripDetail" to "Trip details", "HUD" to "HUD", "Reports" to "Reports", "Faq" to "Help & FAQ", "Calc" to "Calculator", "Reset" to "Service reset"
@@ -51,7 +51,7 @@ class MainActivity : Activity() {
     private fun titleStyle(name: String): Pair<Ic, Int> = when (name) {
         "Connect" -> Ic.PLUG to Ui.CYAN; "Home" -> Ic.HOME to Ui.CYAN; "Road" -> Ic.NAV to Color.parseColor("#2FB67A")
         "Signs" -> Ic.SCAN to Ui.VIOLET; "Vision" -> Ic.SCAN to Ui.VIOLET; "Welcome" -> Ic.CHECK to Ui.CYAN
-        "Backup" -> Ic.CLOUD to Ui.VIOLET; "TripReplay" -> Ic.ROUTE to Ui.CYAN; "Dash" -> Ic.GAUGE to Ui.CYAN
+        "Pro" -> Ic.BOLT to Color.parseColor("#FFB300"); "Backup" -> Ic.CLOUD to Ui.VIOLET; "TripReplay" -> Ic.ROUTE to Ui.CYAN; "Dash" -> Ic.GAUGE to Ui.CYAN
         "More" -> Ic.CAR to Ui.CYAN; "Garage" -> Ic.CAR to Color.parseColor("#FF8A3D"); "Fuel", "FuelAdd" -> Ic.FUEL to Color.parseColor("#FFB300")
         "Maint" -> Ic.WRENCH to Color.parseColor("#FF8A3D"); "Analysis" -> Ic.CHART to Ui.VIOLET; "Settings" -> Ic.GEAR to Color.parseColor("#9AA7B5")
         "Alerts" -> Ic.BELL to Color.parseColor("#E5484D"); "Perf" -> Ic.TIMER to Color.parseColor("#FF8A3D"); "Battery" -> Ic.BATTERY to Color.parseColor("#2FB67A")
@@ -234,6 +234,7 @@ class MainActivity : Activity() {
         pages["Reports"] = ReportsPage(this)
         pages["Calc"] = CalcPage(this)
         pages["Reset"] = ServiceResetPage(this)
+        pages["Pro"] = ProPage(this)
         for (p in pages.values) {
             p.view = p.build()
             content.addView(p.view, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
@@ -289,6 +290,11 @@ class MainActivity : Activity() {
         ObdManager.appVisible = true
         ObdManager.livePage = current in LIVE_PAGES
         handler.post(tick)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        Pro.end()
     }
 
     override fun onPause() {
@@ -388,6 +394,7 @@ class MainActivity : Activity() {
 
     fun show(name: String) {
         if (!pages.containsKey(name)) return
+        Pro.pages[name]?.let { if (!Pro.allow(this, it)) return }
         val prev = current
         if (prev != name) try { pages[prev]?.onHide() } catch (_: Throwable) {}
         current = name

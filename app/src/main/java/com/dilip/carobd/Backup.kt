@@ -15,7 +15,7 @@ import java.util.zip.ZipOutputStream
 /** Full backup: database (vehicles, trips, routes, fuel, service, codes, alerts) + all settings/parameters, in one .carobd file. */
 object Backup {
     private val prefFiles = listOf("car_obd", "nav_places")
-    private val skipKeys = setOf("cloudUri", "cloudName", "lastBackupT", "lastBackupWhere", "mqttPass", "welcomed", "permsPrompted", "setupDone", "setupStep", "setupAfterRestore", "restoreFromSetup", "roadAssistChosen", "consentV")
+    private val skipKeys = setOf("cloudUri", "cloudName", "lastBackupT", "lastBackupWhere", "mqttPass", "welcomed", "permsPrompted", "setupDone", "setupStep", "setupAfterRestore", "restoreFromSetup", "roadAssistChosen", "consentV", "proLifetime", "proSub", "proChecked")
     private fun skip(k: String) = k in skipKeys || k.startsWith("permAsked_")
 
     fun fileName() = "carobd_backup_" + java.text.SimpleDateFormat("yyyyMMdd_HHmm", java.util.Locale.US).format(java.util.Date()) + ".carobd"

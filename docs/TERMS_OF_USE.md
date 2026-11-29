@@ -2,7 +2,7 @@
 
 ## Acceptance
 
-By installing or using Dr. Vittu OBDII Pro you agree to these terms. If you do not agree, do not use the app. Last updated: 28 November 2026.
+By installing or using Dr. Vittu OBDII Pro you agree to these terms. If you do not agree, do not use the app. Last updated: 29 November 2026.
 
 ## Licence
 
@@ -27,6 +27,12 @@ Speed limits, hazards and station names come from OpenStreetMap contributors and
 ## Adapter and vehicle
 
 Use a good-quality ELM327 adapter. Leaving an adapter plugged in for long periods or sending commands to a vehicle can in rare cases affect the vehicle's electronics or battery. Features that clear fault codes erase stored data in the ECU; use them knowingly. You use the app and any adapter at your own risk.
+
+## Pro purchases
+
+Some driver-assist features (Drive vision, road assistant, voice commands, service reset, trip replay) need Pro in the Google Play version. Pro is a one-time lifetime purchase or a yearly subscription, both paid through Google Play. The subscription renews every year until you cancel it in Google Play (Play Store → profile → Payments and subscriptions). Refunds follow Google Play's refund policy. Free features stay free. The developer never sees your payment details; Google Play tells the app only whether Pro is active.
+
+Prices are shown in your currency by Google Play before you buy. Pro belongs to your Google account, so you can restore it on a new phone with More → Pro → Restore purchases.
 
 ## Your data
 

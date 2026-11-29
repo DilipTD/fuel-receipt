@@ -171,10 +171,11 @@ object RoadAssist {
     } catch (_: Exception) { emptyList() }
 
     /** Road assistant runs always (works alone on GPS + offline map) or only while the ELM327 adapter is connected. */
-    fun active(): Boolean = Prefs.roadAssist && (Prefs.roadMode == "always" || ObdManager.state == ObdManager.State.CONNECTED)
+    fun active(): Boolean = Prefs.roadAssist && Pro.isPro() && (Prefs.roadMode == "always" || ObdManager.state == ObdManager.State.CONNECTED)
 
     fun modeText(): String = when {
         !Prefs.roadAssist -> "Off"
+        !Pro.isPro() -> "Pro feature – unlock in More → Pro"
         Prefs.roadMode == "always" -> "Always on – works without the adapter"
         ObdManager.state == ObdManager.State.CONNECTED -> "On – ELM327 connected"
         else -> "Waiting – starts when the ELM327 connects"

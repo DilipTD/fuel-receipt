@@ -182,6 +182,15 @@ object Prefs {
     var adasCarW: Int     // assumed width of the car ahead in cm (distance estimate)
         get() = sp.getInt("adasCarW", 180)
         set(v) = sp.edit().putInt("adasCarW", v.coerceIn(140, 300)).apply()
+    var proLifetime: Boolean
+        get() = sp.getBoolean("proLifetime", false)
+        set(v) = sp.edit().putBoolean("proLifetime", v).apply()
+    var proSub: Boolean
+        get() = sp.getBoolean("proSub", false)
+        set(v) = sp.edit().putBoolean("proSub", v).apply()
+    var proChecked: Long
+        get() = sp.getLong("proChecked", 0L)
+        set(v) = sp.edit().putLong("proChecked", v).apply()
     var adasFcw: Boolean
         get() = sp.getBoolean("adasFcw", true)
         set(v) = sp.edit().putBoolean("adasFcw", v).apply()

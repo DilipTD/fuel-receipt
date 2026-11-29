@@ -1590,3 +1590,34 @@ class PerceptionTest : SimBase() {
         Report.flush("Traffic light, pedestrian and hazard symbols")
     }
 }
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class ProTest : SimBase() {
+    @Test
+    fun pro() {
+        val app = RuntimeEnvironment.getApplication(); Prefs.init(app)
+        Report.head("Pro unlock")
+        val was = Pro.gated
+        try {
+            Pro.gated = false
+            if (Pro.isPro()) Report.ok("Sideload build: everything unlocked") else Report.bad("Sideload build locked")
+            Pro.gated = true; Prefs.proLifetime = false; Prefs.proSub = false; Prefs.proChecked = 0L
+            if (!Pro.isPro()) Report.ok("Play build: free user is not Pro") else Report.bad("Free user treated as Pro")
+            Prefs.proLifetime = true
+            if (Pro.isPro()) Report.ok("Lifetime purchase unlocks Pro") else Report.bad("Lifetime did not unlock")
+            Prefs.proLifetime = false; Prefs.proSub = true; Prefs.proChecked = System.currentTimeMillis()
+            if (Pro.isPro()) Report.ok("Active yearly subscription unlocks Pro") else Report.bad("Subscription did not unlock")
+            Prefs.proChecked = System.currentTimeMillis() - 8L * 24 * 3600 * 1000
+            if (!Pro.isPro()) Report.ok("Subscription not re-checked for 8 days: Pro lapses") else Report.bad("Stale subscription still Pro")
+            Prefs.proSub = false
+            if (!RoadAssist.active() || !Prefs.roadAssist) Report.ok("Road assistant locked for free users") else Report.bad("Road assistant active without Pro")
+            if (Pro.pages.keys.containsAll(listOf("Vision", "Signs", "Reset", "TripReplay"))) Report.ok("Pro pages listed") else Report.bad("Pro page list wrong")
+            val txt = LegalText.terms.joinToString { it.first + it.second }
+            if (txt.contains("Pro purchases") && LegalText.dataSafety.joinToString { it.second }.contains("Google Play")) Report.ok("Legal text mentions Pro purchases") else Report.bad("Legal text lacks Pro")
+        } finally { Pro.gated = was; Prefs.proLifetime = false; Prefs.proSub = false }
+        Report.flush("Pro unlock")
+    }
+}
