@@ -138,7 +138,10 @@ object WakeWord {
                 override fun onError(e: Int) {
                     if (e == 12 || e == 13) offline = false
                     if (e != SpeechRecognizer.ERROR_NO_MATCH && e != SpeechRecognizer.ERROR_SPEECH_TIMEOUT) status = "Problem: ${errName(e)}"
-                    if (commandMode) { commandMode = false; say("I did not hear a command") }
+                    if (commandMode) {
+                        if (System.currentTimeMillis() - wokeAt < 8000 && (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)) { retry(200); return }
+                        commandMode = false; say("I did not hear a command")
+                    }
                     retry(if (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) 300L else 2500L)
                 }
                 override fun onResults(b: Bundle?) {
@@ -156,7 +159,7 @@ object WakeWord {
                     for (t in list) {
                         val rest = find(t) ?: continue
                         if (rest.isNotBlank()) { say(VoiceCmd.handle(rest)); retry(700) }
-                        else { beep(); commandMode = true; retry(250) }
+                        else { commandMode = true; woke(); retry(350) }
                         return
                     }
                     retry(150)
@@ -169,11 +172,32 @@ object WakeWord {
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
                 putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, offline)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+                if (commandMode) {
+                    // give the driver time to answer after the beep
+                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L)
+                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L)
+                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 2500L)
+                }
             })
         } catch (_: Throwable) { retry(4000) }
     }
 
-    private fun beep() { try { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80).startTone(ToneGenerator.TONE_PROP_ACK, 160) } catch (_: Throwable) {} }
+    private var tone: ToneGenerator? = null
+    private fun beep() {
+        try { if (tone == null) tone = ToneGenerator(AudioManager.STREAM_MUSIC, 90); tone?.startTone(ToneGenerator.TONE_PROP_ACK, 180) } catch (_: Throwable) {}
+    }
 
-    private fun say(msg: String) { try { Alerts.announce("wake-${System.currentTimeMillis() / 1500}", msg, 0) } catch (_: Throwable) {} }
+    /** "Hi Vittu" heard without a command: beep, show it in the notification and on screen, then listen for the hazard. */
+    private fun woke() {
+        beep()
+        status = "Woke up – listening for your command…"
+        app?.let { c ->
+            try { ObdService.update(c, AppInfo.NAME, "🎤 Hi! Say the hazard: pothole, speed breaker, school… or \"speed report\"") } catch (_: Throwable) {}
+            h.post { try { android.widget.Toast.makeText(c, "🎤 Listening… say the hazard", android.widget.Toast.LENGTH_SHORT).show() } catch (_: Throwable) {} }
+        }
+        wokeAt = System.currentTimeMillis()
+    }
+    @Volatile var wokeAt = 0L
+
+    private fun say(msg: String) { try { Alerts.reply(msg) } catch (_: Throwable) {} }
 }

@@ -58,7 +58,7 @@ object VoiceCmd {
 
     private fun say(a: MainActivity, msg: String) {
         a.runOnUiThread { try { a.ui.toast(msg) } catch (_: Throwable) {} }
-        try { Alerts.announce("voice-reply-${System.currentTimeMillis() / 1500}", msg, 0) } catch (_: Throwable) {}
+        try { Alerts.reply(msg) } catch (_: Throwable) {}
     }
 
     /** Listens once. Asks for the microphone the first time it is used (never during setup). */

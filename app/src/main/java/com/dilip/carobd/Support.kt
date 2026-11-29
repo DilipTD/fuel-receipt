@@ -151,6 +151,9 @@ object Prefs {
     var adasLight: Boolean
         get() = sp.getBoolean("adasLight", true)
         set(v) = sp.edit().putBoolean("adasLight", v).apply()
+    var adasPlus: Boolean
+        get() = sp.getBoolean("adasPlus", true)
+        set(v) = sp.edit().putBoolean("adasPlus", v).apply()
     var adasPed: Boolean
         get() = sp.getBoolean("adasPed", true)
         set(v) = sp.edit().putBoolean("adasPed", v).apply()

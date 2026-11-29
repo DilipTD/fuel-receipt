@@ -82,6 +82,11 @@ object Alerts : TextToSpeech.OnInitListener {
         if (ready) tts?.speak(text, TextToSpeech.QUEUE_ADD, null, key) else beep()
     }
 
+    /** Answer to a voice command: always spoken (not muted by the road-announcement switch), no cooldown. */
+    fun reply(text: String) {
+        if (ready) tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "reply-${System.currentTimeMillis()}") else beep()
+    }
+
     /** Short beep for driving events when voice is off or busy. */
     fun beepIfQuiet() {
         if (Prefs.eventAlerts && Prefs.beepAlerts) beep()
@@ -488,7 +493,7 @@ class ObdService : Service() {
                 }
             }, "obd-watch").apply { isDaemon = true; start() }
         }
-        return if (Prefs.backgroundWatch || Prefs.roadAssist) START_STICKY else START_NOT_STICKY
+        return if (Prefs.backgroundWatch || Prefs.roadAssist || Prefs.wakeWord) START_STICKY else START_NOT_STICKY
     }
 
     override fun onDestroy() {

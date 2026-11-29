@@ -168,6 +168,30 @@ class VisionOverlay(ctx: Context) : View(ctx) {
             c.drawText(nm, 8 * d + 2 * r + 14 * d, y + r + 5 * d, tx)
             y += 2 * r + 12 * d
         }
+        // ---- signs still in force (top left) ----
+        if (Prefs.adasPlus) {
+            var rx = 8 * d
+            for (id in AdasPlus.rules.take(4)) {
+                val r = 22 * d
+                if (rx + 2 * r > W / 2 - 70 * d) break
+                panel(c, rx, 8 * d, rx + 2 * r + 8 * d, 8 * d + 2 * r + 8 * d)
+                SignIcon.draw(c, SignNet.KB[id], rx + r + 4 * d, 12 * d + r, r)
+                rx += 2 * r + 14 * d
+            }
+            // ---- road ahead from the map, drawn as road signs (right side) ----
+            var ry = 84 * d
+            for ((z, dm) in AdasPlus.ahead) {
+                val r = 20 * d
+                val l = W - 190 * d
+                panel(c, l, ry, W - 8 * d, ry + 2 * r + 10 * d)
+                HazardQuick.drawSymbol(c, z.kind, l + r + 8 * d, ry + r + 5 * d, r, Color.WHITE)
+                tx.color = Color.WHITE; tx.textSize = 13 * d
+                val nm = z.label.let { if (it.length > 16) it.take(15) + "…" else it }
+                c.drawText(nm, l + 2 * r + 16 * d, ry + r, tx)
+                tx.color = Ui.CYAN; tx.textSize = 12 * d; c.drawText(if (Units.distLabel == "km") "$dm m" else Units.dStr(dm / 1000.0, 1), l + 2 * r + 16 * d, ry + r + 16 * d, tx)
+                ry += 2 * r + 16 * d
+            }
+        }
         // ---- bottom: ADAS status chips ----
         val chips = ArrayList<Triple<String, String, Int>>()
         val ldwCol = if (Adas.departing != 0) Ui.BAD else if (!Prefs.adasLane) Ui.DIM else if (Adas.lane != null) Ui.GOOD else Ui.DIM
@@ -178,18 +202,28 @@ class VisionOverlay(ctx: Context) : View(ctx) {
         chips += Triple("PED", if (!Prefs.adasPed) "off" else if (Perception.pedNear) "AHEAD" else "clear", if (Perception.pedNear) Ui.BAD else if (!Prefs.adasPed) Ui.DIM else Ui.GOOD)
         chips += Triple("TLS", if (!Prefs.adasLight) "off" else when (Perception.light) { 1 -> "RED"; 2 -> "AMBER"; 3 -> "GREEN"; else -> "--" },
             when (Perception.light) { 1 -> Ui.BAD; 2 -> Ui.WARN; 3 -> Ui.GOOD; else -> Ui.DIM })
+        if (Prefs.adasPlus) {
+            val lim2 = shown
+            chips += Triple("SPD", if (lim2 == null) "--" else if (over) "OVER" else "ok", if (lim2 == null) Ui.DIM else if (over) Ui.BAD else Ui.GOOD)
+            chips += Triple("DRIVE", if (AdasPlus.drivingMin > 0) "${AdasPlus.drivingMin / 60}:%02d".format(AdasPlus.drivingMin % 60) else "--", if (AdasPlus.drivingMin >= 120) Ui.WARN else Ui.DIM)
+        }
+        // chips shrink to fit narrow screens
+        val cw = minOf(76 * d, (W - 16 * d) / chips.size - 6 * d)
         var bx = 8 * d
         val by = H - 52 * d
         for ((n, v, col) in chips) {
-            panel(c, bx, by, bx + 76 * d, by + 44 * d)
-            tx.color = col; tx.textSize = 13 * d; c.drawText(n, bx + 8 * d, by + 18 * d, tx)
-            tx.color = Color.WHITE; tx.textSize = 14 * d; c.drawText(v, bx + 8 * d, by + 37 * d, tx)
-            bx += 82 * d
+            panel(c, bx, by, bx + cw, by + 44 * d)
+            tx.color = col; tx.textSize = 13 * d; c.drawText(n, bx + 6 * d, by + 18 * d, tx)
+            tx.color = Color.WHITE; tx.textSize = 14 * d; c.drawText(v, bx + 6 * d, by + 37 * d, tx)
+            bx += cw + 6 * d
         }
         // ---- warning banner ----
-        val msg = when { Adas.level == 2 -> "COLLISION WARNING"; Perception.pedNear -> "PEDESTRIAN AHEAD"; Perception.started -> "VEHICLE AHEAD MOVING"; Perception.light == 3 && RoadAssist.speedKmh < 8 -> "GREEN – GO"; Adas.departing < 0 -> "DRIFTING LEFT"; Adas.departing > 0 -> "DRIFTING RIGHT"; Adas.level == 1 -> "KEEP YOUR DISTANCE"; else -> "" }
+        val base = when { Adas.level == 2 -> "COLLISION WARNING"; Perception.pedNear -> "PEDESTRIAN AHEAD"; Perception.started -> "VEHICLE AHEAD MOVING"; Perception.light == 3 && RoadAssist.speedKmh < 8 -> "GREEN – GO"; Adas.departing < 0 -> "DRIFTING LEFT"; Adas.departing > 0 -> "DRIFTING RIGHT"; Adas.level == 1 -> "KEEP YOUR DISTANCE"; else -> "" }
+        val ap = AdasPlus.top
+        val useAp = Adas.level != 2 && ap != null && (ap.level == 2 || base.isEmpty() || base == "GREEN – GO")
+        val msg = if (useAp) ap!!.text else base
         if (msg.isNotEmpty()) {
-            val col = if (Perception.light == 3 && msg == "GREEN – GO") Color.rgb(31, 164, 99) else if (Adas.level == 1 && Adas.departing == 0 || Perception.started) Color.rgb(255, 170, 0) else Color.rgb(230, 40, 50)
+            val col = if (useAp) (if (ap!!.level == 2) Color.rgb(230, 40, 50) else Color.rgb(255, 150, 0)) else if (Perception.light == 3 && msg == "GREEN – GO") Color.rgb(31, 164, 99) else if (Adas.level == 1 && Adas.departing == 0 || Perception.started) Color.rgb(255, 170, 0) else Color.rgb(230, 40, 50)
             val tw = big.apply { textSize = 22 * d }.measureText(msg)
             panel(c, W / 2 - tw / 2 - 16 * d, H * 0.30f, W / 2 + tw / 2 + 16 * d, H * 0.30f + 44 * d, col)
             big.color = Color.WHITE; c.drawText(msg, W / 2, H * 0.30f + 31 * d, big)
@@ -264,6 +298,7 @@ class VisionPage(a: MainActivity) : Page(a) {
         panelBox = android.widget.ScrollView(a).apply { setBackgroundColor(Color.argb(225, 10, 15, 20)); visibility = View.GONE; addView(panelIn) }
         panelIn.addView(ui.check("Lane departure warning", Prefs.adasLane).apply { setOnCheckedChangeListener { _, v -> Prefs.adasLane = v } })
         panelIn.addView(ui.check("Traffic light (red · amber · green) and “go” prompt", Prefs.adasLight).apply { setOnCheckedChangeListener { _, v -> Prefs.adasLight = v } })
+        panelIn.addView(ui.check("Advanced warnings: red light, stop / give way / no entry, curves, school, bumps, railway, over-speed, signs in force, road ahead, break reminder", Prefs.adasPlus).apply { setOnCheckedChangeListener { _, v -> Prefs.adasPlus = v } }, ui.lp(4))
         panelIn.addView(ui.check("Pedestrian warning (moving people, beta)", Prefs.adasPed).apply { setOnCheckedChangeListener { _, v -> Prefs.adasPed = v } })
         panelIn.addView(ui.check("Collision and following-distance warning", Prefs.adasFcw).apply { setOnCheckedChangeListener { _, v -> Prefs.adasFcw = v } })
         panelIn.addView(ui.check("Speak warnings", Prefs.signSpeak).apply { setOnCheckedChangeListener { _, v -> Prefs.signSpeak = v } })
@@ -300,7 +335,7 @@ class VisionPage(a: MainActivity) : Page(a) {
         msgTv.text = ""
         running = true
         startB0?.text = "Stop"
-        SignEngine.reset(); Adas.reset()
+        SignEngine.reset(); Adas.reset(); AdasPlus.reset()
         a.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (surface != null) openCamera()
     }
@@ -350,6 +385,7 @@ class VisionPage(a: MainActivity) : Page(a) {
                         val (px, w, h) = SignVision.fromNv21(data, size.width, size.height, rot)
                         SignEngine.process(px, w, h)
                         Adas.process(px, w, h)
+                        AdasPlus.update()
                     } catch (_: Throwable) {
                     } finally { busy = false; try { cm.addCallbackBuffer(data) } catch (_: Throwable) {} }
                 }

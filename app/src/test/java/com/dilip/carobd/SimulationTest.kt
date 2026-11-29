@@ -1665,6 +1665,27 @@ class ReportFormatTest : SimBase() {
         val bad = wk.filter { WakeWord.find(it.first) != it.second }
         if (bad.isEmpty()) Report.ok("Wake phrase \"Hi Vittu\" is recognised with or without a command") else Report.bad("Wake phrase wrong for $bad")
         if (VoiceCmd.handle(WakeWord.find("hi vittu report pothole") ?: "").isNotBlank()) Report.ok("Command after the wake phrase is understood") else Report.bad("Command after wake phrase lost")
+        // advanced ADAS warnings
+        Report.head("Advanced ADAS warnings")
+        Prefs.adasPlus = true; AdasPlus.reset(); SignEngine.reset(); Perception.reset()
+        val t0 = 10_000_000L
+        SignEngine.recent.add(0, SignEngine.Seen("Stop", 'R', t0, 14)); AdasPlus.update(t0, 50.0)
+        if (AdasPlus.top?.text?.contains("STOP") == true) Report.ok("Stop sign at 50 km/h gives STOP SIGN – SLOW DOWN") else Report.bad("Stop warning missing: ${AdasPlus.top?.text}")
+        AdasPlus.update(t0 + 500, 10.0)
+        if (AdasPlus.all.none { it.key == "ap-stop" }) Report.ok("No stop warning when already slow") else Report.bad("Stop warning at low speed")
+        SignEngine.recent.clear(); SignEngine.recent.add(0, SignEngine.Seen("No overtaking", 'R', t0 + 1000, 9)); AdasPlus.update(t0 + 1000, 60.0)
+        val held = 9 in AdasPlus.rules
+        SignEngine.recent.add(0, SignEngine.Seen("End of no overtaking", 'I', t0 + 60_000, 41)); AdasPlus.update(t0 + 60_000, 60.0)
+        if (held && 9 !in AdasPlus.rules) Report.ok("No-overtaking stays in force until its end sign") else Report.bad("Rule hold wrong: held=$held now=${AdasPlus.rules}")
+        SignEngine.recent.clear(); SignEngine.recent.add(0, SignEngine.Seen("Speed limit 50", 'L', t0 + 70_000, 2))
+        SignEngine.lastLimit = 50; SignEngine.lastLimitAt = t0 + 70_000; AdasPlus.update(t0 + 70_000, 90.0)
+        if (AdasPlus.top?.level == 2 && AdasPlus.top?.text?.contains("OVER SPEED") == true) Report.ok("90 in a 50 zone is a red over-speed warning") else Report.bad("Over-speed wrong: ${AdasPlus.top?.text}")
+        AdasPlus.reset(); SignEngine.reset()
+        var tt = t0; while (tt < t0 + 125 * 60_000L) { AdasPlus.update(tt, 70.0); tt += 60_000 }
+        if (AdasPlus.all.any { it.key == "ap-break" }) Report.ok("Break reminder after two hours of driving") else Report.bad("No break reminder after ${AdasPlus.drivingMin} min")
+        Prefs.adasPlus = false; AdasPlus.update(tt, 70.0)
+        if (AdasPlus.top == null) Report.ok("Advanced warnings can be switched off") else Report.bad("Switch off ignored")
+        Prefs.adasPlus = true; AdasPlus.reset(); SignEngine.reset()
         Report.flush("Excel and PDF report formats")
     }
 }

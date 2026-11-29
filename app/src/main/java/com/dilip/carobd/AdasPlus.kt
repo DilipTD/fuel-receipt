@@ -1,0 +1,75 @@
+package com.dilip.carobd
+
+/**
+ * Advanced driver warnings that combine the camera (signs, traffic lights), the road map ahead and the car's speed:
+ * red light, stop / give-way / no-entry, curves, school and pedestrian zones, speed breakers, railway crossings, slippery road,
+ * over-speed against the sign or map limit, and a break reminder. It also keeps the signs that stay in force
+ * (no overtaking, heavy vehicles prohibited…) until an end sign or about 2 km / 5 minutes. WARNINGS ONLY – the driver stays in control.
+ */
+object AdasPlus {
+    class Warn(val text: String, val level: Int, val say: String, val key: String)
+
+    @Volatile var top: Warn? = null
+    @Volatile var all: List<Warn> = emptyList()
+    /** Sign ids (SignNet.KB) still in force, newest first. */
+    @Volatile var rules: List<Int> = emptyList()
+    @Volatile var ahead: List<Pair<RoadAssist.Hazard, Int>> = emptyList()
+    @Volatile var drivingMin = 0
+    private val ruleAt = LinkedHashMap<Int, Pair<Long, Double>>()   // id -> (time, odometer km)
+    private var movingSince = 0L; private var stoppedSince = 0L; private var lastT = 0L; private var km = 0.0
+    private val HOLD = setOf(9, 10, 15, 16)
+    private val ENDS = mapOf(41 to setOf(9), 42 to setOf(10), 32 to setOf(9, 10), 6 to emptySet())
+
+    fun reset() { top = null; all = emptyList(); rules = emptyList(); ahead = emptyList(); ruleAt.clear(); movingSince = 0; stoppedSince = 0; lastT = 0; km = 0.0 }
+
+    private fun seen(id: Int, now: Long, withinMs: Long) = SignEngine.recent.any { it.id == id && now - it.t < withinMs }
+
+    @Synchronized
+    fun update(now: Long = System.currentTimeMillis(), spd: Double = RoadAssist.speedKmh) {
+        if (!Prefs.adasPlus) { top = null; all = emptyList(); return }
+        if (lastT > 0) km += spd / 3600.0 * ((now - lastT).coerceIn(0, 5000) / 1000.0)
+        // driving time (resets after a 10-minute stop)
+        if (spd > 5) { if (movingSince == 0L) movingSince = now; stoppedSince = 0 }
+        else { if (stoppedSince == 0L) stoppedSince = now; if (now - stoppedSince > 10 * 60_000) movingSince = 0 }
+        lastT = now
+        drivingMin = if (movingSince > 0) ((now - movingSince) / 60_000).toInt() else 0
+
+        // signs that stay in force
+        for (s in SignEngine.recent) {
+            if (now - s.t > 3000) continue
+            if (s.id in HOLD) ruleAt[s.id] = now to km
+            ENDS[s.id]?.forEach { ruleAt.remove(it) }
+        }
+        ruleAt.entries.removeAll { now - it.value.first > 5 * 60_000 && km - it.value.second > 2.0 }
+        rules = ruleAt.keys.reversed().toList()
+
+        ahead = try { RoadAssist.ahead().take(3) } catch (_: Throwable) { emptyList() }
+
+        val w = ArrayList<Warn>()
+        val limit = if (SignEngine.lastLimit > 0 && now - SignEngine.lastLimitAt < 20_000) SignEngine.lastLimit else RoadAssist.info?.limit
+        if (Perception.light == 1 && spd > 25) w += Warn("RED LIGHT – STOP", 2, "Red light ahead. Stop.", "ap-red")
+        if (seen(17, now, 6000)) w += Warn("NO ENTRY", 2, "No entry. Do not go in.", "ap-noentry")
+        if (seen(14, now, 8000) && spd > 30) w += Warn("STOP SIGN – SLOW DOWN", 2, "Stop sign ahead. Slow down.", "ap-stop")
+        if (limit != null && spd > limit + Prefs.speedMargin + 20) w += Warn("OVER SPEED: LIMIT $limit", 2, "Much too fast. Limit is $limit.", "ap-over2")
+        else if (limit != null && spd > limit + Prefs.speedMargin && spd > 10) w += Warn("OVER SPEED: LIMIT $limit", 1, "Over the speed limit of $limit.", "ap-over")
+        if (seen(13, now, 8000) && spd > 40) w += Warn("GIVE WAY AHEAD", 1, "Give way ahead.", "ap-giveway")
+        val curveSign = listOf(19, 20, 21).any { seen(it, now, 10_000) }
+        val mapCurve = ahead.firstOrNull { it.first.kind == "curve" && it.second < 300 }
+        if (mapCurve != null && mapCurve.first.adv > 0 && spd > mapCurve.first.adv + 10) w += Warn("CURVE – EASE TO ${mapCurve.first.adv}", 1, "Sharp curve. Ease to ${mapCurve.first.adv}.", "ap-curve")
+        else if ((curveSign || mapCurve != null) && spd > 50) w += Warn("CURVE AHEAD – SLOW DOWN", 1, "Curve ahead. Slow down.", "ap-curve")
+        val school = seen(28, now, 15_000) || ahead.any { it.first.kind == "school" && it.second < 250 }
+        if (school && spd > 30) w += Warn("SCHOOL ZONE – SLOW DOWN", 1, "School zone. Watch for children.", "ap-school")
+        if (seen(27, now, 10_000) && spd > 40) w += Warn("PEDESTRIAN CROSSING", 1, "Pedestrian crossing ahead.", "ap-pedx")
+        if (seen(40, now, 10_000) && spd > 40) w += Warn("ROUNDABOUT AHEAD", 1, "Roundabout ahead.", "ap-round")
+        if ((seen(23, now, 15_000) || seen(30, now, 15_000)) && spd > 60) w += Warn("SLIPPERY ROAD", 1, "Slippery road. Slow down.", "ap-slip")
+        val bump = seen(22, now, 10_000) || ahead.any { (it.first.kind == "bump" || it.first.kind == "pothole") && it.second < 150 }
+        if (bump && spd > 30) w += Warn("SPEED BREAKER / BUMP AHEAD", 1, "Speed breaker ahead.", "ap-bump")
+        if (ahead.any { it.first.kind == "rail" && it.second < 300 } && spd > 20) w += Warn("RAILWAY CROSSING AHEAD", 1, "Level crossing ahead.", "ap-rail")
+        if (seen(25, now, 10_000) && spd > 40) w += Warn("ROAD WORKS AHEAD", 1, "Road works ahead.", "ap-work")
+        if (9 in ruleAt && Adas.departing != 0) w += Warn("NO OVERTAKING ZONE", 1, "No overtaking here.", "ap-noover")
+        if (drivingMin >= 120) w += Warn("TAKE A BREAK (${drivingMin / 60} h ${drivingMin % 60} min)", 1, "You have been driving for over two hours. Please take a break.", "ap-break")
+        all = w.sortedByDescending { it.level }
+        top = all.firstOrNull()
+        top?.let { t -> try { Alerts.announce(t.key, t.say, if (t.key == "ap-break") 20 * 60_000L else 20_000L) } catch (_: Throwable) {} }
+    }
+}

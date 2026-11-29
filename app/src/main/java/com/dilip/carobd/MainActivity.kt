@@ -315,6 +315,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (Prefs.roadAssist) try { Gps.start(this) } catch (_: Exception) {}
+        if (Prefs.wakeWord) { try { ObdService.start(this) } catch (_: Exception) {}; try { WakeWord.start(this) } catch (_: Throwable) {} }
         ObdManager.appVisible = true
         ObdManager.livePage = current in LIVE_PAGES
         handler.post(tick)

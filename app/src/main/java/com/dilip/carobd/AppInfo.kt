@@ -15,8 +15,8 @@ import android.view.View
 /** App identity, version and developer credit (shown on splash, About, reports, notifications). */
 object AppInfo {
     const val NAME = "Dr. Vittu OBDII Pro"
-    const val VERSION = "4.40.1"
-    const val VERSION_CODE = 68
+    const val VERSION = "4.41.0"
+    const val VERSION_CODE = 69
     const val BUILD_DATE = "27 Nov 2026"
     const val DEVELOPER = "Dilip Kumar TD"
     /** Support e-mail shown in the privacy policy (fill in before publishing). */
@@ -28,6 +28,15 @@ object AppInfo {
     val changelog = """
 v4.37.1 – Road-sign hazard symbols
 • Report-hazard buttons now look like real road signs: red-bordered warning triangles and blue information squares
+
+v4.41.0 – Hands-free fix and advanced ADAS
+• "Hi Vittu" on its own now beeps, shows "Listening" and waits up to 8 seconds for the hazard
+• Voice answers are always spoken, even when road announcements are switched off
+• The wake word starts again when the app is opened and keeps running after Android restarts the service
+• Drive vision: red-light, stop, give-way, no-entry, curve, school, pedestrian crossing, roundabout, slippery road, speed breaker, railway, road-works and over-speed warnings
+• Drive vision: signs still in force (no overtaking, heavy vehicles prohibited) stay on screen until the end sign
+• Drive vision: hazards on the road ahead from the map, shown as road signs with distance
+• Drive vision: driving time and a break reminder after two hours
 
 v4.40.1 – Wake word: test and status
 • More → Permissions shows what the wake word is doing and what the phone last heard, with a "Test wake word" button

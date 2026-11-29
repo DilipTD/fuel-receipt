@@ -92,7 +92,7 @@ class PermissionsPage(a: MainActivity) : Page(a) {
                 else {
                     Prefs.wakeWord = true
                     if (a.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) a.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), VoiceCmd.REQ)
-                    ObdService.start(a)
+                    ObdService.start(a); WakeWord.start(a)
                 }
             })
         if (Prefs.wakeWord) {
