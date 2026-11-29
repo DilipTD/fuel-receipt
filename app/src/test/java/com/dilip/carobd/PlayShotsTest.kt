@@ -37,7 +37,6 @@ class PlayShotsTest : SimBase() {
         } catch (e: Throwable) { Report.bad("Screenshot $name failed", e) }
     }
 
-    private fun waitFor(ms: Long, c: () -> Boolean): Boolean { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { if (c()) return true; Thread.sleep(200); idle(200) }; return c() }
 
     @Test
     fun screenshots() {
