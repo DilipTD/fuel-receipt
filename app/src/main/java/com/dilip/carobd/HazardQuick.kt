@@ -23,20 +23,42 @@ object HazardQuick {
         return msg
     }
 
-    /** Draws the road-sign style symbol of a hazard kind inside a circle of radius r. */
+    private val INFO = setOf("camera", "police", "hospital", "toll")
+    private val RED = Color.rgb(215, 38, 61)
+    private val BLUE = Color.rgb(0, 91, 187)
+
+    /** Draws the hazard as a real road sign: red-bordered warning triangle, or blue information square. r = half the sign width. */
     fun drawSymbol(c: android.graphics.Canvas, kind: String, cx: Float, cy: Float, r: Float, col: Int) {
         val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-        p.style = android.graphics.Paint.Style.FILL; p.color = Color.argb(46, Color.red(col), Color.green(col), Color.blue(col)); c.drawCircle(cx, cy, r, p)
-        p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = r * 0.09f; p.color = col; c.drawCircle(cx, cy, r * 0.96f, p)
-        p.strokeWidth = r * 0.10f; p.strokeCap = android.graphics.Paint.Cap.ROUND; p.strokeJoin = android.graphics.Paint.Join.ROUND; p.color = Color.WHITE
+        p.strokeJoin = android.graphics.Paint.Join.ROUND
+        val info = kind in INFO
+        if (info) {
+            val rr = android.graphics.RectF(cx - r * 0.92f, cy - r * 0.92f, cx + r * 0.92f, cy + r * 0.92f)
+            p.style = android.graphics.Paint.Style.FILL; p.color = BLUE; c.drawRoundRect(rr, r * 0.2f, r * 0.2f, p)
+            p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = r * 0.07f; p.color = Color.WHITE
+            c.drawRoundRect(android.graphics.RectF(rr.left + r * 0.08f, rr.top + r * 0.08f, rr.right - r * 0.08f, rr.bottom - r * 0.08f), r * 0.14f, r * 0.14f, p)
+            pictogram(c, kind, cx, cy, r * 0.82f, Color.WHITE, BLUE)
+        } else {
+            val tri = android.graphics.Path()
+            tri.moveTo(cx, cy - r * 1.0f); tri.lineTo(cx + r * 1.05f, cy + r * 0.82f); tri.lineTo(cx - r * 1.05f, cy + r * 0.82f); tri.close()
+            p.style = android.graphics.Paint.Style.FILL; p.color = Color.WHITE; c.drawPath(tri, p)
+            p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = r * 0.2f; p.color = RED; c.drawPath(tri, p)
+            pictogram(c, kind, cx, cy + r * 0.2f, r * 0.7f, Color.rgb(20, 20, 24), Color.WHITE)
+        }
+    }
+
+    /** The black (or white on blue) picture inside the sign; r is the radius of the free area, col is the sign's fill. */
+    private fun pictogram(c: android.graphics.Canvas, kind: String, cx: Float, cy: Float, r: Float, ink: Int, col: Int) {
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        p.strokeWidth = r * 0.12f; p.strokeCap = android.graphics.Paint.Cap.ROUND; p.strokeJoin = android.graphics.Paint.Join.ROUND; p.color = ink
         val u = r / 10f
         fun fill() { p.style = android.graphics.Paint.Style.FILL }
         fun line() { p.style = android.graphics.Paint.Style.STROKE }
         when (kind) {
             "bump" -> { line(); val pa = android.graphics.Path(); pa.moveTo(cx - 6 * u, cy + 3 * u); pa.cubicTo(cx - 3 * u, cy - 6 * u, cx + 3 * u, cy - 6 * u, cx + 6 * u, cy + 3 * u); c.drawPath(pa, p); c.drawLine(cx - 7 * u, cy + 3 * u, cx + 7 * u, cy + 3 * u, p)
                 p.strokeWidth = r * 0.06f; c.drawLine(cx - 5 * u, cy + 6 * u, cx + 5 * u, cy + 6 * u, p) }
-            "pothole" -> { fill(); p.color = Color.argb(200, 20, 20, 30); c.drawOval(android.graphics.RectF(cx - 6 * u, cy - 1.5f * u, cx + 6 * u, cy + 4 * u), p)
-                line(); p.color = Color.WHITE; c.drawOval(android.graphics.RectF(cx - 6 * u, cy - 1.5f * u, cx + 6 * u, cy + 4 * u), p)
+            "pothole" -> { fill(); p.color = Color.argb(90, Color.red(ink), Color.green(ink), Color.blue(ink)); c.drawOval(android.graphics.RectF(cx - 6 * u, cy - 1.5f * u, cx + 6 * u, cy + 4 * u), p)
+                line(); p.color = ink; c.drawOval(android.graphics.RectF(cx - 6 * u, cy - 1.5f * u, cx + 6 * u, cy + 4 * u), p)
                 p.strokeWidth = r * 0.07f; c.drawLine(cx - 3 * u, cy - 4 * u, cx - 1 * u, cy - 2 * u, p); c.drawLine(cx + 2 * u, cy - 5 * u, cx + 3.5f * u, cy - 2.5f * u, p) }
             "curve" -> { line(); val pa = android.graphics.Path(); pa.moveTo(cx - 4 * u, cy + 6 * u); pa.cubicTo(cx - 4 * u, cy - 1 * u, cx + 4 * u, cy + 1 * u, cx + 4 * u, cy - 5 * u); c.drawPath(pa, p)
                 val h = android.graphics.Path(); h.moveTo(cx + 4 * u, cy - 7 * u); h.lineTo(cx + 1.5f * u, cy - 3.5f * u); h.lineTo(cx + 6.5f * u, cy - 3.5f * u); h.close(); fill(); c.drawPath(h, p) }
@@ -74,7 +96,7 @@ object HazardQuick {
             p.style = android.graphics.Paint.Style.FILL; p.color = Ui.CARD; c.drawRoundRect(0f, 0f, w, h, 16 * resources.displayMetrics.density, 16 * resources.displayMetrics.density, p)
             p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = 1.5f * resources.displayMetrics.density; p.color = Color.argb(140, Color.red(col), Color.green(col), Color.blue(col))
             c.drawRoundRect(1f, 1f, w - 1, h - 1, 16 * resources.displayMetrics.density, 16 * resources.displayMetrics.density, p)
-            drawSymbol(c, kind, w / 2, h * 0.42f, Math.min(w * 0.36f, h * 0.31f), col)
+            drawSymbol(c, kind, w / 2, h * 0.43f, Math.min(w * 0.36f, h * 0.31f), col)
             p.style = android.graphics.Paint.Style.FILL; p.color = Color.WHITE; p.textAlign = android.graphics.Paint.Align.CENTER; p.isFakeBoldText = true
             p.textSize = 10f * resources.displayMetrics.density; var lb = label; while (p.measureText(lb) > w - 6 * resources.displayMetrics.density && lb.length > 4) lb = lb.dropLast(1); c.drawText(lb, w / 2, h - 7 * resources.displayMetrics.density, p)
         }

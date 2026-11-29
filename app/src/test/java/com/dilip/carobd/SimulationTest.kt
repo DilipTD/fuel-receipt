@@ -1621,3 +1621,25 @@ class ProTest : SimBase() {
         Report.flush("Pro unlock")
     }
 }
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class HazardSignTest : SimBase() {
+    @Test
+    fun signs() {
+        Report.head("Hazard road-sign symbols")
+        for (k in HazardQuick.kinds) {
+            try {
+                val bm = android.graphics.Bitmap.createBitmap(120, 120, android.graphics.Bitmap.Config.ARGB_8888)
+                HazardQuick.drawSymbol(android.graphics.Canvas(bm), k, 60f, 60f, 40f, 0)
+                var dark = 0; var red = 0
+                for (y in 0 until 120) for (x in 0 until 120) { val c = bm.getPixel(x, y); if (android.graphics.Color.alpha(c) > 0 && android.graphics.Color.red(c) < 60 && android.graphics.Color.blue(c) < 60 && android.graphics.Color.green(c) < 60) dark++; if (android.graphics.Color.red(c) > 190 && android.graphics.Color.green(c) < 80) red++ }
+                val info = k in listOf("camera", "police", "hospital", "toll")
+                if (info || red > 200) Report.ok("$k sign drawn") else Report.bad("$k sign has no red border")
+            } catch (e: Throwable) { Report.bad("$k sign failed", e) }
+        }
+        Report.flush("Hazard road-sign symbols")
+    }
+}
