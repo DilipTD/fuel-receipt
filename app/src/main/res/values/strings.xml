@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sc_voice_short">Voice report</string>
+    <string name="sc_voice_long">Report a hazard by voice</string>
+    <string name="sc_hazard_short">Report hazard</string>
+    <string name="sc_hazard_long">Report a hazard on the road</string>
+</resources>

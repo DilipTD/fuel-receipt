@@ -85,6 +85,10 @@ object Prefs {
         set(v) = putB("screenOn", v)
     var gpsEnabled: Boolean get() = b("gps", true)
         set(v) = putB("gps", v)
+    var voiceNotifBtn: Boolean get() = b("voiceNotifBtn", true)
+        set(v) = putB("voiceNotifBtn", v)
+    var voiceVolKey: Boolean get() = b("voiceVolKey", false)
+        set(v) = putB("voiceVolKey", v)
     var voiceAlerts: Boolean get() = b("voice", true)
         set(v) = putB("voice", v)
     var beepAlerts: Boolean get() = b("beep", true)
@@ -229,6 +233,9 @@ object Prefs {
         set(v) = sp.edit().putString("distMethod", v).apply()
     var voltMethod: String get() = sp.getString("voltMethod", "ADAPTER") ?: "ADAPTER"
         set(v) = sp.edit().putString("voltMethod", v).apply()
+    var reportFormat: String
+        get() = sp.getString("reportFormat", "pdf") ?: "pdf"
+        set(v) = sp.edit().putString("reportFormat", v).apply()
     var purchasePrice: Double get() = dbl("buyPrice", 0.0)
         set(v) = putD("buyPrice", v)
     var currentValue: Double get() = dbl("curValue", 0.0)

@@ -353,10 +353,10 @@ class MaintPage(a: MainActivity) : Page(a) {
                     (if (r.note.isNotEmpty()) "\n${r.note}" else ""), Ui.CARD),
                 "Delete this service record?", r.name) { Db.deleteRecord(r.id); onShow() }, ui.lp(4))
         }
-        box.addView(ui.btn("Export service history CSV", Ui.CARD) {
+        box.addView(ui.btn("Export service history (${ReportFmt.label})", Ui.CARD) {
             val sb = StringBuilder("date,odometer_km,item,cost,note\n")
             recs.forEach { sb.append("${ui.date(it.t, "yyyy-MM-dd")},${"%.0f".format(it.odo)},\"${it.name}\",${"%.2f".format(it.cost)},\"${it.note.replace("\"", "'")}\"\n") }
-            val p = Exporter.writeText(a, "carobd_service_${stamp()}.csv", "text/csv", sb.toString())
+            val p = ReportFmt.exportCsvText(a, "carobd_service_${stamp()}", "Service history", ObdManager.vehicle.title, sb.toString())
             ui.toast(if (p != null) "Saved to $p" else "Export failed")
         }, ui.lp(10))
     }

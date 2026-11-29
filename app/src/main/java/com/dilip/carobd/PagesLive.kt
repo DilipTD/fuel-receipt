@@ -623,7 +623,7 @@ class LivePage(a: MainActivity) : Page(a) {
             sb.append("%02X,\"%s\",%.3f,%s,%s,\"%s\"\n".format(p, d?.name ?: Pids.nameOf(p), v, d?.unit ?: "", st?.label ?: "", rg))
         }
         sb.append("\n# ${AppInfo.credit}\n")
-        val path = Exporter.writeText(a, "carobd_snapshot_${stamp()}.csv", "text/csv", sb.toString())
+        val path = ReportFmt.exportCsvText(a, "carobd_snapshot_${stamp()}", "Live data snapshot", ObdManager.vehicle.title, sb.toString())
         ui.toast(if (path != null) "Saved to $path" else "Export failed")
     }
 

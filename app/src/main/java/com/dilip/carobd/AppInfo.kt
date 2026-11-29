@@ -15,8 +15,8 @@ import android.view.View
 /** App identity, version and developer credit (shown on splash, About, reports, notifications). */
 object AppInfo {
     const val NAME = "Dr. Vittu OBDII Pro"
-    const val VERSION = "4.38.0"
-    const val VERSION_CODE = 65
+    const val VERSION = "4.39.0"
+    const val VERSION_CODE = 66
     const val BUILD_DATE = "27 Nov 2026"
     const val DEVELOPER = "Dilip Kumar TD"
     /** Support e-mail shown in the privacy policy (fill in before publishing). */
@@ -28,6 +28,12 @@ object AppInfo {
     val changelog = """
 v4.37.1 – Road-sign hazard symbols
 • Report-hazard buttons now look like real road signs: red-bordered warning triangles and blue information squares
+
+v4.39.0 – Voice button, fault-code kinds, Excel and PDF reports
+• Voice report: new "🎤 Voice report" button in the drive notification, an app-icon shortcut (long-press the icon), and an option to hold Volume Up while the app is open (More → Permissions)
+• Diagnosis: after a scan the codes are grouped as Stored, Temporary (pending) and Permanent, each with an explanation and the solution
+• Reports: choose PDF, Excel or both; the Trip Log, drives, service history and live snapshot exports follow the same choice
+• The APK is now named Dr.Vittu-OBD-Pro
 
 v4.38.0 – Garage, trips and fuel log
 • Garage: the vehicle in use has a green frame and an IN USE tag; tap any other vehicle to switch

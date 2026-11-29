@@ -1629,3 +1629,38 @@ class HazardSignTest : SimBase() {
         Report.flush("Hazard road-sign symbols")
     }
 }
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class ReportFormatTest : SimBase() {
+    @Test
+    fun formats() {
+        val app = RuntimeEnvironment.getApplication(); Prefs.init(app)
+        Report.head("Excel and PDF report formats")
+        val ops = listOf(Op(0, "Totals"), Op(1, "Spent", "1,234"), Op(2, "Note & <check>"), Op(3, headers = listOf("Date", "Qty", "VIN"), rows = listOf(listOf("01 Jan", "12.5", "007ABC"), listOf("02 Jan", "9", "x"))))
+        val bytes = XlsxWriter.build("Test report", "My car", ops)
+        val names = ArrayList<String>(); var sheet = ""
+        java.util.zip.ZipInputStream(java.io.ByteArrayInputStream(bytes)).use { z ->
+            var e = z.nextEntry
+            while (e != null) { names += e.name; if (e.name == "xl/worksheets/sheet1.xml") sheet = String(z.readBytes()); e = z.nextEntry }
+        }
+        if (names.containsAll(listOf("[Content_Types].xml", "xl/workbook.xml", "xl/worksheets/sheet1.xml", "xl/styles.xml"))) Report.ok("Excel file has all required parts") else Report.bad("Excel parts missing: $names")
+        if (sheet.contains("<v>1234</v>") && sheet.contains("<v>12.5</v>")) Report.ok("Numbers are stored as numbers") else Report.bad("Numbers not numeric")
+        if (sheet.contains("007ABC") && !sheet.contains("<v>007ABC</v>")) Report.ok("Codes with leading zeros stay text") else Report.bad("Leading zero text broken")
+        if (sheet.contains("Note &amp; &lt;check&gt;")) Report.ok("Special characters are escaped") else Report.bad("Escaping broken")
+        try { javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(java.io.ByteArrayInputStream(sheet.toByteArray())); Report.ok("Sheet XML is well formed") } catch (e: Exception) { Report.bad("Sheet XML invalid: ${e.message}") }
+        val csv = ReportFmt.parseCsv("a,b,c\n1,\"x, y\",\"say \"\"hi\"\"\"\n# credit\n")
+        if (csv.size == 2 && csv[1][1] == "x, y" && csv[1][2] == "say \"hi\"") Report.ok("CSV text with quotes and commas is read correctly") else Report.bad("CSV parse wrong: $csv")
+        Prefs.reportFormat = "xlsx"; val x = ReportFmt.xlsx(); val p = ReportFmt.pdf()
+        Prefs.reportFormat = "both"; val bx = ReportFmt.xlsx(); val bp = ReportFmt.pdf()
+        Prefs.reportFormat = "pdf"; val px = ReportFmt.xlsx(); val pp = ReportFmt.pdf()
+        if (x && !p && bx && bp && !px && pp) Report.ok("Format choice: PDF, Excel and both") else Report.bad("Format choice logic wrong")
+        SmartAi.record(listOf(Dtc("P0300", "Engine", "Stored"), Dtc("P0171", "Engine", "Pending"), Dtc("P0420", "Engine", "Permanent"), Dtc("P0300", "Engine", "Pending")))
+        val k = SmartAi.kinds
+        if (k["P0300"] == setOf("Stored", "Pending") && k["P0171"] == setOf("Pending") && k["P0420"] == setOf("Permanent")) Report.ok("Codes are grouped as stored, temporary and permanent") else Report.bad("Kinds wrong: $k")
+        SmartAi.kinds = emptyMap()
+        Report.flush("Excel and PDF report formats")
+    }
+}

@@ -82,9 +82,10 @@ object DiagSuite {
         val lamp = mil != null && mil[0] and 0x80 != 0
         if (mil != null) r.lines.add("Check-engine lamp: " + if (lamp) "ON" else "off")
         val found = LinkedHashSet<String>()
+        val all = ArrayList<Dtc>()
         for ((mode, kind) in listOf("03" to "Stored", "07" to "Pending", "0A" to "Permanent")) {
             val l = e.readDtcs(mode, kind)
-            l.forEach { Db.insertDtc(vid, it); if (found.add(it.code)) r.lines.add("${it.code} · ${DtcDb.describe(it.code)} ($kind)") }
+            l.forEach { all += it; Db.insertDtc(vid, it); if (found.add(it.code)) r.lines.add("${it.code} · ${DtcDb.describe(it.code)} (${SmartAi.kindName(kind)})") }
         }
         for ((h, label) in listOf("7E0" to "Engine ECU", "7E1" to "Gearbox (TCU)")) {
             try {
@@ -93,6 +94,7 @@ object DiagSuite {
             }
         }
         e.setHeader(null)
+        SmartAi.record(all)
         SmartAi.lastScan = found.toList(); SmartAi.scanId++
         r.ran()
         if (found.isEmpty()) {

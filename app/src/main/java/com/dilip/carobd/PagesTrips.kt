@@ -132,7 +132,7 @@ class TripsPage(a: MainActivity) : Page(a) {
         c.addView(ui.row(
             ui.btn("Start", Ui.GOOD) { ObdManager.stopTrip(); ObdManager.startTrip(); histSig = "" },
             ui.btn("Stop", Ui.BAD) { ObdManager.stopTrip(); histSig = "" },
-            ui.btn("CSV", Ui.CARD) { exportAll() }
+            ui.btn("Export", Ui.CARD) { exportAll() }
         ), ui.lp(8))
         c.addView(ui.tv("Swipe a drive to the left to delete it", 11.5f, Ui.DIM), ui.lp(4))
         hist = ui.vbox()
@@ -296,7 +296,7 @@ class TripsPage(a: MainActivity) : Page(a) {
                 t.hardBrake, t.suddenBrake, t.corner, t.overspeed, "%.0f".format(t.overspeedS), t.overRev, "%.1f".format(t.best0100)
             ).joinToString(",")).append("\n")
         }
-        val p = Exporter.writeText(a, "carobd_trips_${stamp()}.csv", "text/csv", sb.toString())
+        val p = ReportFmt.exportCsvText(a, "carobd_trips_${stamp()}", "Drives", v.title + "  ·  " + TripFilter.names[filter.coerceIn(0, TripFilter.names.size - 1)], sb.toString())
         ui.toast(if (p != null) "Saved to $p" else "Export failed")
     }
 }

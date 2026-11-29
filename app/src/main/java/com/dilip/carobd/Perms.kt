@@ -85,6 +85,11 @@ class PermissionsPage(a: MainActivity) : Page(a) {
             { Prefs.roadAssist }, { v -> Prefs.roadAssist = v; if (v) { if (!Perms.locationOk(a)) a.requestPerms(); try { ObdService.start(a); Gps.start(a) } catch (_: Exception) {} } else if (!Prefs.backgroundWatch) try { Gps.stop() } catch (_: Exception) {} })
         feature("Announce speed limits & hazards", "Spoken messages for limit changes, speed breakers, cameras and school zones.",
             { Prefs.roadAnnounce }, { Prefs.roadAnnounce = it })
+        feature("Voice report button in the notification", "Adds a \"🎤 Voice report\" button to the drive notification (and to the notification shade while road assistant runs). Tap it, then say \"report pothole\" or \"speed report\".",
+            { Prefs.voiceNotifBtn }, { Prefs.voiceNotifBtn = it })
+        feature("Hold Volume Up for voice report", "While the app is open on screen, hold the phone's Volume Up button to start listening. A short press still changes the volume.",
+            { Prefs.voiceVolKey }, { Prefs.voiceVolKey = it })
+        box.addView(ui.tv("Also: long-press the app icon on your home screen and choose \"Voice report\". Android does not let any app listen for a phone button while the screen is off.", 11f, Ui.DIM).apply { setPadding(ui.dp(8), 0, ui.dp(8), 0) }, ui.lp(2))
         feature("Hazard warnings", "Warn about speed breakers, cameras, school and hospital zones ahead.",
             { Prefs.roadHazards }, { Prefs.roadHazards = it })
         feature("Background watching", "Keeps the OBD connection and trip recording alive when the app is closed.",

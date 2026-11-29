@@ -160,12 +160,14 @@ class DiagPage(a: MainActivity) : Page(a) {
     private fun aiScan() = ObdManager.runDiag("AI scan – reading all modules") { e ->
         val vid = ObdManager.vehicle.id
         val found = LinkedHashSet<String>()
+        val all = ArrayList<Dtc>()
         for ((mode, kind) in listOf("03" to "Stored", "07" to "Pending", "0A" to "Permanent")) {
-            e.readDtcs(mode, kind).forEach { Db.insertDtc(vid, it); found += it.code }
+            e.readDtcs(mode, kind).forEach { Db.insertDtc(vid, it); found += it.code; all += it }
         }
         for ((h, label) in listOf("7E0" to "Engine ECU", "7E1" to "Transmission (TCU)")) {
-            try { e.readUdsDtcs(h, label).first.forEach { Db.insertDtc(vid, it); found += it.code } } catch (_: Exception) { }
+            try { e.readUdsDtcs(h, label).first.forEach { Db.insertDtc(vid, it); found += it.code; all += it } } catch (_: Exception) { }
         }
+        SmartAi.record(all)
         SmartAi.lastScan = found.toList(); SmartAi.scanId++
         if (found.isEmpty()) "AI scan complete – no fault codes found. 👍" else "AI scan complete – ${found.size} code(s). See the analysis above."
     }
@@ -197,6 +199,29 @@ class DiagPage(a: MainActivity) : Page(a) {
             aiBox.addView(ui.iconCard(Ic.SHIELD, Ui.GOOD, "No fault codes", "Tap AI diagnosis to scan the car, or analyze a code you already have."))
             return
         }
+        val kinds = SmartAi.kinds.filterKeys { it in codes }
+        if (kinds.isNotEmpty()) {
+            aiBox.addView(ui.section("Scan result: stored, temporary and permanent codes", Ic.WARN))
+            for (k in listOf("Stored", "Pending", "Permanent")) {
+                val cs = kinds.filter { k in it.value }.keys.toList()
+                val kc = when (k) { "Pending" -> Ui.WARN; "Permanent" -> Ui.BAD; else -> Ui.ORANGE }
+                val g = ui.vbox().apply { background = ui.rounded(Ui.CARD, 18); setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)) }
+                g.addView(android.widget.LinearLayout(a).apply {
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    addView(ui.tv(SmartAi.kindName(k), 15f, Ui.WHITE, true), android.widget.LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                    addView(ui.chip(if (cs.isEmpty()) "none" else "${cs.size}", if (cs.isEmpty()) Ui.GOOD else kc))
+                })
+                g.addView(ui.tv(SmartAi.kindHelp(k), 11.5f, Ui.DIM), ui.lp(4))
+                for (c in cs) {
+                    val rep = reports.firstOrNull { it.code == c }
+                    val top = rep?.causes?.firstOrNull()
+                    g.addView(ui.tv("$c  ·  ${DtcDb.describe(c)}", 14f, kc, true), ui.lp(10))
+                    val sol = top?.steps?.take(2)?.joinToString("; ") ?: DtcDb.hint(c) ?: "Have it checked at a workshop."
+                    g.addView(ui.tv("Solution: " + (top?.let { "${it.name} – " } ?: "") + sol, 12.5f, Color.parseColor("#D5DEE8")), ui.lp(2))
+                }
+                aiBox.addView(g, ui.lp(8))
+            }
+        }
         aiBox.addView(ui.section("AI root-cause analysis", Ic.SHIELD))
         SmartAi.rootCause(reports)?.let {
             aiBox.addView(ui.iconCard(Ic.CHECK, Ui.VIOLET, "Most likely common cause", it), ui.lp(4))
@@ -217,6 +242,7 @@ class DiagPage(a: MainActivity) : Page(a) {
             }, android.widget.LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             addView(ui.chip(r.urgencyText, ucol))
         })
+        SmartAi.kinds[r.code]?.let { ks -> card.addView(ui.tv(ks.joinToString(" + ") { SmartAi.kindName(it) }, 12f, Ui.WARN, true), ui.lp(6)) }
         card.addView(ui.tv("Root-cause code ${r.rc}" + if (r.repeats >= 2) " · seen ${r.repeats}×" else "", 11.5f, Ui.DIM).apply { typeface = android.graphics.Typeface.MONOSPACE }, ui.lp(8))
         r.causes.take(4).forEachIndexed { i, cz ->
             val cc = if (i == 0) Ui.VIOLET else Ui.ACC
@@ -256,7 +282,7 @@ class DiagPage(a: MainActivity) : Page(a) {
         sb.append("     ↳ ${d.ecu}")
         if (d.extra.isNotEmpty()) sb.append(" · ${d.extra}")
         sb.append("\n")
-        DtcDb.hint(d.code)?.let { sb.append("     💡 $it\n") }
+        DtcDb.hint(d.code)?.let { sb.append("     💡 Solution: $it\n") }
     }
 
     private fun readDtcs() = ObdManager.runDiag("Reading fault codes") { e ->
@@ -268,7 +294,8 @@ class DiagPage(a: MainActivity) : Page(a) {
             val l = e.readDtcs(mode, kind)
             total += l.size
             l.forEach { Db.insertDtc(vid, it) }
-            sb.append("\n■ $kind codes: ${l.size}\n")
+            sb.append("\n■ ${SmartAi.kindName(kind)} codes: ${l.size}\n")
+            if (l.isNotEmpty()) sb.append("  ${SmartAi.kindHelp(kind)}\n")
             l.forEach { appendDtc(sb, it) }
         }
         if (total == 0) sb.append("\nNo OBD fault codes stored. 👍\n")

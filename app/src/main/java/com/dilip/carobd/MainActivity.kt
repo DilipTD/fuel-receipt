@@ -244,7 +244,7 @@ class MainActivity : Activity() {
         if (Prefs.setupDone && Prefs.setupAfterRestore && (pages["Welcome"] as WelcomePage).let { w -> w.permList().all { it.optional || w.granted(it) } }) Prefs.setupAfterRestore = false
         val inSetup = (!Prefs.setupDone || Prefs.setupAfterRestore) && ObdManager.state != ObdManager.State.CONNECTED
         show(if (inSetup) "Welcome" else if (firstRun && ObdManager.state != ObdManager.State.CONNECTED) "Connect" else "Home")
-        intent?.getStringExtra("open")?.let { if (it == "HazardQuick") handler.postDelayed({ HazardQuick.show(this) }, 400) else show(it) }
+        intent?.getStringExtra("open")?.let { openExtra(it, 400) }
         // no pop-ups during setup: privacy is agreed and permissions are given on the Welcome steps
         if (!inSetup) { if (Legal.needsConsent(this)) Legal.consent(this) { requestPermsOnce() } else requestPermsOnce() }
         Maint.schedule(this)
@@ -257,9 +257,38 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Opens a page or starts a quick action from a notification button or an app-icon shortcut. */
+    private fun openExtra(what: String, delay: Long) {
+        when (what) {
+            "HazardQuick" -> handler.postDelayed({ HazardQuick.show(this) }, delay)
+            "VoiceCmd" -> handler.postDelayed({ VoiceCmd.listen(this) }, delay + 300)
+            else -> show(what)
+        }
+    }
+
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        if (keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP && Prefs.voiceVolKey) { event.startTracking(); return true }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyLongPress(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        if (keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP && Prefs.voiceVolKey) { VoiceCmd.listen(this); return true }
+        return super.onKeyLongPress(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        if (keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP && Prefs.voiceVolKey) {
+            // a short press still raises the volume; a long press was the voice command
+            if (event.flags and android.view.KeyEvent.FLAG_CANCELED_LONG_PRESS == 0)
+                try { (getSystemService(AUDIO_SERVICE) as android.media.AudioManager).adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_RAISE, android.media.AudioManager.FLAG_SHOW_UI) } catch (_: Exception) {}
+            return true
+        }
+        return super.onKeyUp(keyCode, event)
+    }
+
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
-        intent?.getStringExtra("open")?.let { if (it == "HazardQuick") HazardQuick.show(this) else show(it) }
+        intent?.getStringExtra("open")?.let { openExtra(it, 150) }
     }
 
     private fun buildSplash(): View {

@@ -378,7 +378,11 @@ class ObdService : Service() {
             }
             val more = PendingIntent.getActivity(ctx, 13, Intent(ctx, MainActivity::class.java).putExtra("open", "HazardQuick"), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             if (Prefs.roadAssist) {
-                b.addAction(hz("bump", "Speed breaker", 11)); b.addAction(hz("pothole", "Pothole", 12))
+                b.addAction(hz("bump", "Speed breaker", 11))
+                if (Prefs.voiceNotifBtn) {
+                    val vp = PendingIntent.getActivity(ctx, 14, Intent(ctx, MainActivity::class.java).putExtra("open", "VoiceCmd").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                    @Suppress("DEPRECATION") b.addAction(Notification.Action.Builder(null, "🎤 Voice report", vp).build())
+                } else b.addAction(hz("pothole", "Pothole", 12))
                 @Suppress("DEPRECATION") b.addAction(Notification.Action.Builder(null, "Other hazard…", more).build())
             }
             return b.setContentTitle(title)

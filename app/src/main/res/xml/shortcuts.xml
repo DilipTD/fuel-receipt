@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="voice_report"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_voice_short"
+        android:shortcutLongLabel="@string/sc_voice_long">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="com.dilip.carobd"
+            android:targetClass="com.dilip.carobd.MainActivity">
+            <extra android:name="open" android:value="VoiceCmd" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="hazard_report"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_hazard_short"
+        android:shortcutLongLabel="@string/sc_hazard_long">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="com.dilip.carobd"
+            android:targetClass="com.dilip.carobd.MainActivity">
+            <extra android:name="open" android:value="HazardQuick" />
+        </intent>
+    </shortcut>
+</shortcuts>

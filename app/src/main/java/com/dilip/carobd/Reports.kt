@@ -35,6 +35,8 @@ class PdfBuilder(private val title: String, private val sub: String) {
     private val W = 595f; private val H = 842f; private val M = 32f
     private val ink = Color.parseColor("#0F1A24"); private val dim = Color.parseColor("#5B6B7A"); private val line = Color.parseColor("#D5DEE6")
 
+    private val ops = ArrayList<Op>()
+
     init { newPage(true) }
 
     private fun newPage(first: Boolean = false) {
@@ -66,6 +68,7 @@ class PdfBuilder(private val title: String, private val sub: String) {
     private fun need(h: Float) { if (y + h > 806f) newPage() }
 
     fun heading(t: String) {
+        ops += Op(0, t)
         need(40f); y += 12f
         p.color = ink; p.textSize = 14f; p.typeface = Typeface.DEFAULT_BOLD; c!!.drawText(t, M, y, p)
         p.color = Color.parseColor("#2FA8FF"); c!!.drawRect(M, y + 5f, M + 36f, y + 7f, p)
@@ -73,6 +76,7 @@ class PdfBuilder(private val title: String, private val sub: String) {
     }
 
     fun kv(k: String, v: String) {
+        ops += Op(1, k, v)
         need(18f)
         p.textSize = 11.5f; p.typeface = Typeface.DEFAULT; p.color = dim; c!!.drawText(k, M, y, p)
         p.color = ink; p.typeface = Typeface.DEFAULT_BOLD; c!!.drawText(v.take(60), 230f, y, p)
@@ -81,11 +85,13 @@ class PdfBuilder(private val title: String, private val sub: String) {
     }
 
     fun text(t: String) {
+        ops += Op(2, t)
         need(16f); p.textSize = 11f; p.typeface = Typeface.DEFAULT; p.color = dim; c!!.drawText(t.take(95), M, y, p); y += 16f
     }
 
     /** Equal-weight columns scaled to the page; first column left, the rest right aligned. */
     fun table(headers: List<String>, rows: List<List<String>>, weights: List<Float> = headers.map { 1f }) {
+        ops += Op(3, headers = headers, rows = rows)
         val total = weights.sum(); val usable = W - 2 * M
         val xs = ArrayList<Float>(); var acc = M
         for (w in weights) { xs += acc; acc += usable * w / total }
@@ -114,7 +120,19 @@ class PdfBuilder(private val title: String, private val sub: String) {
         y += 6f
     }
 
-    fun save(ctx: Context, name: String): String? {
+    /** Writes the report as PDF, Excel or both, depending on the format chosen on the Reports page. Returns the saved path(s). */
+    fun save(ctx: Context, name: String, xHeaders: List<String>? = null, xRows: List<List<String>>? = null): String? {
+        val base = name.removeSuffix(".pdf")
+        val out = ArrayList<String>()
+        if (ReportFmt.xlsx()) {
+            val xo = if (xHeaders != null && xRows != null) listOf(Op(3, headers = xHeaders, rows = xRows)) else ops
+            ReportFmt.writeXlsx(ctx, "$base.xlsx", title, sub, xo)?.let { out += it }
+        }
+        if (ReportFmt.pdf()) savePdf(ctx, name)?.let { out += it } else try { doc?.close() } catch (_: Exception) {}
+        return if (out.isEmpty()) null else out.joinToString("  +  ")
+    }
+
+    private fun savePdf(ctx: Context, name: String): String? {
         footer()
         if (doc == null) return "simulated/$name ($n page${if (n == 1) "" else "s"})"
         doc.finishPage(page!!)
@@ -131,17 +149,17 @@ object Reports {
     private fun vehLine() = ObdManager.vehicle.let { v -> v.title + (if (v.regNo.isNotBlank()) "  ·  ${v.regNo}" else "") }
     private fun nm(prefix: String, ext: String) = "CarOBD_${prefix}_${stamp()}.$ext"
 
-    fun tripCsv(ctx: Context, from: Long, until: Long): String? {
+    fun tripCsv(ctx: Context, from: Long, until: Long, label: String = ""): String? {
         val v = ObdManager.vehicle
         val trips = Db.trips(v.id, from).filter { it.start < until }
-        val sb = StringBuilder("start,end,duration_min,distance_km,fuel,economy_km_per_unit,cost,avg_kmh,max_kmh,max_rpm,idle_min,co2_kg,score,rapid_acc,hard_brake,sudden_brake,cornering,overspeed\n")
-        for (t in trips) sb.append(listOf(
+        val head = listOf("start", "end", "duration_min", "distance_km", "fuel", "economy_km_per_unit", "cost", "avg_kmh", "max_kmh", "max_rpm", "idle_min", "co2_kg", "score", "rapid_acc", "hard_brake", "sudden_brake", "cornering", "overspeed")
+        val rows = trips.map { t -> listOf(
             SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(t.start)), SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(t.end)),
             "%.1f".format(Locale.US, t.durationS / 60), "%.2f".format(Locale.US, t.distanceKm), "%.3f".format(Locale.US, t.fuel),
             t.kmpl?.let { "%.2f".format(Locale.US, it) } ?: "", "%.2f".format(Locale.US, t.cost), "%.1f".format(Locale.US, t.avgSpeed),
             "%.0f".format(t.maxSpeed), "%.0f".format(t.maxRpm), "%.1f".format(Locale.US, t.idleS / 60), "%.2f".format(Locale.US, t.co2Kg),
-            t.score, t.rapidAcc, t.hardBrake, t.suddenBrake, t.corner, t.overspeed).joinToString(",")).append("\n")
-        return Exporter.writeText(ctx, nm("trip_log", "csv"), "text/csv", sb.toString())
+            t.score.toString(), t.rapidAcc.toString(), t.hardBrake.toString(), t.suddenBrake.toString(), t.corner.toString(), t.overspeed.toString()) }
+        return ReportFmt.exportTable(ctx, nm("trip_log", "pdf").removeSuffix(".pdf"), "Trip Log", vehLine() + if (label.isNotBlank()) "  ·  $label" else "", head, rows)
     }
 
     fun diagnosis(ctx: Context): String? {
@@ -402,13 +420,18 @@ class ReportsPage(a: MainActivity) : Page(a) {
             R(Ic.CAR, "Seller's Report", "Full vehicle history, ideal for selling your car.") { done(Reports.seller(a)) },
             R(Ic.SLIDERS, "Custom Report", "Choose dates, categories and the level of detail.") { customDialog() },
             R(Ic.CHART, "Cost of Ownership", "Total cost, depreciation and cost efficiency.") { costDialog() },
-            R(Ic.GRID, "Trip Log", "All your trips as a spreadsheet (CSV).") { periodDialog("Trip Log (CSV)") { f, u, _ -> done(Reports.tripCsv(a, f, u)) } },
+            R(Ic.GRID, "Trip Log", "All your trips with every detail (use Excel for the full table).") { periodDialog("Trip Log") { f, u, l -> done(Reports.tripCsv(a, f, u, l)) } },
             R(Ic.ROUTE, "Trip Log Report", "Advanced PDF: pick columns and sections, print-ready for reimbursement or taxes.") { tripPdfDialog() },
             R(Ic.CALENDAR, "Annual Summary", "Year at a glance with month-by-month breakdown.") { yearDialog() },
             R(Ic.GAUGE, "Fuel Efficiency", "Consumption trends with best and worst fill-ups.") { done(Reports.fuelEfficiency(a)) },
             R(Ic.WRENCH, "Maintenance History", "Chronological service log with totals.") { done(Reports.maintenance(a)) }
         )
-        box.addView(ui.tv("Reports are saved to Downloads/CarOBD as PDF or CSV and can be shared straight away.", 12f, Ui.DIM).apply { setPadding(ui.dp(4), ui.dp(8), ui.dp(4), ui.dp(4)) })
+        box.addView(ui.section("File format", Ic.DOC))
+        box.addView(ui.row(
+            *listOf(ReportFmt.PDF to "PDF", ReportFmt.XLSX to "Excel", ReportFmt.BOTH to "PDF + Excel").map { (k, l) ->
+                ui.btn((if (Prefs.reportFormat == k) "✔ " else "") + l, if (Prefs.reportFormat == k) Ui.ACC else Ui.CARD) { Prefs.reportFormat = k; onShow() }
+            }.toTypedArray()), ui.lp(4))
+        box.addView(ui.tv("Every report below is saved to Downloads/CarOBD as ${ReportFmt.label}. Tap a format above to change it.", 12f, Ui.DIM).apply { setPadding(ui.dp(4), ui.dp(8), ui.dp(4), ui.dp(4)) })
         val card = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; background = ui.rounded(Ui.CARD, 22); setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4)) }
         rs.forEachIndexed { i, r ->
             if (i > 0) card.addView(View(a).apply { setBackgroundColor(Ui.STROKE) }, LinearLayout.LayoutParams(Ui.MATCH, 1).apply { leftMargin = ui.dp(72); rightMargin = ui.dp(10) })

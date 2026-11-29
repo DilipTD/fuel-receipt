@@ -10,6 +10,19 @@ import kotlin.math.abs
 object SmartAi {
     @Volatile var lastScan: List<String> = emptyList()
     @Volatile var scanId = 0
+    /** Which kind(s) each code of the last scan was reported as: Stored, Pending (temporary) or Permanent. */
+    @Volatile var kinds: Map<String, Set<String>> = emptyMap()
+    fun kindName(k: String) = when (k) { "Pending" -> "Temporary (pending)"; "Permanent" -> "Permanent"; else -> "Stored (confirmed)" }
+    fun kindHelp(k: String) = when (k) {
+        "Pending" -> "Seen once or twice but not confirmed yet. Often disappears by itself if the fault does not come back; if it returns it becomes a stored code."
+        "Permanent" -> "Kept by the car itself. A scanner cannot clear it: it goes only after the repair and after the car passes its own self-test during normal driving."
+        else -> "Confirmed fault. The check-engine lamp is usually on. Repair the cause, then clear the code and drive to confirm it does not return."
+    }
+    fun record(found: List<Dtc>) {
+        val m = LinkedHashMap<String, MutableSet<String>>()
+        for (d in found) m.getOrPut(d.code) { LinkedHashSet() }.add(if (d.kind == "Pending" || d.kind == "Permanent") d.kind else "Stored")
+        kinds = m
+    }
 
     class Cause(val name: String, val prob: Int, val steps: List<String>, val parts: String, val diy: Boolean, val rc: String, val why: String?)
     class Report(val code: String, val desc: String, val urgency: Int, val causes: List<Cause>, val repeats: Int) {
@@ -277,6 +290,10 @@ object SmartAi {
 
     fun toText(reports: List<Report>): String = buildString {
         append("AI diagnosis – ${ObdManager.vehicle.title}\n")
+        for (k in listOf("Stored", "Pending", "Permanent")) {
+            val cs = kinds.filter { k in it.value }.keys
+            if (cs.isNotEmpty()) append("${kindName(k)}: ${cs.joinToString(", ")}\n")
+        }
         rootCause(reports)?.let { append("Most likely common root cause: $it\n") }
         for (r in reports) {
             append("\n${r.code} – ${r.desc}\nRoot-cause code ${r.rc} · ${r.urgencyText}\n")
