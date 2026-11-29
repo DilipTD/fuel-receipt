@@ -57,6 +57,7 @@ jobs:
           mkdir -p out
           cp app/build/sim-report.md out/sim-report.md 2>/dev/null || echo "no report produced" > out/sim-report.md
           (cd app/build/test-results && zip -qr ../../../out/test-results.zip .) 2>/dev/null || true
+          (cd app/build/playshots && zip -qr ../../../out/playshots.zip .) 2>/dev/null || true
           (cd app/build/reports/tests && zip -qr ../../../../out/test-html.zip .) 2>/dev/null || true
           TAG="car-obd-sim-${{ github.run_number }}"
           gh release create "$TAG" out/* --target "${{ github.sha }}" --title "Simulation report (build ${{ github.run_number }})" --notes "Automated simulation" --prerelease
