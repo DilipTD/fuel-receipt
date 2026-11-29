@@ -15,8 +15,8 @@ import android.view.View
 /** App identity, version and developer credit (shown on splash, About, reports, notifications). */
 object AppInfo {
     const val NAME = "Dr. Vittu OBDII Pro"
-    const val VERSION = "4.37.2"
-    const val VERSION_CODE = 63
+    const val VERSION = "4.37.3"
+    const val VERSION_CODE = 64
     const val BUILD_DATE = "27 Nov 2026"
     const val DEVELOPER = "Dilip Kumar TD"
     /** Support e-mail shown in the privacy policy (fill in before publishing). */
@@ -28,6 +28,10 @@ object AppInfo {
     val changelog = """
 v4.37.1 – Road-sign hazard symbols
 • Report-hazard buttons now look like real road signs: red-bordered warning triangles and blue information squares
+
+v4.37.3 – Updates install over the old version
+• Every build is signed with the same key, so a new APK updates the app instead of failing with "package conflicts"
+• Uninstall the old version once (back up first); later updates install normally
 
 v4.37.2 – Simpler menu
 • Removed the Service reset page

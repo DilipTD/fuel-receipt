@@ -11,13 +11,18 @@ android {
         applicationId = "com.dilip.carobd"
         minSdk = 24
         targetSdk = 36
-        versionCode = 63
-        versionName = "4.37.2"
+        versionCode = 64
+        versionName = "4.37.3"
         // Google Play build: gradle bundleRelease -Pgated=true locks the Pro features; the sideload APK stays unlocked
         buildConfigField("boolean", "GATED", (project.findProperty("gated")?.toString() ?: "false"))
     }
 
     signingConfigs {
+        // Fixed key for sideload APKs (from the SIDELOAD_* secrets) so every new version installs over the previous one.
+        create("sideload") {
+            val ks = System.getenv("SIDELOAD_KEYSTORE_FILE")
+            if (ks != null) { storeFile = file(ks); storePassword = System.getenv("SIDELOAD_STORE_PASSWORD"); keyAlias = System.getenv("SIDELOAD_KEY_ALIAS"); keyPassword = System.getenv("SIDELOAD_KEY_PASSWORD") }
+        }
         create("upload") {
             val ks = System.getenv("UPLOAD_KEYSTORE_FILE")
             if (ks != null) { storeFile = file(ks); storePassword = System.getenv("UPLOAD_STORE_PASSWORD"); keyAlias = System.getenv("UPLOAD_KEY_ALIAS"); keyPassword = System.getenv("UPLOAD_KEY_PASSWORD") }
@@ -30,7 +35,7 @@ android {
             // Signed with the debug key so the release APK installs directly.
             // APK: debug key (sideload). Play bundle: your upload key from the UPLOAD_* secrets.
             val bundling = gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) }
-            signingConfig = if (bundling && System.getenv("UPLOAD_KEYSTORE_FILE") != null) signingConfigs.getByName("upload") else signingConfigs.getByName("debug")
+            signingConfig = if (bundling && System.getenv("UPLOAD_KEYSTORE_FILE") != null) signingConfigs.getByName("upload") else if (System.getenv("SIDELOAD_KEYSTORE_FILE") != null) signingConfigs.getByName("sideload") else signingConfigs.getByName("debug")
         }
     }
 
