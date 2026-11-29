@@ -167,6 +167,8 @@ class WelcomePage(a: MainActivity) : Page(a) {
             listOf(Manifest.permission.POST_NOTIFICATIONS), false)
         l += Perm("cam", "Camera (optional)", "Only for ADAS: signs, lanes and the vehicle ahead. Skip it if you will not use ADAS.",
             listOf(Manifest.permission.CAMERA), true)
+        l += Perm("mic", "Microphone (optional)", "Only for voice commands such as \"report pothole\" or \"speed report\". Skip it if you will not use voice.",
+            listOf(Manifest.permission.RECORD_AUDIO), true)
         return l
     }
 

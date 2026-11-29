@@ -80,6 +80,9 @@ class TripsPage(a: MainActivity) : Page(a) {
     private lateinit var hist: LinearLayout
     private lateinit var sumDist: TextView
     private lateinit var sumTime: TextView
+    private lateinit var sumN: TextView
+    private lateinit var sumEcon: TextView
+    private lateinit var sumCost: TextView
     private lateinit var filterTv: TextView
     private var histSig = ""
     private lateinit var rangeTv: TextView
@@ -120,6 +123,10 @@ class TripsPage(a: MainActivity) : Page(a) {
                 }); addView(sumTime)
             }
         ), ui.lp(10))
+        val (n1, t1) = ui.stat(Ic.ROUTE, "Drives", Ui.CYAN); sumN = t1
+        val (n2, t2) = ui.stat(Ic.LEAF, "Avg economy", Ui.GOOD); sumEcon = t2
+        val (n3, t3) = ui.stat(Ic.FUEL, "Fuel cost", Ui.ORANGE); sumCost = t3
+        c.addView(ui.row(n1, n2, n3), ui.lp(10))
         cur = ui.card("", 13f).apply { visibility = View.GONE; setOnClickListener { } }
         c.addView(cur, ui.lp(12))
         c.addView(ui.row(
@@ -206,6 +213,11 @@ class TripsPage(a: MainActivity) : Page(a) {
         rangeTv.text = TripFilter.describe(filter, since, until, trips.size)
         sumDist.text = "%,.0f km".format(trips.sumOf { it.distanceKm })
         sumTime.text = "%,.0f h".format(trips.sumOf { it.durationS } / 3600.0)
+        sumN.text = trips.size.toString()
+        val ec = trips.filter { it.distanceKm > 0.5 && it.fuel > 0 }
+        sumEcon.text = if (ec.isEmpty()) "--" else ui.econ(ec.sumOf { it.distanceKm } / ec.sumOf { it.fuel })
+        sumCost.text = ui.money(trips.sumOf { it.cost })
+        val perDay = trips.groupBy { ui.date(it.start, "EEE/MMM/dd") }
         hist.removeAllViews()
         if (trips.isEmpty()) {
             hist.addView(ui.iconCard(Ic.ROUTE, Ui.ACC, if (filter == 0) "No drives yet" else "No drives in this period", if (filter == 0) "Trips are saved automatically" else "Choose another period above"), ui.lp(14)); return
@@ -213,7 +225,15 @@ class TripsPage(a: MainActivity) : Page(a) {
         var day = ""
         for (tr in trips) {
             val d = ui.date(tr.start, "EEE/MMM/dd")
-            if (d != day) { day = d; hist.addView(ui.tv(d, 20f, Ui.WHITE, true), ui.lp(18)) }
+            if (d != day) {
+                day = d
+                val g = perDay[d].orEmpty()
+                hist.addView(LinearLayout(a).apply {
+                    gravity = android.view.Gravity.BOTTOM
+                    addView(ui.tv(d, 20f, Ui.WHITE, true), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                    addView(ui.tv("${g.size} drive${if (g.size == 1) "" else "s"} · ${ui.dist(g.sumOf { it.distanceKm }, 1)}", 12.5f, Ui.DIM))
+                }, ui.lp(18))
+            }
             val (tg, tc) = tag(tr.score)
             val (startRow, startTv) = flagRow(Ic.FLAG, Ui.ACC, "…")
             val (endRow, endTv) = flagRow(Ic.FLAG, Ui.BAD, "…")

@@ -162,26 +162,47 @@ class GaragePage(a: MainActivity) : Page(a) {
     override fun onShow() {
         box.removeAllViews()
         box.addView(ui.section("Vehicles"))
+        box.addView(ui.tv("The vehicle with the green frame is the one in use. Tap another vehicle to switch.", 12f, Ui.DIM), ui.lp(2))
         val active = ObdManager.vehicle.id
         for (v in Db.vehicles()) {
-            box.addView(ui.card((if (v.id == active) "✔ " else "") + "${v.title}\n${v.fuel} · ${v.dispL} L · odo ${ui.dist(v.odoKm, 0)}" +
-                    (if (v.year > 0) " · ${v.year}" else ""), 14f, Ui.WHITE, if (v.id == active) Ui.SEL else Ui.CARD), ui.lp(8))
-            box.addView(ui.row(
-                ui.btn("Use", Ui.GOOD) {
-                    if (ObdManager.engine.current != null) ObdManager.stopTrip()
-                    Prefs.activeVehicle = v.id; ObdManager.reloadVehicle(); onShow()
-                },
-                ui.btn("Edit") { edit(v) },
-                ui.btn("Delete", Ui.BAD) {
-                    AlertDialog.Builder(a).setTitle("Delete ${v.name} and all its trips, fuel and service history?")
-                        .setPositiveButton("Delete") { _, _ ->
-                            Docs.purge(a, v.id)
-                            Db.deleteVehicle(v.id)
-                            if (v.id == Prefs.activeVehicle) { Prefs.activeVehicle = 0; ObdManager.reloadVehicle() }
-                            onShow()
-                        }.setNegativeButton("Cancel", null).show()
-                }
-            ), ui.lp(4))
+            val on = v.id == active
+            val col = if (on) Ui.GOOD else Ui.DIM
+            val card = LinearLayout(a).apply {
+                orientation = LinearLayout.VERTICAL
+                background = if (on) ui.outlined(Ui.SEL, Ui.GOOD, 20, 3) else ui.rounded(Ui.CARD, 20)
+                setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12))
+                addView(LinearLayout(a).apply {
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    addView(ui.badge(Ic.CAR, col, 44), LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)).apply { rightMargin = ui.dp(12) })
+                    addView(ui.vbox().apply {
+                        addView(ui.tv(v.title, 16f, Ui.WHITE, true))
+                        addView(ui.tv("${v.fuel} · ${v.dispL} L · odo ${ui.dist(v.odoKm, 0)}" + (if (v.year > 0) " · ${v.year}" else ""), 12.5f, Ui.DIM))
+                    }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                    if (on) addView(ui.chip("IN USE", Ui.GOOD, Ic.CHECK))
+                })
+                addView(ui.row(
+                    if (on) ui.btn("✔ Selected", Ui.GOOD) { }.apply { isEnabled = false; alpha = 0.85f }
+                    else ui.btn("Use this", Ui.ACC) {
+                        if (ObdManager.engine.current != null) ObdManager.stopTrip()
+                        Prefs.activeVehicle = v.id; ObdManager.reloadVehicle(); onShow()
+                    },
+                    ui.btn("Edit", Ui.CARD) { edit(v) },
+                    ui.btn("Delete", Ui.BAD) {
+                        AlertDialog.Builder(a).setTitle("Delete ${v.name} and all its trips, fuel and service history?")
+                            .setPositiveButton("Delete") { _, _ ->
+                                Docs.purge(a, v.id)
+                                Db.deleteVehicle(v.id)
+                                if (v.id == Prefs.activeVehicle) { Prefs.activeVehicle = 0; ObdManager.reloadVehicle() }
+                                onShow()
+                            }.setNegativeButton("Cancel", null).show()
+                    }
+                ), ui.lp(10))
+            }
+            if (!on) card.setOnClickListener {
+                if (ObdManager.engine.current != null) ObdManager.stopTrip()
+                Prefs.activeVehicle = v.id; ObdManager.reloadVehicle(); onShow()
+            }
+            box.addView(card, ui.lp(10))
         }
         box.addView(ui.btn("+ Add vehicle", Ui.GOOD) { edit(Vehicle()) }, ui.lp(14))
         box.addView(ui.tv("Tip: speed limit drives overspeed alerts; RPM limit drives over-rev alerts. " +

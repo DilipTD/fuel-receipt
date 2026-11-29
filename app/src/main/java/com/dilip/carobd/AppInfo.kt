@@ -15,8 +15,8 @@ import android.view.View
 /** App identity, version and developer credit (shown on splash, About, reports, notifications). */
 object AppInfo {
     const val NAME = "Dr. Vittu OBDII Pro"
-    const val VERSION = "4.37.3"
-    const val VERSION_CODE = 64
+    const val VERSION = "4.38.0"
+    const val VERSION_CODE = 65
     const val BUILD_DATE = "27 Nov 2026"
     const val DEVELOPER = "Dilip Kumar TD"
     /** Support e-mail shown in the privacy policy (fill in before publishing). */
@@ -28,6 +28,12 @@ object AppInfo {
     val changelog = """
 v4.37.1 – Road-sign hazard symbols
 • Report-hazard buttons now look like real road signs: red-bordered warning triangles and blue information squares
+
+v4.38.0 – Garage, trips and fuel log
+• Garage: the vehicle in use has a green frame and an IN USE tag; tap any other vehicle to switch
+• Setup and Permissions: microphone (optional) for voice commands
+• Trips: drive count, average economy and fuel cost for the chosen period, and a distance total for each day
+• Fuel log: total spent, average economy and last fill-up at the top, and a spend total for each month
 
 v4.37.3 – Updates install over the old version
 • Every build is signed with the same key, so a new APK updates the app instead of failing with "package conflicts"

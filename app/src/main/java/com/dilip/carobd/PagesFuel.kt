@@ -98,11 +98,25 @@ class FuelPage(a: MainActivity) : Page(a) {
 
     private fun list(info: List<FillInfo>, u: String) {
         val avg = info.mapNotNull { it.econ }.average().takeIf { !it.isNaN() }
+        val byMonth = info.groupBy { ui.date(it.log.t, "MMMM yyyy") }
+        val (c1, d1) = ui.stat(Ic.DATABASE, "Total spent", Ui.ORANGE); d1.text = ui.money(info.sumOf { it.log.cost })
+        val (c2, d2) = ui.stat(Ic.LEAF, "Avg economy", Ui.GOOD); d2.text = avg?.let { "%.1f".format(Locale.US, it) } ?: "--"
+        val last = info.maxByOrNull { it.log.t }?.log
+        val (c3, d3) = ui.stat(Ic.CALENDAR, "Last fill-up", Ui.CYAN); d3.text = last?.let { ui.date(it.t, "dd MMM") } ?: "--"
+        box.addView(ui.row(c1, c2, c3), ui.lp(12))
         var month = ""
         for (f in info) {
             val l = f.log
             val m = ui.date(l.t, "MMMM yyyy")
-            if (m != month) { month = m; box.addView(ui.tv(m, 16f, Ui.DIM, true), ui.lp(16)) }
+            if (m != month) {
+                month = m
+                val g = byMonth[m].orEmpty()
+                box.addView(LinearLayout(a).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(ui.tv(m, 16f, Ui.WHITE, true), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                    addView(ui.tv("${ui.money(g.sumOf { it.log.cost })} · %.1f %s · ${g.size} fill-up${if (g.size == 1) "" else "s"}".format(Locale.US, g.sumOf { it.log.qty }, u), 12f, Ui.DIM))
+                }, ui.lp(16))
+            }
             val ppu = if (l.qty > 0) l.cost / l.qty else 0.0
             val card = LinearLayout(a).apply {
                 orientation = LinearLayout.VERTICAL

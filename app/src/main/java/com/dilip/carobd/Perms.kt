@@ -76,6 +76,8 @@ class PermissionsPage(a: MainActivity) : Page(a) {
                 listOf(Manifest.permission.POST_NOTIFICATIONS))
         permRow(Ic.SCAN, "Camera", "ADAS only – reads road signs, lanes and the vehicle ahead on the phone, pictures are not saved or sent",
             a.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED, listOf(Manifest.permission.CAMERA))
+        permRow(Ic.VOICE, "Microphone", "Voice commands only – the phone's speech recogniser listens once when you tap the mic; audio is not saved or sent by the app",
+            a.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED, listOf(Manifest.permission.RECORD_AUDIO))
         box.addView(ui.iconCard(Ic.GEAR, Ui.CYAN, "Open Android app settings", "Files and other system-level controls", Ui.CARD) { Perms.openSettings(a) }, ui.lp(6))
 
         box.addView(ui.section("Location features", Ic.NAV))

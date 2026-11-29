@@ -40,11 +40,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/release/*.apk CarOBD-Pro-v4.37.3.apk
+          cp app/build/outputs/apk/release/*.apk CarOBD-Pro-v4.38.0.apk
           TAG="car-obd-build-${{ github.run_number }}"
-          AAB=$(ls app/build/outputs/bundle/release/*.aab | head -1); cp "$AAB" CarOBD-Pro-v4.37.3-play.aab
-          gh release create "$TAG" CarOBD-Pro-v4.37.3.apk CarOBD-Pro-v4.37.3-play.aab --target "${{ github.sha }}" \
-            --title "Dr. Vittu OBDII Pro v4.37.3 (build ${{ github.run_number }})" --notes "Dr. Vittu OBDII Pro v4.37.3 – developed by Dilip Kumar TD." --prerelease
+          AAB=$(ls app/build/outputs/bundle/release/*.aab | head -1); cp "$AAB" CarOBD-Pro-v4.38.0-play.aab
+          gh release create "$TAG" CarOBD-Pro-v4.38.0.apk CarOBD-Pro-v4.38.0-play.aab --target "${{ github.sha }}" \
+            --title "Dr. Vittu OBDII Pro v4.38.0 (build ${{ github.run_number }})" --notes "Dr. Vittu OBDII Pro v4.38.0 – developed by Dilip Kumar TD." --prerelease
 
   simulate:
     runs-on: ubuntu-latest
