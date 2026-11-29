@@ -85,6 +85,8 @@ object Prefs {
         set(v) = putB("screenOn", v)
     var gpsEnabled: Boolean get() = b("gps", true)
         set(v) = putB("gps", v)
+    var wakeWord: Boolean get() = b("wakeWord", false)
+        set(v) = putB("wakeWord", v)
     var voiceNotifBtn: Boolean get() = b("voiceNotifBtn", true)
         set(v) = putB("voiceNotifBtn", v)
     var voiceVolKey: Boolean get() = b("voiceVolKey", false)

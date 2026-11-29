@@ -15,8 +15,8 @@ import android.view.View
 /** App identity, version and developer credit (shown on splash, About, reports, notifications). */
 object AppInfo {
     const val NAME = "Dr. Vittu OBDII Pro"
-    const val VERSION = "4.39.0"
-    const val VERSION_CODE = 66
+    const val VERSION = "4.40.0"
+    const val VERSION_CODE = 67
     const val BUILD_DATE = "27 Nov 2026"
     const val DEVELOPER = "Dilip Kumar TD"
     /** Support e-mail shown in the privacy policy (fill in before publishing). */
@@ -28,6 +28,10 @@ object AppInfo {
     val changelog = """
 v4.37.1 – Road-sign hazard symbols
 • Report-hazard buttons now look like real road signs: red-bordered warning triangles and blue information squares
+
+v4.40.0 – Hi Vittu wake word
+• Say "Hi Vittu, report pothole" (or "Hi Vittu", beep, then the hazard) to log a hazard hands-free; off by default, turn it on in More → Permissions
+• Works while the drive service is running; needs Pro and the microphone permission
 
 v4.39.0 – Voice button, fault-code kinds, Excel and PDF reports
 • Voice report: new "🎤 Voice report" button in the drive notification, an app-icon shortcut (long-press the icon), and an option to hold Volume Up while the app is open (More → Permissions)

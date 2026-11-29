@@ -85,6 +85,16 @@ class PermissionsPage(a: MainActivity) : Page(a) {
             { Prefs.roadAssist }, { v -> Prefs.roadAssist = v; if (v) { if (!Perms.locationOk(a)) a.requestPerms(); try { ObdService.start(a); Gps.start(a) } catch (_: Exception) {} } else if (!Prefs.backgroundWatch) try { Gps.stop() } catch (_: Exception) {} })
         feature("Announce speed limits & hazards", "Spoken messages for limit changes, speed breakers, cameras and school zones.",
             { Prefs.roadAnnounce }, { Prefs.roadAnnounce = it })
+        feature("Wake word “Hi Vittu” (hands-free)", "Say \"Hi Vittu, report pothole\" or \"Hi Vittu\" then the hazard. Listens in the background while the drive service runs (uses the microphone and some battery; a speech beep may sound on some phones). Needs Pro and the microphone permission.",
+            { Prefs.wakeWord }, { v ->
+                if (!v) { Prefs.wakeWord = false; WakeWord.stop() }
+                else if (!Pro.allow(a, "Wake word")) { Prefs.wakeWord = false }
+                else {
+                    Prefs.wakeWord = true
+                    if (a.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) a.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), VoiceCmd.REQ)
+                    ObdService.start(a)
+                }
+            })
         feature("Voice report button in the notification", "Adds a \"🎤 Voice report\" button to the drive notification (and to the notification shade while road assistant runs). Tap it, then say \"report pothole\" or \"speed report\".",
             { Prefs.voiceNotifBtn }, { Prefs.voiceNotifBtn = it })
         feature("Hold Volume Up for voice report", "While the app is open on screen, hold the phone's Volume Up button to start listening. A short press still changes the volume.",

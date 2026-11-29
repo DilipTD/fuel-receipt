@@ -444,11 +444,14 @@ class ObdService : Service() {
             if (Build.VERSION.SDK_INT >= 29) {
                 var type = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
                 if (Gps.hasPermission(this)) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+                if (Build.VERSION.SDK_INT >= 30 && Prefs.wakeWord && Pro.isPro() && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+                    type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
                 startForeground(1, n, type)
             } else {
                 startForeground(1, n)
             }
             running = true
+            try { WakeWord.start(applicationContext) } catch (_: Throwable) {}
         } catch (e: Exception) {
             try {
                 if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
@@ -490,6 +493,7 @@ class ObdService : Service() {
 
     override fun onDestroy() {
         inst = null
+        try { WakeWord.stop() } catch (_: Throwable) {}
         watcher?.interrupt(); watcher = null
         running = false
         try {
