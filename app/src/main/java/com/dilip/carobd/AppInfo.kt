@@ -33,6 +33,10 @@ v4.37.3 – Updates install over the old version
 • Every build is signed with the same key, so a new APK updates the app instead of failing with "package conflicts"
 • Uninstall the old version once (back up first); later updates install normally
 
+v4.37.3 – Updates install over the old version
+• Every build is now signed with the same key, so a new APK updates the app instead of failing with "package conflicts"
+• Uninstall the old version once (back up first), then future updates install normally
+
 v4.37.2 – Simpler menu
 • Removed the Service reset page
 • Removed Custom PIDs completely (settings tab, live-data entries, reading and export)

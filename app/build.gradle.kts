@@ -18,6 +18,10 @@ android {
     }
 
     signingConfigs {
+        // Fixed key for sideload APKs so every new version installs over the previous one.
+        create("sideload") {
+            storeFile = file("signing/sideload.jks"); storePassword = "drvittu-sideload"; keyAlias = "sideload"; keyPassword = "drvittu-sideload"
+        }
         // Fixed key for sideload APKs (from the SIDELOAD_* secrets) so every new version installs over the previous one.
         create("sideload") {
             val ks = System.getenv("SIDELOAD_KEYSTORE_FILE")
@@ -35,7 +39,7 @@ android {
             // Signed with the debug key so the release APK installs directly.
             // APK: debug key (sideload). Play bundle: your upload key from the UPLOAD_* secrets.
             val bundling = gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) }
-            signingConfig = if (bundling && System.getenv("UPLOAD_KEYSTORE_FILE") != null) signingConfigs.getByName("upload") else if (System.getenv("SIDELOAD_KEYSTORE_FILE") != null) signingConfigs.getByName("sideload") else signingConfigs.getByName("debug")
+            signingConfig = if (bundling && System.getenv("UPLOAD_KEYSTORE_FILE") != null) signingConfigs.getByName("upload") else if (System.getenv("SIDELOAD_KEYSTORE_FILE") != null) signingConfigs.getByName("sideload") else signingConfigs.getByName("sideload")
         }
     }
 
