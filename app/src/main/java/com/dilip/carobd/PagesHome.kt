@@ -203,7 +203,7 @@ class HomePage(a: MainActivity) : Page(a) {
             ui.menuTile(Ic.SHIELD, "Car health", Ui.GOOD) { a.show("Health") }
         ), ui.lp(2))
         box.addView(ui.grid(
-            ui.menuTile(Ic.WARN, "Report hazard", Ui.WARN) { HazardQuick.show(a) },
+            HazardQuick.entryTile(a, "Report hazard") { HazardQuick.show(a) },
             ui.menuTile(Ic.VOICE, "Voice report", Ui.CYAN) { VoiceCmd.listen(a) },
             ui.menuTile(Ic.SCAN, "ADAS", Ui.VIOLET) { a.show("Signs") },
             ui.menuTile(Ic.ROUTE, "Road assistant", Ui.GOOD) { a.show("Road") }

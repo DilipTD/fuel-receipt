@@ -29,6 +29,10 @@ object AppInfo {
 v4.37.1 – Road-sign hazard symbols
 • Report-hazard buttons now look like real road signs: red-bordered warning triangles and blue information squares
 
+v4.37.1 – Hazard report as road signs
+• Report hazard now shows real road signs (warning triangles, blue information signs) with their full names, bigger and easier to recognise
+• The Report hazard buttons on Home and the ADAS page use the warning sign
+
 v4.37.0 – Pro unlock
 • New More → Pro page: one-time Lifetime Pro or Yearly Pro through Google Play
 • Free: live data, fault codes, trips, fuel, garage, documents, backup

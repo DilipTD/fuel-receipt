@@ -211,7 +211,7 @@ class Ui(val a: Activity) {
         }
     }
 
-    private fun pressable(normal: Drawable, pressed: Drawable) = StateListDrawable().apply {
+    fun pressable(normal: Drawable, pressed: Drawable) = StateListDrawable().apply {
         addState(intArrayOf(android.R.attr.state_pressed), pressed)
         addState(intArrayOf(), normal)
     }

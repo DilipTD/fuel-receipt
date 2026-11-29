@@ -55,6 +55,7 @@ object HazardQuick {
         fun fill() { p.style = android.graphics.Paint.Style.FILL }
         fun line() { p.style = android.graphics.Paint.Style.STROKE }
         when (kind) {
+            "warn" -> { fill(); c.drawRoundRect(android.graphics.RectF(cx - 1.4f * u, cy - 6 * u, cx + 1.4f * u, cy + 2.5f * u), u, u, p); c.drawCircle(cx, cy + 5.5f * u, 1.5f * u, p) }
             "bump" -> { line(); val pa = android.graphics.Path(); pa.moveTo(cx - 6 * u, cy + 3 * u); pa.cubicTo(cx - 3 * u, cy - 6 * u, cx + 3 * u, cy - 6 * u, cx + 6 * u, cy + 3 * u); c.drawPath(pa, p); c.drawLine(cx - 7 * u, cy + 3 * u, cx + 7 * u, cy + 3 * u, p)
                 p.strokeWidth = r * 0.06f; c.drawLine(cx - 5 * u, cy + 6 * u, cx + 5 * u, cy + 6 * u, p) }
             "pothole" -> { fill(); p.color = Color.argb(90, Color.red(ink), Color.green(ink), Color.blue(ink)); c.drawOval(android.graphics.RectF(cx - 6 * u, cy - 1.5f * u, cx + 6 * u, cy + 4 * u), p)
@@ -87,19 +88,44 @@ object HazardQuick {
         }
     }
 
-    /** A card tile: coloured symbol circle with its name under it, in the app's card style. */
-    private class Tile(a: MainActivity, val kind: String, val col: Int) : android.view.View(a) {
-        private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-        private val label = RoadAssist.labelFor(kind)
-        override fun onDraw(c: android.graphics.Canvas) {
-            val w = width.toFloat(); val h = height.toFloat()
-            p.style = android.graphics.Paint.Style.FILL; p.color = Ui.CARD; c.drawRoundRect(0f, 0f, w, h, 16 * resources.displayMetrics.density, 16 * resources.displayMetrics.density, p)
-            p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = 1.5f * resources.displayMetrics.density; p.color = Color.argb(140, Color.red(col), Color.green(col), Color.blue(col))
-            c.drawRoundRect(1f, 1f, w - 1, h - 1, 16 * resources.displayMetrics.density, 16 * resources.displayMetrics.density, p)
-            drawSymbol(c, kind, w / 2, h * 0.43f, Math.min(w * 0.36f, h * 0.31f), col)
-            p.style = android.graphics.Paint.Style.FILL; p.color = Color.WHITE; p.textAlign = android.graphics.Paint.Align.CENTER; p.isFakeBoldText = true
-            p.textSize = 10f * resources.displayMetrics.density; var lb = label; while (p.measureText(lb) > w - 6 * resources.displayMetrics.density && lb.length > 4) lb = lb.dropLast(1); c.drawText(lb, w / 2, h - 7 * resources.displayMetrics.density, p)
-        }
+    /** A road sign as a view. kind "warn" = the plain warning triangle with an exclamation mark. */
+    class SignView(ctx: android.content.Context, val kind: String, val sizeDp: Int) : android.view.View(ctx) {
+        override fun onMeasure(w: Int, h: Int) { val d = (sizeDp * resources.displayMetrics.density).toInt(); setMeasuredDimension(d, d) }
+        override fun onDraw(c: android.graphics.Canvas) { drawSymbol(c, kind, width / 2f, height / 2f - height * 0.03f, width * 0.46f, Color.WHITE) }
+    }
+
+    /** A card tile: the road sign with its full name under it (wraps to two lines). */
+    private fun signTile(a: MainActivity, kind: String, col: Int, signDp: Int): LinearLayout = LinearLayout(a).apply {
+        val ui = a.ui
+        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+        background = ui.pressable(ui.rounded(Ui.CARD, 16), ui.outlined(Ui.SEL, col, 16, 1))
+        setPadding(ui.dp(4), ui.dp(8), ui.dp(4), ui.dp(6))
+        addView(SignView(a, kind, signDp))
+        addView(ui.tv(RoadAssist.labelFor(kind), 11.5f, Color.WHITE, true).apply { gravity = Gravity.CENTER; maxLines = 2; setLineSpacing(0f, 0.95f) }, ui.lp(4))
+    }
+
+    /** Home-style tile for the "Report hazard" entry: shows a real warning sign instead of a generic icon. */
+    fun entryTile(a: MainActivity, label: String, onClick: () -> Unit): LinearLayout = LinearLayout(a).apply {
+        val ui = a.ui
+        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+        background = ui.pressable(ui.rounded(Ui.CARD, 20), ui.outlined(Ui.SEL, Ui.WARN, 20, 1))
+        setPadding(ui.dp(6), ui.dp(12), ui.dp(6), ui.dp(12)); minimumHeight = ui.dp(104)
+        addView(SignView(a, "warn", 46))
+        addView(ui.tv(label, 12.5f, Color.WHITE).apply { gravity = Gravity.CENTER; maxLines = 2 }, ui.lp(6))
+        setOnClickListener { onClick() }; ui.pressAnim(this)
+    }
+
+    /** Wide button with the warning sign, for pages. */
+    fun entryRow(a: MainActivity, label: String, sub: String, onClick: () -> Unit): LinearLayout = LinearLayout(a).apply {
+        val ui = a.ui
+        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+        background = ui.pressable(ui.rounded(Ui.CARD, 16), ui.outlined(Ui.SEL, Ui.WARN, 16, 1))
+        setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8))
+        addView(SignView(a, "warn", 44))
+        addView(LinearLayout(a).apply { orientation = LinearLayout.VERTICAL
+            addView(ui.tv(label, 15f, Color.WHITE, true)); addView(ui.tv(sub, 11.5f, Ui.DIM)) },
+            LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { leftMargin = ui.dp(12) })
+        setOnClickListener { onClick() }; ui.pressAnim(this)
     }
 
     /** Compact symbol picker (scrolls, fits landscape): one tap reports and closes. */
@@ -107,13 +133,13 @@ object HazardQuick {
         val ui = a.ui
         val dm = a.resources.displayMetrics
         val availDp = (dm.widthPixels / dm.density) - 70f
-        val tile = if (dm.heightPixels < dm.widthPixels) 62 else 72          // landscape: smaller
-        val cols = (availDp / (tile + 8)).toInt().coerceIn(3, 6)
+        val tile = if (dm.heightPixels < dm.widthPixels) 84 else 96          // big, easy-to-read signs
+        val cols = (availDp / (tile + 8)).toInt().coerceIn(3, 5)
         val grid = GridLayout(a).apply { columnCount = cols; setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4)) }
         var dlg: AlertDialog? = null
         for (k in kinds) {
-            val t = Tile(a, k, colors[k] ?: Ui.ACC).apply { setOnClickListener { ui.toast(save(k)); dlg?.dismiss() } }
-            grid.addView(t, GridLayout.LayoutParams().apply { width = ui.dp(tile); height = ui.dp(tile + 12); setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
+            val t = signTile(a, k, colors[k] ?: Ui.ACC, tile - 34).apply { setOnClickListener { ui.toast(save(k)); dlg?.dismiss() } }
+            grid.addView(t, GridLayout.LayoutParams().apply { width = ui.dp(tile); height = ui.dp(tile + 14); setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
         }
         val sv = android.widget.ScrollView(a).apply { addView(grid) }
         val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL
