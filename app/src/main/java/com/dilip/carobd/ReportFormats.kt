@@ -76,7 +76,7 @@ object XlsxWriter {
     private fun cell(r: Int, c: Int, v: String, style: Int): String {
         val ref = col(c) + r
         val clean = v.replace(",", "")
-        return if (style == 0 && clean.length <= 15 && num.matches(clean) && v.count { it == ',' } in 0..4 && !v.startsWith(",")) "<c r=\"$ref\"><v>$clean</v></c>"
+        return if ((style == 0 || style == 1) && clean.length <= 15 && num.matches(clean) && v.count { it == ',' } in 0..4 && !v.startsWith(",")) "<c r=\"$ref\"${if (style != 0) " s=\"$style\"" else ""}><v>$clean</v></c>"
         else "<c r=\"$ref\" t=\"inlineStr\"${if (style != 0) " s=\"$style\"" else ""}><is><t xml:space=\"preserve\">${esc(v)}</t></is></c>"
     }
 
