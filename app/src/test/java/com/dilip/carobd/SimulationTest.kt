@@ -1661,7 +1661,7 @@ class ReportFormatTest : SimBase() {
         val k = SmartAi.kinds
         if (k["P0300"] == setOf("Stored", "Pending") && k["P0171"] == setOf("Pending") && k["P0420"] == setOf("Permanent")) Report.ok("Codes are grouped as stored, temporary and permanent") else Report.bad("Kinds wrong: $k")
         SmartAi.kinds = emptyMap()
-        val wk = listOf("Hi Vittu report pothole" to "report pothole", "hey vittu, speed breaker" to "speed breaker", "Hi Vittu" to "", "hello vitu" to "", "hi there" to null, "report pothole" to null)
+        val wk = listOf("Hi Vittu report pothole" to "report pothole", "hey vittu, speed breaker" to "speed breaker", "Hi Vittu" to "", "hello vitu" to "", "hi bittu pothole" to "pothole", "hi victor speed report" to "speed report", "hi there" to null, "report pothole" to null, "hi video" to null, "hello world" to null)
         val bad = wk.filter { WakeWord.find(it.first) != it.second }
         if (bad.isEmpty()) Report.ok("Wake phrase \"Hi Vittu\" is recognised with or without a command") else Report.bad("Wake phrase wrong for $bad")
         if (VoiceCmd.handle(WakeWord.find("hi vittu report pothole") ?: "").isNotBlank()) Report.ok("Command after the wake phrase is understood") else Report.bad("Command after wake phrase lost")

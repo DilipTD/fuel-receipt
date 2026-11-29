@@ -27,25 +27,92 @@ object WakeWord {
     @Volatile private var pausedUntil = 0L
     @Volatile var lastHeard = ""
 
-    private val wake = Regex("""\b(hi|hey|hai|hello|ok|okay)[\s,]*(vittu|vitu|vittoo|vithu|vitthu|vitoo|vithoo|victor|bittu|wittu|vidhu|vettu)\b""")
+    private val greet = setOf("hi", "hii", "hey", "hay", "hai", "high", "hello", "ok", "okay", "o", "hi,")
+    private val names = setOf("vittu", "vitu", "vittoo", "vithu", "vitthu", "vitoo", "vithoo", "victor", "bittu", "wittu", "vidhu", "vettu", "veetu", "veetoo", "weetu", "witu",
+        "wetu", "bitu", "betu", "vito", "vitto", "vidu", "vittoh", "bhittu", "bhitu", "fitu", "fittu", "vitto", "vithu", "vishu", "vistu")
 
+    private fun lev(a: String, b: String): Int {
+        var p = IntArray(b.length + 1) { it }
+        for (i in 1..a.length) { val c = IntArray(b.length + 1); c[0] = i
+            for (j in 1..b.length) c[j] = minOf(p[j] + 1, c[j - 1] + 1, p[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
+            p = c }
+        return p[b.length]
+    }
+    private fun isName(w: String) = w in names || (w.length in 3..8 && w[0] in "vbwf" && minOf(lev(w, "vittu"), lev(w, "vitu")) <= 1)
+
+    /** Returns the words spoken after the wake phrase ("" if nothing), or null when the phrase is not in the text. */
     fun find(text: String): String? {
-        val t = text.lowercase().replace(Regex("[^a-z0-9\\s,]"), " ")
-        val m = wake.find(t) ?: return null
-        return t.substring(m.range.last + 1).trim(' ', ',')
+        val words = text.lowercase().replace(Regex("[^a-z0-9\\s]"), " ").split(Regex("\\s+")).filter { it.isNotEmpty() }
+        for (i in words.indices) {
+            val w = words[i]
+            val nameAt = when {
+                isName(w) && (i == 0 || words[i - 1] in greet || w in names) -> i
+                else -> -1
+            }
+            val two = if (nameAt < 0 && i + 1 < words.size && (w in greet) && isName(words[i] + words[i + 1])) i + 1 else -1   // "hi vi tu"
+            val at = if (nameAt >= 0) nameAt else if (w in greet && i + 1 < words.size && isName(words[i + 1])) i + 1 else two
+            if (at >= 0) return words.drop(at + 1).joinToString(" ")
+        }
+        return null
+    }
+
+    @Volatile var status = "Off"
+    @Volatile private var offline = true
+
+    private fun errName(e: Int) = when (e) {
+        SpeechRecognizer.ERROR_NO_MATCH -> "nothing recognised"; SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "silence"
+        SpeechRecognizer.ERROR_AUDIO -> "audio problem"; SpeechRecognizer.ERROR_CLIENT -> "client"; SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "no microphone permission"
+        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "no internet for the speech service"
+        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "recogniser busy"; SpeechRecognizer.ERROR_SERVER -> "speech service error"
+        12, 13 -> "language not available offline (switching to online)"; else -> "code $e"
+    }
+
+    /** One-time check for the Permissions page: listens for ~6 s and reports what the phone heard. */
+    fun test(ctx: Context, cb: (String) -> Unit) {
+        if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { cb("Microphone permission is off"); return }
+        if (!SpeechRecognizer.isRecognitionAvailable(ctx)) { cb("This phone has no speech recogniser"); return }
+        pauseFor(12_000)
+        h.postDelayed({
+            try {
+                val r = SpeechRecognizer.createSpeechRecognizer(ctx.applicationContext)
+                var done = false
+                fun fin(m: String) { if (!done) { done = true; try { r.destroy() } catch (_: Throwable) {}; cb(m) } }
+                r.setRecognitionListener(object : RecognitionListener {
+                    override fun onReadyForSpeech(p: Bundle?) { cb("Listening… say \"Hi Vittu\" now") }
+                    override fun onBeginningOfSpeech() {}
+                    override fun onRmsChanged(v: Float) {}
+                    override fun onBufferReceived(b: ByteArray?) {}
+                    override fun onEndOfSpeech() {}
+                    override fun onError(e: Int) { fin("Heard nothing usable: ${errName(e)}") }
+                    override fun onResults(b: Bundle?) {
+                        val l = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+                        val hit = l.firstOrNull { find(it) != null }
+                        fin(if (hit != null) "✔ Wake word recognised in: “$hit”" else "✘ Heard: " + (if (l.isEmpty()) "nothing" else l.take(3).joinToString(" | ") { "“$it”" }) + " – not recognised as Hi Vittu")
+                    }
+                    override fun onPartialResults(b: Bundle?) {}
+                    override fun onEvent(t: Int, b: Bundle?) {}
+                })
+                r.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+                })
+            } catch (e: Throwable) { cb("Test failed: ${e.message}") }
+        }, 400)
     }
 
     /** Called when the drive service starts or the setting changes. Does nothing unless the option is on, the microphone is allowed and Pro is active. */
     fun start(ctx: Context) {
-        if (on || !Prefs.wakeWord || !Pro.isPro()) return
-        if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
-        if (!SpeechRecognizer.isRecognitionAvailable(ctx)) return
-        app = ctx.applicationContext; on = true
+        if (on) return
+        if (!Prefs.wakeWord) { status = "Off"; return }
+        if (!Pro.isPro()) { status = "Needs Pro"; return }
+        if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { status = "Waiting for the microphone permission"; return }
+        if (!SpeechRecognizer.isRecognitionAvailable(ctx)) { status = "This phone has no speech recogniser"; return }
+        app = ctx.applicationContext; on = true; status = "Starting…"
         try { Gps.start(ctx) } catch (_: Throwable) {}
         h.post { listen() }
     }
 
-    fun stop() { on = false; commandMode = false; h.post { destroy() } }
+    fun stop() { on = false; status = "Off"; commandMode = false; h.post { destroy() } }
 
     /** The manual voice button needs the microphone: give it way for a moment. */
     fun pauseFor(ms: Long) { pausedUntil = System.currentTimeMillis() + ms; h.post { destroy() } }
@@ -63,17 +130,20 @@ object WakeWord {
         try {
             val r = SpeechRecognizer.createSpeechRecognizer(c); rec = r
             r.setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(p: Bundle?) {}
+                override fun onReadyForSpeech(p: Bundle?) { status = if (commandMode) "Listening for your command…" else "Listening for “Hi Vittu”" }
                 override fun onBeginningOfSpeech() {}
                 override fun onRmsChanged(v: Float) {}
                 override fun onBufferReceived(b: ByteArray?) {}
                 override fun onEndOfSpeech() {}
                 override fun onError(e: Int) {
+                    if (e == 12 || e == 13) offline = false
+                    if (e != SpeechRecognizer.ERROR_NO_MATCH && e != SpeechRecognizer.ERROR_SPEECH_TIMEOUT) status = "Problem: ${errName(e)}"
                     if (commandMode) { commandMode = false; say("I did not hear a command") }
                     retry(if (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) 300L else 2500L)
                 }
                 override fun onResults(b: Bundle?) {
                     val list = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+                    if (list.isNotEmpty()) lastHeard = list[0]
                     if (commandMode) {
                         commandMode = false
                         var reply = "I did not hear a command"
@@ -85,7 +155,6 @@ object WakeWord {
                     }
                     for (t in list) {
                         val rest = find(t) ?: continue
-                        lastHeard = t
                         if (rest.isNotBlank()) { say(VoiceCmd.handle(rest)); retry(700) }
                         else { beep(); commandMode = true; retry(250) }
                         return
@@ -98,7 +167,7 @@ object WakeWord {
             r.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
-                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, offline)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
             })
         } catch (_: Throwable) { retry(4000) }

@@ -95,6 +95,12 @@ class PermissionsPage(a: MainActivity) : Page(a) {
                     ObdService.start(a)
                 }
             })
+        if (Prefs.wakeWord) {
+            box.addView(ui.tv("Status: ${WakeWord.status}" + if (WakeWord.lastHeard.isNotBlank()) "\nLast heard: “${WakeWord.lastHeard}”" else "", 12f, Ui.CYAN).apply { setPadding(ui.dp(8), 0, ui.dp(8), 0) }, ui.lp(2))
+            val res = ui.tv("", 12.5f, Ui.WHITE).apply { setPadding(ui.dp(8), 0, ui.dp(8), 0) }
+            box.addView(ui.btn("Test wake word (say “Hi Vittu” now)", Ui.CARD) { res.text = "Starting…"; WakeWord.test(a) { m -> a.runOnUiThread { res.text = m } } }, ui.lp(4))
+            box.addView(res, ui.lp(2))
+        }
         feature("Voice report button in the notification", "Adds a \"🎤 Voice report\" button to the drive notification (and to the notification shade while road assistant runs). Tap it, then say \"report pothole\" or \"speed report\".",
             { Prefs.voiceNotifBtn }, { Prefs.voiceNotifBtn = it })
         feature("Hold Volume Up for voice report", "While the app is open on screen, hold the phone's Volume Up button to start listening. A short press still changes the volume.",
