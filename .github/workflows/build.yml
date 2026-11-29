@@ -21,7 +21,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.11.1'
 
       - name: Build APK
         run: gradle :app:assembleRelease --no-daemon --stacktrace
@@ -30,9 +30,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/release/*.apk CarOBD-Pro-v4.35.0.apk
+          cp app/build/outputs/apk/release/*.apk CarOBD-Pro-v4.36.0.apk
           TAG="car-obd-build-${{ github.run_number }}"
-          gh release create "$TAG" CarOBD-Pro-v4.35.0.apk --target "${{ github.sha }}" \
+          gh release create "$TAG" CarOBD-Pro-v4.36.0.apk --target "${{ github.sha }}" \
             --title "Dr. Vittu OBDII Pro v4.20.3 (build ${{ github.run_number }})" --notes "Dr. Vittu OBDII Pro v4.20.3 – developed by Dilip Kumar TD." --prerelease
 
   simulate:
@@ -45,7 +45,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.11.1'
       - name: Simulate the whole app (Robolectric + emulated ELM327 car)
         continue-on-error: true
         run: gradle :app:testDebugUnitTest --no-daemon --stacktrace --continue

@@ -15,6 +15,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
+import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -176,6 +177,20 @@ class MainActivity : Activity() {
         val splash = buildSplash()
         if (showWelcome) frame.addView(splash, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
         setContentView(frame)
+        // Android 15/16 draw apps edge-to-edge: keep the content clear of the status bar, navigation bar and camera cut-out
+        root.setOnApplyWindowInsetsListener { v, ins ->
+            val full = current == "Car" || current == "HUD" || current == "Vision"
+            var l = 0; var t = 0; var r = 0; var b = 0
+            if (!full) {
+                if (Build.VERSION.SDK_INT >= 30) {
+                    val i = ins.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()); l = i.left; t = i.top; r = i.right; b = i.bottom
+                } else {
+                    @Suppress("DEPRECATION") run { l = ins.systemWindowInsetLeft; t = ins.systemWindowInsetTop; r = ins.systemWindowInsetRight; b = ins.systemWindowInsetBottom }
+                }
+            }
+            v.setPadding(l, t, r, b)
+            ins
+        }
         Theme.applyRoot(this, root)
         rootRef = root
         if (showWelcome) {
@@ -422,6 +437,7 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     private fun goFullScreen(on: Boolean) {
         val d = window.decorView
+        try { rootRef.requestApplyInsets() } catch (_: Throwable) {}
         if (on) {
             d.systemUiVisibility = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_FULLSCREEN or
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN

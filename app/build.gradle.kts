@@ -5,14 +5,14 @@ plugins {
 
 android {
     namespace = "com.dilip.carobd"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.dilip.carobd"
         minSdk = 24
-        targetSdk = 34
-        versionCode = 59
-        versionName = "4.35.0"
+        targetSdk = 36
+        versionCode = 60
+        versionName = "4.36.0"
     }
 
     buildTypes {
