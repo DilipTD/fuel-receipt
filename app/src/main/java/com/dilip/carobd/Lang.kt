@@ -79,7 +79,7 @@ object Theme {
         applied = Prefs.theme + Prefs.language
         if (light) root.setLayerType(View.LAYER_TYPE_HARDWARE, paint())
         else root.setLayerType(View.LAYER_TYPE_NONE, null)
-        val flag = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        val flag = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or (if (android.os.Build.VERSION.SDK_INT >= 26) View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0)
         @Suppress("DEPRECATION")
         act.window.decorView.systemUiVisibility = if (light) act.window.decorView.systemUiVisibility or flag
         else act.window.decorView.systemUiVisibility and flag.inv()

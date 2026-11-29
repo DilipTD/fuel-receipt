@@ -62,6 +62,8 @@ object AutoStart {
 /** Re-schedules the maintenance reminder job after a phone restart. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
+        // only react to the system's own restart / update broadcasts
+        if (intent.action !in setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, "android.intent.action.QUICKBOOT_POWERON", "android.intent.action.LOCKED_BOOT_COMPLETED")) return
         try {
             Prefs.init(ctx)
             Db.init(ctx)

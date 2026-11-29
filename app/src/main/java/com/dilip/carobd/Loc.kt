@@ -12,6 +12,7 @@ import java.util.concurrent.Executors
 /** Position and distance helpers. */
 object Loc {
     /** Best known position: live GPS → last system fix → parked position. */
+    @android.annotation.SuppressLint("MissingPermission")   // checked by Gps.hasPermission just below
     fun here(ctx: Context, allowPark: Boolean = true): Pair<Double, Double>? {
         Gps.last?.let { return it.latitude to it.longitude }
         if (Gps.hasPermission(ctx)) try {
