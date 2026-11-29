@@ -288,7 +288,7 @@ class DiagPage(a: MainActivity) : Page(a) {
             sb.append("\n■ $label ($h): ${if (st == "ok") "${l.size} code(s)" else st}\n")
             l.forEach { appendDtc(sb, it); Db.insertDtc(vid, it) }
         }
-        sb.append("\nFTB = failure-type byte. 'history' = stored but not failing now.\nABS/airbag/body modules on many brands use other addresses – add them as custom PIDs or use a brand tool.")
+        sb.append("\nFTB = failure-type byte. 'history' = stored but not failing now.\nABS/airbag/body modules on many brands use other addresses – use a brand tool for them.")
         sb.toString()
     }
 

@@ -31,7 +31,7 @@ v4.37.1 – Road-sign hazard symbols
 
 v4.37.2 – Simpler menu
 • Removed the Service reset page
-• Removed the Custom PIDs tab from Settings
+• Removed Custom PIDs completely (settings tab, live-data entries, reading and export)
 
 v4.37.1 – Hazard report as road signs
 • Report hazard now shows real road signs (warning triangles, blue information signs) with their full names, bigger and easier to recognise

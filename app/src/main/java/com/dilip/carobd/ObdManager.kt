@@ -33,7 +33,6 @@ object ObdManager {
     @Volatile var deviceName = ""
     val values = ConcurrentHashMap<Int, Double>()
     val texts = ConcurrentHashMap<Int, String>()
-    val customValues = ConcurrentHashMap<String, String>()
     val history = ConcurrentHashMap<Int, Ring>()
     @Volatile var monitorRaw: IntArray? = null
     @Volatile var supported: Set<Int> = emptySet()
@@ -111,7 +110,7 @@ object ObdManager {
         userDisconnected = false
         state = State.CONNECTING
         status = "Connecting…"
-        values.clear(); texts.clear(); customValues.clear(); history.clear(); batteryV = null
+        values.clear(); texts.clear(); history.clear(); batteryV = null
         SpecEngine.reset()
         AlertCenter.resetSession()
         jobs.clear()
@@ -322,7 +321,6 @@ object ObdManager {
         if (0x01 !in slow) slow.add(0, 0x01)
         if (Prefs.voltMethod == "ECU" && 0x42 in supported && 0x42 !in slow) slow.add(0x42)
         var slowIdx = 0
-        var customIdx = 0
         var cycle = 0
         var lastCsv = 0L
         var lastTrack = 0L
@@ -416,10 +414,6 @@ object ObdManager {
                         if (slow.isNotEmpty()) {
                             readPid(elm, slow[slowIdx % slow.size]); slowIdx++
                         }
-                    }
-                    val customs = Prefs.customPids
-                    if (customs.isNotEmpty() && !light) {
-                        readCustom(elm, customs[customIdx % customs.size]); customIdx++
                     }
                     if (cycle % 10 == 0) elm.batteryVoltage()?.let { recordVolt(it) }
                     if (preCrank && (values[0x0C] ?: 0.0) > 400) preCrank = false
@@ -692,25 +686,6 @@ object ObdManager {
         } catch (_: Exception) {
         }
         return true
-    }
-
-    private fun readCustom(elm: Elm327, c: CustomPid) {
-        try {
-            val req = c.request.replace(" ", "").uppercase()
-            val rs = elm.request(req, c.header.ifBlank { null }, 3000)
-            if (c.header.isNotBlank()) elm.setHeader(null)
-            val first = req.substring(0, 2).toInt(16)
-            val r = rs.firstOrNull { it.data.isNotEmpty() && it.data[0] == first + 0x40 }
-            if (r == null) {
-                customValues[c.name] = "no data"; return
-            }
-            val skip = req.length / 2
-            val data = if (r.data.size > skip) r.data.copyOfRange(skip, r.data.size) else IntArray(0)
-            val v = Expr(c.formula.ifBlank { "A" }, Expr.varsFrom(data)).eval()
-            customValues[c.name] = "%.2f %s".format(v, c.unit)
-        } catch (e: Exception) {
-            customValues[c.name] = "err: ${e.message}"
-        }
     }
 
     /**

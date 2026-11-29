@@ -230,7 +230,7 @@ class LivePage(a: MainActivity) : Page(a) {
             "calc:econ" -> m.engine.instantKmpl?.let { "%.1f".format(it) } ?: "--"
             "calc:acc" -> "%+.2f".format(m.engine.liveAccelG)
             "calc:batt" -> ui.f(m.batteryV, 2)
-            else -> m.customValues[e.key.removePrefix("c:")] ?: "…"
+            else -> "…"
         }
     }
 
@@ -243,7 +243,6 @@ class LivePage(a: MainActivity) : Page(a) {
         list += Entry("calc:acc", "Acceleration", "g", "Engine", null)
         list += Entry("calc:batt", "Battery (pin 16)", "V", "Electrical", null)
         for (p in m.supported.filter { !Pids.isBitmap(it) }) { val d = Pids.byId[p]; list += Entry("p$p", d?.name ?: Pids.nameOf(p), d?.unit ?: "", category(p), p) }
-        for (cp in Prefs.customPids) list += Entry("c:${cp.name}", cp.name, "", "Custom", null)
         return list
     }
 
@@ -393,7 +392,7 @@ class LivePage(a: MainActivity) : Page(a) {
         } else l.addView(ui.tv(if (e.pid != null) "Standard OBD-II reading reported by the engine computer." else "Value calculated by the app from other readings.", 12.5f, Color.parseColor("#D5DEE8")), ui.lp(4))
         val cyc = ObdManager.cycleMs
         l.addView(ui.tv(
-            (if (e.pid != null) "PID 0x%02X · Mode 01 · direct ECU value".format(e.pid) else if (e.key.startsWith("c:")) "Custom PID" else "Calculated by the app") +
+            (if (e.pid != null) "PID 0x%02X · Mode 01 · direct ECU value".format(e.pid) else "Calculated by the app") +
                     (if (cyc > 0) " · refreshed about every %.1f s".format(cyc / 1000.0) else ""), 11f, Ui.DIM), ui.lp(10))
 
         val pinned = e.key in pins()
@@ -531,9 +530,9 @@ class LivePage(a: MainActivity) : Page(a) {
         val pids = m.supported.filter { !Pids.isBitmap(it) }
         val c = SpecEngine.ctx()
         val issueKey = if (cat == "Issues") allEntries().filter { (stOf(it, c)?.level ?: 0) >= 1 }.joinToString(",") { it.key } else ""
-        val s = pids.joinToString(",") + "|" + Prefs.customPids.joinToString(",") { it.name } + "|" + cat + "|" + Prefs.liveSortIssues + "|" + Prefs.livePins + "|" + issueKey
+        val s = pids.joinToString(",") + "|" + "|" + cat + "|" + Prefs.liveSortIssues + "|" + Prefs.livePins + "|" + issueKey
         if (s != sig) { sig = s; rebuild() }
-        head.text = "${pids.size} signals · ${Prefs.customPids.size} custom · ${m.cycleMs} ms cycle"
+        head.text = "${pids.size} signals · ${m.cycleMs} ms cycle"
 
         m.fuelRate()?.let { ring("calc:fuel").add(it.toFloat()) }
         m.engine.instantKmpl?.let { ring("calc:econ").add(it.toFloat()) }
@@ -623,7 +622,6 @@ class LivePage(a: MainActivity) : Page(a) {
             val rg = SpecEngine.specFor(p, c)?.let { SpecEngine.rangeText(p, it) } ?: ""
             sb.append("%02X,\"%s\",%.3f,%s,%s,\"%s\"\n".format(p, d?.name ?: Pids.nameOf(p), v, d?.unit ?: "", st?.label ?: "", rg))
         }
-        for ((k, v) in m.customValues) sb.append("custom,\"$k\",$v,,,\n")
         sb.append("\n# ${AppInfo.credit}\n")
         val path = Exporter.writeText(a, "carobd_snapshot_${stamp()}.csv", "text/csv", sb.toString())
         ui.toast(if (path != null) "Saved to $path" else "Export failed")

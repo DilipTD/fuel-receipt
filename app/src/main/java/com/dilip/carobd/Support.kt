@@ -15,27 +15,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/* ---------------- Custom PID ---------------- */
-
-class CustomPid(
-    val name: String,
-    val header: String,
-    val request: String,
-    val formula: String,
-    val unit: String
-) {
-    fun toJson(): JSONObject = JSONObject()
-        .put("name", name).put("header", header).put("request", request)
-        .put("formula", formula).put("unit", unit)
-
-    companion object {
-        fun fromJson(o: JSONObject) = CustomPid(
-            o.optString("name"), o.optString("header"), o.optString("request"),
-            o.optString("formula"), o.optString("unit")
-        )
-    }
-}
-
 /* ---------------- Global settings ---------------- */
 
 object Prefs {
@@ -356,96 +335,12 @@ object Prefs {
         set(v) = sp.edit().putString("livePins", v).apply()
     var liveSortIssues: Boolean get() = b("liveSortIssues", true)
         set(v) = putB("liveSortIssues", v)
-    var resetProfiles: String
-        get() = sp.getString("resetProfiles", "[]") ?: "[]"
-        set(v) = sp.edit().putString("resetProfiles", v).apply()
     var wifiHost: String
         get() = sp.getString("host", "192.168.0.10") ?: "192.168.0.10"
         set(v) = sp.edit().putString("host", v).apply()
     var wifiPort: Int
         get() = sp.getInt("port", 35000)
         set(v) = sp.edit().putInt("port", v).apply()
-
-    var customPids: List<CustomPid>
-        get() {
-            val a = try { JSONArray(sp.getString("custom", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
-            return (0 until a.length()).map { CustomPid.fromJson(a.getJSONObject(it)) }
-        }
-        set(v) {
-            val a = JSONArray()
-            v.forEach { a.put(it.toJson()) }
-            sp.edit().putString("custom", a.toString()).apply()
-        }
-}
-
-/* ---------------- Formula evaluator for custom PIDs ---------------- */
-
-/** Evaluates expressions like "(A*256+B)/4 - 40" with variables A..H. Supports + - * / % ( ). */
-class Expr(private val s: String, private val vars: Map<Char, Double>) {
-    private var i = 0
-
-    fun eval(): Double {
-        val v = expr()
-        skip()
-        if (i < s.length) throw IllegalArgumentException("Unexpected '${s[i]}'")
-        return v
-    }
-
-    private fun skip() {
-        while (i < s.length && s[i] == ' ') i++
-    }
-
-    private fun peek(): Char? {
-        skip(); return if (i < s.length) s[i] else null
-    }
-
-    private fun expr(): Double {
-        var v = term()
-        while (true) {
-            when (peek()) {
-                '+' -> { i++; v += term() }
-                '-' -> { i++; v -= term() }
-                else -> return v
-            }
-        }
-    }
-
-    private fun term(): Double {
-        var v = factor()
-        while (true) {
-            when (peek()) {
-                '*' -> { i++; v *= factor() }
-                '/' -> { i++; v /= factor() }
-                '%' -> { i++; v %= factor() }
-                else -> return v
-            }
-        }
-    }
-
-    private fun factor(): Double {
-        val c = peek() ?: throw IllegalArgumentException("Unexpected end")
-        if (c == '-') { i++; return -factor() }
-        if (c == '(') {
-            i++
-            val v = expr()
-            if (peek() != ')') throw IllegalArgumentException("Missing )")
-            i++
-            return v
-        }
-        if (c.isLetter()) {
-            i++
-            return vars[c.uppercaseChar()] ?: throw IllegalArgumentException("Unknown variable $c")
-        }
-        val st = i
-        while (i < s.length && (s[i].isDigit() || s[i] == '.')) i++
-        if (st == i) throw IllegalArgumentException("Bad character '$c'")
-        return s.substring(st, i).toDouble()
-    }
-
-    companion object {
-        fun varsFrom(data: IntArray): Map<Char, Double> =
-            data.withIndex().filter { it.index < 8 }.associate { ('A' + it.index) to it.value.toDouble() }
-    }
 }
 
 /* ---------------- Helpers ---------------- */

@@ -72,7 +72,7 @@ object HealthScore {
         val fn = if (veh.isEv) "Fuel" else "Fuel"
         val low = if (veh.isEv) "charge soon" else "refuel now"
         items += when {
-            fuel == null -> Item(fn, if (veh.isEv) Ic.BATTERY else Ic.FUEL, -1, if (veh.isEv) "No SoC data (set a custom PID)" else "No live data")
+            fuel == null -> Item(fn, if (veh.isEv) Ic.BATTERY else Ic.FUEL, -1, if (veh.isEv) "No SoC data from the car" else "No live data")
             fuel <= Prefs.lowFuelPct -> Item(fn, Ic.FUEL, 2, "%.0f %% – $low".format(fuel))
             fuel <= 25 -> Item(fn, Ic.FUEL, 1, "%.0f %% – getting low".format(fuel))
             else -> Item(fn, Ic.FUEL, 0, "%.0f %%".format(fuel))
