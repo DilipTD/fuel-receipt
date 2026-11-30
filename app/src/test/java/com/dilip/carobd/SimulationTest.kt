@@ -2018,6 +2018,7 @@ class MoreAlertsTest : SimBase() {
             {"type":"node","id":3,"lat":50.0,"lon":8.0118,"tags":{"hazard":"flooding"}}]}"""
         val tile = RoadAssist.parseTile(body, 50.0, 8.01, 3000.0, false)
         if (tile != null) RoadAssist.addTileForTest(tile)
+        Thread.sleep(3200)
         fun fix(lo: Double) { val l = android.location.Location("t"); l.latitude = 50.0; l.longitude = lo; l.speed = (50 / 3.6).toFloat(); l.bearing = 90f; l.accuracy = 5f; RoadAssist.onLocation(l) }
         for (i in 0 until 5) fix(8.0098 + i * 0.00004)
         AdasPlus.update(System.currentTimeMillis(), 50.0)
@@ -2046,6 +2047,7 @@ class TrafficTest : SimBase() {
             {"type":"node","id":1,"lat":50.0,"lon":8.0108,"tags":{"highway":"traffic_signals"}}]}"""
         val tile = RoadAssist.parseTile(body, 50.0, 8.01, 3000.0, false)
         if (tile != null) RoadAssist.addTileForTest(tile)
+        Thread.sleep(3200)   // hazards refresh at most every 3 s, also across tests
         fun fix(lo: Double) { val l = android.location.Location("t"); l.latitude = 50.0; l.longitude = lo; l.speed = (40 / 3.6).toFloat(); l.bearing = 90f; l.accuracy = 5f; RoadAssist.onLocation(l) }
         for (i in 0 until 5) fix(8.0098 + i * 0.00004)
         AdasPlus.update(System.currentTimeMillis(), 40.0)
