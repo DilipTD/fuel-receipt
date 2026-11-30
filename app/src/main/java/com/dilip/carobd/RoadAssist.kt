@@ -184,7 +184,9 @@ object RoadAssist {
     fun labelFor(kind: String) = when (kind) {
         "bump" -> "Speed breaker"; "camera" -> "Speed camera"; "pothole" -> "Pothole"; "curve" -> "Sharp curve"
         "school" -> "School zone"; "hospital" -> "Hospital zone"; "rail" -> "Level crossing"; "toll" -> "Toll plaza"; "accident" -> "Accident"; "flood" -> "Waterlogging"
-        "work" -> "Road work"; "animal" -> "Animals"; "police" -> "Police check"; "fog" -> "Fog"; "narrow" -> "Narrow road"; else -> "Hazard"
+        "work" -> "Road work"; "animal" -> "Animals"; "police" -> "Police check"; "fog" -> "Fog"; "narrow" -> "Narrow road"
+        "cross" -> "Pedestrian crossing"; "rumble" -> "Rumble strip"; "hill" -> "Steep hill"; "round" -> "Roundabout"; "tunnel" -> "Tunnel"
+        "junction" -> "Dangerous junction"; "slip" -> "Slippery road"; "rocks" -> "Falling rocks"; else -> "Hazard"
     }
 
     fun reportHazard(kind: String): Boolean {
@@ -222,6 +224,7 @@ object RoadAssist {
         if (!f.exists()) return
         try {
             val root = JSONObject(f.readText())
+            val old = root.optInt("v", 1) < 2   // saved before the extra warning types: still used, but refreshed when online
             val ta = root.getJSONArray("tiles")
             for (i in 0 until ta.length()) {
                 val o = ta.getJSONObject(i)
@@ -234,7 +237,7 @@ object RoadAssist {
                 }
                 val hz = ArrayList<Hazard>(); val ha = o.getJSONArray("hz")
                 for (k in 0 until ha.length()) { val h = ha.getJSONObject(k); hz += Hazard(h.getString("k"), h.getDouble("a"), h.getDouble("o"), h.optString("b", labelFor(h.getString("k")))) }
-                tiles += Tile(o.getDouble("la"), o.getDouble("lo"), o.getDouble("r"), o.getLong("t"), ways, hz, o.optInt("lt") == 1)
+                tiles += Tile(o.getDouble("la"), o.getDouble("lo"), o.getDouble("r"), if (old) 0L else o.getLong("t"), ways, hz, o.optInt("lt") == 1)
             }
         } catch (_: Exception) {
             tiles.clear()
@@ -255,7 +258,7 @@ object RoadAssist {
                 t.hz.forEach { ha.put(JSONObject().put("k", it.kind).put("a", it.lat).put("o", it.lon).put("b", it.label)) }
                 ta.put(JSONObject().put("la", t.la).put("lo", t.lo).put("r", t.r).put("t", t.t).put("lt", if (t.lite) 1 else 0).put("ways", wa).put("hz", ha))
             }
-            f.writeText(JSONObject().put("v", 1).put("tiles", ta).toString())
+            f.writeText(JSONObject().put("v", 2).put("tiles", ta).toString())
         } catch (_: Exception) {
         }
     }
@@ -277,7 +280,7 @@ object RoadAssist {
         val kb = (file()?.length() ?: 0L) / 1024
         val n = synchronized(tiles) { tiles.size }
         val nl = synchronized(tiles) { tiles.count { it.lite } }
-        return if (n == 0) "No saved map yet – drive with internet, or download this area" else "$n saved area(s)${if (nl > 0) " ($nl wide highway)" else ""} · ${if (kb > 1024) "%.1f MB".format(kb / 1024.0) else "$kb KB"} · works offline"
+        return if (n == 0) "No saved map yet – drive with internet, or download this area" else "$n saved area(s)${if (nl > 0) " ($nl wide highway)" else ""} · ${if (kb > 1024) "%.1f MB".format(kb / 1024.0) else "$kb KB"} · works offline" + hazardSummary().let { if (it.isEmpty()) "" else "\nMap warnings: $it" }
     }
 
     fun clearSaved() { synchronized(tiles) { tiles.clear(); estCache.clear(); file()?.delete() }; info = null; next = null; curve = null }
@@ -433,10 +436,13 @@ object RoadAssist {
         val ri = r.toInt()
         val q = if (lite) "[out:json][timeout:90];(way(around:$ri,$la,$lo)[\"highway\"~\"^($MAJOR_ROADS)\$\"];" +
                 "node(around:$ri,$la,$lo)[\"highway\"=\"speed_camera\"];node(around:$ri,$la,$lo)[\"traffic_calming\"~\"bump|hump|table|cushion\"];" +
-                "node(around:$ri,$la,$lo)[\"railway\"=\"level_crossing\"];node(around:$ri,$la,$lo)[\"barrier\"=\"toll_booth\"];);out tags geom;" else "[out:json][timeout:50];(way(around:$ri,$la,$lo)[\"highway\"~\"^($OK_ROADS)\$\"];" +
+                "node(around:$ri,$la,$lo)[\"railway\"=\"level_crossing\"];node(around:$ri,$la,$lo)[\"barrier\"=\"toll_booth\"];" +
+                "node(around:$ri,$la,$lo)[\"hazard\"];node(around:$ri,$la,$lo)[\"enforcement\"];way(around:$ri,$la,$lo)[\"highway\"=\"construction\"];);out tags geom;" else "[out:json][timeout:50];(way(around:$ri,$la,$lo)[\"highway\"~\"^($OK_ROADS)\$\"];" +
                 "node(around:$ri,$la,$lo)[\"highway\"=\"speed_camera\"];node(around:$ri,$la,$lo)[\"traffic_calming\"];" +
                 "node(around:$ri,$la,$lo)[\"amenity\"~\"^(school|hospital)\$\"];node(around:$ri,$la,$lo)[\"railway\"=\"level_crossing\"];" +
-                "node(around:$ri,$la,$lo)[\"barrier\"=\"toll_booth\"];);out tags geom;"
+                "node(around:$ri,$la,$lo)[\"barrier\"=\"toll_booth\"];node(around:$ri,$la,$lo)[\"hazard\"];node(around:$ri,$la,$lo)[\"enforcement\"];" +
+                "node(around:$ri,$la,$lo)[\"highway\"=\"crossing\"][\"crossing\"!=\"unmarked\"];node(around:$ri,$la,$lo)[\"barrier\"=\"cattle_grid\"];" +
+                "way(around:$ri,$la,$lo)[\"highway\"=\"construction\"];);out tags geom;"
         var body: String? = null
         val errs = ArrayList<String>()
         val hosts = listOf("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
@@ -462,13 +468,23 @@ object RoadAssist {
         }
         if (body == null) { lastErr = errs.takeLast(2).joinToString("; "); return null }
         lastErr = ""
-        val els = JSONObject(body ?: return null).optJSONArray("elements") ?: return null
+        return parseTile(body ?: return null, la, lo, r, lite)
+    }
+
+    /** Turns the Overpass answer into roads and warnings. */
+    internal fun parseTile(body: String, la: Double, lo: Double, r: Double, lite: Boolean): Tile? {
+        val els = JSONObject(body).optJSONArray("elements") ?: return null
         val ways = ArrayList<Way>(); val hz = ArrayList<Hazard>()
         for (i in 0 until els.length()) {
             val e = els.getJSONObject(i); val tags = e.optJSONObject("tags") ?: JSONObject()
             if (e.getString("type") == "way") {
                 val g = e.optJSONArray("geometry") ?: continue
                 if (g.length() < 2) continue
+                if (tags.optString("highway") == "construction") {   // a road under construction: warn about road work
+                    val mid = g.getJSONObject(g.length() / 2)
+                    hz += Hazard("work", mid.getDouble("lat"), mid.getDouble("lon"), "Road work")
+                    continue
+                }
                 var pts = DoubleArray(g.length() * 2)
                 for (k in 0 until g.length()) { val p = g.getJSONObject(k); pts[k * 2] = p.getDouble("lat"); pts[k * 2 + 1] = p.getDouble("lon") }
                 if (lite && g.length() > 3) pts = thin(pts)
@@ -483,13 +499,25 @@ object RoadAssist {
                 if (tags.optString("junction") == "roundabout") fl = fl or 8
                 fl = fl or ((tags.optString("lanes").toIntOrNull() ?: 0).coerceIn(0, 15) shl 8)
                 ways += Way(e.getLong("id"), tags.optString("name"), tags.optString("ref"), tags.optString("highway"), lim, ow, pts, fl, hgv, bus)
+                // warnings that come from the road itself
+                val n2 = pts.size
+                val inc = Regex("-?\\d+(\\.\\d+)?").find(tags.optString("incline"))?.value?.toDoubleOrNull()
+                if (inc != null && abs(inc) >= 8 && tags.optString("incline").contains("%")) { hz += Hazard("hill", pts[0], pts[1], "Steep hill"); hz += Hazard("hill", pts[n2 - 2], pts[n2 - 1], "Steep hill") }
+                if (tags.optString("tunnel") == "yes") { hz += Hazard("tunnel", pts[0], pts[1], "Tunnel"); hz += Hazard("tunnel", pts[n2 - 2], pts[n2 - 1], "Tunnel") }
+                if (tags.optString("junction") == "roundabout") { var sa = 0.0; var so = 0.0; for (q in 0 until n2 / 2) { sa += pts[q * 2]; so += pts[q * 2 + 1] }; hz += Hazard("round", sa / (n2 / 2), so / (n2 / 2), "Roundabout") }
             } else {
                 val nl = e.optDouble("lat", Double.NaN); val no = e.optDouble("lon", Double.NaN)
                 if (nl.isNaN()) continue
                 val tc = tags.optString("traffic_calming")
+                val enf = tags.optString("enforcement")
                 when {
                     tags.optString("highway") == "speed_camera" -> hz += Hazard("camera", nl, no, "Speed camera")
+                    enf.isNotEmpty() -> hz += Hazard("camera", nl, no, if (enf == "traffic_signals" || enf == "red_light") "Red-light camera" else "Speed camera")
+                    tags.optString("hazard").isNotEmpty() -> hz += hazardFromTag(tags.optString("hazard"), nl, no)
+                    tc == "rumble_strip" -> hz += Hazard("rumble", nl, no, "Rumble strip")
                     tc.isNotEmpty() -> hz += Hazard("bump", nl, no, if (tc.contains("bump") || tc.contains("hump") || tc == "table" || tc == "cushion") "Speed breaker" else "Traffic calming")
+                    tags.optString("highway") == "crossing" -> hz += Hazard("cross", nl, no, "Pedestrian crossing")
+                    tags.optString("barrier") == "cattle_grid" -> hz += Hazard("animal", nl, no, "Cattle grid")
                     tags.optString("amenity") == "school" -> hz += Hazard("school", nl, no, "School zone")
                     tags.optString("amenity") == "hospital" -> hz += Hazard("hospital", nl, no, "Hospital zone")
                     tags.optString("railway") == "level_crossing" -> hz += Hazard("rail", nl, no, "Level crossing")
@@ -498,6 +526,36 @@ object RoadAssist {
             }
         }
         return Tile(la, lo, r, System.currentTimeMillis(), ways, hz, lite)
+    }
+
+    /** OpenStreetMap hazard=* values mapped to the app's warning kinds. */
+    private fun hazardFromTag(v: String, la: Double, lo: Double): Hazard {
+        val t = v.substringBefore(';').trim().lowercase()
+        return when {
+            t == "bump" || t == "speed_bump" -> Hazard("bump", la, lo, "Speed breaker")
+            t == "damaged_road" || t == "pothole" -> Hazard("pothole", la, lo, "Damaged road")
+            t == "dangerous_junction" || t == "junction" -> Hazard("junction", la, lo, "Dangerous junction")
+            t == "slippery_road" || t == "ice" || t == "snow" || t == "slippery" -> Hazard("slip", la, lo, "Slippery road")
+            t.contains("rock") -> Hazard("rocks", la, lo, "Falling rocks")
+            t == "animal_crossing" || t == "cattle" || t == "deer" || t == "animals" -> Hazard("animal", la, lo, "Animals on the road")
+            t == "roadworks" || t == "road_works" || t == "construction" -> Hazard("work", la, lo, "Road work")
+            t == "turn" || t == "curve" || t == "bend" || t == "sharp_curve" || t == "winding_road" -> Hazard("curve", la, lo, "Sharp curve")
+            t == "road_narrows" || t == "narrow" -> Hazard("narrow", la, lo, "Road narrows")
+            t == "steep_slope" || t == "downhill" || t == "steep_hill" -> Hazard("hill", la, lo, "Steep hill")
+            t == "children" || t == "school" -> Hazard("school", la, lo, "Children crossing")
+            t == "pedestrians" || t == "pedestrian_crossing" -> Hazard("cross", la, lo, "Pedestrian crossing")
+            t == "flooding" || t == "flood" || t == "water" -> Hazard("flood", la, lo, "Waterlogging")
+            t == "fog" -> Hazard("fog", la, lo, "Fog")
+            else -> Hazard("warn", la, lo, "Road warning")
+        }
+    }
+
+    /** How many warnings of each kind are in the saved maps, e.g. "3 speed cameras · 12 speed breakers". */
+    fun hazardSummary(): String {
+        val cnt = LinkedHashMap<String, Int>()
+        synchronized(tiles) { for (t in tiles) for (h in t.hz) cnt[h.kind] = (cnt[h.kind] ?: 0) + 1 }
+        if (cnt.isEmpty()) return ""
+        return cnt.entries.sortedByDescending { it.value }.joinToString(" · ") { "${it.value} ${labelFor(it.key).lowercase()}" }
     }
 
     /** Drop points closer than 12 m to the previous kept one (keeps bends, shrinks the wide highway maps). */
@@ -854,7 +912,12 @@ object RoadAssist {
             val key = "hz-${z.kind}-${"%.4f".format(Locale.US, z.lat)}-${"%.4f".format(Locale.US, z.lon)}"
             val slow = z.kind == "school" || z.kind == "hospital"
             if (slow && spd < 30) continue
+            if ((z.kind == "cross" || z.kind == "round") && spd < 20) continue
             val txt = when (z.kind) {
+                "work" -> "Road work ahead, slow down"; "cross" -> "Pedestrian crossing ahead"; "rumble" -> "Rumble strips ahead, slow down"
+                "hill" -> "Steep hill ahead"; "round" -> "Roundabout ahead, give way"; "tunnel" -> "Tunnel ahead, headlights on"
+                "junction" -> "Dangerous junction ahead"; "slip" -> "Slippery road ahead"; "rocks" -> "Falling rocks area ahead"
+                "narrow" -> "Road narrows ahead"; "animal" -> "Animals on the road ahead"; "flood" -> "Waterlogging ahead"
                 "camera" -> "Speed camera ahead"; "bump", "pothole" -> "${z.label} ahead, slow down"
                 "curve" -> "Sharp curve ahead" + (if (z.adv > 0) ", ease to ${z.adv}" else ", slow down"); "rail" -> "Level crossing ahead, be ready to stop"; "toll" -> "Toll plaza ahead"
                 "school" -> "School zone ahead, drive carefully"; "hospital" -> "Hospital zone ahead, keep quiet and slow"

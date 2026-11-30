@@ -15,8 +15,8 @@ import android.view.View
 /** App identity, version and developer credit (shown on splash, About, reports, notifications). */
 object AppInfo {
     const val NAME = "Dr. Vittu OBDII Pro"
-    const val VERSION = "4.42.4"
-    const val VERSION_CODE = 74
+    const val VERSION = "4.43.0"
+    const val VERSION_CODE = 75
     const val BUILD_DATE = "27 Nov 2026"
     const val DEVELOPER = "Dilip Kumar TD"
     /** Support e-mail shown in the privacy policy (fill in before publishing). */
@@ -28,6 +28,12 @@ object AppInfo {
     val changelog = """
 v4.37.1 – Road-sign hazard symbols
 • Report-hazard buttons now look like real road signs: red-bordered warning triangles and blue information squares
+
+v4.43.0 – More road warnings from the map
+• New map warnings: road work (roads under construction and roadwork signs), pedestrian crossings, rumble strips, steep hills, roundabouts, tunnels, dangerous junctions, slippery road, falling rocks, narrowing road, animal crossings and cattle grids
+• Speed cameras now include speed and red-light enforcement points; map hazard signs are read as speed breaker, damaged road, sharp curve and more
+• Each one has its own road-sign picture and a spoken warning ahead
+• Road page shows how many warnings of each kind are saved; older saved maps are refreshed when online so they gain the new warnings
 
 v4.42.4 – Lane lines on motorways
 • The lane is now the pair of lines next to the car (dashed lane lines), not the heavy outer edge, kerb stripes or guard rail further away

@@ -1849,3 +1849,35 @@ class AlertGateTest : SimBase() {
         if (!d) Report.ok("Same sentence under another name is suppressed") else Report.bad("Same sentence repeated under a different key")
     }
 }
+
+
+class MapWarningsTest : SimBase() {
+    @Test
+    fun mapWarnings() {
+        val app = RuntimeEnvironment.getApplication(); Prefs.init(app)
+        Report.head("Map warnings from OpenStreetMap data")
+        fun node(id: Int, lat: Double, tags: String) = """{"type":"node","id":$id,"lat":$lat,"lon":77.5,"tags":{$tags}}"""
+        val els = listOf(
+            node(1, 12.001, "\"highway\":\"speed_camera\""),
+            node(2, 12.002, "\"traffic_calming\":\"table\""),
+            node(3, 12.003, "\"traffic_calming\":\"rumble_strip\""),
+            node(4, 12.004, "\"hazard\":\"roadworks\""),
+            node(5, 12.005, "\"hazard\":\"dangerous_junction\""),
+            node(6, 12.006, "\"hazard\":\"slippery_road\""),
+            node(7, 12.007, "\"hazard\":\"turn\""),
+            node(8, 12.008, "\"highway\":\"crossing\",\"crossing\":\"zebra\""),
+            node(9, 12.009, "\"enforcement\":\"traffic_signals\""),
+            node(10, 12.010, "\"hazard\":\"falling_rocks\""),
+            """{"type":"way","id":20,"tags":{"highway":"construction"},"geometry":[{"lat":12.02,"lon":77.5},{"lat":12.021,"lon":77.5},{"lat":12.022,"lon":77.5}]}""",
+            """{"type":"way","id":21,"tags":{"highway":"primary","incline":"10%","tunnel":"yes"},"geometry":[{"lat":12.03,"lon":77.5},{"lat":12.031,"lon":77.5}]}""",
+            """{"type":"way","id":22,"tags":{"highway":"secondary","junction":"roundabout"},"geometry":[{"lat":12.04,"lon":77.5},{"lat":12.0401,"lon":77.5002},{"lat":12.0402,"lon":77.5}]}""")
+        val body = """{"elements":[${els.joinToString(",")}]}"""
+        val t = RoadAssist.parseTile(body, 12.0, 77.5, 3000.0, false)
+        val kinds = t?.hz?.map { it.kind }?.groupingBy { it }?.eachCount() ?: emptyMap()
+        for ((k, n) in listOf("camera" to 2, "bump" to 1, "rumble" to 1, "work" to 2, "junction" to 1, "slip" to 1, "curve" to 1, "cross" to 1, "rocks" to 1, "hill" to 2, "tunnel" to 2, "round" to 1))
+            if ((kinds[k] ?: 0) == n) Report.ok("Map warning '$k' found ($n)") else Report.bad("Map warning '$k': expected $n, got ${kinds[k] ?: 0}")
+        val roads = t?.ways?.size ?: -1
+        if (roads == 2) Report.ok("Road under construction is a warning, not a road ($roads roads kept)") else Report.bad("Roads kept: $roads (expected 2)")
+        if (RoadAssist.labelFor("work") == "Road work" && RoadAssist.labelFor("cross") == "Pedestrian crossing" && RoadAssist.labelFor("rumble") == "Rumble strip") Report.ok("Warning names are readable") else Report.bad("Warning names missing")
+    }
+}
