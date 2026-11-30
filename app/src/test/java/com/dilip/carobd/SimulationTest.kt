@@ -2156,6 +2156,18 @@ class FuelImportTest : SimBase() {
         val m = mi.rows.firstOrNull()
         if (m != null && Math.abs(m.odo - 160.9344) < 0.01 && Math.abs(m.qty - 37.85411784) < 0.01) Report.ok("Miles and US gallons converted to km and litres") else Report.bad("Unit conversion wrong")
         if (FuelImport.parse("hello,world\n1,2").rows.isEmpty()) Report.ok("A non-fuel file is refused") else Report.bad("Accepted a wrong file")
+        val fl = FuelImport.parse("\"## Vehicle\"\n\"Name\",\"DistUnit\",\"FuelUnit\",\"ConsumptionUnit\",\"ImportCSVDateFormat\"\n\"x\",\"0\",\"0\",\"0\",\"yyyy-MM-dd\"\n\"## Log\"\n" +
+            "\"Data\",\"Odo (km)\",\"Fuel (litres)\",\"Full\",\"Price (optional)\",\"l/100km (optional)\",\"latitude (optional)\",\"longitude (optional)\",\"City (optional)\",\"Notes (optional)\",\"Missed\",\"TankNumber\",\"FuelType\",\"VolumePrice\",\"StationID\",\"ExcludeDistance\",\"UniqueId\",\"TripId\"\n" +
+            "\"2025-03-01\",\"500\",\"30.5\",\"1\",\"3000\",\"0\",\"\",\"\",\"\",\"\",\"0\",\"1\",\"100\",\"98.36\",\"0\",\"0\",\"5\",\"0\"\n")
+        if (fl.rows.size == 1 && Math.abs(fl.rows[0].qty - 30.5) < 1e-9 && Math.abs(fl.rows[0].cost - 3000.0) < 1e-9) Report.ok("Fuelio export header names (Data, Fuel (litres), Price (optional)) read") else Report.bad("Fuelio header not read: ${fl.rows.size} ${fl.note}")
+        val sc = FuelImport.parse("Date;Odometer;Litres;Total cost;Full\n01/03/2025 10:15;1.000,5;32,40;3.150,75;yes\n02/04/2025 09:00;1.400;28,10;2.700;no\n")
+        if (sc.rows.size == 2 && Math.abs(sc.rows[0].odo - 1000.5) < 1e-9 && Math.abs(sc.rows[0].qty - 32.4) < 1e-9 && Math.abs(sc.rows[0].cost - 3150.75) < 1e-9 && !sc.rows[1].full) Report.ok("Semicolon file with decimal commas, thousand dots and dd/MM/yyyy read") else Report.bad("Semicolon file: ${sc.rows.size}")
+        val up = FuelImport.parse("date,odo,fuel,unit price\n2025-05-01,100,10,95.5\n")
+        if (up.rows.size == 1 && Math.abs(up.rows[0].cost - 955.0) < 1e-9) Report.ok("Cost worked out from price per litre when no total column") else Report.bad("Unit price cost wrong")
+        val u16 = FuelImport.decode(byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + "Date,Odo,Fuel,Price\n2025-01-01,1,1,1\n".toByteArray(Charsets.UTF_16LE))
+        if (FuelImport.parse(u16).rows.size == 1) Report.ok("UTF-16 file decoded") else Report.bad("UTF-16 not read")
+        val bad = FuelImport.parse("foo,bar\n1,2")
+        if (bad.rows.isEmpty() && bad.note.contains("foo")) Report.ok("Wrong file reports the columns it found") else Report.bad("No column list in error: ${bad.note}")
         Report.flush("Fuel import")
     }
 }

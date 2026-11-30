@@ -75,10 +75,10 @@ class FuelPage(a: MainActivity) : Page(a) {
     /** Called with the chosen file: reads it, shows what was found, and imports after confirmation. */
     fun importPicked(uri: android.net.Uri?) {
         if (uri == null) return
-        val text = try { a.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } } catch (_: Exception) { null }
+        val text = try { a.contentResolver.openInputStream(uri)?.use { FuelImport.decode(it.readBytes()) } } catch (_: Exception) { null }
         if (text == null) { ui.toast("Could not read that file"); return }
         val p = FuelImport.parse(text)
-        if (p.rows.isEmpty()) { ui.toast(if (p.note.isNotEmpty()) p.note else "No fill-ups found in this file"); return }
+        if (p.rows.isEmpty()) { AlertDialog.Builder(a).setTitle("Import fuel log").setMessage(if (p.note.isNotEmpty()) p.note else "No fill-ups found in this file" + if (p.skipped > 0) " (${p.skipped} rows could not be read: check the date and number columns)" else "").setPositiveButton("OK", null).show(); return }
         val v = ObdManager.vehicle
         val dup = FuelImport.duplicates(v.id, p.rows)
         val first = p.rows.minOf { it.t }; val last = p.rows.maxOf { it.t }
