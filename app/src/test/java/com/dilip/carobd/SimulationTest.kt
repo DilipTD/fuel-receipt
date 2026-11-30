@@ -1847,6 +1847,7 @@ class AlertGateTest : SimBase() {
         if (!c) Report.ok("Normal announcement waits after a safety warning") else Report.bad("Announcement spoken right after a warning")
         val d = Alerts.allow("t-other", "Pedestrian ahead. Slow down", 6000, true)
         if (!d) Report.ok("Same sentence under another name is suppressed") else Report.bad("Same sentence repeated under a different key")
+        Report.flush("Voice warnings gate")
     }
 }
 
@@ -1879,5 +1880,6 @@ class MapWarningsTest : SimBase() {
         val roads = t?.ways?.size ?: -1
         if (roads == 2) Report.ok("Road under construction is a warning, not a road ($roads roads kept)") else Report.bad("Roads kept: $roads (expected 2)")
         if (RoadAssist.labelFor("work") == "Road work" && RoadAssist.labelFor("cross") == "Pedestrian crossing" && RoadAssist.labelFor("rumble") == "Rumble strip") Report.ok("Warning names are readable") else Report.bad("Warning names missing")
+        Report.flush("Map warnings")
     }
 }
