@@ -44,15 +44,6 @@ object Geo {
         }
     }
 
-    /** Synchronous variant for background threads. */
-    fun endpointsNow(tripId: Long): Pair<Pair<Double, Double>, Pair<Double, Double>>? {
-        ends[tripId]?.let { return it }
-        val g = try { Db.track(tripId).filter { it.lat != null && it.lon != null } } catch (_: Exception) { return null }
-        if (g.size < 2) return null
-        val r = (g.first().lat!! to g.first().lon!!) to (g.last().lat!! to g.last().lon!!)
-        ends[tripId] = r; return r
-    }
-
     fun name(ctx: android.content.Context, lat: Double, lon: Double, cb: (String) -> Unit) {
         val key = "%.3f,%.3f".format(Locale.US, lat, lon)
         cache[key]?.let { cb(it); return }

@@ -60,9 +60,6 @@ class SettingsPage(a: MainActivity) : Page(a) {
 
     override fun onShow() = populate()
 
-    /** Opens Settings on a given tab (5 = Home Assistant). */
-    fun openTab(i: Int) { tab = i }
-
     private fun applySaves() {
         try { saves.forEach { it() } } catch (e: Exception) { ui.toast("Could not save: ${e.message}") }
         if (Theme.applied != Prefs.theme + Prefs.language) a.recreate()

@@ -157,21 +157,6 @@ class DiagPage(a: MainActivity) : Page(a) {
 
     /* ---------------- AI diagnosis ---------------- */
 
-    private fun aiScan() = ObdManager.runDiag("AI scan – reading all modules") { e ->
-        val vid = ObdManager.vehicle.id
-        val found = LinkedHashSet<String>()
-        val all = ArrayList<Dtc>()
-        for ((mode, kind) in listOf("03" to "Stored", "07" to "Pending", "0A" to "Permanent")) {
-            e.readDtcs(mode, kind).forEach { Db.insertDtc(vid, it); found += it.code; all += it }
-        }
-        for ((h, label) in listOf("7E0" to "Engine ECU", "7E1" to "Transmission (TCU)")) {
-            try { e.readUdsDtcs(h, label).first.forEach { Db.insertDtc(vid, it); found += it.code; all += it } } catch (_: Exception) { }
-        }
-        SmartAi.record(all)
-        SmartAi.lastScan = found.toList(); SmartAi.scanId++
-        if (found.isEmpty()) "AI scan complete – no fault codes found. 👍" else "AI scan complete – ${found.size} code(s). See the analysis above."
-    }
-
     private fun askCode() {
         val et = ui.edit("e.g. P0171", "")
         et.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
@@ -181,12 +166,6 @@ class DiagPage(a: MainActivity) : Page(a) {
                 val cds = et.text.toString().split(Regex("[,\\s]+")).map { it.trim().uppercase() }.filter { Regex("[PCBU][0-9A-F]{4}").matches(it) }
                 if (cds.isEmpty()) ui.toast("Enter a code such as P0300") else { manual.addAll(cds); renderedScan = -1; renderAi() }
             }.setNegativeButton("Cancel", null).show()
-    }
-
-    private fun shareAi() {
-        if (reports.isEmpty()) { ui.toast("Nothing to share yet – run AI diagnosis first"); return }
-        a.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
-            .putExtra(Intent.EXTRA_SUBJECT, "AI diagnosis – ${ObdManager.vehicle.title}").putExtra(Intent.EXTRA_TEXT, SmartAi.toText(reports)), "Share AI report"))
     }
 
     private fun renderAi() {
@@ -352,25 +331,6 @@ class DiagPage(a: MainActivity) : Page(a) {
             } catch (_: Exception) {
             }
         }
-        sb.toString()
-    }
-
-    private fun vehicleInfo() = ObdManager.runDiag("Reading vehicle info") { e ->
-        val m = ObdManager
-        val sb = StringBuilder()
-        sb.append("Vehicle profile: ${m.vehicle.title} (${m.vehicle.fuel})\n")
-        sb.append("VIN: ${e.info09(0x02).ifEmpty { "n/a" }}\n")
-        sb.append("Calibration ID: ${e.info09(0x04).ifEmpty { "n/a" }}\n")
-        sb.append("ECU name: ${e.info09(0x0A).ifEmpty { "n/a" }}\n")
-        sb.append("Adapter: ${m.elmVersion}\n")
-        sb.append("Protocol: ${e.protocol}\n")
-        sb.append("Battery (adapter): ${ui.f(e.batteryVoltage(), 2, " V")}\n")
-        e.pid01(0x1C)?.let { sb.append("OBD standard: ${Pids.byId[0x1C]?.text?.invoke(it)}\n") }
-        e.pid01(0x51)?.let { sb.append("Fuel type (ECU): ${Pids.byId[0x51]?.text?.invoke(it)}\n") }
-        e.pid01(0xA6)?.let { sb.append("Odometer (ECU): ${ui.dist(Pids.byId[0xA6]?.decode?.invoke(it), 1)}\n") }
-        sb.append("Odometer (app): ${ui.dist(m.vehicle.odoKm, 0)}\n")
-        sb.append("Supported mode-01 PIDs (${m.supported.size}): ")
-        sb.append(m.supported.joinToString(" ") { "%02X".format(it) })
         sb.toString()
     }
 

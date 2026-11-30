@@ -391,11 +391,6 @@ object Coach {
 
 /* ======================= Nearby ======================= */
 
-fun Page.openNearby(query: String) {
-    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(query))).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
-    try { a.startActivity(intent) } catch (_: Exception) { ui.toast("No maps app found") }
-}
-
 /* ======================= PDF report ======================= */
 
 object PdfReport {

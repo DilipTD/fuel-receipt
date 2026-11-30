@@ -244,7 +244,7 @@ class RoadPage(a: MainActivity) : Page(a) {
         if (i.basis.isNotEmpty()) msg.append("Why: ${i.basis}.\n\n")
         msg.append("Road: ${i.highway.replace('_', ' ')}")
         if (i.lanes > 0) msg.append(" · ${i.lanes} lanes")
-                if (i.lit) msg.append(" · lit")
+        if (i.lit) msg.append(" · lit")
         if (i.urban) msg.append(" · built-up area")
         if (i.estimated) msg.append("\n\nEstimates come from nearby marked roads or typical limits for the road type. If you know the real limit, set it once and I will remember it for this road.")
         val b = AlertDialog.Builder(a).setTitle(if (lim != null) "Speed limit ${Units.sStr(lim.toDouble())}" else "Speed limit").setMessage(msg.toString())

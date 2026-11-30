@@ -233,7 +233,6 @@ object SignEngine {
         return e
     }
 
-    fun dismissPending() { pendingThumb = null; pendingFp = null; pendingHits = 0 }
 }
 
 

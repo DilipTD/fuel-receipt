@@ -321,10 +321,6 @@ object Db {
     fun events(tripId: Long): List<DriveEvent> =
         query("SELECT id, trip, vid, t, type, value, speed, lat, lon FROM events WHERE trip=? ORDER BY t", arrayOf(tripId.toString())) { eventFrom(it) }
 
-    fun eventsSince(vid: Long, since: Long): List<DriveEvent> =
-        query("SELECT id, trip, vid, t, type, value, speed, lat, lon FROM events WHERE vid=? AND t>=? ORDER BY t DESC",
-            arrayOf(vid.toString(), since.toString())) { eventFrom(it) }
-
     /* track */
     @Synchronized
     fun insertTrack(tripId: Long, p: TrackPoint) {

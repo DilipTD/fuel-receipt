@@ -275,5 +275,4 @@ object SignVision {
         os.toByteArray()
     } catch (_: Throwable) { null }
 
-    fun abs2(a: Double) = abs(a)
 }

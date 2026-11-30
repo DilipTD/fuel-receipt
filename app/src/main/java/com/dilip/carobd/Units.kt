@@ -35,11 +35,6 @@ object Units {
         if (!litres(spec)) l else when (Prefs.unitFuel) { "Gallon (US)" -> l * 0.264172; "Gallon (UK)" -> l * 0.219969; else -> l }
     fun volLabel(spec: String = ObdManager.vehicle.spec.unit): String =
         if (!litres(spec)) spec else when (Prefs.unitFuel) { "Gallon (US)" -> "gal"; "Gallon (UK)" -> "gal"; else -> "L" }
-    /** Inverse of [vol] – user entry back to litres. */
-    fun toLitres(v: Double, spec: String = ObdManager.vehicle.spec.unit): Double =
-        if (!litres(spec)) v else when (Prefs.unitFuel) { "Gallon (US)" -> v / 0.264172; "Gallon (UK)" -> v / 0.219969; else -> v }
-    fun toKm(v: Double) = if (mi) v / 0.621371 else v
-
     /** Convert a PID value to the chosen unit: returns (value, label). */
     fun conv(unit: String, v: Double): Pair<Double, String> = when (unit) {
         "°C" -> temp(v) to tempLabel

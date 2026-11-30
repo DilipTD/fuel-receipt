@@ -303,7 +303,6 @@ object SpecEngine {
         recStart = System.currentTimeMillis(); recLast = 0L; recording = true
     }
 
-    fun recordedRows() = recRows.size
     fun recordingSeconds() = if (recording) (System.currentTimeMillis() - recStart) / 1000 else 0L
 
     @Synchronized
