@@ -879,7 +879,7 @@ object RoadAssist {
         // no limit on this section: a marked limit on the nearest section of the same road (same ref or name and class) is still the map's real limit
         run {
             val key = w.ref.ifBlank { w.name }
-            if (key.isBlank()) return@run
+            if (key.isBlank() || mode == "est") return@run
             var bestD = 4000.0; var bestV = -1; var bestWay: Way? = null
             for (t in snap) for (o in t.ways) {
                 if (o.id == w.id || o.hw != w.hw || (if (w.ref.isNotBlank()) o.ref != w.ref else o.name != w.name)) continue

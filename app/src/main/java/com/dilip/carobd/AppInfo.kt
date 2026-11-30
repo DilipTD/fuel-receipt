@@ -15,8 +15,8 @@ import android.view.View
 /** App identity, version and developer credit (shown on splash, About, reports, notifications). */
 object AppInfo {
     const val NAME = "Dr. Vittu OBDII Pro"
-    const val VERSION = "4.51.1"
-    const val VERSION_CODE = 87
+    const val VERSION = "4.51.2"
+    const val VERSION_CODE = 88
     const val BUILD_DATE = "27 Nov 2026"
     const val DEVELOPER = "Dilip Kumar TD"
     /** Support e-mail shown in the privacy policy (fill in before publishing). */
@@ -29,7 +29,7 @@ object AppInfo {
 v4.37.1 – Road-sign hazard symbols
 • Report-hazard buttons now look like real road signs: red-bordered warning triangles and blue information squares
 
-v4.51.1 – Highway limits
+v4.51.2 – Highway limits
 • A road section with no limit on the map now takes the marked limit of the nearest section of the same road (same ref or name and class) within 4 km, shown at 85 % confidence
 • When no limit is shown, the Road page says so and how many map tiles are loaded
 
