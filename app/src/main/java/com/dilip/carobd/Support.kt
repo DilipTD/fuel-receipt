@@ -168,7 +168,7 @@ object Prefs {
         set(v) = sp.edit().putBoolean("adasPed", v).apply()
     /** "always" = road assistant works on its own; "elm" = only while the ELM327 adapter is connected. */
     var limitSource: String   // where the speed limit comes from: signs (camera only), map (camera signs + the limit marked on the map for your direction; no guesses), est (also estimates)
-        get() = sp.getString("limitSource", "map") ?: "map"
+        get() = sp.getString("limitSource", "est") ?: "est"
         set(v) = sp.edit().putString("limitSource", v).apply()
     var roadRules: String   // estimated-limit rules: auto, IN (India), DE (Germany), XX (general)
         get() = sp.getString("roadRules", "auto") ?: "auto"

@@ -15,8 +15,8 @@ import android.view.View
 /** App identity, version and developer credit (shown on splash, About, reports, notifications). */
 object AppInfo {
     const val NAME = "Dr. Vittu OBDII Pro"
-    const val VERSION = "4.50.0"
-    const val VERSION_CODE = 84
+    const val VERSION = "4.50.1"
+    const val VERSION_CODE = 85
     const val BUILD_DATE = "27 Nov 2026"
     const val DEVELOPER = "Dilip Kumar TD"
     /** Support e-mail shown in the privacy policy (fill in before publishing). */
@@ -28,6 +28,10 @@ object AppInfo {
     val changelog = """
 v4.37.1 – Road-sign hazard symbols
 • Report-hazard buttons now look like real road signs: red-bordered warning triangles and blue information squares
+
+v4.50.1 – Road speed shows again
+• Roads with no speed limit on the map (common in India) now show an estimate by road type, marked "est."; real map limits and camera signs still come first
+• The old "map only" choice stays in the Speed limit from selector
 
 v4.50.0 – Wrong-way and one-way alerts removed
 • Removed the wrong-way, "do not enter" and "one-way road" warnings, their banners and the switch

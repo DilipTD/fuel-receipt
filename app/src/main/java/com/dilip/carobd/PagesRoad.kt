@@ -191,7 +191,7 @@ class RoadPage(a: MainActivity) : Page(a) {
                     }.setNegativeButton("Close", null).show()
             }
         }, ui.lp(4))
-        val srcNames = listOf("map" to "Camera signs + road's real limit from the map, by direction (recommended)", "signs" to "Camera signs only (German-standard signs)", "est" to "Signs + map + estimates (guesses by road type)")
+        val srcNames = listOf("est" to "Signs + map limit, estimate by road type when none is marked (recommended)", "map" to "Signs + map limit only, nothing when the map has none", "signs" to "Camera signs only (German-standard signs)")
         box.addView(ui.btn("Speed limit from: " + srcNames.first { it.first == Prefs.limitSource }.second, Ui.CARD) {}.also { bt ->
             bt.setOnClickListener {
                 android.app.AlertDialog.Builder(a).setTitle("Where the speed limit comes from")
