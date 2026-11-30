@@ -387,7 +387,7 @@ class SettingsPage(a: MainActivity) : Page(a) {
                 "analysis, alerts, performance and battery tests, DTC read/clear (OBD + UDS), GPS routes, HUD.\n" +
                 "Do not operate the app while driving."), ui.lp(14))
         body.addView(ui.btn("Privacy policy & legal", Ui.CARD) { a.show("Legal") }, ui.lp(10))
-        body.addView(ui.btn("About & what's new", Ui.CARD) { a.show("About") }, ui.lp(10))
+        body.addView(ui.btn("About", Ui.CARD) { a.show("About") }, ui.lp(10))
     }
 
     private fun backup() {

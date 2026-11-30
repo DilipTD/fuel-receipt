@@ -524,8 +524,6 @@ class AboutPage(a: MainActivity) : Page(a) {
         c.addView(ui.card("Universal ELM327 OBD-II app for any car (petrol ~2001+, diesel ~2004+, all CAN cars). " +
                 "Bluetooth Classic, BLE 4.0 and WiFi adapters. Live gauges, trip computer, mileage, maintenance, " +
                 "driving-behaviour analysis, alerts, performance and battery tests, fault codes with UDS deep scan.", 13f), ui.lp(16))
-        c.addView(ui.section("What's new"))
-        c.addView(ui.mono(AppInfo.changelog, 12f), ui.lp())
         c.addView(ui.btn("Share app info", Ui.CARD) {
             val i = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
