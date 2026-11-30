@@ -122,17 +122,24 @@ object Adas {
         val rows = 20
         val step = max(2, (y1 - y0) / rows)
         val xa = (w * 0.02f).toInt(); val xb = (w * 0.98f).toInt()
-        val lum = IntArray(w)
+        val lum = IntArray(w); val raw = IntArray(w)
         var y = y1
         while (y >= y0) {
             val fr = ((y - y0).toFloat() / max(1, y1 - y0)).coerceIn(0f, 1f)
             val mw = Math.round(w * (0.002f + 0.0065f * fr)).coerceAtLeast(1)
             val d = 2 * mw + 2
-            for (x in 0 until w) lum[x] = lumY(px[y * w + x])
+            for (x in 0 until w) raw[x] = lumY(px[y * w + x])
+            // picture noise: average step between neighbouring pixels on the road; the stripe must stand clearly above it
+            var nz = 0; var nn = 0
+            for (x in cx - w / 10 until cx + w / 10) { nz += abs(raw[x.coerceIn(0, w - 2)] - raw[(x + 1).coerceIn(1, w - 1)]); nn++ }
+            val noise = nz / max(1, nn)
+            // light horizontal smoothing (wider for near rows) takes the grain out
+            val k = max(1, mw / 2)
+            for (x in 0 until w) { var q = 0; var m = 0; for (j in -k..k) { q += raw[(x + j).coerceIn(0, w - 1)]; m++ }; lum[x] = q / m }
             var sum = 0; var n = 0
             for (x in cx - w / 10..cx + w / 10 step 3) { sum += lum[x.coerceIn(0, w - 1)]; n++ }
             val roadL = sum / max(1, n)
-            val thr = max(20, (roadL * 0.16f).toInt())
+            val thr = max(max(20, (roadL * 0.16f).toInt()), (noise * 2.2f).toInt())
             val maxRun = max(4, w / 14)
             var run = 0; var start = 0
             val d2 = d * 2
