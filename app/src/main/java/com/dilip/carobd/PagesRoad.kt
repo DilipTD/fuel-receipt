@@ -211,7 +211,6 @@ class RoadPage(a: MainActivity) : Page(a) {
         }, ui.lp(4))
         box.addView(sw("Voice announcements", Prefs.roadAnnounce) { Prefs.roadAnnounce = it }, ui.lp(4))
         box.addView(sw("Speed breaker, camera & school alerts", Prefs.roadHazards) { Prefs.roadHazards = it }, ui.lp(4))
-        box.addView(sw("Wrong-way and one-way road alerts", Prefs.roadWrongWay) { Prefs.roadWrongWay = it }, ui.lp(4))
         box.addView(sw("More hazard banners (camera, tunnel, hill, toll, junction, animals, flood…)", Prefs.alertMap) { Prefs.alertMap = it }, ui.lp(4))
         box.addView(sw("Traffic signal and traffic jam alerts", Prefs.alertTraffic) { Prefs.alertTraffic = it }, ui.lp(4))
         val keyBtn = ui.btn(if (Prefs.trafficKey.isEmpty()) "Live traffic key (TomTom, free) – not set" else "Live traffic key – set (tap to change)", Ui.CARD) {}
@@ -245,8 +244,7 @@ class RoadPage(a: MainActivity) : Page(a) {
         if (i.basis.isNotEmpty()) msg.append("Why: ${i.basis}.\n\n")
         msg.append("Road: ${i.highway.replace('_', ' ')}")
         if (i.lanes > 0) msg.append(" · ${i.lanes} lanes")
-        if (i.oneway) msg.append(" · one-way")
-        if (i.lit) msg.append(" · lit")
+                if (i.lit) msg.append(" · lit")
         if (i.urban) msg.append(" · built-up area")
         if (i.estimated) msg.append("\n\nEstimates come from nearby marked roads or typical limits for the road type. If you know the real limit, set it once and I will remember it for this road.")
         val b = AlertDialog.Builder(a).setTitle(if (lim != null) "Speed limit ${Units.sStr(lim.toDouble())}" else "Speed limit").setMessage(msg.toString())
@@ -323,7 +321,7 @@ class RoadPage(a: MainActivity) : Page(a) {
             i == null -> if (r.lastFix == 0L) Gps.statusText(a) else r.status
             else -> listOf(i.ref, i.road).filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { i.highway.replace('_', ' ').replaceFirstChar { c -> c.uppercase() } }
         }
-        subTv.text = if (i == null) "" else i.highway.replace('_', ' ') + (if (i.lanes > 0) " · ${i.lanes} lanes" else "") + (if (i.oneway) " · one-way" else "") + " · " + if (i.limit == null) "no limit data" else if (i.estimated) "limit ${Units.sStr(i.limit!!.toDouble())} (estimated)" else if (i.source == "you") "limit ${Units.sStr(i.limit!!.toDouble())} (set by you)" else if (i.source == "cam") "limit ${Units.sStr(i.limit!!.toDouble())} (read from a sign)" else "limit ${Units.sStr(i.limit!!.toDouble())}"
+        subTv.text = if (i == null) "" else i.highway.replace('_', ' ') + (if (i.lanes > 0) " · ${i.lanes} lanes" else "") + " · " + if (i.limit == null) "no limit data" else if (i.estimated) "limit ${Units.sStr(i.limit!!.toDouble())} (estimated)" else if (i.source == "you") "limit ${Units.sStr(i.limit!!.toDouble())} (set by you)" else if (i.source == "cam") "limit ${Units.sStr(i.limit!!.toDouble())} (read from a sign)" else "limit ${Units.sStr(i.limit!!.toDouble())}"
         aiTv.text = when {
             i == null -> "Drive with GPS on – I will find the road, its limit and hazards."
             sign.over -> "You are ${Units.sStr(spd - (i.limit ?: 0))} over the limit – ease off."

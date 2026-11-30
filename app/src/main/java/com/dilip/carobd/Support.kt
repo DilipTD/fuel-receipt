@@ -47,8 +47,6 @@ object Prefs {
         set(v) = sp.edit().putString("trafficKey", v.trim()).apply()
     var alertTraffic: Boolean get() = b("alertTraffic", true)
         set(v) = putB("alertTraffic", v)
-    var roadWrongWay: Boolean get() = b("roadWrongWay", true)
-        set(v) = putB("roadWrongWay", v)
     var roadHazards: Boolean get() = b("roadHazards", true)
         set(v) = putB("roadHazards", v)
     var roadEstWarn: Boolean get() = b("roadEstWarn", false)

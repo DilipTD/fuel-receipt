@@ -49,8 +49,6 @@ object AdasPlus {
 
         val w = ArrayList<Warn>()
         val limit = if (SignEngine.lastLimit > 0 && now - SignEngine.lastLimitAt < 20_000) SignEngine.lastLimit else RoadAssist.info?.limit
-        if (RoadAssist.wrongWay) w += Warn("WRONG WAY – ONE-WAY ROAD", 2, "Wrong way. This is a one-way road.", "ap-wrongway")
-        else if (RoadAssist.wrongAhead) w += Warn("DO NOT ENTER – ONE-WAY AGAINST YOU", 2, "Do not enter. One-way road.", "ap-oneway-ahead")
         if (Perception.light == 1 && spd > 25) w += Warn("RED LIGHT – STOP", 2, "Red light ahead. Stop.", "ap-red")
         if (seen(17, now, 6000)) w += Warn("NO ENTRY", 2, "No entry. Do not go in.", "ap-noentry")
         if (seen(14, now, 8000) && spd > 30) w += Warn("STOP SIGN – SLOW DOWN", 2, "Stop sign ahead. Slow down.", "ap-stop")
