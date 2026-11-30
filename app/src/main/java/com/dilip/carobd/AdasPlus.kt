@@ -22,7 +22,7 @@ object AdasPlus {
     private val HOLD = setOf(9, 10, 15, 16)
     private val ENDS = mapOf(41 to setOf(9), 42 to setOf(10), 32 to setOf(9, 10), 6 to emptySet())
 
-    fun reset() { top = null; all = emptyList(); rules = emptyList(); ahead = emptyList(); ruleAt.clear(); movingSince = 0; stoppedSince = 0; lastT = 0; km = 0.0 }
+    fun reset() { try { Traffic.reset() } catch (_: Throwable) {}; top = null; all = emptyList(); rules = emptyList(); ahead = emptyList(); ruleAt.clear(); movingSince = 0; stoppedSince = 0; lastT = 0; km = 0.0 }
 
     private fun seen(id: Int, now: Long, withinMs: Long) = SignEngine.recent.any { it.id == id && now - it.t < withinMs }
 
@@ -86,6 +86,15 @@ object AdasPlus {
                 val camOver = k == "camera" && limit != null && spd > limit + Prefs.speedMargin
                 w += Warn("$title · ${h.second} m", if (camOver) 2 else 1, if (camOver) "Speed camera ahead. Slow down to $limit." else say, "ap-m-$k")
             }
+        }
+        if (Prefs.alertTraffic) {
+            try { Traffic.update(now, spd) } catch (_: Throwable) {}
+            val sg = ahead.firstOrNull { it.first.kind == "signal" && it.second < 200 }
+            if (sg != null && spd > 25) w += Warn("TRAFFIC SIGNAL AHEAD · ${sg.second} m", if (Perception.light == 1) 2 else 1, if (Perception.light == 1) "Traffic signal ahead is red. Stop." else "Traffic signal ahead. Be ready to stop.", "ap-signal")
+            val j = Traffic.jamAhead
+            if (j != null && spd > 8) w += Warn(if (j.closed) "ROAD CLOSED AHEAD · ${j.distM} m" else "TRAFFIC JAM AHEAD · ${j.distM} m · ${j.cur} km/h", if (j.distM < 800 && spd > 40) 2 else 1,
+                if (j.closed) "Road closed ahead in ${j.distM} meters." else "Traffic jam ahead in ${j.distM} meters. Traffic is moving at ${j.cur}. Slow down.", "ap-jam")
+            else if (Traffic.inJam) w += Warn("SLOW TRAFFIC – JAM", 1, "You are in slow traffic. Keep a safe distance.", "ap-injam")
         }
         if (Prefs.alertTrip) {
             val hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)

@@ -2077,3 +2077,39 @@ class MoreAlertsTest : SimBase() {
         Report.flush("More alerts")
     }
 }
+
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class TrafficTest : SimBase() {
+    @Test
+    fun traffic() {
+        val app = RuntimeEnvironment.getApplication(); Prefs.init(app)
+        Report.head("Traffic signals and traffic jams")
+        Prefs.roadAssist = true; Prefs.roadMode = "always"; Prefs.adasPlus = true; Prefs.alertTraffic = true; Prefs.limitSource = "map"; Prefs.trafficKey = ""
+        val body = """{"elements":[
+            {"type":"way","id":801,"tags":{"highway":"secondary"},"geometry":[{"lat":50.0,"lon":8.0},{"lat":50.0,"lon":8.01},{"lat":50.0,"lon":8.02}]},
+            {"type":"node","id":1,"lat":50.0,"lon":8.0108,"tags":{"highway":"traffic_signals"}}]}"""
+        val tile = RoadAssist.parseTile(body, 50.0, 8.01, 3000.0, false)
+        if (tile != null) RoadAssist.addTileForTest(tile)
+        fun fix(lo: Double) { val l = android.location.Location("t"); l.latitude = 50.0; l.longitude = lo; l.speed = (40 / 3.6).toFloat(); l.bearing = 90f; l.accuracy = 5f; RoadAssist.onLocation(l) }
+        for (i in 0 until 5) fix(8.0098 + i * 0.00004)
+        AdasPlus.update(System.currentTimeMillis(), 40.0)
+        val s = AdasPlus.all.firstOrNull { it.key == "ap-signal" }
+        if (s != null) Report.ok("Banner: ${s.text}") else Report.bad("Traffic signal from the map not found ahead")
+        val r = Traffic.parseFlow("""{"flowSegmentData":{"currentSpeed":8,"freeFlowSpeed":60,"roadClosure":false}}""")
+        if (r != null && r.first == 8 && r.second == 60) Report.ok("Live traffic answer read (8 of 60 km/h)") else Report.bad("Flow answer not read")
+        if (r != null && Traffic.isJam(r.first, r.second, r.third)) Report.ok("8 of 60 km/h is a jam") else Report.bad("Jam not recognised")
+        if (!Traffic.isJam(50, 60, false)) Report.ok("50 of 60 km/h is not a jam") else Report.bad("False jam")
+        if (Traffic.isJam(5, 10, false) == false) Report.ok("Slow road (free flow 10): no jam") else Report.bad("False jam on a slow road")
+        Traffic.reset()
+        val t0 = 1_000_000L
+        Traffic.ownJam(t0, 50.0)
+        val early = Traffic.ownJam(t0 + 20_000, 5.0); val late = Traffic.ownJam(t0 + 70_000, 6.0)
+        if (!early && late) Report.ok("Own driving: crawling for 45 s after fast driving = jam") else Report.bad("Own-speed jam wrong (early=$early late=$late)")
+        if (!Traffic.ownJam(t0 + 80_000, 40.0)) Report.ok("Jam ends when speed returns") else Report.bad("Jam stuck")
+        Report.flush("Traffic")
+    }
+}

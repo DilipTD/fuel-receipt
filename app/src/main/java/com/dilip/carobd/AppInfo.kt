@@ -15,8 +15,8 @@ import android.view.View
 /** App identity, version and developer credit (shown on splash, About, reports, notifications). */
 object AppInfo {
     const val NAME = "Dr. Vittu OBDII Pro"
-    const val VERSION = "4.48.0"
-    const val VERSION_CODE = 80
+    const val VERSION = "4.49.0"
+    const val VERSION_CODE = 81
     const val BUILD_DATE = "27 Nov 2026"
     const val DEVELOPER = "Dilip Kumar TD"
     /** Support e-mail shown in the privacy policy (fill in before publishing). */
@@ -28,6 +28,12 @@ object AppInfo {
     val changelog = """
 v4.37.1 – Road-sign hazard symbols
 • Report-hazard buttons now look like real road signs: red-bordered warning triangles and blue information squares
+
+v4.49.0 – Traffic signals and traffic jams
+• Traffic signals are read from the map (no camera needed): "Traffic signal ahead" banner with distance and voice; red when the camera also sees a red light
+• Traffic jam alerts: from your own slow driving after faster driving, and real jams 0.4, 1 and 2 km ahead when you add your own free TomTom key on the Road page
+• Road closed ahead warning with live traffic
+• Road page: switch for signal and jam alerts, and the live traffic key
 
 v4.48.0 – More alert types
 • New banners and voice warnings with distance: speed camera (louder when you are over the limit), hospital zone, toll plaza, tunnel, steep hill, dangerous junction, falling rocks, narrowing road, animals, waterlogging, road works, pedestrian crossing, rumble strips

@@ -213,6 +213,15 @@ class RoadPage(a: MainActivity) : Page(a) {
         box.addView(sw("Speed breaker, camera & school alerts", Prefs.roadHazards) { Prefs.roadHazards = it }, ui.lp(4))
         box.addView(sw("Wrong-way and one-way road alerts", Prefs.roadWrongWay) { Prefs.roadWrongWay = it }, ui.lp(4))
         box.addView(sw("More hazard banners (camera, tunnel, hill, toll, junction, animals, flood…)", Prefs.alertMap) { Prefs.alertMap = it }, ui.lp(4))
+        box.addView(sw("Traffic signal and traffic jam alerts", Prefs.alertTraffic) { Prefs.alertTraffic = it }, ui.lp(4))
+        val keyBtn = ui.btn(if (Prefs.trafficKey.isEmpty()) "Live traffic key (TomTom, free) – not set" else "Live traffic key – set (tap to change)", Ui.CARD) {}
+        keyBtn.setOnClickListener {
+            val et = ui.edit("TomTom API key", Prefs.trafficKey)
+            android.app.AlertDialog.Builder(a).setTitle("Live traffic ahead").setMessage("Optional. Paste your own free TomTom Developer key to see real jams ahead. Without it the app only detects a jam from your own slow driving.").setView(et)
+                .setPositiveButton("Save") { _, _ -> Prefs.trafficKey = et.text.toString(); keyBtn.text = if (Prefs.trafficKey.isEmpty()) "Live traffic key (TomTom, free) – not set" else "Live traffic key – set (tap to change)" }
+                .setNegativeButton("Cancel", null).show()
+        }
+        box.addView(keyBtn, ui.lp(4))
         box.addView(sw("Trip alerts (late night, phone battery, GPS lost)", Prefs.alertTrip) { Prefs.alertTrip = it }, ui.lp(4))
         box.addView(sw("Warn on estimated limits too", Prefs.roadEstWarn) { Prefs.roadEstWarn = it }, ui.lp(4))
         val marginBtn = ui.btn("Over-speed warning at limit + ${Units.sStr(Prefs.speedMargin.toDouble())}", Ui.CARD) {}

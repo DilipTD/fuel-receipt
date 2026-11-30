@@ -274,7 +274,7 @@ object RoadAssist {
         if (!f.exists()) return
         try {
             val root = JSONObject(f.readText())
-            val old = root.optInt("v", 1) < 3   // saved before the extra warning types: still used, but refreshed when online
+            val old = root.optInt("v", 1) < 4   // saved before the extra warning types: still used, but refreshed when online
             val ta = root.getJSONArray("tiles")
             for (i in 0 until ta.length()) {
                 val o = ta.getJSONObject(i)
@@ -308,7 +308,7 @@ object RoadAssist {
                 t.hz.forEach { ha.put(JSONObject().put("k", it.kind).put("a", it.lat).put("o", it.lon).put("b", it.label)) }
                 ta.put(JSONObject().put("la", t.la).put("lo", t.lo).put("r", t.r).put("t", t.t).put("lt", if (t.lite) 1 else 0).put("ways", wa).put("hz", ha))
             }
-            f.writeText(JSONObject().put("v", 3).put("tiles", ta).toString())
+            f.writeText(JSONObject().put("v", 4).put("tiles", ta).toString())
         } catch (_: Exception) {
         }
     }
@@ -492,10 +492,10 @@ object RoadAssist {
         val q = if (lite) "[out:json][timeout:90];(way(around:$ri,$la,$lo)[\"highway\"~\"^($MAJOR_ROADS)\$\"];" +
                 "node(around:$ri,$la,$lo)[\"highway\"=\"speed_camera\"];node(around:$ri,$la,$lo)[\"traffic_calming\"~\"bump|hump|table|cushion\"];" +
                 "node(around:$ri,$la,$lo)[\"railway\"=\"level_crossing\"];node(around:$ri,$la,$lo)[\"barrier\"=\"toll_booth\"];" +
-                "node(around:$ri,$la,$lo)[\"hazard\"];node(around:$ri,$la,$lo)[\"enforcement\"];way(around:$ri,$la,$lo)[\"highway\"=\"construction\"];);out tags geom;" else "[out:json][timeout:50];(way(around:$ri,$la,$lo)[\"highway\"~\"^($OK_ROADS)\$\"];" +
+                "node(around:$ri,$la,$lo)[\"hazard\"];node(around:$ri,$la,$lo)[\"enforcement\"];node(around:$ri,$la,$lo)[\"highway\"=\"traffic_signals\"];way(around:$ri,$la,$lo)[\"highway\"=\"construction\"];);out tags geom;" else "[out:json][timeout:50];(way(around:$ri,$la,$lo)[\"highway\"~\"^($OK_ROADS)\$\"];" +
                 "node(around:$ri,$la,$lo)[\"highway\"=\"speed_camera\"];node(around:$ri,$la,$lo)[\"traffic_calming\"];" +
                 "node(around:$ri,$la,$lo)[\"amenity\"~\"^(school|hospital)\$\"];node(around:$ri,$la,$lo)[\"railway\"=\"level_crossing\"];" +
-                "node(around:$ri,$la,$lo)[\"barrier\"=\"toll_booth\"];node(around:$ri,$la,$lo)[\"hazard\"];node(around:$ri,$la,$lo)[\"enforcement\"];" +
+                "node(around:$ri,$la,$lo)[\"barrier\"=\"toll_booth\"];node(around:$ri,$la,$lo)[\"hazard\"];node(around:$ri,$la,$lo)[\"enforcement\"];node(around:$ri,$la,$lo)[\"highway\"=\"traffic_signals\"];" +
                 "node(around:$ri,$la,$lo)[\"highway\"=\"crossing\"][\"crossing\"!=\"unmarked\"];node(around:$ri,$la,$lo)[\"barrier\"=\"cattle_grid\"];" +
                 "way(around:$ri,$la,$lo)[\"highway\"=\"construction\"];);out tags geom;"
         var body: String? = null
@@ -583,6 +583,7 @@ object RoadAssist {
                     tags.optString("hazard").isNotEmpty() -> hz += hazardFromTag(tags.optString("hazard"), nl, no)
                     tc == "rumble_strip" -> hz += Hazard("rumble", nl, no, "Rumble strip")
                     tc.isNotEmpty() -> hz += Hazard("bump", nl, no, if (tc.contains("bump") || tc.contains("hump") || tc == "table" || tc == "cushion") "Speed breaker" else "Traffic calming")
+                    tags.optString("highway") == "traffic_signals" -> hz += Hazard("signal", nl, no, "Traffic signal")
                     tags.optString("highway") == "crossing" -> hz += Hazard("cross", nl, no, "Pedestrian crossing")
                     tags.optString("barrier") == "cattle_grid" -> hz += Hazard("animal", nl, no, "Cattle grid")
                     tags.optString("amenity") == "school" -> hz += Hazard("school", nl, no, "School zone")
@@ -1103,6 +1104,7 @@ object RoadAssist {
         if (Prefs.roadHazards && spd > 8) for ((z, d) in ahead()) {
             val key = "hz-${z.kind}-${"%.4f".format(Locale.US, z.lat)}-${"%.4f".format(Locale.US, z.lon)}"
             val slow = z.kind == "school" || z.kind == "hospital"
+            if (z.kind == "signal" && (spd < 25 || d > 220)) continue
             if (slow && spd < 30) continue
             if ((z.kind == "cross" || z.kind == "round") && spd < 20) continue
             val txt = when (z.kind) {
@@ -1110,7 +1112,7 @@ object RoadAssist {
                 "hill" -> "Steep hill ahead"; "round" -> "Roundabout ahead, give way"; "tunnel" -> "Tunnel ahead, headlights on"
                 "junction" -> "Dangerous junction ahead"; "slip" -> "Slippery road ahead"; "rocks" -> "Falling rocks area ahead"
                 "narrow" -> "Road narrows ahead"; "animal" -> "Animals on the road ahead"; "flood" -> "Waterlogging ahead"
-                "camera" -> "Speed camera ahead"; "bump", "pothole" -> "${z.label} ahead, slow down"
+                "signal" -> "Traffic signal ahead, be ready to stop"; "camera" -> "Speed camera ahead"; "bump", "pothole" -> "${z.label} ahead, slow down"
                 "curve" -> "Sharp curve ahead" + (if (z.adv > 0) ", ease to ${z.adv}" else ", slow down"); "rail" -> "Level crossing ahead, be ready to stop"; "toll" -> "Toll plaza ahead"
                 "school" -> "School zone ahead, drive carefully"; "hospital" -> "Hospital zone ahead, keep quiet and slow"
                 "sign" -> z.label
