@@ -15,8 +15,8 @@ import android.view.View
 /** App identity, version and developer credit (shown on splash, About, reports, notifications). */
 object AppInfo {
     const val NAME = "Dr. Vittu OBDII Pro"
-    const val VERSION = "4.42.3"
-    const val VERSION_CODE = 73
+    const val VERSION = "4.42.4"
+    const val VERSION_CODE = 74
     const val BUILD_DATE = "27 Nov 2026"
     const val DEVELOPER = "Dilip Kumar TD"
     /** Support e-mail shown in the privacy policy (fill in before publishing). */
@@ -28,6 +28,11 @@ object AppInfo {
     val changelog = """
 v4.37.1 – Road-sign hazard symbols
 • Report-hazard buttons now look like real road signs: red-bordered warning triangles and blue information squares
+
+v4.42.4 – Lane lines on motorways
+• The lane is now the pair of lines next to the car (dashed lane lines), not the heavy outer edge, kerb stripes or guard rail further away
+• Dashed lines are tracked using the last 4 pictures together
+• Lane width and position must be plausible (20–80% of the picture width, near the centre) and the lines must meet at the horizon
 
 v4.42.3 – Lane drift warning that speaks
 • Drifting is now spoken as a safety warning ("Drifting left. Keep in lane"), even when road announcements are off, from 20 km/h (or when there is no GPS)

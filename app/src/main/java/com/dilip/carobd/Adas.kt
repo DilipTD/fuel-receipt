@@ -51,7 +51,7 @@ object Adas {
     }
 
     fun reset() {
-        shapeHits.clear(); lane = null; pL = null; pR = null; laneMiss = 0; oneSide = 0; cand = FloatArray(0); veh = null; offset = 0.0; departing = 0; closing = 0.0; ttc = 99.0; headway = 99.0; level = 0
+        shapeHits.clear(); ptHist.clear(); lane = null; pL = null; pR = null; laneMiss = 0; oneSide = 0; cand = FloatArray(0); veh = null; offset = 0.0; departing = 0; closing = 0.0; ttc = 99.0; headway = 99.0; level = 0
         Perception.reset(); base = 0.0; baseReady = false; hist.clear(); vMiss = 0; lastVeh = null; depCount = 0; lastDep = 0; frames = 0
     }
 
@@ -76,23 +76,40 @@ object Adas {
 
     private val rnd = java.util.Random(7)
 
-    /** Best line x = a + b*y among the points with slope sign [sgn], by random pairs (RANSAC), then refitted. */
-    private fun ransac(pts: List<Pair<Float, Float>>, sgn: Int, tol: Float): Pair<Float, Float>? {
-        if (pts.size < 5) return null
-        var best: List<Pair<Float, Float>>? = null
-        for (k in 0 until 160) {
-            val p1 = pts[rnd.nextInt(pts.size)]; val p2 = pts[rnd.nextInt(pts.size)]
-            val dy = p2.first - p1.first
-            if (abs(dy) < 8f) continue
-            val b = (p2.second - p1.second) / dy
-            if (b * sgn < 0.02f || abs(b) > 3f) continue
-            val a = p1.second - b * p1.first
-            val inl = pts.filter { abs(a + b * it.first - it.second) < tol }
-            if (best == null || inl.size > best.size) best = inl
+    private class LineCand(val line: Pair<Float, Float>, val score: Float)
+    private val ptHist = ArrayList<List<Pair<Float, Float>>>()
+
+    /** Up to 3 separate lines x = a + b*y with slope sign [sgn] whose bottom position lies in [lo, hi] (RANSAC). Lines near the car and near the previous line score higher. */
+    private fun lineCands(src: List<Pair<Float, Float>>, sgn: Int, tol: Float, lo: Float, hi: Float, cx: Float, w: Int, yb: Float, prev: Pair<Float, Float>?): List<LineCand> {
+        val out = ArrayList<LineCand>()
+        var rest = src
+        for (round in 0 until 3) {
+            if (rest.size < 5) break
+            var best: List<Pair<Float, Float>>? = null; var bestS = 0f
+            for (k in 0 until 140) {
+                val p1 = rest[rnd.nextInt(rest.size)]; val p2 = rest[rnd.nextInt(rest.size)]
+                val dy = p2.first - p1.first
+                if (abs(dy) < 8f) continue
+                val b = (p2.second - p1.second) / dy
+                if (b * sgn < 0.02f || abs(b) > 3f) continue
+                val a = p1.second - b * p1.first
+                val xb = a + b * yb
+                if (xb < lo || xb > hi) continue
+                val inl = rest.filter { abs(a + b * it.first - it.second) < tol }
+                var sc = inl.size * (1.4f - 2f * abs(xb - cx) / w).coerceAtLeast(0.25f)
+                if (prev != null && abs(xb - (prev.first + prev.second * yb)) < 0.05f * w) sc *= 1.3f
+                if (sc > bestS) { bestS = sc; best = inl }
+            }
+            val bi = best ?: break
+            if (bi.size < 5 || bi.map { it.first }.distinct().size < 4) break
+            val ln = fit(bi, tol * 1.5f)
+            if (ln != null) {
+                val xb = ln.first + ln.second * yb
+                if (xb in lo..hi) out += LineCand(ln, bestS)
+                rest = rest.filter { abs(ln.first + ln.second * it.first - it.second) > tol * 2 }
+            } else rest = rest.filter { it !in bi }
         }
-        val bi = best ?: return null
-        if (bi.size < 5 || bi.map { it.first }.distinct().size < 4) return null
-        return fit(bi, tol * 1.5f)
+        return out
     }
 
     // smoothed lane lines (x = a + b*y) kept between frames
@@ -153,21 +170,31 @@ object Adas {
             y -= step
         }
         cand = FloatArray(pts.size * 2) { i -> if (i % 2 == 0) pts[i / 2].second else pts[i / 2].first }
+        // dashed lines show only a few stripes per picture: use the last 4 pictures together (the lines hardly move in 1 s)
+        ptHist.add(pts); while (ptHist.size > 4) ptHist.removeAt(0)
+        val all = ArrayList<Pair<Float, Float>>(); for (hp in ptHist) all += hp
         val tol = w * 0.03f
         val yb = y1.toFloat(); val yt = y0.toFloat()
         val oL = pL; val oR = pR
-        fun near(l: Pair<Float, Float>?, t: Float) = if (l == null) emptyList() else pts.filter { abs(l.first + l.second * it.first - it.second) < t }
-        // left line: near the old one first, then anywhere
-        val fl0 = near(oL, tol * 2.5f).let { if (it.size >= 5) ransac(it, -1, tol) else null } ?: ransac(pts, -1, tol)
-        val restR = pts.filter { p -> fl0 == null || abs(fl0.first + fl0.second * p.first - p.second) > tol * 2 }
-        val fr0 = near(oR, tol * 2.5f).filter { p -> fl0 == null || abs(fl0.first + fl0.second * p.first - p.second) > tol * 2 }.let { if (it.size >= 5) ransac(it, 1, tol) else null } ?: ransac(restR, 1, tol)
-        var fl: Pair<Float, Float>? = fl0; var fr: Pair<Float, Float>? = fr0
-        // lines must meet above the road, not be parallel or crossed
-        if (fl != null && fr != null) {
-            val dn = fl.second - fr.second
-            val yv = if (abs(dn) < 1e-4f) Float.NaN else (fr.first - fl.first) / dn
-            val wd = (fr.first + fr.second * yb) - (fl.first + fl.second * yb)
-            if (yv.isNaN() || yv > yb - 0.1f * (yb - yt) || yv < -0.25f * h || wd < w * 0.22f || wd > w * 0.95f) { fl = null; fr = null }
+        val cxf = w / 2f
+        // candidate lines on each side. The lines next to the car win over far ones (road edge, kerb stripes, guard rail)
+        val cl = lineCands(all, -1, tol, w * 0.03f, cxf + w * 0.2f, cxf, w, yb, oL)
+        val cr = lineCands(all, 1, tol, cxf - w * 0.2f, w * 0.97f, cxf, w, yb, oR)
+        var fl: Pair<Float, Float>? = null; var fr: Pair<Float, Float>? = null
+        var bestPair = 0f
+        for (l in cl) for (r in cr) {
+            val xl0 = l.line.first + l.line.second * yb; val xr0 = r.line.first + r.line.second * yb
+            val wd = xr0 - xl0
+            if (wd < w * 0.2f || wd > w * 0.8f) continue
+            val dn = l.line.second - r.line.second
+            val yv = if (abs(dn) < 1e-4f) Float.NaN else (r.line.first - l.line.first) / dn   // the lines must meet above the road
+            if (yv.isNaN() || yv > yb - 0.1f * (yb - yt) || yv < -0.25f * h) continue
+            val sc = (l.score + r.score) * (1.2f - abs((xl0 + xr0) / 2 - cxf) / w)
+            if (sc > bestPair) { bestPair = sc; fl = l.line; fr = r.line }
+        }
+        if (fl == null && fr == null) {   // no pair: keep the strongest single line
+            val l = cl.maxByOrNull { it.score }; val r = cr.maxByOrNull { it.score }
+            if (l != null && (r == null || l.score >= r.score)) fl = l.line else if (r != null) fr = r.line
         }
         var partial = false
         if (fl == null || fr == null) {
@@ -180,12 +207,12 @@ object Adas {
                 else if (fr != null) { val dx = (fr.first + fr.second * yb) - (oR.first + oR.second * yb); fl = oL.first + dx to oL.second }
                 else { fl = oL; fr = oR }
             } else if (oneLine && oL == null) {
-                // first sight of only one line: assume a typical lane width (about 60% of the picture at the bottom)
+                // first sight of only one line: assume a typical lane width (about 38% of the picture width at the bottom)
                 partial = true; oneSide = 0
                 val f = fl ?: fr!!
                 val xbF = f.first + f.second * yb; val xtF = f.first + f.second * yt
-                if (fl != null && xbF in w * 0.03f..w * 0.55f) { val xo = xbF + w * 0.6f; val bb = (xo - xtF) / (yb - yt); fr = (xtF - bb * yt) to bb }
-                else if (fr != null && xbF in w * 0.45f..w * 0.97f) { val xo = xbF - w * 0.6f; val bb = (xo - xtF) / (yb - yt); fl = (xtF - bb * yt) to bb }
+                if (fl != null && xbF in w * 0.03f..w * 0.55f) { val xo = xbF + w * 0.38f; val bb = (xo - xtF) / (yb - yt); fr = (xtF - bb * yt) to bb }
+                else if (fr != null && xbF in w * 0.45f..w * 0.97f) { val xo = xbF - w * 0.38f; val bb = (xo - xtF) / (yb - yt); fl = (xtF - bb * yt) to bb }
                 else { pL = null; pR = null; return null }
             } else { pL = null; pR = null; laneMiss = 0; oneSide = 0; return null }
         } else { laneMiss = 0; oneSide = 0 }

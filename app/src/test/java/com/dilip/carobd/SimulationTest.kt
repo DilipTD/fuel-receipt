@@ -1241,6 +1241,26 @@ class AdasTest : SimBase() {
         return px
     }
 
+    /** Motorway: dashed lane lines next to the car, continuous heavy edge lines (kerb, guard rail) further out. */
+    private fun motorway(shift: Int = 0, phase: Float = 0f): IntArray {
+        val w = 320; val h = 240
+        val bm = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bm); val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        c.drawColor(android.graphics.Color.rgb(150, 180, 220))
+        p.color = android.graphics.Color.rgb(100, 100, 104)
+        c.drawPath(android.graphics.Path().apply { moveTo(160f + shift, 110f); lineTo(400f, 240f); lineTo(-80f, 240f); close() }, p)
+        p.style = android.graphics.Paint.Style.STROKE
+        val wh = android.graphics.Color.rgb(235, 235, 235)
+        // continuous outer lines
+        p.color = wh; p.strokeWidth = 6f
+        c.drawLine(160f + shift, 110f, 10f + shift, 215f, p); c.drawLine(160f + shift, 110f, 310f + shift, 215f, p)
+        // dashed inner lines
+        p.strokeWidth = 5f; p.pathEffect = android.graphics.DashPathEffect(floatArrayOf(14f, 22f), phase)
+        c.drawLine(160f + shift, 110f, 90f + shift, 215f, p); c.drawLine(160f + shift, 110f, 230f + shift, 215f, p)
+        val px = IntArray(w * h); bm.getPixels(px, 0, w, 0, 0, w, h)
+        return px
+    }
+
     @Test
     fun laneHardCases() {
         prep(); launch()
@@ -1276,6 +1296,14 @@ class AdasTest : SimBase() {
         Adas.reset(); val px = laneRoad(g, wh, wh, noise = 12); val xs = ArrayList<Float>()
         for (i in 0 until 8) { Adas.process(px, 320, 240); Adas.lane?.let { xs += it.xl } }
         if (xs.size >= 6 && (xs.max() - xs.min()) < 6f) Report.ok("Lane position is steady between frames (spread %.1f px)".format(xs.max() - xs.min())) else Report.bad("Lane jitters: ${xs.map { it.toInt() }}")
+        // motorway: the lane is between the dashed lines, not the heavy outer edge lines; dashes move from picture to picture
+        Adas.reset(); Adas.hfovDeg = 60.0
+        for (i in 0 until 6) Adas.process(motorway(phase = i * 9f), 320, 240)
+        val mw = Adas.lane
+        if (mw != null && mw.xr - mw.xl in 95f..140f && Math.abs((mw.xl + mw.xr) / 2 - 160) < 20) Report.ok("Motorway: lane between the dashed lines (left ${mw.xl.toInt()}, right ${mw.xr.toInt()}), outer edge lines ignored")
+        else Report.bad("Motorway: wrong lane (${mw?.xl}, ${mw?.xr}); expected about 102 to 218")
+        for (i in 0 until 8) Adas.process(motorway(shift = 40, phase = i * 9f), 320, 240)
+        if (Adas.departing > 0 || Adas.departing < 0) Report.ok("Motorway: drifting flagged") else Report.bad("Motorway: drift not flagged (offset %.2f)".format(Adas.offset))
         // only the left line is visible from the start: still tracked, and drifting is flagged
         Adas.reset(); for (i in 0 until 3) Adas.process(laneRoad(g, wh, null), 320, 240)
         val one = Adas.lane
