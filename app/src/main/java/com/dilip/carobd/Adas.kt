@@ -96,7 +96,7 @@ object Adas {
                 val xb = a + b * yb
                 if (xb < lo || xb > hi) continue
                 val inl = rest.filter { abs(a + b * it.first - it.second) < tol }
-                var sc = inl.size * (1.4f - 2f * abs(xb - cx) / w).coerceAtLeast(0.25f)
+                var sc = inl.size * (1.6f - 3f * abs(xb - cx) / w).coerceAtLeast(0.15f)
                 if (prev != null && abs(xb - (prev.first + prev.second * yb)) < 0.05f * w) sc *= 1.3f
                 if (sc > bestS) { bestS = sc; best = inl }
             }
@@ -189,7 +189,8 @@ object Adas {
             val dn = l.line.second - r.line.second
             val yv = if (abs(dn) < 1e-4f) Float.NaN else (r.line.first - l.line.first) / dn   // the lines must meet above the road
             if (yv.isNaN() || yv > yb - 0.1f * (yb - yt) || yv < -0.25f * h) continue
-            val sc = (l.score + r.score) * (1.2f - abs((xl0 + xr0) / 2 - cxf) / w)
+            val widthPrior = if (wd <= w * 0.55f) 1f else (1f - (wd - w * 0.55f) / (w * 0.25f) * 0.6f)   // a lane is usually 25–55% of the picture wide
+            val sc = (l.score + r.score) * (1.2f - abs((xl0 + xr0) / 2 - cxf) / w) * widthPrior
             if (sc > bestPair) { bestPair = sc; fl = l.line; fr = r.line }
         }
         if (fl == null && fr == null) {   // no pair: keep the strongest single line
