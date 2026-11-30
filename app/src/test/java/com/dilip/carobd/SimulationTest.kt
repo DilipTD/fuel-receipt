@@ -67,6 +67,7 @@ abstract class SimBase {
         Prefs.autoConnect = false
         PdfBuilder.testCanvas = { android.graphics.Canvas(android.graphics.Bitmap.createBitmap(595, 842, android.graphics.Bitmap.Config.ARGB_8888)) }
         Prefs.roadAssist = false
+        Prefs.limitSource = "est"   // the older road tests check the estimates; the sign and direction tests set their own mode
         Thread.setDefaultUncaughtExceptionHandler { t, e -> synchronized(workerErrors) { workerErrors += e }; Report.bad("Uncaught on thread ${t.name}", e) }
     }
 
@@ -1844,12 +1845,14 @@ class AlertGateTest : SimBase() {
     fun gate() {
         val app = RuntimeEnvironment.getApplication(); Prefs.init(app)
         Report.head("Voice warnings: no repeated sounds")
-        val a = Alerts.allow("t-ped", "Pedestrian ahead. Slow down", 6000, true)
-        val b = Alerts.allow("t-ped", "Pedestrian ahead. Slow down", 6000, true)
+        Thread.sleep(1700)   // other tests may have just spoken; the safety-warning gap is 1.5 s
+        val a = Alerts.allow("t-ped", "Gate test sentence one", 6000, true)
+        val b = Alerts.allow("t-ped", "Gate test sentence one", 6000, true)
         if (a && !b) Report.ok("Same warning is not repeated straight away") else Report.bad("Repeat allowed: first=$a second=$b")
         val c = Alerts.allow("t-sign", "Speed limit 50", 60_000, false)
         if (!c) Report.ok("Normal announcement waits after a safety warning") else Report.bad("Announcement spoken right after a warning")
-        val d = Alerts.allow("t-other", "Pedestrian ahead. Slow down", 6000, true)
+        Thread.sleep(1700)
+        val d = Alerts.allow("t-other", "Gate test sentence one", 6000, true)
         if (!d) Report.ok("Same sentence under another name is suppressed") else Report.bad("Same sentence repeated under a different key")
         Report.flush("Voice warnings gate")
     }

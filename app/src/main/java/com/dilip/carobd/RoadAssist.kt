@@ -738,6 +738,7 @@ object RoadAssist {
             if (Prefs.limitSource == "signs") {   // no road on the map here: the last sign still tells the limit
                 val c = signCarry(null)
                 if (c > 0) { info = Info("", "", "", c, false, now, "cam", 0L, 85, "Last speed-limit sign read by the camera", 0, false, false, false); lastMatchT = now; return }
+                info = null; next = null; curve = null; return   // no sign in force (end sign, too far, too long ago): no limit
             }
             val ci = info
             if (ci != null && speedKmh > 8 && now - lastMatchT < 45_000) {
