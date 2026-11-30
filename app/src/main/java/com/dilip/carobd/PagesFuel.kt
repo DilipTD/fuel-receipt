@@ -65,7 +65,27 @@ class FuelPage(a: MainActivity) : Page(a) {
 
     override fun build(): View { box = ui.col(); return ui.scroll(box) }
 
-    companion object { const val REQ_IMPORT = 93 }
+    companion object { const val REQ_IMPORT = 93; const val REQ_EXPORT = 94 }
+    private var exportText = ""
+
+    private fun pickExport() {
+        val v = ObdManager.vehicle
+        val logs = Db.fuelLogs(v.id)
+        if (logs.isEmpty()) { ui.toast("No fill-ups to export"); return }
+        exportText = FuelImport.export(v.name.ifBlank { "My car" }, logs)
+        val i = android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(android.content.Intent.CATEGORY_OPENABLE); type = "text/csv"
+            putExtra(android.content.Intent.EXTRA_TITLE, "fuel-log-" + ui.date(System.currentTimeMillis(), "yyyy-MM-dd") + ".csv")
+        }
+        @Suppress("DEPRECATION") a.startActivityForResult(i, REQ_EXPORT)
+    }
+
+    /** Called with the place the user chose: writes the CSV there. */
+    fun exportPicked(uri: android.net.Uri?) {
+        if (uri == null) return
+        val ok = try { a.contentResolver.openOutputStream(uri, "wt")?.use { it.write(exportText.toByteArray(Charsets.UTF_8)) } != null } catch (_: Exception) { false }
+        ui.toast(if (ok) "Fuel log saved (${exportText.lines().count { it.isNotBlank() } - 5} fill-ups)" else "Could not save the file")
+    }
 
     private fun pickImport() {
         val i = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(android.content.Intent.CATEGORY_OPENABLE); type = "*/*" }
@@ -116,7 +136,7 @@ class FuelPage(a: MainActivity) : Page(a) {
                 ui.btn(l, if (m == mode) Ui.ACC else Ui.CARD) { mode = m; onShow() }
             }.toTypedArray()), ui.lp(8))
 
-        box.addView(ui.btn("Import fuel log (CSV, e.g. Fuelio)", Ui.CARD) { pickImport() }, ui.lp(8))
+        box.addView(ui.row(ui.btn("Import CSV", Ui.CARD) { pickImport() }, ui.btn("Export CSV", Ui.CARD) { pickExport() }), ui.lp(8))
         if (logs.isEmpty()) {
             box.addView(ui.iconCard(Ic.FUEL, Ui.ORANGE, "No fill-ups yet", "Tap + to add your first one") { a.selectedFuelId = 0; a.show("FuelAdd") }, ui.lp(14))
             return

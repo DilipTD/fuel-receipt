@@ -145,6 +145,25 @@ object FuelImport {
         return Parsed(rows, skipped, note)
     }
 
+    private fun q(x: String) = "\"" + x.replace("\"", "\"\"") + "\""
+
+    /** Fuelio-style CSV ("## Vehicle" + "## Log"), oldest fill-up first, so it can be re-imported here or into Fuelio. */
+    fun export(vehicleName: String, logs: List<FuelLog>): String {
+        val f = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
+        val sb = StringBuilder("\"## Vehicle\"\n\"Name\",\"DistUnit\",\"FuelUnit\",\"ConsumptionUnit\",\"ImportCSVDateFormat\"\n")
+        sb.append(q(vehicleName)).append(",\"0\",\"0\",\"0\",\"yyyy-MM-dd HH:mm\"\n\"## Log\"\n")
+        sb.append("\"Date\",\"Odo (km)\",\"Fuel (l)\",\"Full\",\"Price\",\"latitude\",\"longitude\",\"City\",\"Notes\",\"Missed\"\n")
+        for (l in logs.sortedBy { it.t }) {
+            val missed = l.note.contains("[missed]")
+            val note = l.note.replace("[missed]", "").trim()
+            sb.append(q(f.format(java.util.Date(l.t)))).append(',').append(q("%.1f".format(Locale.US, l.odo))).append(',').append(q("%.2f".format(Locale.US, l.qty)))
+                .append(',').append(q(if (l.full) "1" else "0")).append(',').append(q("%.2f".format(Locale.US, l.cost)))
+                .append(',').append(q(l.lat?.toString() ?: "")).append(',').append(q(l.lon?.toString() ?: "")).append(',').append(q(l.station))
+                .append(',').append(q(note)).append(',').append(q(if (missed) "1" else "0")).append('\n')
+        }
+        return sb.toString()
+    }
+
     private fun isDup(r: Row, existing: List<FuelLog>): Boolean = existing.any {
         kotlin.math.abs(it.t - r.t) < 36 * 3_600_000L && kotlin.math.abs(it.odo - r.odo) < 1.0 && kotlin.math.abs(it.qty - r.qty) < 0.05
     }

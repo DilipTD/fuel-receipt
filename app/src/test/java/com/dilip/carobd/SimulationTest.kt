@@ -2168,6 +2168,11 @@ class FuelImportTest : SimBase() {
         if (FuelImport.parse(u16).rows.size == 1) Report.ok("UTF-16 file decoded") else Report.bad("UTF-16 not read")
         val bad = FuelImport.parse("foo,bar\n1,2")
         if (bad.rows.isEmpty() && bad.note.contains("foo")) Report.ok("Wrong file reports the columns it found") else Report.bad("No column list in error: ${bad.note}")
+        val vid2 = ObdManager.vehicle.id
+        val out = FuelImport.export("Test car", Db.fuelLogs(vid2))
+        val back = FuelImport.parse(out)
+        val src = Db.fuelLogs(vid2)
+        if (back.rows.size == src.size && back.rows.size >= 3 && back.rows.sumOf { it.qty }.let { Math.abs(it - src.sumOf { l -> l.qty }) < 0.05 * src.size } && back.rows.count { it.missed } == src.count { it.note.contains("[missed]") }) Report.ok("Export writes a CSV that imports back with the same ${src.size} fill-ups") else Report.bad("Export round trip: ${back.rows.size} vs ${src.size}")
         Report.flush("Fuel import")
     }
 }
