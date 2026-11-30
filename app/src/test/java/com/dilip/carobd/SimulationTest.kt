@@ -1835,6 +1835,10 @@ class ReportFormatTest : SimBase() {
 }
 
 
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 class AlertGateTest : SimBase() {
     @Test
     fun gate() {
@@ -1852,6 +1856,10 @@ class AlertGateTest : SimBase() {
 }
 
 
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 class MapWarningsTest : SimBase() {
     @Test
     fun mapWarnings() {
