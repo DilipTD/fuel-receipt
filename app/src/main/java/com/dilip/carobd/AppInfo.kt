@@ -15,8 +15,8 @@ import android.view.View
 /** App identity, version and developer credit (shown on splash, About, reports, notifications). */
 object AppInfo {
     const val NAME = "Dr. Vittu OBDII Pro"
-    const val VERSION = "4.50.1"
-    const val VERSION_CODE = 85
+    const val VERSION = "4.51.0"
+    const val VERSION_CODE = 86
     const val BUILD_DATE = "27 Nov 2026"
     const val DEVELOPER = "Dilip Kumar TD"
     /** Support e-mail shown in the privacy policy (fill in before publishing). */
@@ -28,6 +28,10 @@ object AppInfo {
     val changelog = """
 v4.37.1 – Road-sign hazard symbols
 • Report-hazard buttons now look like real road signs: red-bordered warning triangles and blue information squares
+
+v4.51.0 – Real limits only, next 5 alerts
+• Speed limit again comes only from the camera signs and the limit marked on the map for your direction; no estimates by default, and the confidence is shown
+• Road page, Ahead: the next 5 alerts up to 1.5 km with their road-sign symbols and distances; traffic signal symbol added
 
 v4.50.1 – Road speed shows again
 • Roads with no speed limit on the map (common in India) now show an estimate by road type, marked "est."; real map limits and camera signs still come first

@@ -191,7 +191,7 @@ class RoadPage(a: MainActivity) : Page(a) {
                     }.setNegativeButton("Close", null).show()
             }
         }, ui.lp(4))
-        val srcNames = listOf("est" to "Signs + map limit, estimate by road type when none is marked (recommended)", "map" to "Signs + map limit only, nothing when the map has none", "signs" to "Camera signs only (German-standard signs)")
+        val srcNames = listOf("map" to "Real limit only: camera signs + limit marked on the map (recommended)", "est" to "Also estimate by road type when none is marked", "signs" to "Camera signs only (German-standard signs)")
         box.addView(ui.btn("Speed limit from: " + srcNames.first { it.first == Prefs.limitSource }.second, Ui.CARD) {}.also { bt ->
             bt.setOnClickListener {
                 android.app.AlertDialog.Builder(a).setTitle("Where the speed limit comes from")
@@ -321,7 +321,7 @@ class RoadPage(a: MainActivity) : Page(a) {
             i == null -> if (r.lastFix == 0L) Gps.statusText(a) else r.status
             else -> listOf(i.ref, i.road).filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { i.highway.replace('_', ' ').replaceFirstChar { c -> c.uppercase() } }
         }
-        subTv.text = if (i == null) "" else i.highway.replace('_', ' ') + (if (i.lanes > 0) " · ${i.lanes} lanes" else "") + " · " + if (i.limit == null) "no limit data" else if (i.estimated) "limit ${Units.sStr(i.limit!!.toDouble())} (estimated)" else if (i.source == "you") "limit ${Units.sStr(i.limit!!.toDouble())} (set by you)" else if (i.source == "cam") "limit ${Units.sStr(i.limit!!.toDouble())} (read from a sign)" else "limit ${Units.sStr(i.limit!!.toDouble())}"
+        subTv.text = if (i == null) "" else i.highway.replace('_', ' ') + (if (i.lanes > 0) " · ${i.lanes} lanes" else "") + " · " + if (i.limit == null) "no limit marked on the map" else if (i.estimated) "limit ${Units.sStr(i.limit!!.toDouble())} (estimated)" else if (i.source == "you") "limit ${Units.sStr(i.limit!!.toDouble())} (set by you)" else if (i.source == "cam") "limit ${Units.sStr(i.limit!!.toDouble())} (read from a sign)" else "limit ${Units.sStr(i.limit!!.toDouble())} (map, ${i.conf}% sure)"
         aiTv.text = when {
             i == null -> "Drive with GPS on – I will find the road, its limit and hazards."
             sign.over -> "You are ${Units.sStr(spd - (i.limit ?: 0))} over the limit – ease off."
@@ -329,9 +329,13 @@ class RoadPage(a: MainActivity) : Page(a) {
             else -> "No limit data for this road – use the road signs."
         }
         hazBox.removeAllViews()
-        val ahead = r.ahead()
-        if (ahead.isEmpty()) hazBox.addView(ui.iconCard(Ic.CHECK, Ui.GOOD, "Nothing ahead", "No speed breakers, cameras or school zones in your direction"))
-        else for ((z, d) in ahead.take(4)) hazBox.addView(ui.iconCard(when (z.kind) { "camera" -> Ic.SCAN; "school", "hospital" -> Ic.USER; else -> Ic.WARN }, Ui.WARN, z.label + if (z.mine) " (yours)" else "", "$d m ahead"), ui.lp(6))
+        val ahead = r.aheadFar(1500).take(5)
+        if (ahead.isEmpty()) hazBox.addView(ui.iconCard(Ic.CHECK, Ui.GOOD, "Nothing ahead", "No alerts in your direction for the next 1.5 km"))
+        else for ((z, d) in ahead) hazBox.addView(LinearLayout(a).apply {
+            gravity = android.view.Gravity.CENTER_VERTICAL; background = ui.rounded(Ui.CARD, 14); setPadding(ui.dp(10), ui.dp(8), ui.dp(14), ui.dp(8))
+            addView(HazardQuick.SignView(a, z.kind, 48), LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)).apply { rightMargin = ui.dp(12) })
+            addView(ui.vbox().apply { addView(ui.tv(z.label + if (z.mine) " (yours)" else "", 14.5f, Ui.WHITE, true)); addView(ui.tv(if (d >= 1000) "%.1f km ahead".format(d / 1000.0) else "$d m ahead", 12f, Ui.DIM)) }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        }, ui.lp(6))
         val sig = synchronized(r.log) { r.log.size.toString() + (r.log.firstOrNull()?.first ?: 0) }
         if (sig != logSig) {
             logSig = sig; logBox.removeAllViews()

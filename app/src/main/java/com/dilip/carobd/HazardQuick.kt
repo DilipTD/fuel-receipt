@@ -80,6 +80,7 @@ object HazardQuick {
                 p.color = col; c.drawCircle(cx, cy - 0.5f * u, 2 * u, p) }
             "fog" -> { line(); for (k in 0..2) { val y = cy + (k * 4f - 4f) * u; c.drawLine(cx - 6 * u + (k % 2) * 2 * u, y, cx + 6 * u - ((k + 1) % 2) * 2 * u, y, p) } }
             "narrow" -> { line(); c.drawLine(cx - 6 * u, cy - 6.5f * u, cx - 2 * u, cy, p); c.drawLine(cx - 2 * u, cy, cx - 6 * u, cy + 6.5f * u, p); c.drawLine(cx + 6 * u, cy - 6.5f * u, cx + 2 * u, cy, p); c.drawLine(cx + 2 * u, cy, cx + 6 * u, cy + 6.5f * u, p) }
+            "signal" -> { line(); c.drawRoundRect(android.graphics.RectF(cx - 3 * u, cy - 6.5f * u, cx + 3 * u, cy + 6.5f * u), 1.5f * u, 1.5f * u, p); fill(); for (k in -1..1) c.drawCircle(cx, cy + k * 4f * u, 1.5f * u, p) }
             "cross" -> { fill(); c.drawCircle(cx, cy - 5.5f * u, 1.6f * u, p); line(); c.drawLine(cx, cy - 3.5f * u, cx, cy + 1.5f * u, p); c.drawLine(cx, cy + 1.5f * u, cx - 2 * u, cy + 5 * u, p); c.drawLine(cx, cy + 1.5f * u, cx + 2 * u, cy + 5 * u, p); c.drawLine(cx - 3 * u, cy - 1.5f * u, cx + 3 * u, cy - 1 * u, p)
                 p.strokeWidth = r * 0.1f; for (k in 0..3) c.drawLine(cx - 7 * u + k * 4.6f * u, cy + 7 * u, cx - 5 * u + k * 4.6f * u, cy + 7 * u, p) }
             "rumble" -> { line(); for (k in 0..3) { val y = cy - 6 * u + k * 4 * u; c.drawLine(cx - 6 * u, y, cx + 6 * u, y, p) }; c.drawLine(cx - 6 * u, cy - 7 * u, cx - 6 * u, cy + 7 * u, p); c.drawLine(cx + 6 * u, cy - 7 * u, cx + 6 * u, cy + 7 * u, p) }

@@ -1036,6 +1036,18 @@ object RoadAssist {
         return out.sortedBy { it.second }
     }
 
+    /** The next alerts along the heading up to [maxM] metres (for the Ahead list). */
+    fun aheadFar(maxM: Int): List<Pair<Hazard, Int>> {
+        val h = heading ?: return emptyList()
+        val out = hazards.mapNotNull { z ->
+            val d = Loc.dist(lat, lon, z.lat, z.lon) * 1000
+            val diff = abs(((bearingTo(lat, lon, z.lat, z.lon) - h + 540) % 360) - 180)
+            if (diff <= 40 && d <= maxM) z to d.toInt() else null
+        }.toMutableList()
+        curve?.let { out += it }
+        return out.sortedBy { it.second }
+    }
+
     private fun evaluate() {
         val i = info ?: return
         val spd = speedKmh
