@@ -1999,3 +1999,51 @@ class DirectionLimitTest : SimBase() {
         Report.flush("Limit by direction")
     }
 }
+
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class WrongWayTest : SimBase() {
+    @Test
+    fun wrongWay() {
+        val app = RuntimeEnvironment.getApplication(); Prefs.init(app)
+        Report.head("Wrong-way, one-way and speed breaker alerts")
+        Prefs.roadAssist = true; Prefs.roadMode = "always"; Prefs.limitSource = "map"; Prefs.roadWrongWay = true; Prefs.adasPlus = true
+        val body = """{"elements":[
+            {"type":"way","id":601,"tags":{"highway":"secondary","oneway":"yes"},"geometry":[{"lat":50.0,"lon":8.0},{"lat":50.0,"lon":8.01},{"lat":50.0,"lon":8.02}]},
+            {"type":"way","id":602,"tags":{"highway":"secondary","oneway":"-1"},"geometry":[{"lat":50.01,"lon":8.0},{"lat":50.01,"lon":8.01},{"lat":50.01,"lon":8.02}]},
+            {"type":"way","id":603,"tags":{"highway":"secondary"},"geometry":[{"lat":50.02,"lon":8.0},{"lat":50.02,"lon":8.01},{"lat":50.02,"lon":8.02}]},
+            {"type":"node","id":9,"lat":50.02,"lon":8.0105,"tags":{"traffic_calming":"hump"}}]}"""
+        val tile = RoadAssist.parseTile(body, 50.01, 8.01, 3000.0, false)
+        if (tile != null) RoadAssist.addTileForTest(tile)
+        RoadAssist.reloadUserData()
+        fun fix(la: Double, lo: Double, kmh: Double, bearing: Float) { val l = android.location.Location("t"); l.latitude = la; l.longitude = lo; l.speed = (kmh / 3.6).toFloat(); l.bearing = bearing; l.accuracy = 5f; RoadAssist.onLocation(l) }
+        fun drive(la: Double, lo: Double, bearing: Float, n: Int = 6) { for (i in 0 until n) fix(la, lo + i * 0.00015 * (if (bearing < 180f) 1 else -1), 40.0, bearing) }
+        drive(50.0, 8.01, 90f)
+        if (!RoadAssist.wrongWay) Report.ok("Driving east on a one-way road marked east: no alert") else Report.bad("False wrong-way alert with the traffic")
+        drive(50.0, 8.012, 270f)
+        if (RoadAssist.wrongWay) Report.ok("Driving west on the same one-way road: wrong-way alert") else Report.bad("Wrong way not detected (info=${RoadAssist.info?.road} oneway=${RoadAssist.info?.oneway})")
+        drive(50.01, 8.01, 270f)
+        if (!RoadAssist.wrongWay) Report.ok("oneway=-1 road: driving west is allowed") else Report.bad("False alert on a reversed one-way road")
+        drive(50.01, 8.01, 90f)
+        if (RoadAssist.wrongWay) Report.ok("oneway=-1 road: driving east is wrong way") else Report.bad("Reversed one-way road not detected")
+        drive(50.02, 8.01, 270f)
+        if (!RoadAssist.wrongWay) Report.ok("Two-way road: never a wrong-way alert") else Report.bad("Wrong-way alert on a two-way road")
+        Prefs.roadWrongWay = false
+        RoadAssist.wrongWay.let { }
+        drive(50.0, 8.012, 270f)
+        if (!RoadAssist.wrongWay) Report.ok("Switch off: no wrong-way alert") else Report.bad("Alert although switched off")
+        Prefs.roadWrongWay = true
+        // speed breaker 40 m ahead on the two-way road
+        RoadAssist.reloadUserData()
+        for (i in 0 until 4) fix(50.02, 8.0098 + i * 0.00003, 40.0, 90f)
+        val b = RoadAssist.ahead().firstOrNull { it.first.kind == "bump" }
+        if (b != null) Report.ok("Speed breaker found ahead (${b.second} m)") else Report.bad("Speed breaker not found ahead")
+        AdasPlus.update(System.currentTimeMillis(), 40.0)
+        val ap = AdasPlus.all.firstOrNull { it.key == "ap-bump" }
+        if (ap != null) Report.ok("Banner: ${ap.text}") else Report.bad("No speed breaker banner")
+        Report.flush("Wrong way and speed breaker")
+    }
+}

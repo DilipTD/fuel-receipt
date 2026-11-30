@@ -543,14 +543,16 @@ object RoadAssist {
                 var pts = DoubleArray(g.length() * 2)
                 for (k in 0 until g.length()) { val p = g.getJSONObject(k); pts[k * 2] = p.getDouble("lat"); pts[k * 2 + 1] = p.getDouble("lon") }
                 if (lite && g.length() > 3) pts = thin(pts)
-                val ow = tags.optString("oneway").let { it == "yes" || it == "1" || it == "true" } || tags.optString("junction") == "roundabout"
+                val rev = tags.optString("oneway").let { it == "-1" || it == "reverse" }   // traffic runs against the drawing direction: turn the road round
+                if (rev) { val r = DoubleArray(pts.size); val np = pts.size / 2; for (q in 0 until np) { r[q * 2] = pts[(np - 1 - q) * 2]; r[q * 2 + 1] = pts[(np - 1 - q) * 2 + 1] }; pts = r }
+                val ow = rev || tags.optString("oneway").let { it == "yes" || it == "1" || it == "true" } || tags.optString("junction") == "roundabout"
                 val msRaw = tags.optString("maxspeed").ifBlank { tags.optString("maxspeed:forward") }
                 val msSym = (msRaw + ";" + tags.optString("maxspeed:type") + ";" + tags.optString("source:maxspeed")).lowercase()
                 val symLim = if (msSym.contains("walk") || msSym.contains("living_street")) 7 else if (msSym.contains("zone30") || msSym.contains("zone:30")) 30 else -1
                 // limits can differ by direction: maxspeed:forward / maxspeed:backward follow the drawing direction of the road
                 val limF = parseLimit(tags.optString("maxspeed")) ?: parseLimit(tags.optString("maxspeed:forward")) ?: symLim
                 val limR = parseLimit(tags.optString("maxspeed")) ?: parseLimit(tags.optString("maxspeed:backward")) ?: symLim
-                val lim = limF
+                val lim = if (rev) limR else limF
                 val hgv = parseLimit(tags.optString("maxspeed:hgv").ifBlank { tags.optString("maxspeed:hgv:forward") }) ?: -1
                 val bus = parseLimit(tags.optString("maxspeed:bus").ifBlank { tags.optString("maxspeed:bus:forward") }) ?: -1
                 var fl = 0
@@ -563,7 +565,7 @@ object RoadAssist {
                 if (msSym.contains("rural")) fl = fl or (1 shl 13)
                 if (msRaw.trim().lowercase() == "none" || msSym.contains("motorway")) fl = fl or (1 shl 14)
                 if (tags.optString("motorroad") == "yes") fl = fl or (1 shl 16)
-                ways += Way(e.getLong("id"), tags.optString("name"), tags.optString("ref"), tags.optString("highway"), lim, ow, pts, fl, hgv, bus, limR)
+                ways += Way(e.getLong("id"), tags.optString("name"), tags.optString("ref"), tags.optString("highway"), lim, ow, pts, fl, hgv, bus, if (rev) limF else limR)
                 // warnings that come from the road itself
                 val n2 = pts.size
                 val inc = Regex("-?\\d+(\\.\\d+)?").find(tags.optString("incline"))?.value?.toDoubleOrNull()
@@ -765,6 +767,7 @@ object RoadAssist {
         curDir = travelDir(best, lat, lon, hd)
         val lim = limitOf(best, cand.near, snap, curDir)
         info = Info(best.name, best.ref, best.hw, lim.limit, lim.src == "est" || lim.src == "adv", now, lim.src, best.id, lim.conf, lim.basis, best.lanes, best.oneway, best.lit, cand.near >= 14)
+        updateWrongWay(best, cand.d, hd, changed)
         if (!busy) status = if (covered(lat, lon, 0.0, true)) "Tracking" else "Tracking (saved map)"
         if (changed || now - aheadT > 1200) { aheadT = now; lookAhead(snap, best, hd) }
     }
@@ -782,11 +785,55 @@ object RoadAssist {
             if (l.limit != null && l.limit != info?.limit) nx = Next(l.limit, dist.toInt(), l.src == "est" || l.src == "adv", c.w.name.ifBlank { c.w.ref })
         }
         next = nx
+        // a one-way road ahead that we would enter against the traffic
+        wrongAhead = false
+        if (Prefs.roadWrongWay && c != null && c.w.id != w.id && c.w.oneway && c.w.hw !in skipOneWay && !c.w.roundabout && speedKmh > 10 &&
+            againstAngle(c.w, aLa, aLo, hd.toDouble()) > 140 && joinedTo(w, c.w)) {
+            wrongAhead = true
+            Alerts.warn("oneway-ahead-${c.w.id}", "Do not enter. One-way road ahead against you", 20_000)
+            addLog("⚠ One-way road ahead against your direction" + (c.w.name.ifBlank { c.w.ref }.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""))
+        }
         curve = detectCurve(w, hd)
     }
 
     private var pendWay = 0L
     private var pendN = 0
+
+    /** True while the car is driving against a one-way road (needs 3 fixes in a row, above 10 km/h, with a good heading). */
+    @Volatile var wrongWay = false
+    @Volatile var wrongAhead = false
+    private var wrongN = 0
+    private var wrongSince = 0L
+    private val skipOneWay = setOf("service", "track", "living_street", "pedestrian", "path")
+
+    /** Angle between the car's heading and the direction the one-way road is drawn in, at the nearest point (0 = with the traffic, 180 = head-on). */
+    private fun againstAngle(w: Way, la: Double, lo: Double, hd: Double): Double {
+        var bd = 1e9; var bb = 0.0; var k = 0
+        while (k < w.pts.size - 2) {
+            val d = segDist(la, lo, w.pts[k], w.pts[k + 1], w.pts[k + 2], w.pts[k + 3])
+            if (d < bd) { bd = d; bb = bearingTo(w.pts[k], w.pts[k + 1], w.pts[k + 2], w.pts[k + 3]) }
+            k += 2
+        }
+        return angDiff(bb, hd)
+    }
+
+    private fun updateWrongWay(best: Way, dist: Double, hd: Float?, changed: Boolean) {
+        val bad = Prefs.roadWrongWay && best.oneway && hd != null && speedKmh > 10 && best.hw !in skipOneWay && dist < 20 && againstAngle(best, lat, lon, hd.toDouble()) > 135
+        if (bad) wrongN++ else { wrongN = 0 }
+        val was = wrongWay
+        wrongWay = wrongN >= 3
+        if (wrongWay && !was) { wrongSince = System.currentTimeMillis(); addLog("⚠ Wrong way on a one-way road" + (best.name.ifBlank { best.ref }.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: "")) }
+        if (!wrongWay) wrongSince = 0L
+        // entering a one-way road the right way round: a short notice
+        if (changed && Prefs.roadWrongWay && best.oneway && !wrongWay && !best.roundabout && best.hw !in skipOneWay && !best.hw.endsWith("_link") && speedKmh > 15)
+            Alerts.announce("oneway-${best.id}", "One-way road", 600_000)
+    }
+
+    private fun joinedTo(a: Way, b: Way): Boolean {
+        if (a.pts.size < 4 || b.pts.size < 4) return false
+        val ae = listOf(a.pts[0] to a.pts[1], a.pts[a.pts.size - 2] to a.pts[a.pts.size - 1]); val be = listOf(b.pts[0] to b.pts[1], b.pts[b.pts.size - 2] to b.pts[b.pts.size - 1])
+        return ae.any { x -> be.any { y -> Loc.dist(x.first, x.second, y.first, y.second) * 1000 < 40 } }
+    }
 
     /** True when we are travelling against a one-way road. */
     private fun wayWrongWay(w: Way, hd: Float): Boolean {
@@ -1050,6 +1097,8 @@ object RoadAssist {
             val txt = "Over speed limit. Limit is $lim."
             Alerts.announce("road-over", txt, 25_000); addLog("⚠ ${"%.0f".format(spd)} km/h in a $lim zone")
         }
+        // driving against a one-way road: a safety warning, spoken even when road announcements are off
+        if (wrongWay) Alerts.warn("wrong-way", "Wrong way. This is a one-way road. Stop and turn back", 10_000)
         // hazards
         if (Prefs.roadHazards && spd > 8) for ((z, d) in ahead()) {
             val key = "hz-${z.kind}-${"%.4f".format(Locale.US, z.lat)}-${"%.4f".format(Locale.US, z.lon)}"
@@ -1069,6 +1118,8 @@ object RoadAssist {
             }
             if (z.kind == "sign") Alerts.announce("signtxt-${z.label}", txt, 60_000) else Alerts.announce(key, txt, 300_000)
             if (announced.add(key)) { alertsN++; addLog("$txt · ${d} m") }
+            // second, closer warning for a speed breaker when still going fast
+            if ((z.kind == "bump" || z.kind == "pothole") && d < 100 && spd > 30) Alerts.announce("$key-near", "Slow down now, ${z.label.lowercase()}", 120_000)
         }
         // limit change ahead
         next?.let { n ->

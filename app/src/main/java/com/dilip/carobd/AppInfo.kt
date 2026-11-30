@@ -15,8 +15,8 @@ import android.view.View
 /** App identity, version and developer credit (shown on splash, About, reports, notifications). */
 object AppInfo {
     const val NAME = "Dr. Vittu OBDII Pro"
-    const val VERSION = "4.46.0"
-    const val VERSION_CODE = 78
+    const val VERSION = "4.47.0"
+    const val VERSION_CODE = 79
     const val BUILD_DATE = "27 Nov 2026"
     const val DEVELOPER = "Dilip Kumar TD"
     /** Support e-mail shown in the privacy policy (fill in before publishing). */
@@ -28,6 +28,14 @@ object AppInfo {
     val changelog = """
 v4.37.1 – Road-sign hazard symbols
 • Report-hazard buttons now look like real road signs: red-bordered warning triangles and blue information squares
+
+v4.47.0 – Wrong-way, one-way and speed breaker alerts
+• Driving against a one-way road: spoken warning "Wrong way. This is a one-way road. Stop and turn back" and a red banner, after 3 consistent fixes above 10 km/h
+• A one-way road ahead that you would enter against the traffic: "Do not enter. One-way road ahead" before you turn in
+• Entering a one-way road the right way: a short "One-way road" notice
+• Roads marked oneway=-1 (traffic against the drawing direction) are understood
+• Speed breakers: a second, closer warning "Slow down now" within 100 m when still fast, and the banner shows the distance
+• Road page: switch for wrong-way and one-way alerts
 
 v4.46.0 – The road's real limit, by direction of travel
 • New default: the speed limit is the camera's German-standard sign first, then the limit actually marked on the map for the road you are on – never a guess by road type

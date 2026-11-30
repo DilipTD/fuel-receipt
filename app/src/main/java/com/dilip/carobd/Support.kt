@@ -38,6 +38,8 @@ object Prefs {
         set(v) = putB("roadAssist", v)
     var roadAnnounce: Boolean get() = b("roadAnnounce", true)
         set(v) = putB("roadAnnounce", v)
+    var roadWrongWay: Boolean get() = b("roadWrongWay", true)
+        set(v) = putB("roadWrongWay", v)
     var roadHazards: Boolean get() = b("roadHazards", true)
         set(v) = putB("roadHazards", v)
     var roadEstWarn: Boolean get() = b("roadEstWarn", false)

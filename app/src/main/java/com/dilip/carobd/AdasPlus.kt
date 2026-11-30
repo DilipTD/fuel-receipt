@@ -47,6 +47,8 @@ object AdasPlus {
 
         val w = ArrayList<Warn>()
         val limit = if (SignEngine.lastLimit > 0 && now - SignEngine.lastLimitAt < 20_000) SignEngine.lastLimit else RoadAssist.info?.limit
+        if (RoadAssist.wrongWay) w += Warn("WRONG WAY – ONE-WAY ROAD", 2, "Wrong way. This is a one-way road.", "ap-wrongway")
+        else if (RoadAssist.wrongAhead) w += Warn("DO NOT ENTER – ONE-WAY AGAINST YOU", 2, "Do not enter. One-way road.", "ap-oneway-ahead")
         if (Perception.light == 1 && spd > 25) w += Warn("RED LIGHT – STOP", 2, "Red light ahead. Stop.", "ap-red")
         if (seen(17, now, 6000)) w += Warn("NO ENTRY", 2, "No entry. Do not go in.", "ap-noentry")
         if (seen(14, now, 8000) && spd > 30) w += Warn("STOP SIGN – SLOW DOWN", 2, "Stop sign ahead. Slow down.", "ap-stop")
@@ -63,7 +65,7 @@ object AdasPlus {
         if (seen(40, now, 10_000) && spd > 40) w += Warn("ROUNDABOUT AHEAD", 1, "Roundabout ahead.", "ap-round")
         if ((seen(23, now, 15_000) || seen(30, now, 15_000)) && spd > 60) w += Warn("SLIPPERY ROAD", 1, "Slippery road. Slow down.", "ap-slip")
         val bump = seen(22, now, 10_000) || ahead.any { (it.first.kind == "bump" || it.first.kind == "pothole") && it.second < 150 }
-        if (bump && spd > 30) w += Warn("SPEED BREAKER / BUMP AHEAD", 1, "Speed breaker ahead.", "ap-bump")
+        if (bump && spd > 30) { val bd = ahead.filter { it.first.kind == "bump" || it.first.kind == "pothole" }.minOfOrNull { it.second }; w += Warn("SPEED BREAKER AHEAD" + (if (bd != null) " · $bd m" else ""), if (bd != null && bd < 80 && spd > 40) 2 else 1, "Speed breaker ahead. Slow down.", "ap-bump") }
         if (ahead.any { it.first.kind == "rail" && it.second < 300 } && spd > 20) w += Warn("RAILWAY CROSSING AHEAD", 1, "Level crossing ahead.", "ap-rail")
         if (seen(25, now, 10_000) && spd > 40) w += Warn("ROAD WORKS AHEAD", 1, "Road works ahead.", "ap-work")
         if (9 in ruleAt && Adas.departing != 0) w += Warn("NO OVERTAKING ZONE", 1, "No overtaking here.", "ap-noover")
