@@ -15,8 +15,8 @@ import android.view.View
 /** App identity, version and developer credit (shown on splash, About, reports, notifications). */
 object AppInfo {
     const val NAME = "Dr. Vittu OBDII Pro"
-    const val VERSION = "4.42.1"
-    const val VERSION_CODE = 71
+    const val VERSION = "4.42.2"
+    const val VERSION_CODE = 72
     const val BUILD_DATE = "27 Nov 2026"
     const val DEVELOPER = "Dilip Kumar TD"
     /** Support e-mail shown in the privacy policy (fill in before publishing). */
@@ -28,6 +28,11 @@ object AppInfo {
     val changelog = """
 v4.37.1 – Road-sign hazard symbols
 • Report-hazard buttons now look like real road signs: red-bordered warning triangles and blue information squares
+
+v4.42.2 – Better lane detection
+• Lane lines are found as thin stripes brighter than the road on both sides, so faint, worn, yellow, concrete and dusk-time markings work
+• Lines are smoothed between frames and the lane is kept for a moment when a line is hidden or dashed; crossed or non-converging lines are rejected
+• Fewer false departure warnings on unmarked roads
 
 v4.42.1 – Calmer voice warnings
 • Spoken warnings no longer pile up: at least 3.5 seconds of silence between two messages, and nothing is queued behind a message that is still playing

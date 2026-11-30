@@ -10,7 +10,7 @@ import kotlin.math.tan
  * WARNINGS ONLY. It never controls the car. Everything is an estimate from one phone camera.
  */
 object Adas {
-    class Lane(val xl: Float, val xr: Float, val yBottom: Float, val xlTop: Float, val xrTop: Float, val yTop: Float)
+    class Lane(val xl: Float, val xr: Float, val yBottom: Float, val xlTop: Float, val xrTop: Float, val yTop: Float, val partial: Boolean = false)
     class Veh(val x: Int, val y: Int, val w: Int, val h: Int, val dist: Double, val night: Boolean, val score: Double = 1.0)
 
     @Volatile var lane: Lane? = null
@@ -51,17 +51,11 @@ object Adas {
     }
 
     fun reset() {
-        shapeHits.clear(); lane = null; veh = null; offset = 0.0; departing = 0; closing = 0.0; ttc = 99.0; headway = 99.0; level = 0
+        shapeHits.clear(); lane = null; pL = null; pR = null; laneMiss = 0; veh = null; offset = 0.0; departing = 0; closing = 0.0; ttc = 99.0; headway = 99.0; level = 0
         Perception.reset(); base = 0.0; baseReady = false; hist.clear(); vMiss = 0; lastVeh = null; depCount = 0; lastDep = 0; frames = 0
     }
 
     private fun luma(c: Int) = ((c shr 16 and 0xFF) * 299 + (c shr 8 and 0xFF) * 587 + (c and 0xFF) * 114) / 1000
-    private fun isMark(c: Int, base: Int): Boolean {
-        val r = c shr 16 and 0xFF; val g = c shr 8 and 0xFF; val b = c and 0xFF
-        val l = luma(c)
-        return (l > base + 42 && l > 120) || (r > 150 && g > 120 && b < 100 && r > b * 1.8)
-    }
-
     /** Robust line x = a + b*y through points; drops far points once. Returns (a, b) or null. */
     private fun fit(pts: List<Pair<Float, Float>>, tol: Float): Pair<Float, Float>? {
         if (pts.size < 5) return null
@@ -101,32 +95,90 @@ object Adas {
         return fit(bi, tol * 1.5f)
     }
 
+    // smoothed lane lines (x = a + b*y) kept between frames
+    private var pL: Pair<Float, Float>? = null
+    private var pR: Pair<Float, Float>? = null
+    private var laneMiss = 0
+
+    /** Luma with yellow paint lifted, so yellow and white lines are found the same way. */
+    private fun lumY(c: Int): Int {
+        val r = c shr 16 and 0xFF; val g = c shr 8 and 0xFF; val b = c and 0xFF
+        val l = (r * 299 + g * 587 + b * 114) / 1000
+        return if (r > 130 && g > 100 && b < 110 && r > b * 1.7) l + 70 else l
+    }
+
+    /**
+     * Lane lines. Each scan line is searched for thin bright stripes (a "ridge" brighter than the road on both sides, width scaled with
+     * distance), so faint, worn, yellow or dusk-time markings work without a fixed brightness. Lines are then fitted with RANSAC,
+     * preferring points near the previous lines, smoothed over frames, and held for a few frames when a line is hidden.
+     */
     fun detectLane(px: IntArray, w: Int, h: Int, hood: Float): Lane? {
         val y0 = (h * Prefs.adasHorizon / 100f).toInt(); val y1 = (h * (hood - 0.04f)).toInt().coerceAtLeast(y0 + 20)
         val cx = w / 2
         val pts = ArrayList<Pair<Float, Float>>()
+        val rows = 20
+        val step = max(2, (y1 - y0) / rows)
+        val xa = (w * 0.02f).toInt(); val xb = (w * 0.98f).toInt()
+        val lum = IntArray(w)
         var y = y1
-        val step = max(3, (y1 - y0) / 14)
         while (y >= y0) {
+            val fr = ((y - y0).toFloat() / max(1, y1 - y0)).coerceIn(0f, 1f)
+            val mw = Math.round(w * (0.002f + 0.0065f * fr)).coerceAtLeast(1)
+            val d = 2 * mw + 2
+            for (x in 0 until w) lum[x] = lumY(px[y * w + x])
             var sum = 0; var n = 0
-            for (x in cx - w / 10..cx + w / 10 step 3) { sum += luma(px[y * w + x.coerceIn(0, w - 1)]); n++ }
+            for (x in cx - w / 10..cx + w / 10 step 3) { sum += lum[x.coerceIn(0, w - 1)]; n++ }
             val roadL = sum / max(1, n)
+            val thr = max(20, (roadL * 0.16f).toInt())
             val maxRun = max(4, w / 14)
             var run = 0; var start = 0
-            for (x in (w * 0.02f).toInt() until (w * 0.98f).toInt()) {
-                if (isMark(px[y * w + x], roadL)) { if (run == 0) start = x; run++ }
-                else if (run > 0) { if (run in 2..maxRun) pts += y.toFloat() to ((start + x - 1) / 2f); run = 0 }
+            for (x in xa until xb) {
+                val c = lum[x]
+                val r = min(c - lum[(x - d).coerceAtLeast(0)], c - lum[(x + d).coerceAtMost(w - 1)])
+                if (r > thr) { if (run == 0) start = x; run++ }
+                else if (run > 0) { if (run in 1..maxRun) pts += y.toFloat() to ((start + x - 1) / 2f); run = 0 }
             }
             y -= step
         }
         val tol = w * 0.03f
-        val fl = ransac(pts, -1, tol); val fr = ransac(pts.filter { p -> fl == null || abs(fl.first + fl.second * p.first - p.second) > tol * 2 }, 1, tol)
-        if (fl == null || fr == null) return null
         val yb = y1.toFloat(); val yt = y0.toFloat()
-        val xl = fl.first + fl.second * yb; val xr = fr.first + fr.second * yb
-        val wd = xr - xl
-        if (wd < w * 0.22f || wd > w * 0.95f) return null
-        return Lane(xl, xr, yb, fl.first + fl.second * yt, fr.first + fr.second * yt, yt)
+        val oL = pL; val oR = pR
+        fun near(l: Pair<Float, Float>?, t: Float) = if (l == null) emptyList() else pts.filter { abs(l.first + l.second * it.first - it.second) < t }
+        // left line: near the old one first, then anywhere
+        var fl = near(oL, tol * 2.5f).let { if (it.size >= 5) ransac(it, -1, tol) else null } ?: ransac(pts, -1, tol)
+        val restR = pts.filter { p -> fl == null || abs(fl.first + fl.second * p.first - p.second) > tol * 2 }
+        var fr = near(oR, tol * 2.5f).filter { p -> fl == null || abs(fl.first + fl.second * p.first - p.second) > tol * 2 }.let { if (it.size >= 5) ransac(it, 1, tol) else null } ?: ransac(restR, 1, tol)
+        // lines must meet above the road, not be parallel or crossed
+        if (fl != null && fr != null) {
+            val dn = fl.second - fr.second
+            val yv = if (abs(dn) < 1e-4f) Float.NaN else (fr.first - fl.first) / dn
+            val wd = (fr.first + fr.second * yb) - (fl.first + fl.second * yb)
+            if (yv.isNaN() || yv > yb - 0.1f * (yb - yt) || yv < -0.25f * h || wd < w * 0.22f || wd > w * 0.95f) { fl = null; fr = null }
+        }
+        var partial = false
+        if (fl == null || fr == null) {
+            // one line seen: the other follows it at the old lane width; none seen: keep the old lane for a few frames
+            if (laneMiss < 6 && oL != null && oR != null) {
+                laneMiss++; partial = true
+                if (fl != null) { val dx = (fl.first + fl.second * yb) - (oL.first + oL.second * yb); fr = oR.first + dx to oR.second }
+                else if (fr != null) { val dx = (fr.first + fr.second * yb) - (oR.first + oR.second * yb); fl = oL.first + dx to oL.second }
+                else { fl = oL; fr = oR }
+            } else { pL = null; pR = null; laneMiss = 0; return null }
+        } else laneMiss = 0
+        val l1 = fl ?: return null; val r1 = fr ?: return null
+        // smooth against the previous lines (a big jump is a lane change: take it as is)
+        var a1 = l1; var a2 = r1
+        if (oL != null && oR != null) {
+            val jl = abs((a1.first + a1.second * yb) - (oL.first + oL.second * yb)); val jr = abs((a2.first + a2.second * yb) - (oR.first + oR.second * yb))
+            if (jl < w * 0.12f && jr < w * 0.12f) {
+                a1 = (0.55f * a1.first + 0.45f * oL.first) to (0.55f * a1.second + 0.45f * oL.second)
+                a2 = (0.55f * a2.first + 0.45f * oR.first) to (0.55f * a2.second + 0.45f * oR.second)
+            }
+        }
+        pL = a1; pR = a2
+        val xl = a1.first + a1.second * yb; val xr = a2.first + a2.second * yb
+        if (xr - xl < w * 0.22f || xr - xl > w * 0.95f) { pL = null; pR = null; return null }
+        return Lane(xl, xr, yb, a1.first + a1.second * yt, a2.first + a2.second * yt, yt, partial)
     }
 
     /** The vehicle in front: dark shadow under the rear (day) or a pair of red lights (night). */

@@ -1214,6 +1214,64 @@ class AdasTest : SimBase() {
         return Triple(px, w, h)
     }
 
+    /** Lane picture with chosen road/line colours, optional dashed lines, a hidden side and road noise. */
+    private fun laneRoad(roadC: Int, leftC: Int?, rightC: Int?, dashed: Boolean = false, noise: Int = 0, shift: Int = 0): IntArray {
+        val w = 320; val h = 240
+        val bm = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bm); val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        c.drawColor(android.graphics.Color.rgb(150, 180, 220))
+        p.color = roadC
+        c.drawPath(android.graphics.Path().apply { moveTo(160f + shift, 110f); lineTo(330f, 240f); lineTo(-10f, 240f); close() }, p)
+        p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = 5f
+        if (dashed) p.pathEffect = android.graphics.DashPathEffect(floatArrayOf(18f, 14f), 0f)
+        if (leftC != null) { p.color = leftC; c.drawLine(160f + shift, 110f, 70f + shift, 215f, p) }
+        if (rightC != null) { p.color = rightC; c.drawLine(160f + shift, 110f, 250f + shift, 215f, p) }
+        val px = IntArray(w * h); bm.getPixels(px, 0, w, 0, 0, w, h)
+        if (noise > 0) { val r = java.util.Random(3); for (i in px.indices) { val n = r.nextInt(noise * 2 + 1) - noise; val q = px[i]; fun ch(v: Int) = (v + n).coerceIn(0, 255); px[i] = 0xFF shl 24 or (ch(q shr 16 and 0xFF) shl 16) or (ch(q shr 8 and 0xFF) shl 8) or ch(q and 0xFF) } }
+        return px
+    }
+
+    @Test
+    fun laneHardCases() {
+        prep(); launch()
+        Report.head("Lane detection: hard cases")
+        Prefs.adasHood = 86; Prefs.adasLane = true; Prefs.signSpeak = false
+        val g = android.graphics.Color.rgb(100, 100, 104); val wh = android.graphics.Color.rgb(235, 235, 235)
+        fun run(name: String, px: IntArray, frames: Int = 4, expectPartial: Boolean = false) {
+            Adas.reset(); Adas.hfovDeg = 60.0
+            for (i in 0 until frames) Adas.process(px, 320, 240)
+            val ln = Adas.lane
+            if (ln != null && Math.abs((ln.xl + ln.xr) / 2 - 160) < 22 && ln.xr - ln.xl > 100) Report.ok("$name: lane found (left ${ln.xl.toInt()}, right ${ln.xr.toInt()})")
+            else Report.bad("$name: lane not found or wrong (${ln?.xl}, ${ln?.xr})")
+        }
+        run("Faint worn lines", laneRoad(g, android.graphics.Color.rgb(135, 135, 140), android.graphics.Color.rgb(135, 135, 140)))
+        run("Yellow lines", laneRoad(g, android.graphics.Color.rgb(230, 190, 40), android.graphics.Color.rgb(230, 190, 40)))
+        run("Dusk (dark road, dim lines)", laneRoad(android.graphics.Color.rgb(35, 36, 40), android.graphics.Color.rgb(95, 95, 100), android.graphics.Color.rgb(95, 95, 100)))
+        run("Light concrete road", laneRoad(android.graphics.Color.rgb(170, 170, 172), android.graphics.Color.rgb(250, 250, 250), android.graphics.Color.rgb(250, 250, 250)))
+        run("Rough asphalt (noise)", laneRoad(g, wh, wh, noise = 18))
+        run("Dashed lines", laneRoad(g, wh, wh, dashed = true), frames = 6)
+        // one line hidden: the lane is kept from the earlier frames
+        Adas.reset(); Adas.hfovDeg = 60.0
+        val both = laneRoad(g, wh, wh); val onlyL = laneRoad(g, wh, null)
+        for (i in 0 until 3) Adas.process(both, 320, 240)
+        for (i in 0 until 2) Adas.process(onlyL, 320, 240)
+        val h1 = Adas.lane
+        if (h1 != null && h1.xr - h1.xl > 100) Report.ok("One line hidden: lane kept (right line follows the left)") else Report.bad("Lane lost when one line is hidden")
+        for (i in 0 until 10) Adas.process(laneRoad(g, null, null), 320, 240)
+        if (Adas.lane == null) Report.ok("No lines for a while: lane is dropped, no stale lane") else Report.bad("Stale lane kept without any line")
+        // empty road with no markings
+        Adas.reset(); for (i in 0 until 4) Adas.process(laneRoad(g, null, null, noise = 10), 320, 240)
+        if (Adas.lane == null && Adas.departing == 0) Report.ok("Unmarked road: no lane and no departure warning") else Report.bad("Phantom lane on an unmarked road")
+        // steady frames should not wobble
+        Adas.reset(); val px = laneRoad(g, wh, wh, noise = 12); val xs = ArrayList<Float>()
+        for (i in 0 until 8) { Adas.process(px, 320, 240); Adas.lane?.let { xs += it.xl } }
+        if (xs.size >= 6 && (xs.max() - xs.min()) < 6f) Report.ok("Lane position is steady between frames (spread %.1f px)".format(xs.max() - xs.min())) else Report.bad("Lane jitters: ${xs.map { it.toInt() }}")
+        // drifting is still flagged with the new detector
+        Adas.reset(); for (i in 0 until 3) Adas.process(laneRoad(g, wh, wh), 320, 240)
+        for (i in 0 until 5) Adas.process(laneRoad(g, wh, wh, shift = 60), 320, 240)
+        if (Adas.departing != 0) Report.ok("Drift still flagged") else Report.bad("Drift not flagged (offset %.2f)".format(Adas.offset))
+    }
+
     @Test
     fun adas() {
         prep(); launch()
