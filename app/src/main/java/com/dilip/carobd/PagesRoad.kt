@@ -212,6 +212,8 @@ class RoadPage(a: MainActivity) : Page(a) {
         box.addView(sw("Voice announcements", Prefs.roadAnnounce) { Prefs.roadAnnounce = it }, ui.lp(4))
         box.addView(sw("Speed breaker, camera & school alerts", Prefs.roadHazards) { Prefs.roadHazards = it }, ui.lp(4))
         box.addView(sw("Wrong-way and one-way road alerts", Prefs.roadWrongWay) { Prefs.roadWrongWay = it }, ui.lp(4))
+        box.addView(sw("More hazard banners (camera, tunnel, hill, toll, junction, animals, flood…)", Prefs.alertMap) { Prefs.alertMap = it }, ui.lp(4))
+        box.addView(sw("Trip alerts (late night, phone battery, GPS lost)", Prefs.alertTrip) { Prefs.alertTrip = it }, ui.lp(4))
         box.addView(sw("Warn on estimated limits too", Prefs.roadEstWarn) { Prefs.roadEstWarn = it }, ui.lp(4))
         val marginBtn = ui.btn("Over-speed warning at limit + ${Units.sStr(Prefs.speedMargin.toDouble())}", Ui.CARD) {}
         marginBtn.setOnClickListener {

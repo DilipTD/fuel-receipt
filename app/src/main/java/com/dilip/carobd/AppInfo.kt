@@ -15,8 +15,8 @@ import android.view.View
 /** App identity, version and developer credit (shown on splash, About, reports, notifications). */
 object AppInfo {
     const val NAME = "Dr. Vittu OBDII Pro"
-    const val VERSION = "4.47.0"
-    const val VERSION_CODE = 79
+    const val VERSION = "4.48.0"
+    const val VERSION_CODE = 80
     const val BUILD_DATE = "27 Nov 2026"
     const val DEVELOPER = "Dilip Kumar TD"
     /** Support e-mail shown in the privacy policy (fill in before publishing). */
@@ -28,6 +28,11 @@ object AppInfo {
     val changelog = """
 v4.37.1 – Road-sign hazard symbols
 • Report-hazard buttons now look like real road signs: red-bordered warning triangles and blue information squares
+
+v4.48.0 – More alert types
+• New banners and voice warnings with distance: speed camera (louder when you are over the limit), hospital zone, toll plaza, tunnel, steep hill, dangerous junction, falling rocks, narrowing road, animals, waterlogging, road works, pedestrian crossing, rumble strips
+• Trip alerts: late-night drive, low phone battery, GPS signal lost
+• Road page: two new switches to turn these groups on or off
 
 v4.47.0 – Wrong-way, one-way and speed breaker alerts
 • Driving against a one-way road: spoken warning "Wrong way. This is a one-way road. Stop and turn back" and a red banner, after 3 consistent fixes above 10 km/h

@@ -2047,3 +2047,33 @@ class WrongWayTest : SimBase() {
         Report.flush("Wrong way and speed breaker")
     }
 }
+
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class MoreAlertsTest : SimBase() {
+    @Test
+    fun more() {
+        val app = RuntimeEnvironment.getApplication(); Prefs.init(app)
+        Report.head("More road alert banners")
+        Prefs.roadAssist = true; Prefs.roadMode = "always"; Prefs.adasPlus = true; Prefs.alertMap = true; Prefs.alertTrip = true; Prefs.limitSource = "map"
+        val body = """{"elements":[
+            {"type":"way","id":701,"tags":{"highway":"secondary"},"geometry":[{"lat":50.0,"lon":8.0},{"lat":50.0,"lon":8.01},{"lat":50.0,"lon":8.02}]},
+            {"type":"node","id":1,"lat":50.0,"lon":8.0112,"tags":{"highway":"speed_camera"}},
+            {"type":"node","id":2,"lat":50.0,"lon":8.0115,"tags":{"hazard":"animal_crossing"}},
+            {"type":"node","id":3,"lat":50.0,"lon":8.0118,"tags":{"hazard":"flooding"}}]}"""
+        val tile = RoadAssist.parseTile(body, 50.0, 8.01, 3000.0, false)
+        if (tile != null) RoadAssist.addTileForTest(tile)
+        fun fix(lo: Double) { val l = android.location.Location("t"); l.latitude = 50.0; l.longitude = lo; l.speed = (50 / 3.6).toFloat(); l.bearing = 90f; l.accuracy = 5f; RoadAssist.onLocation(l) }
+        for (i in 0 until 5) fix(8.0098 + i * 0.00004)
+        AdasPlus.update(System.currentTimeMillis(), 50.0)
+        val keys = AdasPlus.all.map { it.key }
+        for (k in listOf("ap-m-camera", "ap-m-animal", "ap-m-flood")) if (k in keys) Report.ok("Banner $k shown") else Report.bad("Banner $k missing (have $keys)")
+        Prefs.alertMap = false
+        AdasPlus.update(System.currentTimeMillis(), 50.0)
+        if (AdasPlus.all.none { it.key.startsWith("ap-m-") }) Report.ok("Switch off: no extra hazard banners") else Report.bad("Banners although switched off")
+        Report.flush("More alerts")
+    }
+}

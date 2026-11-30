@@ -15,6 +15,8 @@ object AdasPlus {
     @Volatile var rules: List<Int> = emptyList()
     @Volatile var ahead: List<Pair<RoadAssist.Hazard, Int>> = emptyList()
     @Volatile var drivingMin = 0
+    /** Phone battery percent (set by the service; -1 unknown). */
+    @Volatile var phoneBattery = -1
     private val ruleAt = LinkedHashMap<Int, Pair<Long, Double>>()   // id -> (time, odometer km)
     private var movingSince = 0L; private var stoppedSince = 0L; private var lastT = 0L; private var km = 0.0
     private val HOLD = setOf(9, 10, 15, 16)
@@ -69,6 +71,34 @@ object AdasPlus {
         if (ahead.any { it.first.kind == "rail" && it.second < 300 } && spd > 20) w += Warn("RAILWAY CROSSING AHEAD", 1, "Level crossing ahead.", "ap-rail")
         if (seen(25, now, 10_000) && spd > 40) w += Warn("ROAD WORKS AHEAD", 1, "Road works ahead.", "ap-work")
         if (9 in ruleAt && Adas.departing != 0) w += Warn("NO OVERTAKING ZONE", 1, "No overtaking here.", "ap-noover")
+        // more map hazards ahead (banner + voice), each with its distance
+        if (Prefs.alertMap && spd > 20) {
+            val tbl = listOf(
+                Triple("camera", "SPEED CAMERA", "Speed camera ahead."), Triple("hospital", "HOSPITAL ZONE – KEEP QUIET", "Hospital zone ahead."),
+                Triple("toll", "TOLL PLAZA", "Toll plaza ahead."), Triple("tunnel", "TUNNEL – HEADLIGHTS ON", "Tunnel ahead. Headlights on."),
+                Triple("hill", "STEEP HILL", "Steep hill ahead. Use a low gear."), Triple("junction", "DANGEROUS JUNCTION", "Dangerous junction ahead."),
+                Triple("rocks", "FALLING ROCKS", "Falling rocks area ahead."), Triple("narrow", "ROAD NARROWS", "Road narrows ahead."),
+                Triple("animal", "ANIMALS ON ROAD", "Animals on the road ahead."), Triple("flood", "WATERLOGGING", "Waterlogging ahead. Slow down."),
+                Triple("work", "ROAD WORKS", "Road works ahead."), Triple("cross", "PEDESTRIAN CROSSING", "Pedestrian crossing ahead."),
+                Triple("rumble", "RUMBLE STRIPS", "Rumble strips ahead."))
+            for ((k, title, say) in tbl) {
+                val h = ahead.firstOrNull { it.first.kind == k && it.second < 400 } ?: continue
+                val camOver = k == "camera" && limit != null && spd > limit + Prefs.speedMargin
+                w += Warn("$title · ${h.second} m", if (camOver) 2 else 1, if (camOver) "Speed camera ahead. Slow down to $limit." else say, "ap-m-$k")
+            }
+        }
+        if (Prefs.alertTrip) {
+            val hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+            if (spd > 20 && hr in 0..4) w += Warn("LATE-NIGHT DRIVE – STAY ALERT", 1, "It is late at night. Stay alert and rest if you feel sleepy.", "ap-night")
+            try {
+                val i = Prefs.appContext?.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+                if (i != null) { val lv = i.getIntExtra("level", -1); val sc = i.getIntExtra("scale", 100); val pl = i.getIntExtra("plugged", 0)
+                    phoneBattery = if (pl != 0 || lv < 0) -1 else lv * 100 / sc }
+            } catch (_: Throwable) {}
+            val bat = phoneBattery
+            if (spd > 5 && bat in 1..14) w += Warn("PHONE BATTERY $bat%", 1, "Phone battery is low. Plug in the charger.", "ap-phonebat")
+            if (spd > 20 && RoadAssist.lastFix > 0 && now - RoadAssist.lastFix > 20_000) w += Warn("GPS SIGNAL LOST", 1, "GPS signal lost. Road alerts are paused.", "ap-gps")
+        }
         if (drivingMin >= 120) w += Warn("TAKE A BREAK (${drivingMin / 60} h ${drivingMin % 60} min)", 1, "You have been driving for over two hours. Please take a break.", "ap-break")
         all = w.sortedByDescending { it.level }
         top = all.firstOrNull()

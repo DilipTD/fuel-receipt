@@ -20,6 +20,7 @@ import java.util.Locale
 object Prefs {
     private lateinit var sp: SharedPreferences
     private var spApp: Context? = null
+    val appContext: Context? get() = spApp
     fun init(ctx: Context) {
         val app = ctx.applicationContext
         if (!::sp.isInitialized || spApp !== app) { sp = app.getSharedPreferences("car_obd", Context.MODE_PRIVATE); spApp = app }
@@ -38,6 +39,10 @@ object Prefs {
         set(v) = putB("roadAssist", v)
     var roadAnnounce: Boolean get() = b("roadAnnounce", true)
         set(v) = putB("roadAnnounce", v)
+    var alertMap: Boolean get() = b("alertMap", true)
+        set(v) = putB("alertMap", v)
+    var alertTrip: Boolean get() = b("alertTrip", true)
+        set(v) = putB("alertTrip", v)
     var roadWrongWay: Boolean get() = b("roadWrongWay", true)
         set(v) = putB("roadWrongWay", v)
     var roadHazards: Boolean get() = b("roadHazards", true)
