@@ -704,6 +704,7 @@ object ObdManager {
         if (fs == 4 && thr < 20 && rpm > 1100) return 0.0      // deceleration fuel cut
         val lambda = (values[0x44] ?: values[0x24] ?: values[0x34] ?: spec.lambda).coerceIn(0.6, 4.0)
         val afr = spec.afr * lambda
+        values[0x10]?.let { AutoLearn.feedVe(v, rpm, values[0x0B], values[0x0F], it, values[0x05]) }
         val maf = values[0x10] ?: run {
             val map = values[0x0B] ?: return null
             val iat = values[0x0F] ?: 30.0

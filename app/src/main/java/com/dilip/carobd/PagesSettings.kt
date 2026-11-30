@@ -112,6 +112,9 @@ class SettingsPage(a: MainActivity) : Page(a) {
             v.fuelCorr = (1.0 + it / 100.0).coerceIn(0.3, 3.0); Db.saveVehicle(v); ObdManager.reloadVehicle()
         }, ui.lp(12))
         hint("Positive = the car uses more fuel than estimated. Matches the calibration in the fuel log (stored as a factor).")
+        toggle("Learn fuel factor and volumetric efficiency automatically", { Prefs.autoLearn }) { Prefs.autoLearn = it }
+        hint("Fuel factor: adjusted after each new full-tank fill-up when your trips cover the distance driven. Volumetric efficiency: adjusted while driving, only on cars that report air flow (MAF). Both are in Garage > vehicle.")
+        if (Prefs.autoLearnLog.isNotBlank()) hint("Recent changes:\n" + Prefs.autoLearnLog)
     }
 
     private fun populate() {

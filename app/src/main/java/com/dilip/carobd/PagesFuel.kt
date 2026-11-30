@@ -532,7 +532,8 @@ class FuelAddPage(a: MainActivity) : Page(a) {
         if (odo > v.odoKm) v.odoKm = odo
         Db.saveVehicle(v); ObdManager.reloadVehicle()
         FuelMath.repriceTrips(v.id)
-        ui.toast("Saved · price ${Prefs.currency}%.2f/%s applied to trips".format(Locale.US, c / q, v.spec.unit))
+        val learned = try { AutoLearn.onFill(v.id) } catch (_: Throwable) { null }
+        ui.toast("Saved · price ${Prefs.currency}%.2f/%s applied to trips".format(Locale.US, c / q, v.spec.unit) + (if (learned != null) "\n$learned" else ""))
         a.show("Fuel")
     }
 

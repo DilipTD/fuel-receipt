@@ -43,6 +43,12 @@ object Prefs {
         set(v) = putB("alertMap", v)
     var alertTrip: Boolean get() = b("alertTrip", true)
         set(v) = putB("alertTrip", v)
+    var autoLearn: Boolean get() = b("autoLearn", true)
+        set(v) = putB("autoLearn", v)
+    var autoLearnT: Long get() = sp.getLong("autoLearnT", 0L)
+        set(v) = sp.edit().putLong("autoLearnT", v).apply()
+    var autoLearnLog: String get() = sp.getString("autoLearnLog", "") ?: ""
+        set(v) = sp.edit().putString("autoLearnLog", v).apply()
     var trafficKey: String get() = sp.getString("trafficKey", "") ?: ""
         set(v) = sp.edit().putString("trafficKey", v.trim()).apply()
     var alertTraffic: Boolean get() = b("alertTraffic", true)

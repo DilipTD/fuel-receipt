@@ -2175,3 +2175,44 @@ class FuelImportTest : SimBase() {
         Report.flush("Fuel import")
     }
 }
+
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class AutoLearnTest : SimBase() {
+    @Test
+    fun learn() {
+        prep(); launch()
+        Report.head("Auto-learn fuel factor and volumetric efficiency")
+        val v = ObdManager.vehicle; val vid = v.id
+        v.fuelCorr = 1.0; v.ve = 0.85; v.dispL = 1.2; Db.saveVehicle(v); ObdManager.reloadVehicle()
+        Prefs.autoLearn = true; Prefs.autoLearnT = 0L; Prefs.autoLearnLog = ""
+        val t0 = System.currentTimeMillis() - 10 * 86_400_000L
+        Db.saveFuel(FuelLog(0, vid, t0, 1000.0, 40.0, 4000.0, true, "", "", null, null, ""))
+        val tr = Trip(t0 + 86_400_000L, vid); tr.distanceKm = 480.0; tr.fuel = 36.0; tr.end = tr.start + 3_600_000L
+        Db.insertTrip(tr)
+        Db.saveFuel(FuelLog(0, vid, t0 + 5 * 86_400_000L, 1500.0, 40.0, 4000.0, true, "", "", null, null, ""))
+        val msg = AutoLearn.onFill(vid)
+        val c = Db.vehicle(vid)!!.fuelCorr
+        if (msg != null && Math.abs(c - 1.0556) < 0.002) Report.ok("Fuel factor moved from 1.000 to %.3f (app 36 l, pump 40 l, half way)".format(c)) else Report.bad("Fuel factor $c, message $msg")
+        if (AutoLearn.onFill(vid) == null && Math.abs(Db.vehicle(vid)!!.fuelCorr - c) < 1e-9) Report.ok("The same fill-up is not used twice") else Report.bad("Fill-up used twice")
+        // trips that do not cover the distance: no change
+        Prefs.autoLearnT = 0L; val keep = Db.vehicle(vid)!!.fuelCorr
+        Db.saveFuel(FuelLog(0, vid, t0 + 9 * 86_400_000L, 2500.0, 60.0, 6000.0, true, "", "", null, null, ""))
+        if (AutoLearn.onFill(vid) == null && Math.abs(Db.vehicle(vid)!!.fuelCorr - keep) < 1e-9) Report.ok("No change when the trips cover only a part of the distance driven") else Report.bad("Learned from incomplete trips")
+        Prefs.autoLearn = false; Prefs.autoLearnT = 0L
+        if (AutoLearn.onFill(vid) == null) Report.ok("Switched off: nothing is learned") else Report.bad("Learned while switched off")
+        Prefs.autoLearn = true
+        // volumetric efficiency: air flow that matches 0.92 at 2000 rpm, 60 kPa, 30 C
+        val v2 = Db.vehicle(vid)!!; v2.ve = 0.85; v2.dispL = 1.2
+        val imap = 2000.0 * 60.0 / 303.15 / 2.0; val maf = imap / 60.0 * 0.92 * 1.2 * 28.97 / 8.314
+        var out: Double? = null
+        for (i in 1..300) out = AutoLearn.feedVe(v2, 2000.0, 60.0, 30.0, maf, 90.0, i * 1500L + 1_000_000L)
+        if (out != null && Math.abs(out - 0.871) < 0.003) Report.ok("Volumetric efficiency moved from 0.850 to %.3f towards the measured 0.920".format(out)) else Report.bad("VE result $out")
+        val cold = AutoLearn.feedVe(v2, 2000.0, 60.0, 30.0, maf, 40.0, 9_000_000L)
+        if (cold == null) Report.ok("Cold engine samples are ignored") else Report.bad("Cold sample used")
+        Report.flush("Auto learn")
+    }
+}

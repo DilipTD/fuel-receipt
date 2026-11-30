@@ -179,6 +179,7 @@ object FuelImport {
             Db.saveFuel(l); ex += l; added++
         }
         if (added > 0) try { FuelMath.repriceTrips(vid) } catch (_: Throwable) {}
+        if (added > 0) try { AutoLearn.onFill(vid) } catch (_: Throwable) {}
         return Result(added, dup)
     }
 }
