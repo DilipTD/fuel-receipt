@@ -2065,3 +2065,31 @@ class TrafficTest : SimBase() {
         Report.flush("Traffic")
     }
 }
+
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class HighwayLimitTest : SimBase() {
+    @Test
+    fun highway() {
+        val app = RuntimeEnvironment.getApplication(); Prefs.init(app)
+        Report.head("Highway limit from another section of the same road")
+        Prefs.roadAssist = true; Prefs.roadMode = "always"; Prefs.limitSource = "map"
+        val body = """{"elements":[
+            {"type":"way","id":1001,"tags":{"highway":"trunk","ref":"NH48","maxspeed":"80"},"geometry":[{"lat":12.0,"lon":77.0},{"lat":12.0,"lon":77.01}]},
+            {"type":"way","id":1002,"tags":{"highway":"trunk","ref":"NH48"},"geometry":[{"lat":12.0,"lon":77.01},{"lat":12.0,"lon":77.02}]},
+            {"type":"way","id":1003,"tags":{"highway":"trunk","ref":"NH44"},"geometry":[{"lat":12.01,"lon":77.0},{"lat":12.01,"lon":77.02}]}]}"""
+        val tile = RoadAssist.parseTile(body, 12.0, 77.01, 3000.0, false)
+        if (tile != null) RoadAssist.addTileForTest(tile)
+        RoadAssist.reloadUserData()
+        fun fix(la: Double, lo: Double) { val l = android.location.Location("t"); l.latitude = la; l.longitude = lo; l.speed = (60 / 3.6).toFloat(); l.bearing = 90f; l.accuracy = 5f; RoadAssist.onLocation(l) }
+        for (i in 0 until 4) fix(12.0, 77.014 + i * 0.00005)
+        val v = RoadAssist.info?.limit
+        if (v == 80) Report.ok("Untagged NH48 section: 80 from the next section (${RoadAssist.info?.conf}% sure)") else Report.bad("Expected 80, got $v (${RoadAssist.info?.basis})")
+        for (i in 0 until 4) fix(12.01, 77.01 + i * 0.00005)
+        if (RoadAssist.info?.limit == null) Report.ok("Other highway (NH44) with no limit: nothing shown") else Report.bad("Wrong limit ${RoadAssist.info?.limit} on NH44")
+        Report.flush("Highway limit")
+    }
+}

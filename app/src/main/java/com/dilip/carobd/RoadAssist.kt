@@ -876,6 +876,20 @@ object RoadAssist {
             }
             return Lim(m, if (cls != "Car" && w.limit > 0 && m == w.limit && w.hgv <= 0 && w.bus <= 0) 90 else 95, why, "osm")
         }
+        // no limit on this section: a marked limit on the nearest section of the same road (same ref or name and class) is still the map's real limit
+        run {
+            val key = w.ref.ifBlank { w.name }
+            if (key.isBlank()) return@run
+            var bestD = 4000.0; var bestV = -1; var bestWay: Way? = null
+            for (t in snap) for (o in t.ways) {
+                if (o.id == w.id || o.hw != w.hw || (if (w.ref.isNotBlank()) o.ref != w.ref else o.name != w.name)) continue
+                val v = markedFor(o, cls, 0)
+                if (v <= 0) continue
+                val dd = wayDist(o, lat, lon)
+                if (dd < bestD) { bestD = dd; bestV = v; bestWay = o }
+            }
+            if (bestV > 0 && bestWay != null) return Lim(bestV, 85, "Marked on the map for another section of the same road, ${bestD.toInt()} m away (OpenStreetMap)", "osm")
+        }
         if (mode == "map") {   // the real limit only: no limit marked for this road means no limit shown, never a guess
             val c = signCarry(w)
             if (c > 0) return Lim(c, 80, "No limit on the map; last speed-limit sign read by the camera", "cam")
@@ -1035,6 +1049,8 @@ object RoadAssist {
         curve?.let { out += it }
         return out.sortedBy { it.second }
     }
+
+    fun tileCount(): Int = synchronized(tiles) { tiles.size }
 
     /** The next alerts along the heading up to [maxM] metres (for the Ahead list). */
     fun aheadFar(maxM: Int): List<Pair<Hazard, Int>> {

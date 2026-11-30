@@ -326,7 +326,7 @@ class RoadPage(a: MainActivity) : Page(a) {
             i == null -> "Drive with GPS on – I will find the road, its limit and hazards."
             sign.over -> "You are ${Units.sStr(spd - (i.limit ?: 0))} over the limit – ease off."
             i.limit != null -> "Within the limit. Heading ${RoadAssist.compass(r.heading)}."
-            else -> "No limit data for this road – use the road signs."
+            else -> "No limit is marked on the map for this road (${r.tileCount()} map tiles loaded) – use the road signs."
         }
         hazBox.removeAllViews()
         val ahead = r.aheadFar(1500).take(5)
