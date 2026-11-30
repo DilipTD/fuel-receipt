@@ -217,8 +217,10 @@ object Adas {
      * the road, and usually two tail lights at the same height. Returns 0..1.
      */
     fun vehicleScore(px: IntArray, w: Int, h: Int, v: Veh): Double {
-        val x0 = v.x.coerceIn(0, w - 2); val x1 = (v.x + v.w).coerceIn(x0 + 1, w - 1)
-        val y0 = v.y.coerceIn(1, h - 2); val y1 = (v.y + v.h).coerceIn(y0 + 1, h - 2)
+        // look inside the box only: skip the outer columns (lane lines, kerbs) and the shadow strip at the bottom
+        val mx = v.w / 10
+        val x0 = (v.x + mx).coerceIn(0, w - 2); val x1 = (v.x + v.w - mx).coerceIn(x0 + 1, w - 1)
+        val y0 = v.y.coerceIn(1, h - 2); val y1 = (v.y + v.h - maxOf(4, v.h / 6)).coerceIn(y0 + 1, h - 2)
         val bw = x1 - x0; val bh = y1 - y0
         if (bw < 8 || bh < 6) return 0.0
         // 1. symmetry: correlation of each pixel with its mirror image
@@ -246,6 +248,7 @@ object Adas {
             while (xx < cx1) { s += abs(luma(px[(yy + 1) * w + xx]) - luma(px[(yy - 1) * w + xx])); k++; xx += stepX }
             if (k > 0 && s / k > 22) { if (yy - lastBand > 2) bands++; lastBand = yy }
         }
+        if (bands < 2) return 0.0          // no window / boot / bumper lines: road surface, not a vehicle
         val edges = (bands / 3.0).coerceIn(0.0, 1.0)
         // 3. a red light on each side at the same height
         fun redRow(xa: Int, xb: Int): Int {
