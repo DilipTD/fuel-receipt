@@ -130,7 +130,7 @@ abstract class SimBase {
     private fun handleDialog(where: String) {
         val d = try { ShadowDialog.getLatestDialog() } catch (_: Throwable) { null } ?: return
         if (!d.isShowing) return
-        val title = try { shadowOf(d as android.app.Dialog).title?.toString() } catch (_: Throwable) { null } ?: ""
+        val title = try { shadowOf(d).title?.toString() } catch (_: Throwable) { null } ?: ""
         if (d is AlertDialog && !skip.containsMatchIn(title)) {
             val pos = d.getButton(DialogInterface.BUTTON_POSITIVE)
             if (pos != null && pos.visibility == View.VISIBLE && !skip.containsMatchIn(pos.text.toString())) {
@@ -271,7 +271,7 @@ class SimulationTest : SimBase() {
 
         Report.head("4b. Corrections while cruising at 50 km/h")
         waitFor(20_000) { !ObdManager.busy }
-        Report.info("Before correction: speed ${ObdManager.values[0x0D]}, engineOn=${ObdManager.engineOn}, busy=${ObdManager.busy}, emu ignition=${emu?.ignition}")
+        Report.info("Before correction: speed ${ObdManager.values[0x0D]}, engineOn=${ObdManager.engineOn}, busy=${ObdManager.busy}, emu ignition=${emu.ignition}")
         Prefs.speedCorrPct = 10.0
         waitFor(4000) { (ObdManager.values[0x0D] ?: 0.0) > 54 }
         val cs = ObdManager.values[0x0D] ?: 0.0
@@ -291,8 +291,8 @@ class SimulationTest : SimBase() {
         if (trips.size > tripsBefore) {
             val t = trips.first()
             Report.ok("Trip saved: %.2f km, %d events, score %d".format(t.distanceKm, t.events, t.score))
-            val ev = Db.events(t.id)
-            Report.info("Saved events: " + ev.groupBy { it.type }.map { "${it.key}×${it.value.size}" }.joinToString())
+            val evs = Db.events(t.id)
+            Report.info("Saved events: " + evs.groupBy { it.type }.map { "${it.key}×${it.value.size}" }.joinToString())
             val track = Db.track(t.id)
             if (track.size > 5) Report.ok("${track.size} track points saved") else Report.bad("Only ${track.size} track points saved")
             act.selectedTripId = t.id
@@ -907,8 +907,8 @@ class RobustnessTest : SimBase() {
                 val o = try { org.json.JSONObject(setJs).optJSONObject("car_obd") } catch (_: Exception) { null }
                 Report.bad("Restore lost data: radius ${Prefs.mapRadiusKm}, margin ${Prefs.speedMargin}, fix ${Prefs.roadFix} ($err); zip=$names; saved radius=${o?.optJSONObject("mapRadiusKm")}, margin=${o?.optJSONObject("speedMargin")}, keys=${o?.length()}; sp now=${app.getSharedPreferences("car_obd", 0).all["mapRadiusKm"]}")
             }
-            val bad = Backup.restore(app, java.io.ByteArrayInputStream("not a zip".toByteArray()))
-            Report.ok("Garbage backup file rejected safely: ${bad ?: "no message"}")
+            val badRes = Backup.restore(app, java.io.ByteArrayInputStream("not a zip".toByteArray()))
+            Report.ok("Garbage backup file rejected safely: ${badRes ?: "no message"}")
         } catch (e: Throwable) { Report.bad("Backup round trip crashed", e) }
         try { relaunch(); Report.ok("Restarts after restore") } catch (e: Throwable) { Report.bad("Restart after restore crashed", e) }
 
@@ -1268,7 +1268,7 @@ class AdasTest : SimBase() {
         Report.head("Lane detection: hard cases")
         Prefs.adasHood = 86; Prefs.adasLane = true; Prefs.signSpeak = false
         val g = android.graphics.Color.rgb(100, 100, 104); val wh = android.graphics.Color.rgb(235, 235, 235)
-        fun run(name: String, px: IntArray, frames: Int = 4, expectPartial: Boolean = false) {
+        @Suppress("UNUSED_PARAMETER") fun run(name: String, px: IntArray, frames: Int = 4, expectPartial: Boolean = false) {
             Adas.reset(); Adas.hfovDeg = 60.0
             for (i in 0 until frames) Adas.process(px, 320, 240)
             val ln = Adas.lane
@@ -1620,7 +1620,6 @@ class SetupWizardTest : SimBase() {
         Prefs.setupAfterRestore = true
         relaunch()
         if (act.current != "Welcome" && !Prefs.setupAfterRestore) Report.ok("After a restore with everything already allowed, setup is skipped completely") else Report.bad("Restore with permissions still showed setup")
-        val bk = app.getSharedPreferences("car_obd", 0)
         // quick hazard
         RoadAssist.lat = 12.95; RoadAssist.lon = 77.6; RoadAssist.lastFix = System.currentTimeMillis()
         Prefs.roadUserHaz = "[]"

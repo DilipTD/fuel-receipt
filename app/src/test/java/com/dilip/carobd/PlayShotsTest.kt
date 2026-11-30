@@ -44,8 +44,7 @@ class PlayShotsTest : SimBase() {
         Report.head("Play Store screenshots")
         try { launch() } catch (e: Throwable) { Report.bad("start", e); Report.flush("Play screenshots"); return }
         val v = Db.activeVehicle(); v.name = "My car"; v.make = "Volkswagen"; v.model = "Polo"; v.fuel = "Petrol"; v.speedLimit = 90; v.rpmLimit = 6000; Db.saveVehicle(v); ObdManager.reloadVehicle()
-        lateinit var emu: EmuTransport
-        ObdManager.connect(act) { EmuTransport(::drive, pids).also { emu = it } }
+        ObdManager.connect(act) { EmuTransport(::drive, pids) }
         if (!waitFor(25_000) { ObdManager.state == ObdManager.State.CONNECTED }) { Report.bad("no connection"); Report.flush("Play screenshots"); return }
         waitFor(40_000) { (ObdManager.values[0x0D] ?: 0.0) > 70 }
         Thread.sleep(2500); idle(500)
