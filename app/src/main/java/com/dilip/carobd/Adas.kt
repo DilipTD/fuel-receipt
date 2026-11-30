@@ -11,10 +11,12 @@ import kotlin.math.tan
  */
 object Adas {
     class Lane(val xl: Float, val xr: Float, val yBottom: Float, val xlTop: Float, val xrTop: Float, val yTop: Float)
-    class Veh(val x: Int, val y: Int, val w: Int, val h: Int, val dist: Double, val night: Boolean)
+    class Veh(val x: Int, val y: Int, val w: Int, val h: Int, val dist: Double, val night: Boolean, val score: Double = 1.0)
 
     @Volatile var lane: Lane? = null
     @Volatile var veh: Veh? = null
+    const val SHAPE_MIN = 0.45
+    private val shapeHits = ArrayList<Boolean>()
     @Volatile var offset = 0.0           // lane position, 0 = centred, ± = towards a line (after calibration)
     @Volatile var departing = 0          // -1 left, 1 right, 0 none
     @Volatile var closing = 0.0          // m/s, positive = getting closer
@@ -49,7 +51,7 @@ object Adas {
     }
 
     fun reset() {
-        lane = null; veh = null; offset = 0.0; departing = 0; closing = 0.0; ttc = 99.0; headway = 99.0; level = 0
+        shapeHits.clear(); lane = null; veh = null; offset = 0.0; departing = 0; closing = 0.0; ttc = 99.0; headway = 99.0; level = 0
         Perception.reset(); base = 0.0; baseReady = false; hist.clear(); vMiss = 0; lastVeh = null; depCount = 0; lastDep = 0; frames = 0
     }
 
@@ -209,6 +211,56 @@ object Adas {
         return Veh(lx - wd / 8, by - (wd * 0.7).toInt(), (wd * 1.25).toInt(), (wd * 0.7).toInt(), distFor((wd * 1.15).toInt()), true)
     }
 
+    /**
+     * Does the box look like the back of a vehicle? A dark patch on the road (shadow, wet tar, our own bonnet shadow) is not enough:
+     * the back of a car is left-right symmetric, has several horizontal edges (roof, rear window, boot, bumper), more texture than
+     * the road, and usually two tail lights at the same height. Returns 0..1.
+     */
+    fun vehicleScore(px: IntArray, w: Int, h: Int, v: Veh): Double {
+        val x0 = v.x.coerceIn(0, w - 2); val x1 = (v.x + v.w).coerceIn(x0 + 1, w - 1)
+        val y0 = v.y.coerceIn(1, h - 2); val y1 = (v.y + v.h).coerceIn(y0 + 1, h - 2)
+        val bw = x1 - x0; val bh = y1 - y0
+        if (bw < 8 || bh < 6) return 0.0
+        // 1. symmetry: correlation of each pixel with its mirror image
+        var n = 0; var sa = 0.0; var sb = 0.0; var saa = 0.0; var sbb = 0.0; var sab = 0.0
+        val stepY = maxOf(1, bh / 24); val stepX = maxOf(1, bw / 32)
+        var y = y0
+        while (y < y1) {
+            var dx = 0
+            while (dx < bw / 2) {
+                val a = luma(px[y * w + x0 + dx]).toDouble(); val b = luma(px[y * w + x1 - dx]).toDouble()
+                n++; sa += a; sb += b; saa += a * a; sbb += b * b; sab += a * b
+                dx += stepX
+            }
+            y += stepY
+        }
+        val va = saa / n - (sa / n) * (sa / n); val vb = sbb / n - (sb / n) * (sb / n)
+        val sym = if (va < 60 || vb < 60) 0.0 else ((sab / n - (sa / n) * (sb / n)) / Math.sqrt(va * vb)).coerceIn(0.0, 1.0)
+        val contrast = ((Math.sqrt((va + vb) / 2) - 10) / 25).coerceIn(0.0, 1.0)
+        // 2. horizontal edge bands across the middle of the box
+        val cx0 = x0 + bw / 5; val cx1 = x1 - bw / 5
+        var bands = 0; var lastBand = -10
+        for (yy in y0 + 1 until y1 - 1) {
+            var s = 0; var k = 0
+            var xx = cx0
+            while (xx < cx1) { s += abs(luma(px[(yy + 1) * w + xx]) - luma(px[(yy - 1) * w + xx])); k++; xx += stepX }
+            if (k > 0 && s / k > 22) { if (yy - lastBand > 2) bands++; lastBand = yy }
+        }
+        val edges = (bands / 3.0).coerceIn(0.0, 1.0)
+        // 3. a red light on each side at the same height
+        fun redRow(xa: Int, xb: Int): Int {
+            var best = -1; var cnt = 0
+            for (yy in y0 until y1) for (xx in xa until xb) {
+                val c = px[yy * w + xx]; val r = c shr 16 and 0xFF; val g = c shr 8 and 0xFF; val b = c and 0xFF
+                if (r > 110 && r > g * 1.6 && r > b * 1.5) { cnt++; best = yy }
+            }
+            return if (cnt >= 3) best else -1
+        }
+        val lr = redRow(x0, x0 + bw * 3 / 10); val rr = redRow(x1 - bw * 3 / 10, x1)
+        val lights = if (lr >= 0 && rr >= 0 && abs(lr - rr) <= maxOf(3, bh / 5)) 1.0 else 0.0
+        return 0.35 * sym + 0.3 * edges + 0.2 * lights + 0.15 * contrast
+    }
+
     /** Pinhole estimate: a car is about 1.8 m wide. Trucks are wider, so their distance reads too far. */
     private fun distFor(widthPx: Int): Double {
         val f = (fw / 2.0) / tan(Math.toRadians(hfovDeg / 2.0))
@@ -238,7 +290,10 @@ object Adas {
             if (departing != 0 && Prefs.adasLane && spd > 45) say("adas-lane", if (departing < 0) "Drifting left" else "Drifting right", 8000)
         } else { departing = 0; depCount = 0 }
         // ---- vehicle ahead ----
-        val v = detectVehicle(px, w, h, hood, ln)
+        // a candidate counts only if it has the shape of a vehicle, and only after it is seen in 3 of the last 5 frames
+        val cand = detectVehicle(px, w, h, hood, ln)?.let { c -> if (c.night) c else vehicleScore(px, w, h, c).let { sc -> if (sc >= SHAPE_MIN) Veh(c.x, c.y, c.w, c.h, c.dist, false, sc) else null } }
+        shapeHits.add(cand != null); while (shapeHits.size > 5) shapeHits.removeAt(0)
+        val v = if (cand != null && shapeHits.count { it } >= 3) cand else null
         if (v != null) {
             val lv = lastVeh
             if (lv == null || abs(lv.x - v.x) < w * 0.15 && abs(lv.dist - v.dist) < lv.dist * 0.5 + 3) { vMiss = 0; veh = v } else { vMiss++; if (vMiss >= 2) veh = v }
@@ -257,7 +312,7 @@ object Adas {
                 else -> 0
             }
             if (Prefs.adasFcw) {
-                if (level == 2) say("adas-fcw", "Collision warning", 4000)
+                if (level == 2) Alerts.warn("adas-fcw", "Collision warning. Brake", 4000)
                 else if (level == 1) say("adas-gap", "Keep your distance", 9000)
             }
         } else {

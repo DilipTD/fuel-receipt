@@ -112,7 +112,7 @@ class VisionOverlay(ctx: Context) : View(ctx) {
                 p.style = Paint.Style.STROKE; p.strokeWidth = 3 * d; p.color = col
                 val x = v.x * sx; val y = v.y * sy
                 c.drawRect(x, y, x + v.w * sx, y + v.h * sy, p)
-                val lab = "%.1f m".format(v.dist)
+                val lab = (if (v.night) "VEHICLE (lights) " else "VEHICLE ") + "%.1f m".format(v.dist)
                 tx.textSize = 15 * d; tx.color = col
                 val tw = tx.measureText(lab)
                 panel(c, x, y - 22 * d, x + tw + 12 * d, y - 2 * d)
@@ -129,7 +129,7 @@ class VisionOverlay(ctx: Context) : View(ctx) {
             for (b in Perception.peds) {
                 p.style = Paint.Style.STROKE; p.strokeWidth = 3 * d; p.color = Color.rgb(255, 120, 60)
                 c.drawRect(b.x * sx, b.y * sy, (b.x + b.w) * sx, (b.y + b.h) * sy, p)
-                tx.textSize = 13 * d; tx.color = Color.rgb(255, 150, 90); c.drawText("PED?", b.x * sx, b.y * sy - 4 * d, tx)
+                tx.textSize = 13 * d; tx.color = Color.rgb(255, 150, 90); c.drawText("PERSON", b.x * sx, b.y * sy - 4 * d, tx)
             }
             // signs found in this picture (thin boxes)
             p.style = Paint.Style.STROKE; p.strokeWidth = 2 * d

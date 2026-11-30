@@ -24,8 +24,16 @@ object Perception {
     private var pedHits = 0
     private var stopDist = -1.0
     private var stopSince = 0L
+    private val stopD = ArrayList<Double>()
+    private var awayRun = 0
+    private var lostAt = 0L
+    // background picture (built while the scene is still), used to cut out the shape of a moving object
+    private var bg: FloatArray? = null
+    private var bgW = 0; private var bgH = 0
+    private var pedTrack: Box? = null
 
-    fun reset() { light = 0; lightBox = null; peds = emptyList(); pedNear = false; started = false; votes.clear(); stableLight = 0; prev = null; pedHits = 0; stopDist = -1.0 }
+    fun reset() { light = 0; lightBox = null; peds = emptyList(); pedNear = false; started = false; votes.clear(); stableLight = 0; prev = null; pedHits = 0; stopDist = -1.0
+        stopD.clear(); awayRun = 0; bg = null; pedTrack = null }
 
     private fun say(key: String, text: String, ms: Long) { if (Prefs.signSpeak) Alerts.announce(key, text, ms) }
 
@@ -84,6 +92,54 @@ object Perception {
         return best
     }
 
+    private var cur: IntArray = IntArray(0)
+
+    /** Slowly updated background at half resolution (moving objects fade in only very slowly). */
+    private fun updateBg(px: IntArray, w: Int, h: Int) {
+        val gw = w / 2; val gh = h / 2
+        val b = bg
+        if (b == null || bgW != gw || bgH != gh) { bg = FloatArray(gw * gh) { i -> lumaAt(px, w, (i % gw) * 2, (i / gw) * 2).toFloat() }; bgW = gw; bgH = gh; bgFrames = 0; return }
+        bgFrames++
+        val rate = if (RoadAssist.speedKmh > 5) 0.5f else 0.04f      // while driving the background is useless: follow the picture
+        for (i in b.indices) { val v = lumaAt(px, w, (i % gw) * 2, (i / gw) * 2); b[i] += (v - b[i]) * rate }
+    }
+    private var bgFrames = 0
+    private fun lumaAt(px: IntArray, w: Int, x: Int, y: Int): Int { val c = px[y * w + x]; return ((c shr 16 and 0xFF) * 3 + (c shr 8 and 0xFF) * 6 + (c and 0xFF)) / 10 }
+
+    /**
+     * Is the moving thing shaped like a person? Cut it out against the background and check: upright (taller than wide),
+     * a head narrower than the shoulders, and not a solid block (a box, a door or a pole fills its frame; a person does not).
+     * Returns the person's box, or null.
+     */
+    fun personShape(px: IntArray, w: Int, h: Int, around: Box): Box? {
+        val b = bg ?: return null
+        if (bgFrames < 3) return null
+        val gw = bgW
+        val x0 = ((around.x - around.w) / 2).coerceIn(0, gw - 1); val x1 = ((around.x + around.w * 2) / 2).coerceIn(x0 + 1, gw)
+        val y0 = ((around.y - around.h / 4) / 2).coerceIn(0, bgH - 1); val y1 = ((around.y + around.h + around.h / 4) / 2).coerceIn(y0 + 1, bgH)
+        val widths = ArrayList<Int>(); val lefts = ArrayList<Int>(); val rights = ArrayList<Int>()
+        var top = -1; var area = 0
+        for (y in y0 until y1) {
+            var l = -1; var r = -1; var cnt = 0
+            for (x in x0 until x1) if (abs(lumaAt(px, w, x * 2, y * 2) - b[y * gw + x]) > 30) { if (l < 0) l = x; r = x; cnt++ }
+            if (cnt >= 1) { if (top < 0) top = y; widths += r - l + 1; lefts += l; rights += r; area += cnt }
+            else if (top >= 0 && widths.size > 3) break
+        }
+        val hh = widths.size
+        if (hh < 8) return null
+        val wMax = widths.maxOrNull() ?: return null
+        val lMin = lefts.minOrNull()!!; val rMax = rights.maxOrNull()!!
+        val bw = rMax - lMin + 1
+        val aspect = hh.toDouble() / bw
+        if (aspect < 1.5 || aspect > 5.5) return null
+        val fill = area.toDouble() / (hh * bw)
+        if (fill > 0.82 || fill < 0.25) return null
+        val head = widths.subList(0, maxOf(1, hh * 15 / 100)).average()
+        val torso = widths.subList(hh * 20 / 100, maxOf(hh * 20 / 100 + 1, hh * 55 / 100)).maxOrNull() ?: return null
+        if (head > torso * 0.8) return null
+        return Box(lMin * 2, top * 2, bw * 2, hh * 2)
+    }
+
     /** People-sized moving shapes in the corridor ahead, found by frame difference. */
     private fun detectPeds(px: IntArray, w: Int, h: Int, hood: Float): List<Box> {
         val gw = w / 4; val gh = h / 4
@@ -92,6 +148,7 @@ object Perception {
         for (y in 0 until gh) for (x in 0 until gw) { val c = px[(y * 4) * w + x * 4]; g[y * gw + x] = ((c shr 16 and 0xFF) + (c shr 8 and 0xFF) + (c and 0xFF)) / 3 }
         val pv = prev; val same = pv != null && pw == gw && ph == gh
         prev = g; pw = gw; ph = gh
+        cur = px; updateBg(px, w, h)
         if (!same) return emptyList()
         val x0 = (gw * 0.12f).toInt(); val x1 = (gw * 0.88f).toInt(); val y0 = (gh * 0.40f).toInt(); val y1 = (gh * hood).toInt() - 2
         if (y1 <= y0) return emptyList()
@@ -111,7 +168,10 @@ object Perception {
                     if (cs >= 2) { xe = nx; gap = 0 } else { xe = nx; gap++ }
                 }
                 val bw = xe - gap - x + 1; val bh = b - t + 1
-                if (bw in 2..(gw / 7) && bh >= gh * 0.10 && bh.toDouble() / bw in 1.2..6.0) out += Box(x * 4, t * 4, bw * 4, bh * 4)
+                if (bw in 2..(gw / 6) && bh >= gh * 0.10 && bh.toDouble() / bw in 1.0..6.0) {
+                    val cand = Box(x * 4, t * 4, bw * 4, bh * 4)
+                    personShape(cur, w, h, cand)?.let { out += it }
+                }
                 x = xe + 1
             } else x++
         }
@@ -138,18 +198,35 @@ object Perception {
             }
             light = stableLight
         } else { light = 0; lightBox = null; stableLight = 0; votes.clear() }
-        // ---- pedestrians ----
+        // ---- pedestrians: moving, person-shaped, seen in at least 2 of the last frames near the same place ----
         if (Prefs.adasPed) {
             val p = detectPeds(px, w, h, Prefs.adasHood / 100f)
+            val near = p.firstOrNull { q -> pedTrack.let { t -> t == null || abs((q.x + q.w / 2) - (t.x + t.w / 2)) < w / 5 } } ?: p.firstOrNull()
+            if (near != null) pedTrack = near
             pedHits = if (p.isNotEmpty()) min(6, pedHits + 1) else max(0, pedHits - 1)
-            if (pedHits >= 2) { peds = p.ifEmpty { peds }; pedNear = true } else { peds = emptyList(); pedNear = false }
-            if (pedNear && spd > 3) say("ped-warn", "Pedestrian ahead", 6000)
+            if (pedHits >= 2) { peds = p.ifEmpty { peds }; pedNear = true } else { peds = emptyList(); pedNear = false; if (pedHits == 0) pedTrack = null }
+            if (pedNear) {
+                if (spd > 3) Alerts.warn("ped-warn", "Pedestrian ahead. Slow down", 6000)
+                else Alerts.warn("ped-front", "Pedestrian in front", 12000)
+            }
         } else { peds = emptyList(); pedNear = false; prev = null }
-        // ---- vehicle ahead started moving while we are stopped ----
+        // ---- the vehicle in front drives off while we are stopped ----
+        // needs a confirmed vehicle shape, a steady distance while stopped, then the distance growing in 3 frames in a row
         val v = Adas.veh
-        if (spd < 2 && v != null) {
-            if (stopDist < 0 || now - stopSince > 20000) { stopDist = v.dist; stopSince = now; started = false }
-            else if (v.dist > stopDist + 4.0 && Prefs.adasLight) { if (!started) say("veh-go", "Vehicle ahead is moving", 8000); started = true }
-        } else { stopDist = -1.0; started = false }
+        if (v == null) { if (lostAt == 0L) lostAt = now; if (now - lostAt > 1500) { stopD.clear(); awayRun = 0; started = false } }
+        else lostAt = 0L
+        if (spd < 2 && v != null && v.dist < 30) {
+            if (stopD.size < 4) { stopD += v.dist; stopSince = now; started = false; awayRun = 0 }
+            else {
+                val base = stopD.sorted()[stopD.size / 2]
+                if (v.dist > base + maxOf(2.5, base * 0.2)) awayRun++ else if (v.dist < base + 1.0) awayRun = 0
+                if (awayRun >= 3 && !started && Prefs.adasLight) {
+                    started = true
+                    if (pedNear) Alerts.warn("veh-go", "Vehicle ahead moved. Pedestrian in front, wait", 8000)
+                    else say("veh-go", "Vehicle ahead is moving", 8000)
+                }
+                if (now - stopSince > 60_000 && !started) { stopD.clear() }
+            }
+        } else if (spd >= 2) { stopD.clear(); awayRun = 0; started = false }
     }
 }

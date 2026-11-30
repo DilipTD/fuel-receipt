@@ -82,6 +82,13 @@ object Alerts : TextToSpeech.OnInitListener {
         if (ready) tts?.speak(text, TextToSpeech.QUEUE_ADD, null, key) else beep()
     }
 
+    /** Safety warning from the camera (collision, pedestrian): spoken even when road announcements are off; only the ADAS switches mute it. */
+    fun warn(key: String, text: String, cooldownMs: Long) {
+        val now = System.currentTimeMillis()
+        synchronized(last) { if (now - (last[key] ?: 0L) < cooldownMs) return; last[key] = now }
+        if (ready) tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, key) else beep()
+    }
+
     /** Answer to a voice command: always spoken (not muted by the road-announcement switch), no cooldown. */
     fun reply(text: String) {
         if (ready) tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "reply-${System.currentTimeMillis()}") else beep()

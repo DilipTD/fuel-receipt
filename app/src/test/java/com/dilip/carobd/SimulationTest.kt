@@ -1178,7 +1178,7 @@ class SignNetTest : SimBase() {
 @LooperMode(LooperMode.Mode.PAUSED)
 @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 class AdasTest : SimBase() {
-    private fun road(shift: Int = 0, car: Int = 0, night: Boolean = false): Triple<IntArray, Int, Int> {
+    private fun road(shift: Int = 0, car: Int = 0, night: Boolean = false, shadowOnly: Int = 0): Triple<IntArray, Int, Int> {
         val w = 320; val h = 240
         val bm = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
         val c = android.graphics.Canvas(bm)
@@ -1195,11 +1195,20 @@ class AdasTest : SimBase() {
             val cw = car; val cx = 160 + shift; val bottom = 190 - (60 - car).coerceAtLeast(0) / 2
             if (!night) {
                 p.color = android.graphics.Color.rgb(15, 15, 18); c.drawRect(cx - cw / 2f - 2, bottom.toFloat(), cx + cw / 2f + 2, bottom + 6f, p)
-                p.color = android.graphics.Color.rgb(190, 190, 200); c.drawRect(cx - cw / 2f, bottom - cw * 0.7f, cx + cw / 2f, bottom.toFloat(), p)
+                // back of a car: body, rear window, two tail lights, number plate, bumper
+                val l = cx - cw / 2f; val r = cx + cw / 2f; val b = bottom.toFloat()
+                p.color = android.graphics.Color.rgb(200, 200, 205); c.drawRect(l, b - cw * 0.7f, r, b, p)
+                p.color = android.graphics.Color.rgb(40, 45, 55); c.drawRect(cx - cw * 0.36f, b - cw * 0.64f, cx + cw * 0.36f, b - cw * 0.42f, p)
+                p.color = android.graphics.Color.rgb(225, 30, 30); c.drawRect(l, b - cw * 0.36f, l + cw * 0.16f, b - cw * 0.27f, p); c.drawRect(r - cw * 0.16f, b - cw * 0.36f, r, b - cw * 0.27f, p)
+                p.color = android.graphics.Color.rgb(245, 245, 240); c.drawRect(cx - cw * 0.15f, b - cw * 0.21f, cx + cw * 0.15f, b - cw * 0.12f, p)
+                p.color = android.graphics.Color.rgb(50, 50, 55); c.drawRect(l, b - cw * 0.08f, r, b, p)
             } else {
                 p.color = android.graphics.Color.rgb(255, 30, 30)
                 c.drawRect(cx - cw / 2f, bottom - 10f, cx - cw / 2f + cw * 0.18f, bottom - 4f, p); c.drawRect(cx + cw / 2f - cw * 0.18f, bottom - 10f, cx + cw / 2f, bottom - 4f, p)
             }
+        }
+        if (shadowOnly > 0) {   // a dark patch on the road (tree shadow, wet tar) – no car above it
+            p.color = android.graphics.Color.rgb(15, 15, 18); c.drawRect(160f - shadowOnly / 2f, 184f, 160f + shadowOnly / 2f, 192f, p)
         }
         val px = IntArray(w * h); bm.getPixels(px, 0, w, 0, 0, w, h)
         return Triple(px, w, h)
@@ -1245,7 +1254,27 @@ class AdasTest : SimBase() {
         for ((i, cw) in listOf(30, 36, 42, 50, 60, 72).withIndex()) { val (pp, _, _) = road(car = cw); Adas.process(pp, w, h, t0 + i * 450L); if (Adas.level >= 1) seen2 = true }
         if (seen2) Report.ok("Closing in fast on a vehicle raises a warning (level ${Adas.level}, ttc %.1f s)".format(Adas.ttc)) else Report.bad("No warning while closing (ttc %.1f, dist %.1f)".format(Adas.ttc, Adas.veh?.dist ?: -1.0))
         RoadAssist.speedKmh = 0.0
-        Report.info("Synthetic scenes only: real roads, glare, rain, faded lines and trucks will give lower accuracy. Pedestrian detection is not included.")
+        // shape check: a dark patch on the road is not a vehicle
+        Report.head("Vehicle shape and 'vehicle ahead moving'")
+        Adas.reset(); var phantom = false
+        for (i in 0 until 6) { val (ps, _, _) = road(shadowOnly = 50 + (i % 2) * 4); Adas.process(ps, w, h); if (Adas.veh != null) phantom = true }
+        if (!phantom) Report.ok("Dark shadow patch on the road is not taken for a vehicle") else Report.bad("Shadow patch accepted as a vehicle")
+        Adas.reset(); for (i in 0 until 4) Adas.process(p2, w, h)
+        val sc = Adas.veh?.score ?: 0.0
+        if (Adas.veh != null && sc >= Adas.SHAPE_MIN) Report.ok("Back of a car recognised by its shape (score %.2f: symmetry, edges, tail lights)".format(sc)) else Report.bad("Car shape not recognised (score %.2f)".format(sc))
+        // vehicle ahead moving while we wait
+        Prefs.adasLight = true; Perception.reset(); Adas.reset(); RoadAssist.speedKmh = 0.0
+        var tt = 1_000_000L
+        val stay = road(car = 60).first
+        for (i in 0 until 10) { Adas.process(stay, w, h, tt); tt += 200 }
+        val falseGo = Perception.started
+        for (cw in listOf(50, 44, 38, 33, 29, 26)) { Adas.process(road(car = cw).first, w, h, tt); tt += 200 }
+        if (!falseGo && Perception.started) Report.ok("'Vehicle ahead moving' only when the car in front really drives away") else Report.bad("Vehicle-moving wrong: before=$falseGo after=${Perception.started}")
+        Perception.reset(); Adas.reset(); var go2 = false
+        for (i in 0 until 12) { Adas.process(road(shadowOnly = 50 + (i % 3) * 6).first, w, h, tt); tt += 200; if (Perception.started) go2 = true }
+        if (!go2) Report.ok("No 'vehicle ahead moving' from a shadow or a flickering patch") else Report.bad("Vehicle-moving fired without a vehicle")
+        Perception.reset(); Adas.reset()
+        Report.info("Synthetic scenes only: real roads, glare, rain, faded lines and trucks will give lower accuracy.")
         // icons + page
         var icons = 0
         val bm = android.graphics.Bitmap.createBitmap(120, 120, android.graphics.Bitmap.Config.ARGB_8888)
@@ -1532,15 +1561,24 @@ class PerceptionTest : SimBase() {
         if (dn == null) Report.ok("Plain scene: no false traffic light") else Report.bad("False traffic light on plain scene")
         val red = frame(w, h); disc(red, w, 60, 40, 7, 0xFF2020)
         if (Perception.detectLight(red, w, h) == null) Report.ok("Red spot without a dark housing (e.g. a sign or sky) ignored") else Report.bad("Red spot without housing accepted")
-        // pedestrian: person-shaped block moves between frames
-        Perception.reset(); Prefs.adasPed = true; Prefs.adasLight = true
+        // pedestrian: a walking person (head, body, two legs) crosses in front
+        Perception.reset(); Prefs.adasPed = true; Prefs.adasLight = true; RoadAssist.speedKmh = 0.0
+        fun person(px: IntArray, cx: Int, step: Int) {
+            disc(px, w, cx, 122, 6, 0x202830)
+            rect(px, w, cx - 9, 129, cx + 9, 162, 0x2A3A60)
+            rect(px, w, cx - 8 + step, 162, cx - 2 + step, 192, 0x202830); rect(px, w, cx + 2 - step, 162, cx + 8 - step, 192, 0x202830)
+        }
         var hit = false
-        for (i in 0 until 8) {
-            val px = frame(w, h); rect(px, w, 120 + i * 6, 120, 134 + i * 6, 175, 0x202830)
+        for (i in 0 until 10) {
+            val px = frame(w, h); if (i > 0) person(px, 110 + i * 6, if (i % 2 == 0) 2 else -2)
             Perception.process(px, w, h, 1000L + i * 250)
             if (Perception.pedNear) hit = true
         }
-        if (hit) Report.ok("Walking person-shaped object flagged as pedestrian") else Report.bad("Moving person-shaped object not flagged")
+        if (hit) Report.ok("Walking person (head, body, legs) recognised as a pedestrian") else Report.bad("Walking person not recognised")
+        Perception.reset()
+        var box = false
+        for (i in 0 until 10) { val px = frame(w, h); if (i > 0) rect(px, w, 110 + i * 6, 120, 128 + i * 6, 192, 0x202830); Perception.process(px, w, h, 1000L + i * 250); if (Perception.pedNear) box = true }
+        if (!box) Report.ok("Moving block or pole is not taken for a person") else Report.bad("Moving block flagged as pedestrian")
         Perception.reset()
         var fp = false
         for (i in 0 until 8) { val px = frame(w, h, 0x808080 + (i % 2) * 0x050505); Perception.process(px, w, h, 1000L + i * 250); if (Perception.pedNear) fp = true }
