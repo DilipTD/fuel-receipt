@@ -857,12 +857,11 @@ object RoadAssist {
         if (bad && legalNear(snap, lat, lon, hd!!.toDouble(), best.id, 35.0)) bad = false
         if (bad) { if (wrongN == 0) { wrongLa = lat; wrongLo = lon }; wrongN++ } else wrongN = 0
         val was = wrongWay
-        wrongWay = wrongN >= 5 && Loc.dist(wrongLa, wrongLo, lat, lon) * 1000 >= 40
+        // the car's own track (not only the GPS course) must also run against the road
+        val trackAgainst = wrongN >= 5 && Loc.dist(wrongLa, wrongLo, lat, lon) * 1000 >= 40 && againstAngle(best, lat, lon, bearingTo(wrongLa, wrongLo, lat, lon)) > 150
+        wrongWay = trackAgainst
         if (wrongWay && !was) { wrongSince = System.currentTimeMillis(); addLog("⚠ Wrong way on a one-way road" + (best.name.ifBlank { best.ref }.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: "")) }
         if (!wrongWay) wrongSince = 0L
-        // entering a one-way road the right way round: a short notice
-        if (changed && Prefs.roadWrongWay && best.oneway && !wrongWay && !best.roundabout && best.hw !in skipOneWay && !best.hw.endsWith("_link") && speedKmh > 15 && hd != null && againstAngle(best, lat, lon, hd.toDouble()) < 40)
-            Alerts.announce("oneway-${best.id}", "One-way road", 600_000)
     }
 
     private fun joinedTo(a: Way, b: Way): Boolean {
