@@ -65,6 +65,33 @@ class FuelPage(a: MainActivity) : Page(a) {
 
     override fun build(): View { box = ui.col(); return ui.scroll(box) }
 
+    companion object { const val REQ_IMPORT = 93 }
+
+    private fun pickImport() {
+        val i = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(android.content.Intent.CATEGORY_OPENABLE); type = "*/*" }
+        @Suppress("DEPRECATION") a.startActivityForResult(i, REQ_IMPORT)
+    }
+
+    /** Called with the chosen file: reads it, shows what was found, and imports after confirmation. */
+    fun importPicked(uri: android.net.Uri?) {
+        if (uri == null) return
+        val text = try { a.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } } catch (_: Exception) { null }
+        if (text == null) { ui.toast("Could not read that file"); return }
+        val p = FuelImport.parse(text)
+        if (p.rows.isEmpty()) { ui.toast(if (p.note.isNotEmpty()) p.note else "No fill-ups found in this file"); return }
+        val v = ObdManager.vehicle
+        val dup = FuelImport.duplicates(v.id, p.rows)
+        val first = p.rows.minOf { it.t }; val last = p.rows.maxOf { it.t }
+        val msg = "${p.rows.size} fill-ups found (${ui.date(first, "dd MMM yyyy")} to ${ui.date(last, "dd MMM yyyy")})\n" +
+            "%.1f litres · %s\n".format(Locale.US, p.rows.sumOf { it.qty }, ui.money(p.rows.sumOf { it.cost })) +
+            (if (dup > 0) "$dup already in your log will be skipped\n" else "") +
+            (if (p.skipped > 0) "${p.skipped} unreadable rows ignored\n" else "") + (if (p.note.isNotEmpty()) p.note + "\n" else "") +
+            "\nImport into ${v.name.ifBlank { "this vehicle" }}?"
+        AlertDialog.Builder(a).setTitle("Import fuel log").setMessage(msg)
+            .setPositiveButton("Import") { _, _ -> val r = FuelImport.import(v.id, p.rows); ui.toast("Imported ${r.added} fill-ups" + if (r.duplicates > 0) ", skipped ${r.duplicates} duplicates" else ""); onShow() }
+            .setNegativeButton("Cancel", null).show()
+    }
+
     override fun onShow() {
         box.removeAllViews()
         val v = ObdManager.vehicle
@@ -89,6 +116,7 @@ class FuelPage(a: MainActivity) : Page(a) {
                 ui.btn(l, if (m == mode) Ui.ACC else Ui.CARD) { mode = m; onShow() }
             }.toTypedArray()), ui.lp(8))
 
+        box.addView(ui.btn("Import fuel log (CSV, e.g. Fuelio)", Ui.CARD) { pickImport() }, ui.lp(8))
         if (logs.isEmpty()) {
             box.addView(ui.iconCard(Ic.FUEL, Ui.ORANGE, "No fill-ups yet", "Tap + to add your first one") { a.selectedFuelId = 0; a.show("FuelAdd") }, ui.lp(14))
             return

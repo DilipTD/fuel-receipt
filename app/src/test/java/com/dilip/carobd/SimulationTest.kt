@@ -2121,3 +2121,41 @@ class StickyLimitTest : SimBase() {
         Report.flush("Sticky limit")
     }
 }
+
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class FuelImportTest : SimBase() {
+    @Test
+    fun importCsv() {
+        prep(); launch()
+        Report.head("Fuel log CSV import (Fuelio)")
+        val csv = "\"## Vehicle\"\n\"Name\",\"DistUnit\",\"FuelUnit\",\"ConsumptionUnit\",\"ImportCSVDateFormat\"\n\"Dilip Kumar TD\",\"0\",\"0\",\"3\",\"yyyy-MM-dd\"\n\"## Log\"\n" +
+            "\"Date\",\"Odo (km)\",\"Fuel (l)\",\"Full\",\"Price\",\"km/l\",\"latitude\",\"longitude\",\"City\",\"Notes\",\"Missed\"\n" +
+            "\"2024-08-23\",\"10.0\",\"40.19\",\"1\",\"3798.88\",\"0.0\",\"\",\"\",\"\",\"\",\"0\"\n" +
+            "\"2024-09-05\",\"370.0\",\"35.35\",\"1\",\"3321.85\",\"10.18\",\"\",\"\",\"\",\"\",\"0\"\n" +
+            "\"2026-01-03\",\"15587.0\",\"36.83\",\"0\",\"3625.91\",\"11.1\",\"22.47072\",\"70.0517\",\"Jamnagar, Gujarat\",\"note, with comma\",\"1\"\n" +
+            "\"bad-date\",\"1\",\"1\",\"1\",\"1\",\"\",\"\",\"\",\"\",\"\",\"0\"\n" +
+            "\"## CostCategories\"\n\"CostTypeID\",\"Name\"\n\"1\",\"Service\"\n"
+        val p = FuelImport.parse(csv)
+        if (p.rows.size == 3 && p.skipped == 1) Report.ok("3 fill-ups read, 1 bad row ignored, other sections not mixed in") else Report.bad("Rows ${p.rows.size}, skipped ${p.skipped}")
+        val r0 = p.rows.firstOrNull()
+        if (r0 != null && Math.abs(r0.qty - 40.19) < 1e-9 && Math.abs(r0.cost - 3798.88) < 1e-9 && r0.odo == 10.0 && r0.full) Report.ok("First fill-up: 40.19 l, 3798.88, odometer 10, full tank") else Report.bad("First row wrong")
+        val r2 = p.rows.getOrNull(2)
+        if (r2 != null && !r2.full && r2.missed && r2.note == "note, with comma" && r2.place == "Jamnagar, Gujarat" && r2.lat != null) Report.ok("Partial fill, missed flag, quoted comma in note, city and position read") else Report.bad("Third row wrong")
+        val vid = ObdManager.vehicle.id
+        val before = Db.fuelLogs(vid).size
+        val res = FuelImport.import(vid, p.rows)
+        val after = Db.fuelLogs(vid).size
+        if (res.added == 3 && after == before + 3) Report.ok("Imported 3 into the vehicle's fuel log") else Report.bad("Added ${res.added}, count $before -> $after")
+        val again = FuelImport.import(vid, p.rows)
+        if (again.added == 0 && again.duplicates == 3 && Db.fuelLogs(vid).size == after) Report.ok("Importing the same file again adds nothing (3 duplicates)") else Report.bad("Duplicates not detected: added ${again.added}")
+        val mi = FuelImport.parse("\"## Vehicle\"\n\"Name\",\"DistUnit\",\"FuelUnit\"\n\"x\",\"1\",\"1\"\n\"## Log\"\n\"Date\",\"Odo (km)\",\"Fuel (l)\",\"Full\",\"Price\"\n\"2025-01-01\",\"100\",\"10\",\"1\",\"50\"\n")
+        val m = mi.rows.firstOrNull()
+        if (m != null && Math.abs(m.odo - 160.9344) < 0.01 && Math.abs(m.qty - 37.85411784) < 0.01) Report.ok("Miles and US gallons converted to km and litres") else Report.bad("Unit conversion wrong")
+        if (FuelImport.parse("hello,world\n1,2").rows.isEmpty()) Report.ok("A non-fuel file is refused") else Report.bad("Accepted a wrong file")
+        Report.flush("Fuel import")
+    }
+}
