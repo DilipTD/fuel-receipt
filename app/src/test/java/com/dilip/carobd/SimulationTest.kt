@@ -1302,7 +1302,7 @@ class AdasTest : SimBase() {
         val mw = Adas.lane
         if (mw != null && mw.xr - mw.xl in 95f..140f && Math.abs((mw.xl + mw.xr) / 2 - 160) < 20) Report.ok("Motorway: lane between the dashed lines (left ${mw.xl.toInt()}, right ${mw.xr.toInt()}), outer edge lines ignored")
         else Report.bad("Motorway: wrong lane (${mw?.xl}, ${mw?.xr}); expected about 102 to 218")
-        for (i in 0 until 8) Adas.process(motorway(shift = 40, phase = i * 9f), 320, 240)
+        for (i in 0 until 14) Adas.process(motorway(shift = 20 + i * 3, phase = i * 9f), 320, 240)   // drifting gradually
         if (Adas.departing > 0 || Adas.departing < 0) Report.ok("Motorway: drifting flagged") else Report.bad("Motorway: drift not flagged (offset %.2f)".format(Adas.offset))
         // only the left line is visible from the start: still tracked, and drifting is flagged
         Adas.reset(); for (i in 0 until 3) Adas.process(laneRoad(g, wh, null), 320, 240)
