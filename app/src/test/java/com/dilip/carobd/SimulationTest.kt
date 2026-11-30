@@ -1227,7 +1227,17 @@ class AdasTest : SimBase() {
         if (leftC != null) { p.color = leftC; c.drawLine(160f + shift, 110f, 70f + shift, 215f, p) }
         if (rightC != null) { p.color = rightC; c.drawLine(160f + shift, 110f, 250f + shift, 215f, p) }
         val px = IntArray(w * h); bm.getPixels(px, 0, w, 0, 0, w, h)
-        if (noise > 0) { val r = java.util.Random(3); for (i in px.indices) { val n = r.nextInt(noise * 2 + 1) - noise; val q = px[i]; fun ch(v: Int) = (v + n).coerceIn(0, 255); px[i] = 0xFF shl 24 or (ch(q shr 16 and 0xFF) shl 16) or (ch(q shr 8 and 0xFF) shl 8) or ch(q and 0xFF) } }
+        if (noise > 0) {
+            val r = java.util.Random(3)
+            for (i in px.indices) {
+                val n = r.nextInt(noise * 2 + 1) - noise
+                val q = px[i]
+                val rr = ((q shr 16 and 0xFF) + n).coerceIn(0, 255)
+                val gg = ((q shr 8 and 0xFF) + n).coerceIn(0, 255)
+                val bb = ((q and 0xFF) + n).coerceIn(0, 255)
+                px[i] = (0xFF shl 24) or (rr shl 16) or (gg shl 8) or bb
+            }
+        }
         return px
     }
 
