@@ -145,9 +145,10 @@ object Adas {
         val oL = pL; val oR = pR
         fun near(l: Pair<Float, Float>?, t: Float) = if (l == null) emptyList() else pts.filter { abs(l.first + l.second * it.first - it.second) < t }
         // left line: near the old one first, then anywhere
-        var fl = near(oL, tol * 2.5f).let { if (it.size >= 5) ransac(it, -1, tol) else null } ?: ransac(pts, -1, tol)
-        val restR = pts.filter { p -> fl == null || abs(fl.first + fl.second * p.first - p.second) > tol * 2 }
-        var fr = near(oR, tol * 2.5f).filter { p -> fl == null || abs(fl.first + fl.second * p.first - p.second) > tol * 2 }.let { if (it.size >= 5) ransac(it, 1, tol) else null } ?: ransac(restR, 1, tol)
+        val fl0 = near(oL, tol * 2.5f).let { if (it.size >= 5) ransac(it, -1, tol) else null } ?: ransac(pts, -1, tol)
+        val restR = pts.filter { p -> fl0 == null || abs(fl0.first + fl0.second * p.first - p.second) > tol * 2 }
+        val fr0 = near(oR, tol * 2.5f).filter { p -> fl0 == null || abs(fl0.first + fl0.second * p.first - p.second) > tol * 2 }.let { if (it.size >= 5) ransac(it, 1, tol) else null } ?: ransac(restR, 1, tol)
+        var fl: Pair<Float, Float>? = fl0; var fr: Pair<Float, Float>? = fr0
         // lines must meet above the road, not be parallel or crossed
         if (fl != null && fr != null) {
             val dn = fl.second - fr.second
