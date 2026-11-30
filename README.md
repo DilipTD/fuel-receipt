@@ -1,6 +1,8 @@
-# Dr. Vittu OBDII Pro v4.36.0 – universal ELM327 app (any OBD-II / EOBD car)
+# Dr. Vittu OBDII Pro v5.0.0 – universal ELM327 app (any OBD-II / EOBD car)
 
 **Software developed by Dilip Kumar TD**
+
+Operation manual (PDF): [docs/Dr-Vittu-OBD-Pro-Operation-Manual.pdf](docs/Dr-Vittu-OBD-Pro-Operation-Manual.pdf)
 
 ## New in v3.3.0
 - Connection setup lives in Settings; auto-reconnect; EV vehicle type with battery SoC; Drive mode in-car dashboard

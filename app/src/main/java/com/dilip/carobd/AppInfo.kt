@@ -15,8 +15,8 @@ import android.view.View
 /** App identity, version and developer credit (shown on splash, About, reports, notifications). */
 object AppInfo {
     const val NAME = "Dr. Vittu OBDII Pro"
-    const val VERSION = "4.51.3"
-    const val VERSION_CODE = 89
+    const val VERSION = "5.0.0"
+    const val VERSION_CODE = 90
     const val BUILD_DATE = "27 Nov 2026"
     const val DEVELOPER = "Dilip Kumar TD"
     /** Support e-mail shown in the privacy policy (fill in before publishing). */
@@ -28,6 +28,15 @@ object AppInfo {
     val changelog = """
 v4.37.1 – Road-sign hazard symbols
 • Report-hazard buttons now look like real road signs: red-bordered warning triangles and blue information squares
+
+v5.0.0 – First full release
+• Car link: Bluetooth Classic, Bluetooth LE and Wi-Fi ELM327 adapters (WiCAN too), automatic protocol, auto-reconnect
+• Live data, gauges, graphs, custom PIDs, HUD, Drive mode, widget; fault codes (stored, pending, permanent), freeze frame, health report, service reset
+• Trips with driver score and route replay, fuel log with real mileage, garage, maintenance, documents, battery and performance
+• Road assistant: speed limit from camera signs and the map for your direction (real limits only, confidence shown), the same road's nearby marked limit, hazards and cameras, traffic signals, traffic jams, next 5 alerts with road-sign symbols
+• Drive vision: sign camera, lane drift, forward collision, pedestrians, traffic light, vehicle moving; calm, non-overlapping voice warnings
+• Voice commands and the Hi Vittu wake word; PDF and Excel reports; backup and restore; Home Assistant; English and Hindi
+• New: the Operation Manual as a PDF (docs folder)
 
 v4.51.3 – A real limit no longer flips to an estimate
 • A limit from the map, a camera sign or your own correction stays on the next section of the same road, and your own corrections also apply to neighbouring sections of the same road
