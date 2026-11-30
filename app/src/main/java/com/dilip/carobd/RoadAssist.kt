@@ -25,13 +25,17 @@ object RoadAssist {
                val oneway: Boolean = false, val lit: Boolean = false, val urban: Boolean = false)
     class Hazard(val kind: String, val lat: Double, val lon: Double, val label: String, val mine: Boolean = false, val adv: Int = 0)
     class Next(val limit: Int, val dist: Int, val estimated: Boolean, val road: String)
-    /** [fl] bits: 1 lit, 2 sidewalk, 4 unpaved, 8 roundabout, bits 8-11 lane count. */
+    /** [fl] bits: 1 lit, 2 sidewalk, 4 unpaved, 8 roundabout, bits 8-11 lane count, 12 built-up tag, 13 open-road tag, 14 no limit, 16 motorroad. */
     class Way(val id: Long, val name: String, val ref: String, val hw: String, val limit: Int, val oneway: Boolean, val pts: DoubleArray, val fl: Int = 0, val hgv: Int = -1, val bus: Int = -1) {
         val lit: Boolean get() = fl and 1 != 0
         val sidewalk: Boolean get() = fl and 2 != 0
         val unpaved: Boolean get() = fl and 4 != 0
         val roundabout: Boolean get() = fl and 8 != 0
         val lanes: Int get() = (fl shr 8) and 15
+        val urbanTag: Boolean get() = fl and (1 shl 12) != 0     // map says built-up (maxspeed=DE:urban)
+        val ruralTag: Boolean get() = fl and (1 shl 13) != 0     // map says open road (maxspeed=DE:rural)
+        val noLimit: Boolean get() = fl and (1 shl 14) != 0      // maxspeed=none / DE:motorway
+        val motorroad: Boolean get() = fl and (1 shl 16) != 0    // Kraftfahrstrasse (motorroad=yes)
         val minLa: Double; val maxLa: Double; val minLo: Double; val maxLo: Double
         init {
             var a = 1e9; var b = -1e9; var c = 1e9; var d = -1e9
@@ -224,7 +228,7 @@ object RoadAssist {
         if (!f.exists()) return
         try {
             val root = JSONObject(f.readText())
-            val old = root.optInt("v", 1) < 2   // saved before the extra warning types: still used, but refreshed when online
+            val old = root.optInt("v", 1) < 3   // saved before the extra warning types: still used, but refreshed when online
             val ta = root.getJSONArray("tiles")
             for (i in 0 until ta.length()) {
                 val o = ta.getJSONObject(i)
@@ -258,7 +262,7 @@ object RoadAssist {
                 t.hz.forEach { ha.put(JSONObject().put("k", it.kind).put("a", it.lat).put("o", it.lon).put("b", it.label)) }
                 ta.put(JSONObject().put("la", t.la).put("lo", t.lo).put("r", t.r).put("t", t.t).put("lt", if (t.lite) 1 else 0).put("ways", wa).put("hz", ha))
             }
-            f.writeText(JSONObject().put("v", 2).put("tiles", ta).toString())
+            f.writeText(JSONObject().put("v", 3).put("tiles", ta).toString())
         } catch (_: Exception) {
         }
     }
@@ -282,6 +286,9 @@ object RoadAssist {
         val nl = synchronized(tiles) { tiles.count { it.lite } }
         return if (n == 0) "No saved map yet – drive with internet, or download this area" else "$n saved area(s)${if (nl > 0) " ($nl wide highway)" else ""} · ${if (kb > 1024) "%.1f MB".format(kb / 1024.0) else "$kb KB"} · works offline" + hazardSummary().let { if (it.isEmpty()) "" else "\nMap warnings: $it" }
     }
+
+    /** Country rules for estimated limits: auto, IN, DE or XX. */
+    fun setRules(v: String) { Prefs.roadRules = v; synchronized(estCache) { estCache.clear() }; lastMatchT = 0L }
 
     fun clearSaved() { synchronized(tiles) { tiles.clear(); estCache.clear(); file()?.delete() }; info = null; next = null; curve = null }
 
@@ -489,7 +496,9 @@ object RoadAssist {
                 for (k in 0 until g.length()) { val p = g.getJSONObject(k); pts[k * 2] = p.getDouble("lat"); pts[k * 2 + 1] = p.getDouble("lon") }
                 if (lite && g.length() > 3) pts = thin(pts)
                 val ow = tags.optString("oneway").let { it == "yes" || it == "1" || it == "true" } || tags.optString("junction") == "roundabout"
-                val lim = parseLimit(tags.optString("maxspeed").ifBlank { tags.optString("maxspeed:forward") }) ?: -1
+                val msRaw = tags.optString("maxspeed").ifBlank { tags.optString("maxspeed:forward") }
+                val msSym = (msRaw + ";" + tags.optString("maxspeed:type") + ";" + tags.optString("source:maxspeed")).lowercase()
+                val lim = parseLimit(msRaw) ?: if (msSym.contains("walk") || msSym.contains("living_street")) 7 else if (msSym.contains("zone30") || msSym.contains("zone:30")) 30 else -1
                 val hgv = parseLimit(tags.optString("maxspeed:hgv").ifBlank { tags.optString("maxspeed:hgv:forward") }) ?: -1
                 val bus = parseLimit(tags.optString("maxspeed:bus").ifBlank { tags.optString("maxspeed:bus:forward") }) ?: -1
                 var fl = 0
@@ -498,6 +507,10 @@ object RoadAssist {
                 if (tags.optString("surface") in setOf("unpaved", "gravel", "dirt", "ground", "sand", "earth", "mud", "grass", "compacted", "fine_gravel")) fl = fl or 4
                 if (tags.optString("junction") == "roundabout") fl = fl or 8
                 fl = fl or ((tags.optString("lanes").toIntOrNull() ?: 0).coerceIn(0, 15) shl 8)
+                if (msSym.contains("urban")) fl = fl or (1 shl 12)
+                if (msSym.contains("rural")) fl = fl or (1 shl 13)
+                if (msRaw.trim().lowercase() == "none" || msSym.contains("motorway")) fl = fl or (1 shl 14)
+                if (tags.optString("motorroad") == "yes") fl = fl or (1 shl 16)
                 ways += Way(e.getLong("id"), tags.optString("name"), tags.optString("ref"), tags.optString("highway"), lim, ow, pts, fl, hgv, bus)
                 // warnings that come from the road itself
                 val n2 = pts.size
@@ -630,7 +643,7 @@ object RoadAssist {
     }
 
     private class Cand(val w: Way, val d: Double, val near: Int)
-    private class Lim(val limit: Int?, val conf: Int, val basis: String, val src: String)
+    internal class Lim(val limit: Int?, val conf: Int, val basis: String, val src: String)
 
     /** Best matching road at a position, preferring the direction of travel and the road we were on. */
     private fun scan(snap: List<Tile>, la: Double, lo: Double, hd: Float?, tol: Double, prefer: Long): Cand? {
@@ -693,7 +706,7 @@ object RoadAssist {
         val changed = best.id != curWay
         curWay = best.id; lastMatchT = now
         val lim = limitOf(best, cand.near, snap)
-        info = Info(best.name, best.ref, best.hw, lim.limit, lim.src == "est", now, lim.src, best.id, lim.conf, lim.basis, best.lanes, best.oneway, best.lit, cand.near >= 14)
+        info = Info(best.name, best.ref, best.hw, lim.limit, lim.src == "est" || lim.src == "adv", now, lim.src, best.id, lim.conf, lim.basis, best.lanes, best.oneway, best.lit, cand.near >= 14)
         if (!busy) status = if (covered(lat, lon, 0.0, true)) "Tracking" else "Tracking (saved map)"
         if (changed || now - aheadT > 1200) { aheadT = now; lookAhead(snap, best, hd) }
     }
@@ -708,7 +721,7 @@ object RoadAssist {
         var nx: Next? = null
         if (c != null && c.w.id != w.id) {
             val l = limitOf(c.w, c.near, snap)
-            if (l.limit != null && l.limit != info?.limit) nx = Next(l.limit, dist.toInt(), l.src == "est", c.w.name.ifBlank { c.w.ref })
+            if (l.limit != null && l.limit != info?.limit) nx = Next(l.limit, dist.toInt(), l.src == "est" || l.src == "adv", c.w.name.ifBlank { c.w.ref })
         }
         next = nx
         curve = detectCurve(w, hd)
@@ -798,11 +811,68 @@ object RoadAssist {
         return synchronized(estCache) { estCache.getOrPut(key) { estimateFor(w, near, snap, cls) } }
     }
 
-    private fun region(la: Double, lo: Double) = if (la in 6.0..36.0 && lo in 68.0..98.0) "IN" else "XX"
+    /** Country rules for estimated limits: your choice in the Road page, else by position (India, Germany, or general). */
+    private fun region(la: Double, lo: Double): String {
+        val r = Prefs.roadRules
+        if (r != "auto") return r
+        if (la in 6.0..36.0 && lo in 68.0..98.0) return "IN"
+        return if (inGermany(la, lo)) "DE" else "XX"
+    }
+
+    // rough outline of Germany (lon, lat); Austria, Switzerland and France have almost the same defaults, so the edge hardly matters
+    private val DE_POLY = doubleArrayOf(8.3, 55.1, 10.0, 55.0, 11.3, 54.6, 13.0, 54.5, 14.3, 54.0, 14.2, 53.9, 14.55, 53.2, 14.65, 52.6, 14.75, 52.05, 15.0, 51.5, 15.04, 50.95,
+        14.3, 50.85, 13.0, 50.5, 12.2, 50.3, 12.4, 49.95, 13.4, 48.95, 13.85, 48.6, 13.4, 48.35, 13.0, 47.95, 13.1, 47.65, 12.4, 47.65, 11.0, 47.4, 10.5, 47.55, 9.55, 47.55, 7.6, 47.6,
+        7.6, 48.1, 8.2, 49.0, 7.0, 49.1, 6.4, 49.4, 6.5, 49.8, 6.0, 50.2, 5.95, 50.75, 6.2, 51.2, 6.0, 51.8, 6.8, 51.95, 7.05, 52.4, 7.2, 53.0, 7.0, 53.5, 8.0, 53.9)
+    internal fun inGermany(la: Double, lo: Double): Boolean {
+        var inside = false; var j = DE_POLY.size / 2 - 1
+        for (i in 0 until DE_POLY.size / 2) {
+            val xi = DE_POLY[i * 2]; val yi = DE_POLY[i * 2 + 1]; val xj = DE_POLY[j * 2]; val yj = DE_POLY[j * 2 + 1]
+            if ((yi > la) != (yj > la) && lo < (xj - xi) * (la - yi) / (yj - yi) + xi) inside = !inside
+            j = i
+        }
+        return inside
+    }
+
+    /** Estimated limit by the German road-traffic rules (StVO): 50 in built-up areas, 100 outside, Autobahn 130 advised, living street walking speed. */
+    internal fun estimateDE(w: Way, cls: String, urban0: Boolean, vc: String): Lim {
+        val urban = if (w.urbanTag) true else if (w.ruralTag || w.hw.startsWith("motorway")) false else urban0
+        val link = w.hw.endsWith("_link")
+        val truck = vc == "Truck"; val bus = vc == "Bus"
+        fun lim(v: Int, conf: Int, why: String, src: String = "est") = Lim(v, conf, "Germany (StVO): $why${if (vc != "Car") ", for a ${vc.lowercase()}" else ""}", src)
+        if (cls == "living_street") return lim(7, 75, "living street / traffic-calmed area, walking speed (Z 325)")
+        val dual = w.oneway && w.lanes >= 2 && (cls == "trunk" || cls == "primary") && !urban
+        if ((cls == "motorway" || w.noLimit || (dual && w.motorroad)) && !link) {
+            return when {
+                truck -> lim(80, 80, "heavy goods vehicles on the Autobahn: 80")
+                bus -> lim(100, 75, "buses on the Autobahn: 100")
+                else -> lim(130, 60, "Autobahn has no general limit, advised speed 130 (Richtgeschwindigkeit)", "adv")
+            }
+        }
+        if (cls == "motorway" && link) return lim(80, 50, "Autobahn slip road, usually 80")
+        var v: Int
+        val why: String
+        if (urban) {
+            v = when (cls) { "residential" -> 30; "service" -> 30; else -> 50 }
+            why = if (cls == "residential") "residential street in a built-up area (Tempo-30 zone is common; legal default 50)" else "built-up area (Z 310): 50"
+        } else {
+            v = when {
+                truck -> if (dual) 80 else 60
+                bus -> 80
+                cls == "residential" -> 50
+                cls == "service" -> 30
+                else -> 100
+            }
+            why = if (truck) "heavy goods vehicles outside built-up areas: $v" else if (dual) "divided road outside built-up areas, 100 unless signed" else "outside built-up areas: $v"
+        }
+        if (link && cls != "motorway") v = min(v, if (urban) 50 else 70)
+        if (w.unpaved) v = min(v, 30)
+        return lim(v, if (urban) 55 else 50, why + if (link) " (slip road)" else "")
+    }
 
     /** Estimated limit: same road nearby, else a regional default for the road type in built-up or open areas. */
-    private fun estimateFor(w: Way, near: Int, snap: List<Tile>, vc: String = "Car"): Lim {
+    internal fun estimateFor(w: Way, near: Int, snap: List<Tile>, vc: String = "Car"): Lim {
         val cls = w.hw.removeSuffix("_link")
+        val rg = region(lat, lon)
         // 1. a nearby section of the same road, or a connected road of the same class, that has a marked limit
         var bestLim = -1; var bestD = 1200.0; var how = ""
         for (t in snap) for (o in t.ways) {
@@ -820,7 +890,8 @@ object RoadAssist {
 
         // 2. regional default
         val urban = near >= 14 || w.hw == "residential" || (w.lit && w.sidewalk)
-        val inIn = region(lat, lon) == "IN"
+        if (rg == "DE") return estimateDE(w, cls, urban, vc)
+        val inIn = rg == "IN"
         var v: Int? = if (inIn) when (cls) {
             "motorway" -> 100; "trunk" -> if (urban) 60 else 80; "primary" -> if (urban) 50 else 70; "secondary" -> if (urban) 40 else 60
             "tertiary" -> if (urban) 40 else 50; "unclassified" -> if (urban) 30 else 40; "residential" -> 30; "living_street" -> 20; "service" -> 20; else -> null
@@ -899,11 +970,11 @@ object RoadAssist {
         if (lim != null && lim == lastLimitSeen) limitStable++ else { lastLimitSeen = lim; limitStable = 1 }
         if (lim != null && limitStable >= 2 && lim != lastAnnounced && spd > 6) {
             lastAnnounced = lim
-            val txt = "Speed limit $lim" + if (i.estimated) ", estimated" else if (i.source == "you") ", as you set" else ""
+            val txt = (if (i.source == "adv") "Advised speed $lim" else "Speed limit $lim") + (if (i.source == "adv") ", no general limit" else if (i.estimated) ", estimated" else if (i.source == "you") ", as you set" else "")
             Alerts.announce("road-limit", txt, 15_000); addLog(txt + if (i.road.isNotEmpty()) " · ${i.road}" else "")
         }
         // over-speed
-        if (lim != null && (!i.estimated || Prefs.roadEstWarn) && spd > lim + Prefs.speedMargin && spd > 10) {
+        if (lim != null && i.source != "adv" && (!i.estimated || Prefs.roadEstWarn) && spd > lim + Prefs.speedMargin && spd > 10) {
             val txt = "Over speed limit. Limit is $lim."
             Alerts.announce("road-over", txt, 25_000); addLog("⚠ ${"%.0f".format(spd)} km/h in a $lim zone")
         }

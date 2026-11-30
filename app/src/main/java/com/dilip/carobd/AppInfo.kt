@@ -15,8 +15,8 @@ import android.view.View
 /** App identity, version and developer credit (shown on splash, About, reports, notifications). */
 object AppInfo {
     const val NAME = "Dr. Vittu OBDII Pro"
-    const val VERSION = "4.43.0"
-    const val VERSION_CODE = 75
+    const val VERSION = "4.44.0"
+    const val VERSION_CODE = 76
     const val BUILD_DATE = "27 Nov 2026"
     const val DEVELOPER = "Dilip Kumar TD"
     /** Support e-mail shown in the privacy policy (fill in before publishing). */
@@ -28,6 +28,13 @@ object AppInfo {
     val changelog = """
 v4.37.1 – Road-sign hazard symbols
 • Report-hazard buttons now look like real road signs: red-bordered warning triangles and blue information squares
+
+v4.44.0 – Estimated limits by German rules
+• Estimated speed limits follow the German road-traffic rules (StVO): 50 in built-up areas, 100 outside, Autobahn and divided motorroads "advised 130" (no general limit), living streets 7, and heavy vehicles and buses by their own limits
+• The map's own symbolic limits are understood: urban, rural, none, walking speed, 30 zone
+• Advised speeds are shown and announced as "Advised speed 130" and never trigger over-speed warnings
+• Road page: choose the rules for estimated limits – Automatic (Germany is recognised by position), Germany, India or General
+• Saved maps refresh when online to read the new tags
 
 v4.43.0 – More road warnings from the map
 • New map warnings: road work (roads under construction and roadwork signs), pedestrian crossings, rumble strips, steep hills, roundabouts, tunnels, dangerous junctions, slippery road, falling rocks, narrowing road, animal crossings and cattle grids

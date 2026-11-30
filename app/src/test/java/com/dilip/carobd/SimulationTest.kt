@@ -1891,3 +1891,37 @@ class MapWarningsTest : SimBase() {
         Report.flush("Map warnings")
     }
 }
+
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class GermanLimitTest : SimBase() {
+    @Test
+    fun german() {
+        val app = RuntimeEnvironment.getApplication(); Prefs.init(app)
+        Report.head("Estimated limits by German rules (StVO)")
+        Prefs.roadRules = "DE"
+        fun way(hw: String, fl: Int = 0, oneway: Boolean = false) = RoadAssist.Way(1L, "", "", hw, -1, oneway, doubleArrayOf(50.0, 8.0, 50.001, 8.001), fl)
+        fun est(w: RoadAssist.Way, near: Int, vc: String = "Car") = RoadAssist.estimateFor(w, near, emptyList(), vc)
+        fun chk(name: String, l: RoadAssist.Lim, v: Int, src: String = "est") = if (l.limit == v && l.src == src) Report.ok("$name: $v (${l.basis})") else Report.bad("$name: expected $v/$src, got ${l.limit}/${l.src} (${l.basis})")
+        chk("Town street (primary, built-up)", est(way("primary", 1 or 2), 30), 50)
+        chk("Town residential street", est(way("residential", 1 or 2), 30), 30)
+        chk("Country road outside town", est(way("secondary"), 2), 100)
+        chk("Minor road outside town", est(way("tertiary"), 2), 100)
+        chk("Autobahn, car: advised", est(way("motorway", 2 shl 8, true), 2), 130, "adv")
+        chk("Autobahn, truck", est(way("motorway", 2 shl 8, true), 2, "Truck"), 80)
+        chk("Autobahn, bus", est(way("motorway", 2 shl 8, true), 2, "Bus"), 100)
+        chk("Country road, truck", est(way("primary"), 2, "Truck"), 60)
+        chk("Living street", est(way("living_street"), 30), 7)
+        chk("Map says built-up (DE:urban)", est(way("secondary", 1 shl 12), 2), 50)
+        chk("Map says no limit (none)", est(way("trunk", (1 shl 14) or (2 shl 8), true), 2), 130, "adv")
+        chk("Autobahn slip road", est(way("motorway_link", 0, true), 2), 80)
+        chk("Divided Kraftfahrstrasse outside town", est(way("trunk", (1 shl 16) or (2 shl 8), true), 2), 130, "adv")
+        if (RoadAssist.inGermany(52.52, 13.405) && RoadAssist.inGermany(48.14, 11.58) && RoadAssist.inGermany(50.11, 8.68) && !RoadAssist.inGermany(28.6, 77.2) && !RoadAssist.inGermany(48.85, 2.35))
+            Report.ok("Germany is recognised by position (Berlin, Munich, Frankfurt yes; Delhi, Paris no)") else Report.bad("Germany position check wrong")
+        Prefs.roadRules = "auto"
+        Report.flush("German limit rules")
+    }
+}

@@ -191,6 +191,15 @@ class RoadPage(a: MainActivity) : Page(a) {
                     }.setNegativeButton("Close", null).show()
             }
         }, ui.lp(4))
+        val ruleNames = listOf("auto" to "Automatic (by position)", "DE" to "Germany (StVO: 50 in town, 100 outside, Autobahn 130 advised)", "IN" to "India", "XX" to "General")
+        box.addView(ui.btn("Estimated limits: " + ruleNames.first { it.first == Prefs.roadRules }.second, Ui.CARD) {}.also { bt ->
+            bt.setOnClickListener {
+                android.app.AlertDialog.Builder(a).setTitle("Rules for estimated speed limits")
+                    .setSingleChoiceItems(ruleNames.map { it.second }.toTypedArray(), ruleNames.indexOfFirst { it.first == Prefs.roadRules }) { d, i ->
+                        RoadAssist.setRules(ruleNames[i].first); bt.text = "Estimated limits: " + ruleNames[i].second; d.dismiss()
+                    }.setNegativeButton("Close", null).show()
+            }
+        }, ui.lp(4))
         box.addView(sw("Voice announcements", Prefs.roadAnnounce) { Prefs.roadAnnounce = it }, ui.lp(4))
         box.addView(sw("Speed breaker, camera & school alerts", Prefs.roadHazards) { Prefs.roadHazards = it }, ui.lp(4))
         box.addView(sw("Warn on estimated limits too", Prefs.roadEstWarn) { Prefs.roadEstWarn = it }, ui.lp(4))
