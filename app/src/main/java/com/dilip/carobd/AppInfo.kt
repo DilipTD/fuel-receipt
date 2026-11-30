@@ -15,8 +15,8 @@ import android.view.View
 /** App identity, version and developer credit (shown on splash, About, reports, notifications). */
 object AppInfo {
     const val NAME = "Dr. Vittu OBDII Pro"
-    const val VERSION = "4.42.2"
-    const val VERSION_CODE = 72
+    const val VERSION = "4.42.3"
+    const val VERSION_CODE = 73
     const val BUILD_DATE = "27 Nov 2026"
     const val DEVELOPER = "Dilip Kumar TD"
     /** Support e-mail shown in the privacy policy (fill in before publishing). */
@@ -28,6 +28,12 @@ object AppInfo {
     val changelog = """
 v4.37.1 – Road-sign hazard symbols
 • Report-hazard buttons now look like real road signs: red-bordered warning triangles and blue information squares
+
+v4.42.3 – Lane drift warning that speaks
+• Drifting is now spoken as a safety warning ("Drifting left. Keep in lane"), even when road announcements are off, from 20 km/h (or when there is no GPS)
+• Earlier warning: default sensitivity 22% of lane width; the centre calibration no longer follows a slow drift
+• A lane is tracked from a single visible line; the lane search starts higher and works with thin and wide paint
+• Yellow dots on the camera picture show the stripes the camera picks up
 
 v4.42.2 – Better lane detection
 • Lane lines are found as thin stripes brighter than the road on both sides, so faint, worn, yellow, concrete and dusk-time markings work

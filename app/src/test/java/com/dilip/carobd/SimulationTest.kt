@@ -1276,6 +1276,16 @@ class AdasTest : SimBase() {
         Adas.reset(); val px = laneRoad(g, wh, wh, noise = 12); val xs = ArrayList<Float>()
         for (i in 0 until 8) { Adas.process(px, 320, 240); Adas.lane?.let { xs += it.xl } }
         if (xs.size >= 6 && (xs.max() - xs.min()) < 6f) Report.ok("Lane position is steady between frames (spread %.1f px)".format(xs.max() - xs.min())) else Report.bad("Lane jitters: ${xs.map { it.toInt() }}")
+        // only the left line is visible from the start: still tracked, and drifting is flagged
+        Adas.reset(); for (i in 0 until 3) Adas.process(laneRoad(g, wh, null), 320, 240)
+        val one = Adas.lane
+        if (one != null && one.partial) Report.ok("Only one line visible: lane assumed from it") else Report.bad("Single line not used (lane=${one != null})")
+        for (i in 0 until 8) Adas.process(laneRoad(g, wh, null, shift = 60), 320, 240)
+        if (Adas.departing != 0) Report.ok("Drifting flagged with a single visible line") else Report.bad("Drift not flagged with one line (offset %.2f)".format(Adas.offset))
+        // slow drift (about 3 px per frame) must not be absorbed by the centre calibration
+        Adas.reset(); for (i in 0 until 6) Adas.process(laneRoad(g, wh, wh), 320, 240)
+        for (i in 0..40) Adas.process(laneRoad(g, wh, wh, shift = i * 2), 320, 240)
+        if (Adas.departing != 0) Report.ok("Slow drift is flagged (offset %.2f)".format(Adas.offset)) else Report.bad("Slow drift missed (offset %.2f)".format(Adas.offset))
         // drifting is still flagged with the new detector
         Adas.reset(); for (i in 0 until 3) Adas.process(laneRoad(g, wh, wh), 320, 240)
         for (i in 0 until 5) Adas.process(laneRoad(g, wh, wh, shift = 60), 320, 240)

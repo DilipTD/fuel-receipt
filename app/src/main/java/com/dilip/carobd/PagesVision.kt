@@ -100,6 +100,7 @@ class VisionOverlay(ctx: Context) : View(ctx) {
             val sx = pw / fw; val sy = ph / fh
             c.save(); c.translate(picX, picY)
             val warn = Adas.level == 2 || Adas.departing != 0
+            run { val cp = Adas.cand; p.style = Paint.Style.FILL; p.color = Color.argb(150, 255, 255, 0); var i = 0; while (i + 1 < cp.size) { c.drawCircle(cp[i] * sx, cp[i + 1] * sy, 2.2f * d, p); i += 2 } }
             Adas.lane?.let { ln ->
                 val col = if (warn) Color.rgb(255, 70, 70) else if (Adas.level == 1) Color.rgb(255, 190, 0) else Color.rgb(0, 220, 150)
                 val path = Path().apply { moveTo(ln.xl * sx, ln.yBottom * sy); lineTo(ln.xr * sx, ln.yBottom * sy); lineTo(ln.xrTop * sx, ln.yTop * sy); lineTo(ln.xlTop * sx, ln.yTop * sy); close() }
@@ -195,7 +196,7 @@ class VisionOverlay(ctx: Context) : View(ctx) {
         // ---- bottom: ADAS status chips ----
         val chips = ArrayList<Triple<String, String, Int>>()
         val ldwCol = if (Adas.departing != 0) Ui.BAD else if (!Prefs.adasLane) Ui.DIM else if (Adas.lane != null) Ui.GOOD else Ui.DIM
-        chips += Triple("LDWS", if (!Prefs.adasLane) "off" else if (Adas.departing < 0) "LEFT" else if (Adas.departing > 0) "RIGHT" else if (Adas.lane != null) "lane" else "no lane", ldwCol)
+        chips += Triple("LDWS", if (!Prefs.adasLane) "off" else if (Adas.departing < 0) "LEFT" else if (Adas.departing > 0) "RIGHT" else if (Adas.lane != null) (if (Adas.lane!!.partial) "1 line" else "lane") else "no lane", ldwCol)
         val fcwCol = if (!Prefs.adasFcw) Ui.DIM else when (Adas.level) { 2 -> Ui.BAD; 1 -> Ui.WARN; else -> if (Adas.veh != null) Ui.GOOD else Ui.DIM }
         chips += Triple("FCWS", if (!Prefs.adasFcw) "off" else if (Adas.level == 2) "BRAKE" else if (Adas.veh != null) (if (Adas.ttc < 50) "%.1f s".format(Adas.ttc) else "ok") else "clear", fcwCol)
         chips += Triple("FVDW", if (Adas.headway < 50) "%.1f s".format(Adas.headway) else "--", if (Adas.level == 1) Ui.WARN else if (Adas.headway < 50) Ui.GOOD else Ui.DIM)

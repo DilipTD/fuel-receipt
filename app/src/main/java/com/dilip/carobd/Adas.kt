@@ -51,7 +51,7 @@ object Adas {
     }
 
     fun reset() {
-        shapeHits.clear(); lane = null; pL = null; pR = null; laneMiss = 0; veh = null; offset = 0.0; departing = 0; closing = 0.0; ttc = 99.0; headway = 99.0; level = 0
+        shapeHits.clear(); lane = null; pL = null; pR = null; laneMiss = 0; oneSide = 0; cand = FloatArray(0); veh = null; offset = 0.0; departing = 0; closing = 0.0; ttc = 99.0; headway = 99.0; level = 0
         Perception.reset(); base = 0.0; baseReady = false; hist.clear(); vMiss = 0; lastVeh = null; depCount = 0; lastDep = 0; frames = 0
     }
 
@@ -99,6 +99,9 @@ object Adas {
     private var pL: Pair<Float, Float>? = null
     private var pR: Pair<Float, Float>? = null
     private var laneMiss = 0
+    private var oneSide = 0
+    /** Stripe points found in the last picture (x, y pairs) – drawn on screen so you can see what the camera picks up. */
+    @Volatile var cand = FloatArray(0)
 
     /** Luma with yellow paint lifted, so yellow and white lines are found the same way. */
     private fun lumY(c: Int): Int {
@@ -113,7 +116,7 @@ object Adas {
      * preferring points near the previous lines, smoothed over frames, and held for a few frames when a line is hidden.
      */
     fun detectLane(px: IntArray, w: Int, h: Int, hood: Float): Lane? {
-        val y0 = (h * Prefs.adasHorizon / 100f).toInt(); val y1 = (h * (hood - 0.04f)).toInt().coerceAtLeast(y0 + 20)
+        val y0 = (h * (Prefs.adasHorizon - 8).coerceAtLeast(33) / 100f).toInt(); val y1 = (h * (hood - 0.04f)).toInt().coerceAtLeast(y0 + 20)
         val cx = w / 2
         val pts = ArrayList<Pair<Float, Float>>()
         val rows = 20
@@ -132,14 +135,17 @@ object Adas {
             val thr = max(20, (roadL * 0.16f).toInt())
             val maxRun = max(4, w / 14)
             var run = 0; var start = 0
+            val d2 = d * 2
             for (x in xa until xb) {
                 val c = lum[x]
-                val r = min(c - lum[(x - d).coerceAtLeast(0)], c - lum[(x + d).coerceAtMost(w - 1)])
+                val r = max(min(c - lum[(x - d).coerceAtLeast(0)], c - lum[(x + d).coerceAtMost(w - 1)]),
+                    min(c - lum[(x - d2).coerceAtLeast(0)], c - lum[(x + d2).coerceAtMost(w - 1)]) - 2)   // second, wider scale for close-up or high-resolution pictures
                 if (r > thr) { if (run == 0) start = x; run++ }
                 else if (run > 0) { if (run in 1..maxRun) pts += y.toFloat() to ((start + x - 1) / 2f); run = 0 }
             }
             y -= step
         }
+        cand = FloatArray(pts.size * 2) { i -> if (i % 2 == 0) pts[i / 2].second else pts[i / 2].first }
         val tol = w * 0.03f
         val yb = y1.toFloat(); val yt = y0.toFloat()
         val oL = pL; val oR = pR
@@ -158,14 +164,24 @@ object Adas {
         }
         var partial = false
         if (fl == null || fr == null) {
-            // one line seen: the other follows it at the old lane width; none seen: keep the old lane for a few frames
-            if (laneMiss < 6 && oL != null && oR != null) {
-                laneMiss++; partial = true
+            val oneLine = (fl == null) != (fr == null)
+            if (oL != null && oR != null && (if (oneLine) oneSide < 60 else laneMiss < 6)) {
+                // one line seen: the other follows it at the old lane width; none seen: keep the old lane for a few frames
+                if (oneLine) oneSide++ else laneMiss++
+                partial = true
                 if (fl != null) { val dx = (fl.first + fl.second * yb) - (oL.first + oL.second * yb); fr = oR.first + dx to oR.second }
                 else if (fr != null) { val dx = (fr.first + fr.second * yb) - (oR.first + oR.second * yb); fl = oL.first + dx to oL.second }
                 else { fl = oL; fr = oR }
-            } else { pL = null; pR = null; laneMiss = 0; return null }
-        } else laneMiss = 0
+            } else if (oneLine && oL == null) {
+                // first sight of only one line: assume a typical lane width (about 60% of the picture at the bottom)
+                partial = true; oneSide = 0
+                val f = fl ?: fr!!
+                val xbF = f.first + f.second * yb; val xtF = f.first + f.second * yt
+                if (fl != null && xbF in w * 0.03f..w * 0.55f) { val xo = xbF + w * 0.6f; val bb = (xo - xtF) / (yb - yt); fr = (xtF - bb * yt) to bb }
+                else if (fr != null && xbF in w * 0.45f..w * 0.97f) { val xo = xbF - w * 0.6f; val bb = (xo - xtF) / (yb - yt); fl = (xtF - bb * yt) to bb }
+                else { pL = null; pR = null; return null }
+            } else { pL = null; pR = null; laneMiss = 0; oneSide = 0; return null }
+        } else { laneMiss = 0; oneSide = 0 }
         val l1 = fl ?: return null; val r1 = fr ?: return null
         // smooth against the previous lines (a big jump is a lane change: take it as is)
         var a1 = l1; var a2 = r1
@@ -336,14 +352,15 @@ object Adas {
         if (ln != null) {
             val centre = (ln.xl + ln.xr) / 2f; val wd = ln.xr - ln.xl
             val off = ((centre - w / 2f) / wd).toDouble()
-            if (!baseReady) { base = off; baseReady = true } else if (abs(off - base) < 0.12) base += (off - base) * 0.03
+            if (!baseReady) { base = off; baseReady = true } else if (abs(off - base) < 0.08 && !ln.partial) base += (off - base) * 0.006
             offset = off - base
             val thr = Prefs.adasDep / 100.0
             val dep = if (offset > thr) -1 else if (offset < -thr) 1 else 0   // camera centre drifts right of lane centre => car moves left
             if (dep == 0) depCount = 0 else if (dep == lastDep) depCount++ else depCount = 1
             lastDep = dep
-            departing = if (dep != 0 && depCount >= 3) dep else 0
-            if (departing != 0 && Prefs.adasLane && spd > 45) say("adas-lane", if (departing < 0) "Drifting left" else "Drifting right", 8000)
+            departing = if (dep != 0 && depCount >= (if (ln.partial) 5 else 3)) dep else 0
+            val moving = spd > 20 || System.currentTimeMillis() - RoadAssist.lastFix > 15_000   // no GPS: cannot tell, so warn anyway
+            if (departing != 0 && Prefs.adasLane && moving && Prefs.signSpeak) Alerts.warn("adas-lane", if (departing < 0) "Drifting left. Keep in lane" else "Drifting right. Keep in lane", 6000)
         } else { departing = 0; depCount = 0 }
         // ---- vehicle ahead ----
         // a candidate counts only if it has the shape of a vehicle, and only after it is seen in 3 of the last 5 frames

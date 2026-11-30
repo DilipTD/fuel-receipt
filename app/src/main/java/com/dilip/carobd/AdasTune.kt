@@ -40,7 +40,7 @@ object AdasTune {
         slider("Lane warning sensitivity", 15, 45, Prefs.adasDep, { if (it <= 22) "high ($it%)" else if (it >= 36) "relaxed ($it%)" else "normal ($it%)" }) { Prefs.adasDep = it }
         slider("Horizon line (where lane search starts)", 35, 70, Prefs.adasHorizon, { "$it% from top" }) { Prefs.adasHorizon = it }
         slider("Assumed width of cars ahead", 140, 300, Prefs.adasCarW, { "%.2f m".format(it / 100.0) }) { Prefs.adasCarW = it }
-        box.addView(ui.btn("Reset to defaults", Ui.CARD) { Prefs.adasDep = 30; Prefs.adasHorizon = 52; Prefs.adasCarW = 180; Adas.recalibrate(); ui.toast("ADAS tuning reset – reopen this panel to see the sliders") }, ui.lp(4))
+        box.addView(ui.btn("Reset to defaults", Ui.CARD) { Prefs.adasDep = 22; Prefs.adasHorizon = 52; Prefs.adasCarW = 180; Adas.recalibrate(); ui.toast("ADAS tuning reset – reopen this panel to see the sliders") }, ui.lp(4))
         return box
     }
 }

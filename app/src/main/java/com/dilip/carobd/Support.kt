@@ -162,7 +162,7 @@ object Prefs {
         get() = sp.getString("roadMode", "always") ?: "always"
         set(v) = sp.edit().putString("roadMode", v).apply()
     var adasDep: Int      // lane departure sensitivity: offset in % of lane width that triggers the warning (20 = sensitive, 40 = relaxed)
-        get() = sp.getInt("adasDep", 30)
+        get() = sp.getInt("adasDep", 22)
         set(v) = sp.edit().putInt("adasDep", v.coerceIn(15, 45)).apply()
     var adasHorizon: Int  // where lane-line search starts, % of picture height (horizon line)
         get() = sp.getInt("adasHorizon", 52)
