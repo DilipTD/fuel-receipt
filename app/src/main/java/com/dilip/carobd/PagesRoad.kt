@@ -191,12 +191,21 @@ class RoadPage(a: MainActivity) : Page(a) {
                     }.setNegativeButton("Close", null).show()
             }
         }, ui.lp(4))
+        val srcNames = listOf("signs" to "Road signs only (camera, German-standard signs)", "map" to "Signs + map data (estimates)")
+        box.addView(ui.btn("Speed limit from: " + srcNames.first { it.first == Prefs.limitSource }.second, Ui.CARD) {}.also { bt ->
+            bt.setOnClickListener {
+                android.app.AlertDialog.Builder(a).setTitle("Where the speed limit comes from")
+                    .setSingleChoiceItems(srcNames.map { it.second }.toTypedArray(), srcNames.indexOfFirst { it.first == Prefs.limitSource }) { d, i ->
+                        Prefs.limitSource = srcNames[i].first; RoadAssist.setRules(Prefs.roadRules); bt.text = "Speed limit from: " + srcNames[i].second; d.dismiss()
+                    }.setNegativeButton("Close", null).show()
+            }
+        }, ui.lp(4))
         val ruleNames = listOf("auto" to "Automatic (by position)", "DE" to "Germany (StVO: 50 in town, 100 outside, Autobahn 130 advised)", "IN" to "India", "XX" to "General")
-        box.addView(ui.btn("Estimated limits: " + ruleNames.first { it.first == Prefs.roadRules }.second, Ui.CARD) {}.also { bt ->
+        box.addView(ui.btn("Map estimates (only if map data is on): " + ruleNames.first { it.first == Prefs.roadRules }.second, Ui.CARD) {}.also { bt ->
             bt.setOnClickListener {
                 android.app.AlertDialog.Builder(a).setTitle("Rules for estimated speed limits")
                     .setSingleChoiceItems(ruleNames.map { it.second }.toTypedArray(), ruleNames.indexOfFirst { it.first == Prefs.roadRules }) { d, i ->
-                        RoadAssist.setRules(ruleNames[i].first); bt.text = "Estimated limits: " + ruleNames[i].second; d.dismiss()
+                        RoadAssist.setRules(ruleNames[i].first); bt.text = "Map estimates (only if map data is on): " + ruleNames[i].second; d.dismiss()
                     }.setNegativeButton("Close", null).show()
             }
         }, ui.lp(4))

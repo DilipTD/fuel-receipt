@@ -201,12 +201,13 @@ object SignEngine {
                 RoadAssist.addLog("Sign: ${s.name}")
                 SignMap.observe(s, now)
             }
-            else -> RoadAssist.addLog("Sign: ${s.name}")
+            else -> { if (s.kind == 'E') RoadAssist.signEnd(s.id); RoadAssist.addLog("Sign: ${s.name}") }
         }
     }
 
     private fun onLimit(v: Int, now: Long) {
         lastLimit = v; lastLimitAt = now
+        RoadAssist.signSeen(v)
         if (Prefs.signAuto) applied = if (RoadAssist.cameraLimit(v)) "Applied to the current road" else "Waiting for a matched road"
         else applied = "Not applied (automatic is off)"
     }

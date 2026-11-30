@@ -1925,3 +1925,29 @@ class GermanLimitTest : SimBase() {
         Report.flush("German limit rules")
     }
 }
+
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class SignOnlyLimitTest : SimBase() {
+    @Test
+    fun signsOnly() {
+        val app = RuntimeEnvironment.getApplication(); Prefs.init(app)
+        Report.head("Speed limit from road signs only")
+        Prefs.limitSource = "signs"; Prefs.roadAssist = true; Prefs.roadMode = "always"
+        fun fix(la: Double, lo: Double, kmh: Double) { val l = android.location.Location("t"); l.latitude = la; l.longitude = lo; l.speed = (kmh / 3.6).toFloat(); l.bearing = 90f; l.accuracy = 5f; RoadAssist.onLocation(l) }
+        RoadAssist.reloadUserData()
+        fix(50.0, 8.0, 60.0)
+        if (RoadAssist.info?.limit == null) Report.ok("No sign read yet: no limit is shown, no map estimate") else Report.bad("Limit ${RoadAssist.info?.limit} shown without a sign")
+        RoadAssist.signSeen(50)
+        fix(50.0, 8.0005, 60.0)
+        if (RoadAssist.info?.limit == 50 && RoadAssist.info?.source == "cam") Report.ok("Limit 50 comes from the sign the camera read, even without a map") else Report.bad("Sign limit not used: ${RoadAssist.info?.limit} ${RoadAssist.info?.source}")
+        RoadAssist.signEnd(32)
+        fix(50.0, 8.001, 60.0)
+        if (RoadAssist.info?.limit == null) Report.ok("End-of-limit sign cancels the limit") else Report.bad("Limit kept after the end sign: ${RoadAssist.info?.limit}")
+        Prefs.limitSource = "signs"
+        Report.flush("Speed limit from signs only")
+    }
+}

@@ -15,8 +15,8 @@ import android.view.View
 /** App identity, version and developer credit (shown on splash, About, reports, notifications). */
 object AppInfo {
     const val NAME = "Dr. Vittu OBDII Pro"
-    const val VERSION = "4.44.0"
-    const val VERSION_CODE = 76
+    const val VERSION = "4.45.0"
+    const val VERSION_CODE = 77
     const val BUILD_DATE = "27 Nov 2026"
     const val DEVELOPER = "Dilip Kumar TD"
     /** Support e-mail shown in the privacy policy (fill in before publishing). */
@@ -28,6 +28,12 @@ object AppInfo {
     val changelog = """
 v4.37.1 – Road-sign hazard symbols
 • Report-hazard buttons now look like real road signs: red-bordered warning triangles and blue information squares
+
+v4.45.0 – Speed limit from road signs only
+• New default: the speed limit comes only from the road signs the camera reads (German-standard signs, 20 to 120) – no map data, no estimates
+• A sign stays in force until another sign, an "end of limit" sign, a turn onto another road, 20 km or 30 minutes; it also works where there is no map
+• Without a sign you see no limit and get no over-speed warning
+• Road page: "Speed limit from" switches back to "Signs + map data (estimates)" if you want it
 
 v4.44.0 – Estimated limits by German rules
 • Estimated speed limits follow the German road-traffic rules (StVO): 50 in built-up areas, 100 outside, Autobahn and divided motorroads "advised 130" (no general limit), living streets 7, and heavy vehicles and buses by their own limits

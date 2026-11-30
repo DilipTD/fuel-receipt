@@ -145,6 +145,32 @@ object RoadAssist {
         camMap = m
     }
 
+    // last speed-limit sign read by the camera: stays in force until another sign, an end sign, a turn onto another road, 20 km or 30 minutes
+    @Volatile private var sgLimit = 0; @Volatile private var sgAt = 0L; @Volatile private var sgLa = 0.0; @Volatile private var sgLo = 0.0; @Volatile private var sgRoad = ""
+
+    /** Signs only: the speed-limit sign the camera read last, if it still applies. */
+    private fun signCarry(w: Way?): Int {
+        if (sgLimit <= 0) return 0
+        val now = System.currentTimeMillis()
+        if (now - sgAt > 30 * 60_000L || Loc.dist(lat, lon, sgLa, sgLo) > 20.0) { sgLimit = 0; return 0 }
+        val r = if (w == null) "" else (w.ref.ifBlank { w.name })
+        if (sgRoad.isNotEmpty() && r.isNotEmpty() && r != sgRoad) return 0   // turned onto another road
+        return sgLimit
+    }
+
+    /** Called for every speed-limit sign the camera reads (before any road matching). */
+    fun signSeen(limit: Int) {
+        sgLimit = limit; sgAt = System.currentTimeMillis(); sgLa = lat; sgLo = lon
+        sgRoad = info?.let { it.ref.ifBlank { it.road } } ?: ""
+        lastMatchT = 0L
+        addLog("Sign: speed limit $limit")
+    }
+
+    /** "End of 80 limit" (id 6) and "End of all limits" (id 32) cancel the sign limit. */
+    fun signEnd(id: Int) {
+        if (id == 32 || (id == 6 && sgLimit == 80)) { sgLimit = 0; lastMatchT = 0L; addLog("Sign: end of the speed limit") }
+    }
+
     /** A speed-limit sign read by the camera applies to the road you are on (kept until you correct it). Returns false when no road is matched. */
     fun cameraLimit(limit: Int): Boolean {
         val id = curWay
@@ -683,6 +709,10 @@ object RoadAssist {
         val hd = if (speedKmh > 6) heading else null
         val cand = scan(snap, lat, lon, hd, tol, curWay)
         if (cand == null) {
+            if (Prefs.limitSource == "signs") {   // no road on the map here: the last sign still tells the limit
+                val c = signCarry(null)
+                if (c > 0) { info = Info("", "", "", c, false, now, "cam", 0L, 85, "Last speed-limit sign read by the camera", 0, false, false, false); lastMatchT = now; return }
+            }
             val ci = info
             if (ci != null && speedKmh > 8 && now - lastMatchT < 45_000) {
                 // off the mapped road (diversion, new road, GPS gap): keep the last limit for a while, flagged as a carry-over
@@ -795,6 +825,11 @@ object RoadAssist {
         val fix = fixes().optInt(w.id.toString(), -1).takeIf { it > 0 }
         if (fix != null) return Lim(fix, 100, "Set by you", "you")
         cams()[w.id]?.let { return Lim(it, 90, "Read from a road sign by the camera", "cam") }
+        if (Prefs.limitSource == "signs") {
+            val c = signCarry(w)
+            if (c > 0) return Lim(c, 85, "Last speed-limit sign read by the camera (${(System.currentTimeMillis() - sgAt) / 60_000} min ago)", "cam")
+            return Lim(null, 0, "No speed-limit sign read yet. Limits are taken only from road signs seen by the camera, not from map data", "none")
+        }
         val cls = vclass()
         val m = markedFor(w, cls)
         if (m > 0) {
