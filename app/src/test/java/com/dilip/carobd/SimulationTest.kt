@@ -2113,3 +2113,42 @@ class TrafficTest : SimBase() {
         Report.flush("Traffic")
     }
 }
+
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class WrongWayFalseTest : SimBase() {
+    @Test
+    fun noFalseAlarm() {
+        val app = RuntimeEnvironment.getApplication(); Prefs.init(app)
+        Report.head("Wrong-way: no false alarms")
+        Prefs.roadAssist = true; Prefs.roadMode = "always"; Prefs.limitSource = "map"; Prefs.roadWrongWay = true
+        val body = """{"elements":[
+            {"type":"way","id":901,"tags":{"highway":"primary","oneway":"yes"},"geometry":[{"lat":50.03,"lon":8.0},{"lat":50.03,"lon":8.01},{"lat":50.03,"lon":8.02}]},
+            {"type":"way","id":902,"tags":{"highway":"primary","oneway":"-1"},"geometry":[{"lat":50.03008,"lon":8.0},{"lat":50.03008,"lon":8.01},{"lat":50.03008,"lon":8.02}]},
+            {"type":"way","id":903,"tags":{"highway":"secondary","oneway":"yes"},"geometry":[{"lat":50.05,"lon":8.0},{"lat":50.05,"lon":8.01},{"lat":50.05,"lon":8.02}]}]}"""
+        val tile = RoadAssist.parseTile(body, 50.04, 8.01, 4000.0, false)
+        if (tile != null) RoadAssist.addTileForTest(tile)
+        fun fix(la: Double, lo: Double, bearing: Float, acc: Float = 5f) { val l = android.location.Location("t"); l.latitude = la; l.longitude = lo; l.speed = (45 / 3.6).toFloat(); l.bearing = bearing; l.accuracy = acc; RoadAssist.onLocation(l) }
+        var worst = false
+        // east on a dual carriageway, GPS drifting onto the opposite carriageway
+        for (i in 0 until 12) { fix(50.03004 + (i % 2) * 0.00004, 8.002 + i * 0.00015, 90f); if (RoadAssist.wrongWay) worst = true }
+        if (!worst) Report.ok("Dual carriageway, GPS between both sides: no alert") else Report.bad("False alert on a dual carriageway")
+        // a single wrong-looking fix on a correct one-way road
+        for (i in 0 until 4) fix(50.05, 8.003 + i * 0.00015, 90f)
+        fix(50.05, 8.0036, 270f)
+        fix(50.05, 8.0038, 90f)
+        if (!RoadAssist.wrongWay) Report.ok("One odd heading fix: no alert") else Report.bad("Alert from a single fix")
+        // poor GPS accuracy
+        var poor = false
+        for (i in 0 until 8) { fix(50.05, 8.01 + i * 0.00015, 270f, 45f); if (RoadAssist.wrongWay) poor = true }
+        if (!poor) Report.ok("Poor GPS accuracy: no alert") else Report.bad("Alert with a 45 m accuracy")
+        // really wrong way, good fix
+        var real = false
+        for (i in 0 until 12) { fix(50.05, 8.015 - i * 0.00015, 270f); if (RoadAssist.wrongWay) real = true }
+        if (real) Report.ok("Real wrong way on a single one-way road: alert") else Report.bad("Real wrong way missed")
+        Report.flush("Wrong way false alarms")
+    }
+}

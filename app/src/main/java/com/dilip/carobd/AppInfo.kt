@@ -15,8 +15,8 @@ import android.view.View
 /** App identity, version and developer credit (shown on splash, About, reports, notifications). */
 object AppInfo {
     const val NAME = "Dr. Vittu OBDII Pro"
-    const val VERSION = "4.49.0"
-    const val VERSION_CODE = 81
+    const val VERSION = "4.49.1"
+    const val VERSION_CODE = 82
     const val BUILD_DATE = "27 Nov 2026"
     const val DEVELOPER = "Dilip Kumar TD"
     /** Support e-mail shown in the privacy policy (fill in before publishing). */
@@ -28,6 +28,11 @@ object AppInfo {
     val changelog = """
 v4.37.1 – Road-sign hazard symbols
 • Report-hazard buttons now look like real road signs: red-bordered warning triangles and blue information squares
+
+v4.49.1 – Fewer false one-way warnings
+• Wrong-way needs a good GPS fix (20 m or better), 5 fixes in a row over 40 m, and no legal road beside you (dual carriageways, parallel roads)
+• "Do not enter" only where your road really ends at a one-way road against you
+• The "One-way road" notice only when you travel with the traffic
 
 v4.49.0 – Traffic signals and traffic jams
 • Traffic signals are read from the map (no camera needed): "Traffic signal ahead" banner with distance and voice; red when the camera also sees a red light

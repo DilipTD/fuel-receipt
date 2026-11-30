@@ -768,7 +768,8 @@ object RoadAssist {
         curDir = travelDir(best, lat, lon, hd)
         val lim = limitOf(best, cand.near, snap, curDir)
         info = Info(best.name, best.ref, best.hw, lim.limit, lim.src == "est" || lim.src == "adv", now, lim.src, best.id, lim.conf, lim.basis, best.lanes, best.oneway, best.lit, cand.near >= 14)
-        updateWrongWay(best, cand.d, hd, changed)
+        lastAcc = if (l.hasAccuracy()) l.accuracy else 10f
+        updateWrongWay(best, cand.d, hd, changed, snap)
         if (!busy) status = if (covered(lat, lon, 0.0, true)) "Tracking" else "Tracking (saved map)"
         if (changed || now - aheadT > 1200) { aheadT = now; lookAhead(snap, best, hd) }
     }
@@ -786,14 +787,23 @@ object RoadAssist {
             if (l.limit != null && l.limit != info?.limit) nx = Next(l.limit, dist.toInt(), l.src == "est" || l.src == "adv", c.w.name.ifBlank { c.w.ref })
         }
         next = nx
-        // a one-way road ahead that we would enter against the traffic
+        // a one-way road ahead that we would enter against the traffic: only where our own road ends at it and nothing legal continues
+        val wasAhead = wrongAhead
         wrongAhead = false
-        if (Prefs.roadWrongWay && c != null && c.w.id != w.id && c.w.oneway && c.w.hw !in skipOneWay && !c.w.roundabout && speedKmh > 10 &&
-            againstAngle(c.w, aLa, aLo, hd.toDouble()) > 140 && joinedTo(w, c.w)) {
-            wrongAhead = true
-            Alerts.warn("oneway-ahead-${c.w.id}", "Do not enter. One-way road ahead against you", 20_000)
-            addLog("⚠ One-way road ahead against your direction" + (c.w.name.ifBlank { c.w.ref }.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""))
-        }
+        if (Prefs.roadWrongWay && c != null && c.w.id != w.id && c.w.oneway && c.w.hw !in skipOneWay && !c.w.roundabout && speedKmh > 15 && lastAcc <= 20f &&
+            againstAngle(c.w, aLa, aLo, hd.toDouble()) > 150 && joinedTo(w, c.w)) {
+            val endLa = if (Loc.dist(aLa, aLo, w.pts[0], w.pts[1]) < Loc.dist(aLa, aLo, w.pts[w.pts.size - 2], w.pts[w.pts.size - 1])) w.pts[0] else w.pts[w.pts.size - 2]
+            val endLo = if (endLa == w.pts[0]) w.pts[1] else w.pts[w.pts.size - 1]
+            val endsThere = Loc.dist(aLa, aLo, endLa, endLo) * 1000 < 60 && Loc.dist(lat, lon, endLa, endLo) * 1000 > 20
+            if (endsThere && !legalNear(snap, aLa, aLo, hd.toDouble(), c.w.id, 45.0)) {
+                aheadN++
+                if (aheadN >= 2) {
+                    wrongAhead = true
+                    Alerts.warn("oneway-ahead-${c.w.id}", "Do not enter. One-way road ahead against you", 20_000)
+                    if (!wasAhead) addLog("⚠ One-way road ahead against your direction" + (c.w.name.ifBlank { c.w.ref }.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""))
+                }
+            } else aheadN = 0
+        } else aheadN = 0
         curve = detectCurve(w, hd)
     }
 
@@ -818,15 +828,40 @@ object RoadAssist {
         return angDiff(bb, hd)
     }
 
-    private fun updateWrongWay(best: Way, dist: Double, hd: Float?, changed: Boolean) {
-        val bad = Prefs.roadWrongWay && best.oneway && hd != null && speedKmh > 10 && best.hw !in skipOneWay && dist < 20 && againstAngle(best, lat, lon, hd.toDouble()) > 135
-        if (bad) wrongN++ else { wrongN = 0 }
+    private var lastAcc = 10f
+    private var aheadN = 0
+    private var wrongLa = 0.0; private var wrongLo = 0.0
+
+    /** Another road beside us on which the present heading is allowed (parallel carriageway, two-way road): then "wrong way" is only a GPS mix-up. */
+    private fun legalNear(snap: List<Tile>, la: Double, lo: Double, hd: Double, exclude: Long, radius: Double): Boolean {
+        for (t in snap) for (w in t.ways) {
+            if (w.id == exclude) continue
+            if (la < w.minLa - 0.0006 || la > w.maxLa + 0.0006 || lo < w.minLo - 0.0009 || lo > w.maxLo + 0.0009) continue
+            var dMin = 1e9; var bear = 0.0; var k = 0
+            while (k < w.pts.size - 2) {
+                val d = segDist(la, lo, w.pts[k], w.pts[k + 1], w.pts[k + 2], w.pts[k + 3])
+                if (d < dMin) { dMin = d; bear = bearingTo(w.pts[k], w.pts[k + 1], w.pts[k + 2], w.pts[k + 3]) }
+                k += 2
+            }
+            if (dMin > radius) continue
+            val diff = angDiff(bear, hd)
+            if (if (w.oneway) diff < 55 else min(diff, 180 - diff) < 35) return true
+        }
+        return false
+    }
+
+    /** Wrong way: only when the fix is accurate, the road is clearly the one we are on, no legal road runs beside us, and it holds for 5 fixes and 40 m. */
+    private fun updateWrongWay(best: Way, dist: Double, hd: Float?, changed: Boolean, snap: List<Tile>) {
+        var bad = Prefs.roadWrongWay && best.oneway && hd != null && speedKmh > 12 && best.hw !in skipOneWay && !best.roundabout &&
+            dist < 12 && lastAcc <= 20f && againstAngle(best, lat, lon, hd.toDouble()) > 150
+        if (bad && legalNear(snap, lat, lon, hd!!.toDouble(), best.id, 35.0)) bad = false
+        if (bad) { if (wrongN == 0) { wrongLa = lat; wrongLo = lon }; wrongN++ } else wrongN = 0
         val was = wrongWay
-        wrongWay = wrongN >= 3
+        wrongWay = wrongN >= 5 && Loc.dist(wrongLa, wrongLo, lat, lon) * 1000 >= 40
         if (wrongWay && !was) { wrongSince = System.currentTimeMillis(); addLog("⚠ Wrong way on a one-way road" + (best.name.ifBlank { best.ref }.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: "")) }
         if (!wrongWay) wrongSince = 0L
         // entering a one-way road the right way round: a short notice
-        if (changed && Prefs.roadWrongWay && best.oneway && !wrongWay && !best.roundabout && best.hw !in skipOneWay && !best.hw.endsWith("_link") && speedKmh > 15)
+        if (changed && Prefs.roadWrongWay && best.oneway && !wrongWay && !best.roundabout && best.hw !in skipOneWay && !best.hw.endsWith("_link") && speedKmh > 15 && hd != null && againstAngle(best, lat, lon, hd.toDouble()) < 40)
             Alerts.announce("oneway-${best.id}", "One-way road", 600_000)
     }
 
