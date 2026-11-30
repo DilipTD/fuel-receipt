@@ -53,40 +53,77 @@ object Alerts : TextToSpeech.OnInitListener {
     override fun onInit(status: Int) {
         ready = status == TextToSpeech.SUCCESS
         if (ready) try {
+            tts?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                override fun onStart(id: String?) {}
+                override fun onDone(id: String?) { speakEnd = System.currentTimeMillis() }
+                @Deprecated("Deprecated in Java")
+                override fun onError(id: String?) { speakEnd = System.currentTimeMillis() }
+            })
             tts?.language = Lang.ttsLocale()
         } catch (_: Exception) {
         }
     }
 
+    // ---- Speech gate: no overlapping, no piling up, no endless repeats ----
+    private val mult = HashMap<String, Int>()
+    private val lastText = HashMap<String, Long>()
+    @Volatile private var speakEnd = 0L
+    @Volatile private var highAt = 0L
+    private var lastBeep = 0L
+    private const val GAP_MS = 3500L        // silence between two different announcements
+    private const val HIGH_GAP_MS = 1500L   // minimum gap between two safety warnings
+    private const val QUIET_AFTER_WARN_MS = 8000L // normal announcements wait after a safety warning
+    private const val SAME_TEXT_MS = 25_000L // the same sentence is never repeated sooner than this
+
+    private fun busy(): Boolean = try { tts?.isSpeaking == true } catch (_: Throwable) { false }
+
+    /** Returns true when this message may be spoken now. Repeats of the same key back off (x2, x4, x8) while the situation persists. */
+    internal fun allow(key: String, text: String, cooldownMs: Long, high: Boolean): Boolean {
+        val now = System.currentTimeMillis()
+        synchronized(last) {
+            val m = mult[key] ?: 1
+            val since = now - (last[key] ?: 0L)
+            if (since < cooldownMs * m) return false
+            if (now - (lastText[text] ?: 0L) < SAME_TEXT_MS) return false
+            if (high) {
+                if (now - highAt < HIGH_GAP_MS) return false
+            } else {
+                if (busy() || now - speakEnd < GAP_MS || now - highAt < QUIET_AFTER_WARN_MS) return false
+            }
+            // repeated soon after the last time: back off; quiet for a while: reset
+            mult[key] = if (last[key] != null && since < cooldownMs * m * 3) minOf(m * 2, 8) else 1
+            last[key] = now
+            lastText[text] = now
+            if (high) highAt = now
+            speakEnd = now + 2500L + text.length * 60L // estimate until the real "done" callback arrives
+            return true
+        }
+    }
+
+    private fun out(key: String, text: String, flush: Boolean) {
+        if (ready) tts?.speak(text, if (flush) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, key) else beep()
+    }
+
     /** Speaks (or beeps) at most once per [cooldownMs] for each key. */
     fun say(key: String, text: String, cooldownMs: Long = 30_000) {
         if (!Prefs.eventAlerts) return
-        val now = System.currentTimeMillis()
-        synchronized(last) {
-            if (now - (last[key] ?: 0L) < cooldownMs) return
-            last[key] = now
-        }
-        if (Prefs.voiceAlerts && ready) {
-            tts?.speak(text, TextToSpeech.QUEUE_ADD, null, key)
-        } else if (Prefs.beepAlerts) beep()
+        if (!allow(key, text, cooldownMs, false)) return
+        if (Prefs.voiceAlerts && ready) out(key, text, false)
+        else if (Prefs.beepAlerts) beep()
     }
 
     /** Road-assistant announcement (own switch, independent of driving-event alerts). */
     fun announce(key: String, text: String, cooldownMs: Long = 30_000) {
         if (!Prefs.roadAnnounce) return
-        val now = System.currentTimeMillis()
-        synchronized(last) {
-            if (now - (last[key] ?: 0L) < cooldownMs) return
-            last[key] = now
-        }
-        if (ready) tts?.speak(text, TextToSpeech.QUEUE_ADD, null, key) else beep()
+        // a button press (cooldown 0) is always answered
+        if (cooldownMs > 0 && !allow(key, text, cooldownMs, false)) return
+        out(key, text, cooldownMs == 0L)
     }
 
     /** Safety warning from the camera (collision, pedestrian): spoken even when road announcements are off; only the ADAS switches mute it. */
     fun warn(key: String, text: String, cooldownMs: Long) {
-        val now = System.currentTimeMillis()
-        synchronized(last) { if (now - (last[key] ?: 0L) < cooldownMs) return; last[key] = now }
-        if (ready) tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, key) else beep()
+        if (!allow(key, text, cooldownMs, true)) return
+        out(key, text, true)
     }
 
     /** Answer to a voice command: always spoken (not muted by the road-announcement switch), no cooldown. */
@@ -100,6 +137,9 @@ object Alerts : TextToSpeech.OnInitListener {
     }
 
     fun beep() {
+        val now = System.currentTimeMillis()
+        if (now - lastBeep < 2500L) return
+        lastBeep = now
         try {
             if (tone == null) tone = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 90)
             tone?.startTone(ToneGenerator.TONE_PROP_BEEP2, 350)

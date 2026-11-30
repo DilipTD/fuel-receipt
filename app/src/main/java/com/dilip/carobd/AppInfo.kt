@@ -15,8 +15,8 @@ import android.view.View
 /** App identity, version and developer credit (shown on splash, About, reports, notifications). */
 object AppInfo {
     const val NAME = "Dr. Vittu OBDII Pro"
-    const val VERSION = "4.42.0"
-    const val VERSION_CODE = 70
+    const val VERSION = "4.42.1"
+    const val VERSION_CODE = 71
     const val BUILD_DATE = "27 Nov 2026"
     const val DEVELOPER = "Dilip Kumar TD"
     /** Support e-mail shown in the privacy policy (fill in before publishing). */
@@ -28,6 +28,12 @@ object AppInfo {
     val changelog = """
 v4.37.1 – Road-sign hazard symbols
 • Report-hazard buttons now look like real road signs: red-bordered warning triangles and blue information squares
+
+v4.42.1 – Calmer voice warnings
+• Spoken warnings no longer pile up: at least 3.5 seconds of silence between two messages, and nothing is queued behind a message that is still playing
+• The same warning backs off (wait doubles, up to 8 times longer) while the situation continues, and the same sentence is never repeated within 25 seconds
+• Safety warnings (collision, pedestrian) take priority; normal announcements wait 8 seconds after one
+• Beeps are limited to one every 2.5 seconds
 
 v4.42.0 – Smarter vehicle and pedestrian recognition
 • A vehicle is accepted only if it has the shape of a car's back (symmetry, window and bumper edges, two tail lights) in 3 of 5 frames; shadows and dark patches are ignored

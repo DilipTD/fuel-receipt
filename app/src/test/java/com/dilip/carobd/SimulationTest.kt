@@ -1727,3 +1727,19 @@ class ReportFormatTest : SimBase() {
         Report.flush("Excel and PDF report formats")
     }
 }
+
+
+class AlertGateTest : SimBase() {
+    @Test
+    fun gate() {
+        val app = RuntimeEnvironment.getApplication(); Prefs.init(app)
+        Report.head("Voice warnings: no repeated sounds")
+        val a = Alerts.allow("t-ped", "Pedestrian ahead. Slow down", 6000, true)
+        val b = Alerts.allow("t-ped", "Pedestrian ahead. Slow down", 6000, true)
+        if (a && !b) Report.ok("Same warning is not repeated straight away") else Report.bad("Repeat allowed: first=$a second=$b")
+        val c = Alerts.allow("t-sign", "Speed limit 50", 60_000, false)
+        if (!c) Report.ok("Normal announcement waits after a safety warning") else Report.bad("Announcement spoken right after a warning")
+        val d = Alerts.allow("t-other", "Pedestrian ahead. Slow down", 6000, true)
+        if (!d) Report.ok("Same sentence under another name is suppressed") else Report.bad("Same sentence repeated under a different key")
+    }
+}
