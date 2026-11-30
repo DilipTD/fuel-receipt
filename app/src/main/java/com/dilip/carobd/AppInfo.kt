@@ -15,8 +15,8 @@ import android.view.View
 /** App identity, version and developer credit (shown on splash, About, reports, notifications). */
 object AppInfo {
     const val NAME = "Dr. Vittu OBDII Pro"
-    const val VERSION = "4.45.0"
-    const val VERSION_CODE = 77
+    const val VERSION = "4.46.0"
+    const val VERSION_CODE = 78
     const val BUILD_DATE = "27 Nov 2026"
     const val DEVELOPER = "Dilip Kumar TD"
     /** Support e-mail shown in the privacy policy (fill in before publishing). */
@@ -28,6 +28,13 @@ object AppInfo {
     val changelog = """
 v4.37.1 – Road-sign hazard symbols
 • Report-hazard buttons now look like real road signs: red-bordered warning triangles and blue information squares
+
+v4.46.0 – The road's real limit, by direction of travel
+• New default: the speed limit is the camera's German-standard sign first, then the limit actually marked on the map for the road you are on – never a guess by road type
+• Map limits follow your compass direction: a road marked 80 one way and 50 the other gives the right one for the way you drive (maxspeed:forward / backward)
+• Without a sign or a marked limit nothing is shown and there is no over-speed warning
+• A sign read by the camera is remembered for that road and direction only
+• Road page: "Speed limit from" – camera signs + map (recommended), camera signs only, or with estimates
 
 v4.45.0 – Speed limit from road signs only
 • New default: the speed limit comes only from the road signs the camera reads (German-standard signs, 20 to 120) – no map data, no estimates

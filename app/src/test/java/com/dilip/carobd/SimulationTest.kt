@@ -1951,3 +1951,48 @@ class SignOnlyLimitTest : SimBase() {
         Report.flush("Speed limit from signs only")
     }
 }
+
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class DirectionLimitTest : SimBase() {
+    @Test
+    fun byDirection() {
+        val app = RuntimeEnvironment.getApplication(); Prefs.init(app)
+        Report.head("Speed limit of the road by direction of travel")
+        Prefs.roadAssist = true; Prefs.roadMode = "always"; Prefs.limitSource = "map"
+        val body = """{"elements":[
+            {"type":"way","id":501,"tags":{"highway":"primary","maxspeed:forward":"80","maxspeed:backward":"50"},"geometry":[{"lat":50.0,"lon":8.0},{"lat":50.0,"lon":8.01},{"lat":50.0,"lon":8.02}]},
+            {"type":"way","id":502,"tags":{"highway":"secondary","maxspeed":"60"},"geometry":[{"lat":50.01,"lon":8.0},{"lat":50.01,"lon":8.01},{"lat":50.01,"lon":8.02}]},
+            {"type":"way","id":503,"tags":{"highway":"tertiary"},"geometry":[{"lat":50.02,"lon":8.0},{"lat":50.02,"lon":8.01},{"lat":50.02,"lon":8.02}]}]}"""
+        val tile = RoadAssist.parseTile(body, 50.01, 8.01, 3000.0, false)
+        if (tile != null) RoadAssist.addTileForTest(tile)
+        RoadAssist.reloadUserData()
+        fun fix(la: Double, lo: Double, kmh: Double, bearing: Float) { val l = android.location.Location("t"); l.latitude = la; l.longitude = lo; l.speed = (kmh / 3.6).toFloat(); l.bearing = bearing; l.accuracy = 5f; RoadAssist.onLocation(l) }
+        fun settle(la: Double, lo: Double, bearing: Float) { for (i in 0 until 4) fix(la, lo + i * 0.00002 * (if (bearing < 180f) 1 else -1), 60.0, bearing) }
+        settle(50.0, 8.01, 90f)
+        val east = RoadAssist.info?.limit
+        if (east == 80) Report.ok("Driving east (with the road): 80 from the map") else Report.bad("East: expected 80, got $east (${RoadAssist.info?.basis})")
+        settle(50.0, 8.01, 270f)
+        val west = RoadAssist.info?.limit
+        if (west == 50) Report.ok("Driving west (against the drawing direction): 50 from the map") else Report.bad("West: expected 50, got $west (${RoadAssist.info?.basis})")
+        settle(50.01, 8.01, 90f)
+        if (RoadAssist.info?.limit == 60) Report.ok("Same limit both ways: 60") else Report.bad("Expected 60, got ${RoadAssist.info?.limit}")
+        settle(50.02, 8.01, 90f)
+        if (RoadAssist.info?.limit == null) Report.ok("Road without a marked limit: nothing shown, no guess") else Report.bad("Guessed ${RoadAssist.info?.limit} for an unmarked road")
+        Prefs.limitSource = "est"; RoadAssist.setRules("DE")
+        settle(50.02, 8.01, 90f)
+        if (RoadAssist.info?.limit != null && RoadAssist.info?.estimated == true) Report.ok("Estimates mode still guesses for an unmarked road (${RoadAssist.info?.limit})") else Report.bad("Estimates mode gave nothing")
+        Prefs.limitSource = "map"; RoadAssist.setRules("auto")
+        // a sign read going east does not apply when driving back west
+        settle(50.0, 8.01, 90f); RoadAssist.cameraLimit(70)
+        settle(50.0, 8.01, 90f)
+        val e2 = RoadAssist.info?.limit
+        settle(50.0, 8.01, 270f)
+        val w2 = RoadAssist.info?.limit
+        if (e2 == 70 && w2 == 50) Report.ok("A sign read going east (70) does not change the limit going west (50)") else Report.bad("Sign by direction wrong: east $e2, west $w2")
+        Report.flush("Limit by direction")
+    }
+}

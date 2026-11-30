@@ -191,7 +191,7 @@ class RoadPage(a: MainActivity) : Page(a) {
                     }.setNegativeButton("Close", null).show()
             }
         }, ui.lp(4))
-        val srcNames = listOf("signs" to "Road signs only (camera, German-standard signs)", "map" to "Signs + map data (estimates)")
+        val srcNames = listOf("map" to "Camera signs + road's real limit from the map, by direction (recommended)", "signs" to "Camera signs only (German-standard signs)", "est" to "Signs + map + estimates (guesses by road type)")
         box.addView(ui.btn("Speed limit from: " + srcNames.first { it.first == Prefs.limitSource }.second, Ui.CARD) {}.also { bt ->
             bt.setOnClickListener {
                 android.app.AlertDialog.Builder(a).setTitle("Where the speed limit comes from")
@@ -201,11 +201,11 @@ class RoadPage(a: MainActivity) : Page(a) {
             }
         }, ui.lp(4))
         val ruleNames = listOf("auto" to "Automatic (by position)", "DE" to "Germany (StVO: 50 in town, 100 outside, Autobahn 130 advised)", "IN" to "India", "XX" to "General")
-        box.addView(ui.btn("Map estimates (only if map data is on): " + ruleNames.first { it.first == Prefs.roadRules }.second, Ui.CARD) {}.also { bt ->
+        box.addView(ui.btn("Estimate rules (only in the estimates mode): " + ruleNames.first { it.first == Prefs.roadRules }.second, Ui.CARD) {}.also { bt ->
             bt.setOnClickListener {
                 android.app.AlertDialog.Builder(a).setTitle("Rules for estimated speed limits")
                     .setSingleChoiceItems(ruleNames.map { it.second }.toTypedArray(), ruleNames.indexOfFirst { it.first == Prefs.roadRules }) { d, i ->
-                        RoadAssist.setRules(ruleNames[i].first); bt.text = "Map estimates (only if map data is on): " + ruleNames[i].second; d.dismiss()
+                        RoadAssist.setRules(ruleNames[i].first); bt.text = "Estimate rules (only in the estimates mode): " + ruleNames[i].second; d.dismiss()
                     }.setNegativeButton("Close", null).show()
             }
         }, ui.lp(4))

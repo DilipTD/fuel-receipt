@@ -26,7 +26,7 @@ object RoadAssist {
     class Hazard(val kind: String, val lat: Double, val lon: Double, val label: String, val mine: Boolean = false, val adv: Int = 0)
     class Next(val limit: Int, val dist: Int, val estimated: Boolean, val road: String)
     /** [fl] bits: 1 lit, 2 sidewalk, 4 unpaved, 8 roundabout, bits 8-11 lane count, 12 built-up tag, 13 open-road tag, 14 no limit, 16 motorroad. */
-    class Way(val id: Long, val name: String, val ref: String, val hw: String, val limit: Int, val oneway: Boolean, val pts: DoubleArray, val fl: Int = 0, val hgv: Int = -1, val bus: Int = -1) {
+    class Way(val id: Long, val name: String, val ref: String, val hw: String, val limit: Int, val oneway: Boolean, val pts: DoubleArray, val fl: Int = 0, val hgv: Int = -1, val bus: Int = -1, val limB: Int = limit) {
         val lit: Boolean get() = fl and 1 != 0
         val sidewalk: Boolean get() = fl and 2 != 0
         val unpaved: Boolean get() = fl and 4 != 0
@@ -124,7 +124,7 @@ object RoadAssist {
         lastMatchT = 0L
     }
 
-    private var camMap: HashMap<Long, Int>? = null
+    private var camMap: HashMap<String, Int>? = null
 
     /** After a restore: forget cached corrections so the restored ones are used. */
     fun reloadUserData() { camMap = null; hazT = 0L; lastMatchT = 0L; synchronized(estCache) { estCache.clear() }; info = null; curWay = 0L }
@@ -134,16 +134,37 @@ object RoadAssist {
     private const val TRUCK_CAP = 80
 
     /** The marked limit of a way for the current vehicle class (0 or less = none). */
-    private fun markedFor(w: Way, cls: String): Int = when (cls) {
-        "Truck" -> if (w.hgv > 0) w.hgv else if (w.limit > 0) min(w.limit, TRUCK_CAP) else -1
-        "Bus" -> if (w.bus > 0) w.bus else if (w.hgv > 0) w.hgv else w.limit
-        else -> w.limit
+    private fun markedFor(w: Way, cls: String, dir: Int = 0): Int {
+        // dir 0 = along the drawing direction of the road, 1 = against it, -1 = unknown (the lower of both)
+        val cars = when (dir) { 1 -> w.limB; -1 -> if (w.limit > 0 && w.limB > 0) min(w.limit, w.limB) else max(w.limit, w.limB); else -> w.limit }
+        return when (cls) {
+            "Truck" -> if (w.hgv > 0) w.hgv else if (cars > 0) min(cars, TRUCK_CAP) else -1
+            "Bus" -> if (w.bus > 0) w.bus else if (w.hgv > 0) w.hgv else cars
+            else -> cars
+        }
     }
 
-    private fun cams(): HashMap<Long, Int> = camMap ?: HashMap<Long, Int>().also { m ->
-        try { val o = JSONObject(Prefs.roadCam); for (k in o.keys()) m[k.toLong()] = o.getInt(k) } catch (_: Exception) {}
+    /** Which way the car travels along a road: 0 = with its drawing direction, 1 = against it, -1 = unknown (no heading). */
+    private fun travelDir(w: Way, la: Double, lo: Double, hd: Float?): Int {
+        if (w.oneway) return 0
+        if (w.limit == w.limB) return 0
+        if (hd == null) return -1
+        var bd = 1e9; var bb = 0.0; var k = 0
+        while (k < w.pts.size - 2) {
+            val d = segDist(la, lo, w.pts[k], w.pts[k + 1], w.pts[k + 2], w.pts[k + 3])
+            if (d < bd) { bd = d; bb = bearingTo(w.pts[k], w.pts[k + 1], w.pts[k + 2], w.pts[k + 3]) }
+            k += 2
+        }
+        return if (angDiff(bb, hd.toDouble()) < 90) 0 else 1
+    }
+
+    /** Limits read from signs by the camera, kept per road and direction of travel ("wayId:direction"). */
+    private fun cams(): HashMap<String, Int> = camMap ?: HashMap<String, Int>().also { m ->
+        try { val o = JSONObject(Prefs.roadCam2); for (k in o.keys()) m[k] = o.getInt(k) } catch (_: Exception) {}
         camMap = m
     }
+    @Volatile private var curDir = 0
+    private fun saveCams(m: HashMap<String, Int>) { val o = JSONObject(); for ((k, v) in m) o.put(k, v); Prefs.roadCam2 = o.toString(); lastMatchT = 0L }
 
     // last speed-limit sign read by the camera: stays in force until another sign, an end sign, a turn onto another road, 20 km or 30 minutes
     @Volatile private var sgLimit = 0; @Volatile private var sgAt = 0L; @Volatile private var sgLa = 0.0; @Volatile private var sgLo = 0.0; @Volatile private var sgRoad = ""
@@ -176,10 +197,10 @@ object RoadAssist {
         val id = curWay
         if (id == 0L || info == null) return false
         val m = cams()
-        if (m[id] != limit) {
-            m[id] = limit
-            val o = JSONObject(); for ((k, v) in m) o.put(k.toString(), v)
-            Prefs.roadCam = o.toString(); lastMatchT = 0L
+        val key = "$id:$curDir"
+        if (m[key] != limit) {
+            m[key] = limit
+            saveCams(m)
             addLog("Camera read a $limit sign" + (info?.road?.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""))
             info = info?.let { Info(it.road, it.ref, it.highway, limit, false, it.fetched, "cam", it.wayId, 90, "Read from a road sign by the camera", it.lanes, it.oneway, it.lit, it.urban) }
         }
@@ -187,9 +208,8 @@ object RoadAssist {
     }
 
     fun forgetCamera(wayId: Long) {
-        val m = cams(); m.remove(wayId)
-        val o = JSONObject(); for ((k, v) in m) o.put(k.toString(), v)
-        Prefs.roadCam = o.toString(); lastMatchT = 0L
+        val m = cams(); m.remove("$wayId:0"); m.remove("$wayId:1"); m.remove("$wayId:-1")
+        saveCams(m)
     }
 
     fun hazardNear(kind: String, meters: Double): Boolean =
@@ -263,7 +283,7 @@ object RoadAssist {
                 for (k in 0 until wa.length()) {
                     val w = wa.getJSONObject(k); val p = w.getJSONArray("p")
                     ways += Way(w.getLong("i"), w.optString("n"), w.optString("f"), w.optString("h"), w.optInt("l", -1), w.optInt("o") == 1,
-                        DoubleArray(p.length()) { p.getDouble(it) }, w.optInt("x", 0), w.optInt("lh", -1), w.optInt("lb", -1))
+                        DoubleArray(p.length()) { p.getDouble(it) }, w.optInt("x", 0), w.optInt("lh", -1), w.optInt("lb", -1), w.optInt("lr", w.optInt("l", -1)))
                 }
                 val hz = ArrayList<Hazard>(); val ha = o.getJSONArray("hz")
                 for (k in 0 until ha.length()) { val h = ha.getJSONObject(k); hz += Hazard(h.getString("k"), h.getDouble("a"), h.getDouble("o"), h.optString("b", labelFor(h.getString("k")))) }
@@ -282,7 +302,7 @@ object RoadAssist {
                 val wa = JSONArray()
                 for (w in t.ways) {
                     val p = JSONArray(); w.pts.forEach { p.put(Math.round(it * 1e5) / 1e5) }
-                    wa.put(JSONObject().put("i", w.id).put("n", w.name).put("f", w.ref).put("h", w.hw).put("l", w.limit).put("o", if (w.oneway) 1 else 0).put("x", w.fl).put("lh", w.hgv).put("lb", w.bus).put("p", p))
+                    wa.put(JSONObject().put("i", w.id).put("n", w.name).put("f", w.ref).put("h", w.hw).put("l", w.limit).put("o", if (w.oneway) 1 else 0).put("x", w.fl).put("lh", w.hgv).put("lb", w.bus).put("lr", w.limB).put("p", p))
                 }
                 val ha = JSONArray()
                 t.hz.forEach { ha.put(JSONObject().put("k", it.kind).put("a", it.lat).put("o", it.lon).put("b", it.label)) }
@@ -312,6 +332,8 @@ object RoadAssist {
         val nl = synchronized(tiles) { tiles.count { it.lite } }
         return if (n == 0) "No saved map yet – drive with internet, or download this area" else "$n saved area(s)${if (nl > 0) " ($nl wide highway)" else ""} · ${if (kb > 1024) "%.1f MB".format(kb / 1024.0) else "$kb KB"} · works offline" + hazardSummary().let { if (it.isEmpty()) "" else "\nMap warnings: $it" }
     }
+
+    internal fun addTileForTest(t: Tile) { addTile(t, false) }
 
     /** Country rules for estimated limits: auto, IN, DE or XX. */
     fun setRules(v: String) { Prefs.roadRules = v; synchronized(estCache) { estCache.clear() }; lastMatchT = 0L }
@@ -524,7 +546,11 @@ object RoadAssist {
                 val ow = tags.optString("oneway").let { it == "yes" || it == "1" || it == "true" } || tags.optString("junction") == "roundabout"
                 val msRaw = tags.optString("maxspeed").ifBlank { tags.optString("maxspeed:forward") }
                 val msSym = (msRaw + ";" + tags.optString("maxspeed:type") + ";" + tags.optString("source:maxspeed")).lowercase()
-                val lim = parseLimit(msRaw) ?: if (msSym.contains("walk") || msSym.contains("living_street")) 7 else if (msSym.contains("zone30") || msSym.contains("zone:30")) 30 else -1
+                val symLim = if (msSym.contains("walk") || msSym.contains("living_street")) 7 else if (msSym.contains("zone30") || msSym.contains("zone:30")) 30 else -1
+                // limits can differ by direction: maxspeed:forward / maxspeed:backward follow the drawing direction of the road
+                val limF = parseLimit(tags.optString("maxspeed")) ?: parseLimit(tags.optString("maxspeed:forward")) ?: symLim
+                val limR = parseLimit(tags.optString("maxspeed")) ?: parseLimit(tags.optString("maxspeed:backward")) ?: symLim
+                val lim = limF
                 val hgv = parseLimit(tags.optString("maxspeed:hgv").ifBlank { tags.optString("maxspeed:hgv:forward") }) ?: -1
                 val bus = parseLimit(tags.optString("maxspeed:bus").ifBlank { tags.optString("maxspeed:bus:forward") }) ?: -1
                 var fl = 0
@@ -537,7 +563,7 @@ object RoadAssist {
                 if (msSym.contains("rural")) fl = fl or (1 shl 13)
                 if (msRaw.trim().lowercase() == "none" || msSym.contains("motorway")) fl = fl or (1 shl 14)
                 if (tags.optString("motorroad") == "yes") fl = fl or (1 shl 16)
-                ways += Way(e.getLong("id"), tags.optString("name"), tags.optString("ref"), tags.optString("highway"), lim, ow, pts, fl, hgv, bus)
+                ways += Way(e.getLong("id"), tags.optString("name"), tags.optString("ref"), tags.optString("highway"), lim, ow, pts, fl, hgv, bus, limR)
                 // warnings that come from the road itself
                 val n2 = pts.size
                 val inc = Regex("-?\\d+(\\.\\d+)?").find(tags.optString("incline"))?.value?.toDoubleOrNull()
@@ -735,7 +761,8 @@ object RoadAssist {
         val best = cand.w
         val changed = best.id != curWay
         curWay = best.id; lastMatchT = now
-        val lim = limitOf(best, cand.near, snap)
+        curDir = travelDir(best, lat, lon, hd)
+        val lim = limitOf(best, cand.near, snap, curDir)
         info = Info(best.name, best.ref, best.hw, lim.limit, lim.src == "est" || lim.src == "adv", now, lim.src, best.id, lim.conf, lim.basis, best.lanes, best.oneway, best.lit, cand.near >= 14)
         if (!busy) status = if (covered(lat, lon, 0.0, true)) "Tracking" else "Tracking (saved map)"
         if (changed || now - aheadT > 1200) { aheadT = now; lookAhead(snap, best, hd) }
@@ -750,7 +777,7 @@ object RoadAssist {
         val c = scan(snap, aLa, aLo, hd, 22.0, 0L)
         var nx: Next? = null
         if (c != null && c.w.id != w.id) {
-            val l = limitOf(c.w, c.near, snap)
+            val l = limitOf(c.w, c.near, snap, travelDir(c.w, aLa, aLo, hd))
             if (l.limit != null && l.limit != info?.limit) nx = Next(l.limit, dist.toInt(), l.src == "est" || l.src == "adv", c.w.name.ifBlank { c.w.ref })
         }
         next = nx
@@ -821,30 +848,39 @@ object RoadAssist {
         return Hazard("curve", vLa[bi + 1], vLo[bi + 1], "Sharp curve", false, adv) to d.toInt()
     }
 
-    private fun limitOf(w: Way, near: Int, snap: List<Tile>): Lim {
+    private fun limitOf(w: Way, near: Int, snap: List<Tile>, dir: Int = 0): Lim {
         val fix = fixes().optInt(w.id.toString(), -1).takeIf { it > 0 }
         if (fix != null) return Lim(fix, 100, "Set by you", "you")
-        cams()[w.id]?.let { return Lim(it, 90, "Read from a road sign by the camera", "cam") }
-        if (Prefs.limitSource == "signs") {
+        cams()["${w.id}:$dir"]?.let { return Lim(it, 90, "Read from a road sign by the camera", "cam") }
+        val mode = Prefs.limitSource
+        if (mode == "signs") {
             val c = signCarry(w)
             if (c > 0) return Lim(c, 85, "Last speed-limit sign read by the camera (${(System.currentTimeMillis() - sgAt) / 60_000} min ago)", "cam")
             return Lim(null, 0, "No speed-limit sign read yet. Limits are taken only from road signs seen by the camera, not from map data", "none")
         }
         val cls = vclass()
-        val m = markedFor(w, cls)
+        val m = markedFor(w, cls, dir)
         if (m > 0) {
+            val both = w.limit > 0 && w.limB > 0 && w.limit != w.limB
+            val way = if (both) when (dir) { 1 -> " for your direction of travel"; -1 -> " (lower of the two directions, heading unknown)"; else -> " for your direction of travel" } else ""
             val why = when {
                 cls == "Truck" && w.hgv > 0 -> "Marked on the map for trucks (OpenStreetMap)"
                 cls == "Truck" && w.limit > m -> "Marked ${w.limit} km/h for cars; capped for trucks"
                 cls == "Bus" && w.bus > 0 -> "Marked on the map for buses (OpenStreetMap)"
                 cls == "Bus" && w.hgv > 0 -> "Marked on the map for heavy vehicles (OpenStreetMap)"
-                else -> "Marked on the map (OpenStreetMap)"
+                else -> "Marked on the map (OpenStreetMap)$way"
             }
             return Lim(m, if (cls != "Car" && w.limit > 0 && m == w.limit && w.hgv <= 0 && w.bus <= 0) 90 else 95, why, "osm")
+        }
+        if (mode == "map") {   // the real limit only: no limit marked for this road means no limit shown, never a guess
+            val c = signCarry(w)
+            if (c > 0) return Lim(c, 80, "No limit on the map; last speed-limit sign read by the camera", "cam")
+            return Lim(null, 0, "No limit is marked on the map for this road – waiting for a speed-limit sign", "none")
         }
         val key = w.id * 4 + (if (cls == "Truck") 1 else if (cls == "Bus") 2 else 0)
         return synchronized(estCache) { estCache.getOrPut(key) { estimateFor(w, near, snap, cls) } }
     }
+
 
     /** Country rules for estimated limits: your choice in the Road page, else by position (India, Germany, or general). */
     private fun region(la: Double, lo: Double): String {
