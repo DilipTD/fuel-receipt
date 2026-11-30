@@ -120,8 +120,8 @@ object FuelImport {
         }
         // units written in the column titles win over the vehicle section
         val oh = headRaw[cO].lowercase(); val fh = headRaw[cQ].lowercase()
-        if (Regex("\\b(mi|miles?)\\b").containsMatchIn(oh)) distUnit = 1 else if (oh.contains("km")) distUnit = 0
-        if (Regex("gal").containsMatchIn(fh)) fuelUnit = if (Regex("uk|imp").containsMatchIn(fh)) 2 else 1 else if (Regex("\\((l|lit)").containsMatchIn(fh)) fuelUnit = 0
+        if (Regex("\\b(mi|miles?)\\b").containsMatchIn(oh)) distUnit = 1
+        if (Regex("gal").containsMatchIn(fh)) fuelUnit = if (Regex("uk|imp").containsMatchIn(fh)) 2 else 1
         val km = if (distUnit == 1) 1.609344 else 1.0
         val litre = when (fuelUnit) { 1 -> 3.785411784; 2 -> 4.54609; else -> 1.0 }
         val rows = ArrayList<Row>(); var skipped = 0
