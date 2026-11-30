@@ -593,7 +593,7 @@ class RoadEstimateTest : SimBase() {
         ), emptyList()))
         RoadAssist.onLocation(fix(0.5, -30.0000, 90f, 40.0))
         val a = RoadAssist.info
-        if (a?.limit == 80 && a.estimated && a.conf == 70 && a.basis.contains("Same road")) Report.ok("Untagged section inherits 80 from the same road (${a.basis})") else Report.bad("Inherit failed: ${a?.limit} ${a?.basis}")
+        if (a?.limit == 80 && !a.estimated && a.conf == 85 && a.basis.contains("same road")) Report.ok("Untagged section inherits 80 from the same road (${a.basis})") else Report.bad("Inherit failed: ${a?.limit} ${a?.basis}")
         // 2. regional default in India, rural secondary road
         RoadAssist.installTile(RoadAssist.Tile(20.0000, 78.0000, 1500.0, System.currentTimeMillis(), listOf(
             RoadAssist.Way(3, "", "SH5", "secondary", -1, false, doubleArrayOf(20.0, 77.9990, 20.0, 78.0010))
@@ -2091,5 +2091,31 @@ class HighwayLimitTest : SimBase() {
         for (i in 0 until 4) fix(12.01, 77.01 + i * 0.00005)
         if (RoadAssist.info?.limit == null) Report.ok("Other highway (NH44) with no limit: nothing shown") else Report.bad("Wrong limit ${RoadAssist.info?.limit} on NH44")
         Report.flush("Highway limit")
+    }
+}
+
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class StickyLimitTest : SimBase() {
+    @Test
+    fun sticky() {
+        val app = RuntimeEnvironment.getApplication(); Prefs.init(app)
+        Report.head("A real limit stays real on the next section")
+        Prefs.roadAssist = true; Prefs.roadMode = "always"; Prefs.limitSource = "est"
+        val body = """{"elements":[
+            {"type":"way","id":2001,"tags":{"highway":"primary","ref":"SH9","name":"Mysore Road","maxspeed":"60"},"geometry":[{"lat":13.0,"lon":77.0},{"lat":13.0,"lon":77.01}]},
+            {"type":"way","id":2002,"tags":{"highway":"primary","ref":"SH9","name":"Mysore Road"},"geometry":[{"lat":13.0,"lon":77.01},{"lat":13.0,"lon":77.02}]}]}"""
+        val tile = RoadAssist.parseTile(body, 13.0, 77.01, 3000.0, false)
+        if (tile != null) RoadAssist.addTileForTest(tile)
+        RoadAssist.reloadUserData()
+        fun fix(lo: Double) { val l = android.location.Location("t"); l.latitude = 13.0; l.longitude = lo; l.speed = (60 / 3.6).toFloat(); l.bearing = 90f; l.accuracy = 5f; RoadAssist.onLocation(l) }
+        for (i in 0 until 4) fix(77.006 + i * 0.0003)
+        var bad = 0; var seen60 = 0
+        for (i in 0 until 40) { fix(77.0072 + i * 0.0003); val inf = RoadAssist.info; if (inf?.limit == 60 && !inf.estimated) seen60++ else bad++ }
+        if (bad == 0) Report.ok("Crossing into the untagged section: limit stays 60, never an estimate ($seen60 fixes)") else Report.bad("$bad fixes showed another or an estimated limit (${RoadAssist.info?.limit} ${RoadAssist.info?.basis})")
+        Report.flush("Sticky limit")
     }
 }

@@ -746,7 +746,7 @@ object RoadAssist {
             val ci = info
             if (ci != null && speedKmh > 8 && now - lastMatchT < 45_000) {
                 // off the mapped road (diversion, new road, GPS gap): keep the last limit for a while, flagged as a carry-over
-                if (!ci.basis.startsWith("Last road")) info = Info(ci.road, ci.ref, ci.highway, ci.limit, true, ci.fetched, "est", ci.wayId, 30, "Last road limit – current road not on the map", ci.lanes, ci.oneway, ci.lit, ci.urban)
+                if (!ci.basis.startsWith("Last road")) info = Info(ci.road, ci.ref, ci.highway, ci.limit, ci.estimated, ci.fetched, ci.source, ci.wayId, 60, "Last road limit – current road not on the map", ci.lanes, ci.oneway, ci.lit, ci.urban)
                 next = null; curve = null
                 return
             }
@@ -767,7 +767,13 @@ object RoadAssist {
         curWay = best.id; lastMatchT = now
         curDir = travelDir(best, lat, lon, hd)
         val lim = limitOf(best, cand.near, snap, curDir)
-        info = Info(best.name, best.ref, best.hw, lim.limit, lim.src == "est" || lim.src == "adv", now, lim.src, best.id, lim.conf, lim.basis, best.lanes, best.oneway, best.lit, cand.near >= 14)
+        // a real limit (map, camera sign, your own) does not turn into an estimate on the next section of the same road
+        val pv = info
+        val sameRoad = pv != null && ((best.ref.isNotBlank() && best.ref == pv.ref) || (best.name.isNotBlank() && best.name == pv.road))
+        val keep = (lim.src == "est" || lim.src == "adv") && Prefs.limitSource != "signs" && pv != null && pv.limit != null && !pv.estimated &&
+            pv.source in setOf("osm", "cam", "you") && sameRoad && now - pv.fetched < 60_000
+        val lm = if (keep) Lim(pv!!.limit, min(pv.conf, 80), "Kept from the previous section of the same road (no limit marked on this one)", pv.source) else lim
+        info = Info(best.name, best.ref, best.hw, lm.limit, lm.src == "est" || lm.src == "adv", now, lm.src, best.id, lm.conf, lm.basis, best.lanes, best.oneway, best.lit, cand.near >= 14)
         if (!busy) status = if (covered(lat, lon, 0.0, true)) "Tracking" else "Tracking (saved map)"
         if (changed || now - aheadT > 1200) { aheadT = now; lookAhead(snap, best, hd) }
     }
@@ -879,16 +885,17 @@ object RoadAssist {
         // no limit on this section: a marked limit on the nearest section of the same road (same ref or name and class) is still the map's real limit
         run {
             val key = w.ref.ifBlank { w.name }
-            if (key.isBlank() || mode == "est") return@run
-            var bestD = 4000.0; var bestV = -1; var bestWay: Way? = null
+            if (key.isBlank()) return@run
+            var bestD = 4000.0; var bestV = -1; var bestWay: Way? = null; var bestFix = false
             for (t in snap) for (o in t.ways) {
                 if (o.id == w.id || o.hw != w.hw || (if (w.ref.isNotBlank()) o.ref != w.ref else o.name != w.name)) continue
-                val v = markedFor(o, cls, 0)
+                val fv = fixes().optInt(o.id.toString(), -1)
+                val v = if (fv > 0) fv else markedFor(o, cls, 0)
                 if (v <= 0) continue
                 val dd = wayDist(o, lat, lon)
-                if (dd < bestD) { bestD = dd; bestV = v; bestWay = o }
+                if (dd < bestD) { bestD = dd; bestV = v; bestWay = o; bestFix = fv > 0 }
             }
-            if (bestV > 0 && bestWay != null) return Lim(bestV, 85, "Marked on the map for another section of the same road, ${bestD.toInt()} m away (OpenStreetMap)", "osm")
+            if (bestV > 0 && bestWay != null) return if (bestFix) Lim(bestV, 90, "Set by you for another section of the same road, ${bestD.toInt()} m away", "you") else Lim(bestV, 85, "Marked on the map for another section of the same road, ${bestD.toInt()} m away (OpenStreetMap)", "osm")
         }
         if (mode == "map") {   // the real limit only: no limit marked for this road means no limit shown, never a guess
             val c = signCarry(w)
