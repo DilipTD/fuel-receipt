@@ -170,7 +170,6 @@ class DashPage(a: MainActivity) : Page(a) {
 
     override fun onShow() {
         val veh = ObdManager.vehicle
-        val diesel = veh.fuel.contains("Diesel", true)
         rFuel.label = if (veh.isEv) "Battery SoC" else "Fuel"
         rBatt.label = if (veh.isEv) "12 V aux" else "Battery"
         adviceSig = ""

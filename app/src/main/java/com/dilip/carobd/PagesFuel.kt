@@ -132,7 +132,7 @@ class FuelPage(a: MainActivity) : Page(a) {
             addView(add, LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)))
         })
         box.addView(ui.row(
-            *listOf(Triple(0, "List", Ic.DOC), Triple(1, "Stats", Ic.CHART), Triple(2, "Charts", Ic.PULSE)).map { (m, l, ic) ->
+            *listOf(Triple(0, "List", Ic.DOC), Triple(1, "Stats", Ic.CHART), Triple(2, "Charts", Ic.PULSE)).map { (m, l, _) ->
                 ui.btn(l, if (m == mode) Ui.ACC else Ui.CARD) { mode = m; onShow() }
             }.toTypedArray()), ui.lp(8))
 
@@ -445,7 +445,7 @@ class FuelAddPage(a: MainActivity) : Page(a) {
 
     /* ---------- receipt photo ---------- */
 
-    private fun receiptUi(existing: FuelLog?) {
+    @Suppress("UNUSED_PARAMETER") private fun receiptUi(existing: FuelLog?) {
         receiptBox = ui.vbox()
         val card = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; background = ui.rounded(Ui.CARD, 20); setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)) }
         card.addView(LinearLayout(a).apply {

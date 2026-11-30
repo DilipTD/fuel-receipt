@@ -217,7 +217,7 @@ object Adas {
                 else { pL = null; pR = null; return null }
             } else { pL = null; pR = null; laneMiss = 0; oneSide = 0; return null }
         } else { laneMiss = 0; oneSide = 0 }
-        val l1 = fl ?: return null; val r1 = fr ?: return null
+        val l1: Pair<Float, Float> = fl; val r1: Pair<Float, Float> = fr
         // smooth against the previous lines (a big jump is a lane change: take it as is)
         var a1 = l1; var a2 = r1
         if (oL != null && oR != null) {
@@ -290,7 +290,7 @@ object Adas {
         return Veh(xl, found - hh, wd, hh + 3, distFor(wd), false)
     }
 
-    private fun nightVehicle(px: IntArray, w: Int, h: Int, yMin: Int, yMax: Int): Veh? {
+    @Suppress("UNUSED_PARAMETER") private fun nightVehicle(px: IntArray, w: Int, h: Int, yMin: Int, yMax: Int): Veh? {
         // bright red blobs: columns of red pixels, then pair them
         val pts = ArrayList<IntArray>()
         var y = yMin

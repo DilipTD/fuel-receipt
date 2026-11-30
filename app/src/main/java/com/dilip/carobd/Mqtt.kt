@@ -127,7 +127,7 @@ object Mqtt {
     fun deviceId() = "carobd_${ObdManager.vehicle.id}"
     private fun base() = Prefs.mqttBase.trim().trim('/').ifEmpty { "carobd" } + "/" + deviceId()
 
-    fun ensureStarted(ctx: Context) {
+    @Suppress("UNUSED_PARAMETER") fun ensureStarted(ctx: Context) {
         synchronized(lock) { if (th?.isAlive == true) return; th = Thread({ loop() }, "mqtt").apply { isDaemon = true; start() } }
     }
     /** Re-read settings and reconnect now. */
@@ -210,7 +210,7 @@ object Mqtt {
                     if (err != null) { status = "Error: $err – retrying"; sleepMs(backoff); backoff = minOf(backoff * 2, 60_000); continue }
                     c = n; backoff = 3000; last.clear(); lastT.clear(); discVid = -1; lastLoc = ""
                 }
-                val cl = c!!
+                val cl: MqttClient = c
                 if (discVid != ObdManager.vehicle.id || resend) {
                     resend = false; discovery(cl); discVid = ObdManager.vehicle.id; cl.publish(base() + "/availability", "online", true)
                 }

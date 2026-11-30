@@ -523,7 +523,7 @@ object RoadAssist {
         }
         if (body == null) { lastErr = errs.takeLast(2).joinToString("; "); return null }
         lastErr = ""
-        return parseTile(body ?: return null, la, lo, r, lite)
+        return parseTile(body, la, lo, r, lite)
     }
 
     /** Turns the Overpass answer into roads and warnings. */
@@ -544,7 +544,7 @@ object RoadAssist {
                 for (k in 0 until g.length()) { val p = g.getJSONObject(k); pts[k * 2] = p.getDouble("lat"); pts[k * 2 + 1] = p.getDouble("lon") }
                 if (lite && g.length() > 3) pts = thin(pts)
                 val rev = tags.optString("oneway").let { it == "-1" || it == "reverse" }   // traffic runs against the drawing direction: turn the road round
-                if (rev) { val r = DoubleArray(pts.size); val np = pts.size / 2; for (q in 0 until np) { r[q * 2] = pts[(np - 1 - q) * 2]; r[q * 2 + 1] = pts[(np - 1 - q) * 2 + 1] }; pts = r }
+                if (rev) { val rp = DoubleArray(pts.size); val np = pts.size / 2; for (q in 0 until np) { rp[q * 2] = pts[(np - 1 - q) * 2]; rp[q * 2 + 1] = pts[(np - 1 - q) * 2 + 1] }; pts = rp }
                 val ow = rev || tags.optString("oneway").let { it == "yes" || it == "1" || it == "true" } || tags.optString("junction") == "roundabout"
                 val msRaw = tags.optString("maxspeed").ifBlank { tags.optString("maxspeed:forward") }
                 val msSym = (msRaw + ";" + tags.optString("maxspeed:type") + ";" + tags.optString("source:maxspeed")).lowercase()

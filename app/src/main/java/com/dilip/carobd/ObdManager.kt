@@ -490,7 +490,6 @@ object ObdManager {
             }
         } finally {
             try { csv?.close() } catch (_: Exception) {}
-            csv = null
         }
     }
 

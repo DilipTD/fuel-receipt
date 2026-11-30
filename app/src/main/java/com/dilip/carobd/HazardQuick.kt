@@ -28,7 +28,7 @@ object HazardQuick {
     private val BLUE = Color.rgb(0, 91, 187)
 
     /** Draws the hazard as a real road sign: red-bordered warning triangle, or blue information square. r = half the sign width. */
-    fun drawSymbol(c: android.graphics.Canvas, kind: String, cx: Float, cy: Float, r: Float, col: Int) {
+    @Suppress("UNUSED_PARAMETER") fun drawSymbol(c: android.graphics.Canvas, kind: String, cx: Float, cy: Float, r: Float, col: Int) {
         val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
         p.strokeJoin = android.graphics.Paint.Join.ROUND
         val info = kind in INFO

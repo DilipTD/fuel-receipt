@@ -26,7 +26,7 @@ object Legal {
             .setOnCancelListener { then?.invoke() }.show()
     }
 
-    fun needsConsent(ctx: Context) = Prefs.consentVersion < LegalText.VERSION
+    @Suppress("UNUSED_PARAMETER") fun needsConsent(ctx: Context) = Prefs.consentVersion < LegalText.VERSION
 
     /** Prominent disclosure shown before any permission is requested. */
     fun consent(a: MainActivity, onDone: () -> Unit) {

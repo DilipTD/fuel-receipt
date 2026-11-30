@@ -197,13 +197,11 @@ class TripsPage(a: MainActivity) : Page(a) {
     override fun refresh() {
         val m = ObdManager
         val t = m.engine.current
-        val u = m.vehicle.spec.unit
         if (t == null) cur.visibility = View.GONE else {
             cur.visibility = View.VISIBLE
             cur.text = "● Recording   ${ui.dist(t.distanceKm, 2)} · ${ui.hms(t.durationS)} · ${ui.econ(t.kmpl)}\n" +
                     "${ui.vol(t.fuel, 2)} · ${ui.money(t.cost)} · max ${ui.spd(t.maxSpeed, 0)} · score ${t.score}"
         }
-        val now = System.currentTimeMillis()
         val (since, until) = TripFilter.range(filter, m.vehicle.id)
         val trips = Db.trips(m.vehicle.id, since, 2000).filter { it.start < until }
         val s = filter.toString() + ":" + trips.size + ":" + (trips.firstOrNull()?.id ?: 0)

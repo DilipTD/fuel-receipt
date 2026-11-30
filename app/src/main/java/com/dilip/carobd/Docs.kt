@@ -293,7 +293,7 @@ class DocsPage(a: MainActivity) : Page(a) {
         val f = Docs.file(a, d.file)
         val list = ui.vbox().apply { setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6)) }
         val sv = ScrollView(a).apply { addView(list) }
-        val dlg = AlertDialog.Builder(a).setTitle(d.title.ifBlank { d.type }).setView(sv)
+        AlertDialog.Builder(a).setTitle(d.title.ifBlank { d.type }).setView(sv)
             .setPositiveButton("Close", null)
             .setNeutralButton("Save copy") { _, _ ->
                 val ext = if (d.mime == "application/pdf") "pdf" else "jpg"

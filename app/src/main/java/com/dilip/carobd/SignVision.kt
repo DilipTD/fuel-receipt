@@ -135,7 +135,7 @@ object SignVision {
     }
 
     /** Crop the dark pixels' bounding box inside the given window and resample to DW×DH. */
-    private fun normDigit(dark: BooleanArray, w: Int, h: Int, wx0: Int, wy0: Int, wx1: Int, wy1: Int): BooleanArray? {
+    @Suppress("UNUSED_PARAMETER") private fun normDigit(dark: BooleanArray, w: Int, h: Int, wx0: Int, wy0: Int, wx1: Int, wy1: Int): BooleanArray? {
         var x0 = wx1; var x1 = wx0; var y0 = wy1; var y1 = wy0
         for (y in wy0..wy1) for (x in wx0..wx1) if (dark[y * w + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
         if (x1 <= x0 || y1 <= y0) return null

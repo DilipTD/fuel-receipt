@@ -321,7 +321,7 @@ class RoadPage(a: MainActivity) : Page(a) {
             i == null -> if (r.lastFix == 0L) Gps.statusText(a) else r.status
             else -> listOf(i.ref, i.road).filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { i.highway.replace('_', ' ').replaceFirstChar { c -> c.uppercase() } }
         }
-        subTv.text = if (i == null) "" else i.highway.replace('_', ' ') + (if (i.lanes > 0) " · ${i.lanes} lanes" else "") + " · " + if (i.limit == null) "no limit marked on the map" else if (i.estimated) "limit ${Units.sStr(i.limit!!.toDouble())} (estimated)" else if (i.source == "you") "limit ${Units.sStr(i.limit!!.toDouble())} (set by you)" else if (i.source == "cam") "limit ${Units.sStr(i.limit!!.toDouble())} (read from a sign)" else "limit ${Units.sStr(i.limit!!.toDouble())} (map, ${i.conf}% sure)"
+        subTv.text = if (i == null) "" else i.highway.replace('_', ' ') + (if (i.lanes > 0) " · ${i.lanes} lanes" else "") + " · " + if (i.limit == null) "no limit marked on the map" else if (i.estimated) "limit ${Units.sStr(i.limit.toDouble())} (estimated)" else if (i.source == "you") "limit ${Units.sStr(i.limit.toDouble())} (set by you)" else if (i.source == "cam") "limit ${Units.sStr(i.limit.toDouble())} (read from a sign)" else "limit ${Units.sStr(i.limit.toDouble())} (map, ${i.conf}% sure)"
         aiTv.text = when {
             i == null -> "Drive with GPS on – I will find the road, its limit and hazards."
             sign.over -> "You are ${Units.sStr(spd - (i.limit ?: 0))} over the limit – ease off."

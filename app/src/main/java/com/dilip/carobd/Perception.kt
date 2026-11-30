@@ -111,7 +111,7 @@ object Perception {
      * a head narrower than the shoulders, and not a solid block (a box, a door or a pole fills its frame; a person does not).
      * Returns the person's box, or null.
      */
-    fun personShape(px: IntArray, w: Int, h: Int, around: Box): Box? {
+    @Suppress("UNUSED_PARAMETER") fun personShape(px: IntArray, w: Int, h: Int, around: Box): Box? {
         val b = bg ?: return null
         if (bgFrames < 3) return null
         val gw = bgW
@@ -127,7 +127,7 @@ object Perception {
         }
         val hh = widths.size
         if (hh < 8) return null
-        val wMax = widths.maxOrNull() ?: return null
+        if (widths.isEmpty()) return null
         val lMin = lefts.minOrNull()!!; val rMax = rights.maxOrNull()!!
         val bw = rMax - lMin + 1
         val aspect = hh.toDouble() / bw

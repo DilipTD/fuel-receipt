@@ -111,7 +111,7 @@ object SmartLive {
 
     /** Up to two live tips: (icon, text, severity 0 good / 1 tip / 2 warn). */
     fun advice(): List<Triple<Ic, String, Int>> {
-        val m = ObdManager; val v = m.values; val veh = m.vehicle
+        val m = ObdManager; val v = m.values
         val out = ArrayList<Triple<Ic, String, Int>>()
         if (m.state != ObdManager.State.CONNECTED) return listOf(Triple(Ic.PLUG, "Connect the adapter for live AI coaching.", 1))
         val spd = v[0x0D] ?: 0.0; val rpm = v[0x0C] ?: 0.0; val thr = v[0x11] ?: 0.0

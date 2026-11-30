@@ -136,7 +136,7 @@ object SignEngine {
         frameW = w; frameH = h
         val now = System.currentTimeMillis()
         val out = ArrayList<Det>()
-        var lim = 0; var known: SignEntry? = null; var knownSim = 0.0
+        var lim = 0; var known: SignEntry? = null
         var unk: Pair<SignCand, FloatArray>? = null
         pendingBuiltinName = ""
         val builtin = Prefs.signBuiltin && SignNet.ready
@@ -149,7 +149,7 @@ object SignEngine {
                 val m = SignLib.match(fp, c.kind)
                 if (m != null) {
                     out += Det(c, m.first.name, if (m.first.action == "ignore") 3 else 1)
-                    if (m.first.action != "ignore" && known == null) { known = m.first; knownSim = m.second; if (m.second < 0.97) SignLib.addSample(m.first, fp) }
+                    if (m.first.action != "ignore" && known == null) { known = m.first; if (m.second < 0.97) SignLib.addSample(m.first, fp) }
                     continue
                 }
                 out += Det(c, "?", 2)
@@ -165,7 +165,7 @@ object SignEngine {
                 out.removeAll(covered)
                 out += Det(c, bn.first.name, 4); bIds += bn.first.id
                 // keep it teachable: if the built-in name is wrong for your country, you can teach your own (taught signs are checked first)
-                if (covered.isNotEmpty() && unk != null && covered.any { it.c === unk!!.first }) pendingBuiltinName = bn.first.name
+                if (covered.isNotEmpty() && unk != null && covered.any { it.c === unk.first }) pendingBuiltinName = bn.first.name
             }
         }
         dets = out
