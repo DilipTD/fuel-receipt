@@ -2727,7 +2727,7 @@ class FuelioExcelTest : SimBase() {
         val csv = FuelImport.export("Test car", logs)
         val csvHead = csv.lines().first { it.startsWith("\"Date\"") }
         if (csvHead.split(",").size == 21 && csvHead.contains("\"km/l\"") && csvHead.endsWith("\"lastupdated\"")) Report.ok("The CSV export has the same 21 columns") else Report.bad("CSV header $csvHead")
-        val kml = Regex("<c r=\"F8\"><v>([0-9.]+)</v>").find(sx)?.groupValues?.get(1)?.toDoubleOrNull()
+        val kml = Regex("<c r=\"F8\" s=\"0\"><v>([0-9.]+)</v>").find(sx)?.groupValues?.get(1)?.toDoubleOrNull()
         // third log (row 8): odo 1800 − 1000 = 800 km over 40 litres (20 partial + 20) = 20 km/l
         if (kml != null && Math.abs(kml - 800.0 / 40.0) < 0.01) Report.ok("km/l is worked out like Fuelio: distance since the last full tank ÷ fuel since then (%.2f)".format(kml)) else Report.bad("km/l cell: $kml")
         if (FuelImport.parse(csv).rows.size == 4) Report.ok("The CSV export still imports back (4 fill-ups)") else Report.bad("CSV round trip failed")
