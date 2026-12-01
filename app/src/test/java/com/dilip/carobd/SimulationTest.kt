@@ -2513,3 +2513,63 @@ class OdometerPidTest : SimBase() {
         Report.flush("Odometer PID")
     }
 }
+
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class HomeWidgetsTest : SimBase() {
+    private fun distinct(b: android.graphics.Bitmap): Int {
+        val seen = HashSet<Int>()
+        var y = 0
+        while (y < b.height) { var x = 0; while (x < b.width) { seen.add(b.getPixel(x, y)); x += 3 }; y += 3 }
+        return seen.size
+    }
+
+    private fun sig(b: android.graphics.Bitmap): Long {
+        var h = 1125899906842597L
+        var y = 0
+        while (y < b.height) { var x = 0; while (x < b.width) { h = 31 * h + b.getPixel(x, y); x += 2 }; y += 2 }
+        return h
+    }
+
+    @Test
+    fun widgets() {
+        prep(); launch()
+        Report.head("Home-screen widgets (7 extra types)")
+        val ctx = act.applicationContext
+        val v = Db.activeVehicle(); v.fuel = "Petrol"; v.odoKm = 20000.0; v.tankL = 40.0; Db.saveVehicle(v); ObdManager.reloadVehicle()
+        val offline = HashMap<String, Long>()
+        for (cls in Widgets.providers) {
+            val w = cls.getDeclaredConstructor().newInstance() as CardWidget
+            val b = w.render(ctx)
+            if (b.width > 100 && b.height > 100 && distinct(b) > 6) Report.ok("${w.label}: draws a ${b.width}x${b.height} picture while not connected") else Report.bad("${w.label}: empty picture while offline")
+            offline[w.label] = sig(b)
+        }
+        Report.ok("${Widgets.providers.size} widget types are registered")
+        val pids = setOf(0x01, 0x04, 0x05, 0x0C, 0x0D, 0x0F, 0x10, 0x11, 0x2F, 0x20, 0x40, 0x60, 0x80, 0xA0)
+        ObdManager.connect(act) { EmuTransport({ EmuTransport.Car(2100.0, 54.0) }, pids) }
+        if (!waitFor(20_000) { ObdManager.state == ObdManager.State.CONNECTED && ObdManager.values[0x0D] != null && ObdManager.values[0x2F] != null }) {
+            Report.bad("Did not connect to the emulator"); Report.flush("Home widgets"); return
+        }
+        for (cls in listOf(SpeedWidget::class.java, FuelWidget::class.java, BatteryWidget::class.java)) {
+            val w = cls.getDeclaredConstructor().newInstance() as CardWidget
+            val now = sig(w.render(ctx))
+            if (now != offline[w.label]) Report.ok("${w.label}: the picture changes when the car is connected") else Report.bad("${w.label}: no change after connecting")
+        }
+        disconnectAndWait()
+        val t = Trip(System.currentTimeMillis() - 3_600_000L, v.id).apply { end = System.currentTimeMillis() - 1_800_000L; distanceKm = 24.0; fuel = 2.0; movingS = 1500.0; maxSpeed = 88.0; fuelPrice = 100.0 }
+        Db.insertTrip(t)
+        val item = MaintItem(0, v.id, "Engine oil", 10000.0, 365, 15000.0, System.currentTimeMillis())
+        Db.saveMaint(item)
+        Db.saveDoc(VDoc(0, v.id, "Insurance", "Insurance", "P1", "", 0, System.currentTimeMillis() + 10 * 86_400_000L, "", "", "", System.currentTimeMillis()))
+        for (cls in listOf(LastTripWidget::class.java, ServiceWidget::class.java, DocsWidget::class.java, MonthWidget::class.java)) {
+            val w = cls.getDeclaredConstructor().newInstance() as CardWidget
+            val now = sig(w.render(ctx))
+            if (now != offline[w.label]) Report.ok("${w.label}: shows the saved data (picture differs from the empty state)") else Report.bad("${w.label}: still the empty picture after data was saved")
+        }
+        try { Widgets.updateAll(ctx, true); Report.ok("Refreshing all widgets runs without error") } catch (e: Exception) { Report.bad("updateAll failed: $e") }
+        Report.flush("Home widgets")
+    }
+}

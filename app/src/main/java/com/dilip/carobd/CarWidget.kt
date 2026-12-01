@@ -29,11 +29,13 @@ class CarWidget : AppWidgetProvider() {
         /** Refresh all placed widgets; throttled so live data does not drain the battery. */
         fun maybeUpdate(ctx: Context) {
             val now = System.currentTimeMillis()
-            if (now - lastPush < 20_000) return
+            if (now - lastPush < 20_000) { Widgets.updateAll(ctx); return }
+            lastPush = now
             update(ctx)
         }
 
         fun update(ctx: Context) {
+            Widgets.updateAll(ctx, true)
             try {
                 val app = ctx.applicationContext
                 val mgr = AppWidgetManager.getInstance(app)
