@@ -407,3 +407,258 @@ class FuelPage(a: MainActivity) : Page(a) {
         if (econ.size < 2 && price.size < 2) box.addView(ui.tv("Add two or more full-tank fill-ups to see more charts.", 13f, Ui.DIM), ui.lp(12))
     }
 }
+
+/* ============================ Add / edit fill-up ============================ */
+
+class FuelAddPage(a: MainActivity) : Page(a) {
+    override val parent = "Fuel"
+    private lateinit var box: LinearLayout
+    private var tripMeter = false
+    private var fields: Array<Any>? = null
+    private val cal: Calendar = Calendar.getInstance()
+    private var station = ""; private var sLat: Double? = null; private var sLon: Double? = null; private var receipt = ""
+    private lateinit var stationEt: EditText
+    private lateinit var placeBox: LinearLayout
+    private lateinit var receiptBox: LinearLayout
+    private var camUri: android.net.Uri? = null
+    companion object { const val REQ_CAM = 91; const val REQ_PICK = 92 }
+
+    override fun build(): View { box = ui.col(); return ui.scroll(box) }
+
+    override fun onShow() {
+        box.removeAllViews()
+        val v = ObdManager.vehicle
+        val u = v.spec.unit
+        val all = Db.fuelLogs(v.id)
+        val existing = all.firstOrNull { it.id == a.selectedFuelId }
+        val others = all.filter { it.id != existing?.id }
+        val lastOdo = others.maxOfOrNull { it.odo } ?: v.odoKm
+        cal.timeInMillis = existing?.t ?: System.currentTimeMillis()
+        tripMeter = false
+        station = existing?.station ?: ""; sLat = existing?.lat; sLon = existing?.lon; receipt = existing?.receipt ?: ""
+        if (existing == null) Loc.here(a, false)?.let { sLat = it.first; sLon = it.second }
+
+        box.addView(ui.row(
+            ui.btn("Cancel", Ui.CARD) { if (receipt != existing?.receipt) Receipts.delete(a, receipt); a.show("Fuel") },
+            ui.btn(if (existing == null) "Save" else "Update", Ui.GOOD) { save(existing, lastOdo) }
+        ), ui.lp(2))
+        box.addView(ui.tv(if (existing == null) "New fill-up" else "Edit fill-up", 26f, Ui.WHITE, true), ui.lp(10))
+
+        // odometer / trip meter
+        val seg0 = ui.btn("Odo counter", Ui.ACC) {}
+        val seg1 = ui.btn("Trip meter", Ui.CARD) {}
+        val odo = ui.edit("0", existing?.let { "%.0f".format(Locale.US, it.odo) } ?: "", true)
+        val odoLabel = ui.tv("Odo counter (km)", 14f, Ui.WHITE)
+        val last = ui.tv("Last value: %,.0f km".format(lastOdo), 12f, Ui.DIM)
+        fun paint() {
+            seg0.background = ui.rounded(if (!tripMeter) Ui.ACC else Ui.CARD, 12); seg1.background = ui.rounded(if (tripMeter) Ui.ACC else Ui.CARD, 12)
+            odoLabel.text = if (tripMeter) "Trip meter (km since last fill-up)" else "Odo counter (km)"
+        }
+        seg0.setOnClickListener { tripMeter = false; paint() }
+        seg1.setOnClickListener { tripMeter = true; paint() }
+        val card1 = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; background = ui.rounded(Ui.CARD, 20); setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14)) }
+        card1.addView(ui.row(seg0, seg1))
+        card1.addView(odoLabel, ui.lp(12)); card1.addView(odo, ui.lp(4)); card1.addView(last, ui.lp(4))
+
+        val qty = ui.edit("0", existing?.let { "%.2f".format(Locale.US, it.qty) } ?: "", true)
+        val price = ui.edit("0", if (existing != null && existing.qty > 0) "%.2f".format(Locale.US, existing.cost / existing.qty) else "%.2f".format(Locale.US, v.fuelPrice), true)
+        val cost = ui.edit("0", existing?.let { "%.2f".format(Locale.US, it.cost) } ?: "", true)
+        card1.addView(ui.row(ui.labeled("Fuel ($u)", qty), ui.labeled("Fuel price (${Prefs.currency}/$u)", price)), ui.lp(12))
+        card1.addView(ui.labeled("Total cost (${Prefs.currency})", cost), ui.lp(8))
+        card1.addView(ui.chip("Auto-calculates any 2 → 3rd", Ui.CYAN, Ic.BOLT), ui.lp(10))
+        box.addView(card1, ui.lp(8))
+        paint()
+
+        // auto calculation: the field edited least recently is derived from the other two
+        val order = ArrayList<EditText>()
+        if (existing != null) { order += qty; order += price } else order += price
+        var guard = false
+        fun calc(changed: EditText) {
+            order.remove(changed); order.add(changed)
+            if (order.size < 2) return
+            val target = listOf(qty, price, cost).firstOrNull { it !in order.takeLast(2) } ?: return
+            val q = qty.num(); val p = price.num(); val c = cost.num()
+            val res = when (target) {
+                cost -> if (q != null && p != null) q * p else null
+                price -> if (q != null && c != null && q > 0) c / q else null
+                else -> if (c != null && p != null && p > 0) c / p else null
+            } ?: return
+            guard = true; target.setText("%.2f".format(Locale.US, res)); guard = false
+        }
+        for (f in listOf(qty, price, cost)) f.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, af: Int) {}
+            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) { if (!guard && f.hasFocus()) calc(f) }
+        })
+
+        // date & time
+        val dateBtn = ui.btn(ui.date(cal.timeInMillis, "dd MMM yyyy"), Ui.CARD) {}
+        val timeBtn = ui.btn(ui.date(cal.timeInMillis, "h:mm a"), Ui.CARD) {}
+        dateBtn.setOnClickListener {
+            DatePickerDialog(a, { _, y, m, d -> cal.set(y, m, d); dateBtn.text = ui.date(cal.timeInMillis, "dd MMM yyyy") },
+                cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
+        }
+        timeBtn.setOnClickListener {
+            TimePickerDialog(a, { _, h, mi -> cal.set(Calendar.HOUR_OF_DAY, h); cal.set(Calendar.MINUTE, mi); timeBtn.text = ui.date(cal.timeInMillis, "h:mm a") },
+                cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), false).show()
+        }
+        box.addView(ui.section("Date", Ic.CALENDAR))
+        box.addView(ui.row(dateBtn, timeBtn), ui.lp(2))
+
+        val full = ui.check("Full tank", existing?.full ?: true)
+        val missed = ui.check("Missed previous fill-up", existing?.note?.contains(MISSED) == true)
+        val note = ui.edit("Note", existing?.note?.replace(MISSED, "")?.trim() ?: "")
+        box.addView(LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL; background = ui.rounded(Ui.CARD, 20); setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(10))
+            addView(full); addView(missed, ui.lp(8)); addView(note, ui.lp(10))
+        }, ui.lp(14))
+        fields = arrayOf(odo, qty, price, cost, full, missed, note)
+        stationUi(existing)
+        receiptUi(existing)
+        if (existing != null) box.addView(ui.btn("Delete fill-up", Ui.BAD) {
+            AlertDialog.Builder(a).setTitle("Delete this fill-up?")
+                .setPositiveButton("Delete") { _, _ -> Receipts.delete(a, existing.receipt); Db.deleteFuel(existing.id); FuelMath.repriceTrips(v.id); a.show("Fuel") }
+                .setNegativeButton("Cancel", null).show()
+        }, ui.lp(12))
+    }
+
+    /* ---------- station (GPS) ---------- */
+
+    private fun stationUi(existing: FuelLog?) {
+        stationEt = ui.edit("Petrol station name", station)
+        placeBox = ui.vbox()
+        val card = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; background = ui.rounded(Ui.CARD, 20); setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)) }
+        card.addView(LinearLayout(a).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(ui.badge(Ic.PIN, Ui.ORANGE, 32), LinearLayout.LayoutParams(ui.dp(32), ui.dp(32)).apply { rightMargin = ui.dp(10) })
+            addView(ui.tv("Petrol station", 16f, Ui.WHITE, true))
+        })
+        card.addView(stationEt, ui.lp(10))
+        card.addView(ui.row(
+            ui.btn("Use my location", Ui.ORANGE) { captureLocation(true) },
+            ui.btn("Clear", Ui.CARD) { sLat = null; sLon = null; renderPlace() }
+        ), ui.lp(8))
+        card.addView(placeBox, ui.lp(8))
+        box.addView(ui.section("Location", Ic.PIN))
+        box.addView(card, ui.lp(2))
+        renderPlace()
+        if (existing == null && sLat != null && station.isEmpty()) lookupName()
+    }
+
+    private fun captureLocation(manual: Boolean) {
+        val h = Loc.here(a, false)
+        if (h == null) { ui.toast(if (Gps.hasPermission(a)) "No GPS fix yet – wait a few seconds outdoors" else "Allow location permission first"); return }
+        sLat = h.first; sLon = h.second; renderPlace(); if (manual || stationEt.text.isEmpty()) lookupName()
+    }
+
+    private fun lookupName() {
+        val la = sLat ?: return; val lo = sLon ?: return
+        Receipts.stationNear(la, lo) { n -> if (n != null && stationEt.text.isEmpty() && sLat == la) stationEt.setText(n) }
+    }
+
+    private fun renderPlace() {
+        placeBox.removeAllViews()
+        val la = sLat; val lo = sLon
+        if (la == null || lo == null) { placeBox.addView(ui.tv("No location attached – tap \"Use my location\" while at the station.", 12f, Ui.DIM)); return }
+        val map = TileMapView(a); map.setPlace(la, lo, 16)
+        placeBox.addView(map, LinearLayout.LayoutParams(Ui.MATCH, ui.dp(140)))
+        val addr = ui.tv("%.5f, %.5f".format(Locale.US, la, lo), 12.5f, Ui.WHITE)
+        Geo.name(a, la, lo) { addr.text = it }
+        placeBox.addView(addr, ui.lp(8))
+    }
+
+    /* ---------- receipt photo ---------- */
+
+    @Suppress("UNUSED_PARAMETER") private fun receiptUi(existing: FuelLog?) {
+        receiptBox = ui.vbox()
+        val card = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; background = ui.rounded(Ui.CARD, 20); setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)) }
+        card.addView(LinearLayout(a).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(ui.badge(Ic.DOC, Ui.GOOD, 32), LinearLayout.LayoutParams(ui.dp(32), ui.dp(32)).apply { rightMargin = ui.dp(10) })
+            addView(ui.tv("Receipt", 16f, Ui.WHITE, true))
+        })
+        card.addView(ui.row(ui.btn("Take photo", Ui.GOOD) { takePhoto() }, ui.btn("Choose image", Ui.CARD) { pickImage() }), ui.lp(8))
+        card.addView(receiptBox, ui.lp(8))
+        box.addView(ui.section("Receipt", Ic.DOC))
+        box.addView(card, ui.lp(2))
+        renderReceipt()
+    }
+
+    private fun renderReceipt() {
+        receiptBox.removeAllViews()
+        if (receipt.isEmpty()) { receiptBox.addView(ui.tv("No receipt attached.", 12f, Ui.DIM)); return }
+        val bmp = Receipts.bitmap(a, receipt, 700)
+        if (bmp == null) { receiptBox.addView(ui.tv("Receipt file not found.", 12f, Ui.BAD)); return }
+        receiptBox.addView(android.widget.ImageView(a).apply {
+            setImageBitmap(bmp); scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; adjustViewBounds = false
+            background = ui.rounded(Ui.SEL, 14); clipToOutline = true
+            outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, ui.dp(14).toFloat()) } }
+            setOnClickListener { showFull() }
+        }, LinearLayout.LayoutParams(Ui.MATCH, ui.dp(190)))
+        receiptBox.addView(ui.row(
+            ui.btn("View full size", Ui.CARD) { showFull() },
+            ui.btn("Remove", Ui.BAD) {
+                AlertDialog.Builder(a).setTitle("Remove this receipt?").setPositiveButton("Remove") { _, _ -> receipt = ""; renderReceipt() }.setNegativeButton("Cancel", null).show()
+            }
+        ), ui.lp(8))
+    }
+
+    private fun showFull() {
+        val bmp = Receipts.bitmap(a, receipt, 1600) ?: return
+        val iv = android.widget.ImageView(a).apply { setImageBitmap(bmp); adjustViewBounds = true; setBackgroundColor(Color.BLACK) }
+        AlertDialog.Builder(a).setView(android.widget.ScrollView(a).apply { addView(iv) }).setPositiveButton("Close", null).show()
+    }
+
+    private fun takePhoto() {
+        try {
+            val cv = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "carobd_receipt_${System.currentTimeMillis()}.jpg")
+                put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                if (android.os.Build.VERSION.SDK_INT >= 29) put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/CarOBD")
+            }
+            camUri = a.contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv)
+            val i = android.content.Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE).putExtra(android.provider.MediaStore.EXTRA_OUTPUT, camUri)
+            @Suppress("DEPRECATION") a.startActivityForResult(i, REQ_CAM)
+        } catch (e: Exception) { ui.toast("Camera not available – use Choose image") }
+    }
+
+    private fun pickImage() {
+        val i = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(android.content.Intent.CATEGORY_OPENABLE); type = "image/*" }
+        @Suppress("DEPRECATION") a.startActivityForResult(i, REQ_PICK)
+    }
+
+    fun photoResult(req: Int, ok: Boolean, uri: android.net.Uri?) {
+        val src = if (req == REQ_CAM) camUri else uri
+        if (!ok || src == null) { if (req == REQ_CAM) camUri?.let { try { a.contentResolver.delete(it, null, null) } catch (_: Exception) {} }; return }
+        val name = Receipts.save(a, src)
+        if (req == REQ_CAM) try { a.contentResolver.delete(src, null, null) } catch (_: Exception) {}
+        if (name == null) { ui.toast("Could not read the image"); return }
+        if (receipt.isNotEmpty() && receipt != (Db.fuelLogs(ObdManager.vehicle.id).firstOrNull { it.id == a.selectedFuelId }?.receipt ?: "")) Receipts.delete(a, receipt)
+        receipt = name; renderReceipt()
+    }
+
+    private fun save(existing: FuelLog?, lastOdo: Double) {
+        val f = fields ?: return
+        val odoE = f[0] as EditText; val qtyE = f[1] as EditText; val priceE = f[2] as EditText; val costE = f[3] as EditText
+        val full = (f[4] as android.widget.Switch).isChecked; val missed = (f[5] as android.widget.Switch).isChecked
+        val note = (f[6] as EditText).text.toString().trim()
+        val v = ObdManager.vehicle
+        val q = qtyE.num(); val o0 = odoE.num()
+        val p = priceE.num()
+        val c = costE.num() ?: if (q != null && p != null) q * p else null
+        if (q == null || q <= 0 || c == null) { ui.toast("Enter fuel quantity and price or cost"); return }
+        val odo = if (tripMeter) lastOdo + (o0 ?: 0.0) else (o0 ?: v.odoKm)
+        val log = FuelLog(existing?.id ?: 0, v.id, cal.timeInMillis, odo, q, c, full, (note + if (missed) " $MISSED" else "").trim(),
+            stationEt.text.toString().trim(), sLat, sLon, receipt)
+        if (existing != null && existing.receipt.isNotEmpty() && existing.receipt != receipt) Receipts.delete(a, existing.receipt)
+        Db.saveFuel(log)
+        if (c > 0) v.fuelPrice = c / q
+        if (odo > v.odoKm) v.odoKm = odo
+        Db.saveVehicle(v); ObdManager.reloadVehicle()
+        FuelMath.repriceTrips(v.id)
+        val learned = try { AutoLearn.onFill(v.id) } catch (_: Throwable) { null }
+        ui.toast("Saved · price ${Prefs.currency}%.2f/%s applied to trips".format(Locale.US, c / q, v.spec.unit) + (if (learned != null) "\n$learned" else ""))
+        a.show("Fuel")
+    }
+
+}
