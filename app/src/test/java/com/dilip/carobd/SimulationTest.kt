@@ -2743,3 +2743,62 @@ class FuelioExcelTest : SimBase() {
         Report.flush("Fuelio Excel")
     }
 }
+
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class FuelStatsPageTest : SimBase() {
+    private fun day(y: Int, m: Int, d: Int): Long = java.util.Calendar.getInstance().apply { clear(); set(y, m - 1, d, 12, 0, 0) }.timeInMillis
+    private fun near(a: Double?, b: Double, tol: Double = 0.01) = a != null && Math.abs(a - b) <= tol
+
+    private fun texts(v: android.view.View): String = allViews(v).filterIsInstance<android.widget.TextView>().joinToString(" | ") { it.text.toString() }
+    private fun tap(v: android.view.View, label: String): Boolean {
+        val b = allViews(v).firstOrNull { it is android.widget.TextView && it.text.toString() == label && it.hasOnClickListeners() } ?: return false
+        b.performClick(); idle(400); return true
+    }
+
+    @Test
+    fun stats() {
+        prep(); launch()
+        Report.head("Fuel stats: Fill-ups, Costs, Distance and charts")
+        fun fi(t: Long, odo: Double, q: Double, c: Double, since: Double, econ: Double?) = FillInfo(FuelLog(0, 1, t, odo, q, c, true, "", "", null, null, ""), since, econ, 0.0, 0.0, 0)
+        val info = listOf(fi(day(2025, 11, 10), 1000.0, 30.0, 3000.0, 0.0, null), fi(day(2025, 12, 5), 1400.0, 20.0, 2000.0, 400.0, 20.0),
+            fi(day(2026, 11, 20), 2000.0, 40.0, 4000.0, 600.0, 15.0), fi(day(2026, 12, 2), 2300.0, 30.0, 3300.0, 300.0, 10.0)).reversed()
+        val r = FuelStats.compute(info, day(2026, 12, 15))
+        if (r.count.total == 4.0 && r.count.thisYear == 2.0 && r.count.thisMonth == 1.0 && r.count.prevYear == 2.0 && r.count.prevMonth == 1.0) Report.ok("Fill-up counts split correctly: 4 total, 2 this year, 1 this month, 2 previous year, 1 previous month") else Report.bad("counts ${r.count.total}/${r.count.thisYear}/${r.count.thisMonth}/${r.count.prevYear}/${r.count.prevMonth}")
+        if (near(r.cost.total, 12300.0) && near(r.cost.thisYear, 7300.0) && near(r.cost.prevYear, 5000.0) && near(r.cost.thisMonth, 3300.0) && near(r.cost.prevMonth, 4000.0)) Report.ok("Costs split by year and month (12,300 / 7,300 / 5,000 / 3,300 / 4,000)") else Report.bad("costs ${r.cost.total} ${r.cost.thisYear} ${r.cost.prevYear}")
+        if (near(r.distTotal, 1300.0) && near(r.dist.thisMonth, 300.0) && near(r.dist.prevMonth, 600.0) && near(r.dist.thisYear, 900.0) && near(r.lastOdo, 2300.0)) Report.ok("Distance: 1,300 km overall, last odometer 2,300, 300 km this month") else Report.bad("dist ${r.distTotal} ${r.dist.thisMonth}")
+        if (near(r.minFill, 20.0) && near(r.maxFill, 40.0) && near(r.econAvg, 15.0) && near(r.econBest, 20.0) && near(r.econWorst, 10.0)) Report.ok("Min / max fill-up and average / best / worst consumption are right") else Report.bad("fill/econ ${r.minFill} ${r.maxFill} ${r.econAvg}")
+        if (near(r.lowBill, 2000.0) && near(r.highBill, 4000.0) && near(r.bestPrice, 100.0) && near(r.worstPrice, 110.0)) Report.ok("Lowest / highest bill and best / worst price are right") else Report.bad("bills ${r.lowBill} ${r.highBill} ${r.bestPrice} ${r.worstPrice}")
+        if (near(r.ckmBest, 5.0) && near(r.ckmWorst, 11.0) && near(r.ckmAvg, (5.0 + 4000.0 / 600 + 11.0) / 3, 0.001)) Report.ok("Cost per kilometre: best 5.00, worst 11.00, average %.3f".format(r.ckmAvg)) else Report.bad("ckm ${r.ckmAvg} ${r.ckmBest} ${r.ckmWorst}")
+        if (r.days == 387 && near(r.costPerDay, 12300.0 / 387, 0.01) && near(r.kmPerDay, 1300.0 / 387, 0.01)) Report.ok("Average cost and distance per day use the 387 days between first and last fill-up") else Report.bad("days ${r.days} ${r.costPerDay}")
+        if (r.months.size == 12 && near(r.months.last().cost, 3300.0) && near(r.months[10].cost, 4000.0)) Report.ok("The 12-month chart data has this month's 3,300 and last month's 4,000") else Report.bad("months ${r.months.map { it.cost }}")
+        val ma = FuelStats.movingAvg(listOf(20.0, 15.0, 10.0, 16.0), 3)
+        if (near(ma[0], 20.0) && near(ma[1], 17.5) && near(ma[2], 15.0) && near(ma[3], 13.6667, 0.001)) Report.ok("3-fill moving average is right") else Report.bad("moving avg $ma")
+
+        // the page itself
+        val v = ObdManager.vehicle
+        val now = System.currentTimeMillis()
+        val rows = listOf(fi(now - 200 * 86_400_000L, 1000.0, 30.0, 3000.0, 0.0, null), fi(now - 150 * 86_400_000L, 1400.0, 20.0, 2000.0, 400.0, 20.0),
+            fi(now - 60 * 86_400_000L, 2000.0, 40.0, 4000.0, 600.0, 15.0), fi(now - 5 * 86_400_000L, 2300.0, 30.0, 3300.0, 300.0, 10.0))
+        for (x in rows) Db.saveFuel(FuelLog(0, v.id, x.log.t, x.log.odo, x.log.qty, x.log.cost, true, "", "", null, null, ""))
+        act.show("Fuel"); idle(500)
+        val pv = act.pages["Fuel"]!!.view
+        if (!tap(pv, "Stats")) { Report.bad("No Stats button"); Report.flush("Fuel stats"); return }
+        var t = texts(pv)
+        val ok1 = listOf("Fill-ups", "Costs", "Distance", "This year", "This month", "Previous year", "Previous month", "Min fill-up", "Max fill-up", "Average fuel consumption", "Best fuel consumption", "Worst fuel consumption").all { t.contains(it) }
+        if (ok1) Report.ok("Fill-ups tab shows the Fill-ups, Fuel and Average fuel consumption cards with all period labels") else Report.bad("Fill-ups tab text: ${t.take(400)}")
+        tap(pv, "Costs"); t = texts(pv)
+        val ok2 = listOf("BILLS", "FUEL PRICE", "Lowest bill", "Highest bill", "Best price", "Worst price", "Average cost per kilometre", "AVERAGE COST PER DAY", "AVERAGE COST PER MONTH").all { t.contains(it) }
+        if (ok2) Report.ok("Costs tab shows bills, fuel price, cost per kilometre and cost per day / month") else Report.bad("Costs tab text: ${t.take(500)}")
+        tap(pv, "Distance"); t = texts(pv)
+        val ok3 = listOf("Distance driven", "Last odo counter value", "AVG MILEAGE PER DAY", "AVG MILEAGE PER MONTH").all { t.contains(it) }
+        if (ok3) Report.ok("Distance tab shows distance driven, last odometer and average mileage per day / month") else Report.bad("Distance tab text: ${t.take(400)}")
+        tap(pv, "Charts"); t = texts(pv)
+        val charts = allViews(pv).count { it is LineChart } to allViews(pv).count { it is BarChart }
+        if (charts.first >= 4 && charts.second >= 3) Report.ok("Charts page has ${charts.first} line charts and ${charts.second} bar charts (economy, trend, price, cost per km, fill size, monthly spend / fuel / distance / fill-ups)") else Report.bad("Charts: $charts ${t.take(300)}")
+        Report.flush("Fuel stats")
+    }
+}
