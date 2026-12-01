@@ -30,7 +30,6 @@ object Adas {
 
     private var base = 0.0
     private var baseReady = false
-    private var leftHits = 0; private var rightHits = 0
     private val hist = ArrayList<Pair<Long, Double>>()
     private var vMiss = 0
     private var lastVeh: Veh? = null

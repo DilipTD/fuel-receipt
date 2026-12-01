@@ -125,7 +125,6 @@ object SignEngine {
     class Seen(val name: String, val kind: Char, val t: Long, val id: Int = -1)
     val recent = java.util.concurrent.CopyOnWriteArrayList<Seen>()
     private val bHist = ArrayDeque<Set<Int>>()
-    private val bLast = HashMap<Int, Float>()
     var builtinSeen = 0
 
     private fun note(name: String, kind: Char, now: Long, id: Int = -1) {

@@ -58,8 +58,6 @@ class Trip(var start: Long, var vehicleId: Long) {
             return (100.0 - penalty * 10.0 / maxOf(distanceKm, 5.0)).coerceIn(0.0, 100.0).toInt()
         }
 
-    /** Speedometer error in % (OBD vs GPS), positive = speedometer reads high. */
-    val speedoErrorPct: Double? get() = if (sumGpsSpd > 1000) (sumObdSpd / sumGpsSpd - 1.0) * 100.0 else null
 
     fun toJson(): String = JSONObject().apply {
         put("end", end); put("dist", distanceKm); put("fuel", fuel); put("idle", idleS); put("idleFuel", idleFuel)

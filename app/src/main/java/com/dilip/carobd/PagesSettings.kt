@@ -310,6 +310,7 @@ class SettingsPage(a: MainActivity) : Page(a) {
             a.btAdapter?.bondedDevices?.forEach { d -> btList += d.address to (d.name ?: d.address) }
         } catch (_: Exception) {
         }
+        if (Prefs.carBtAddr.isNotEmpty() && btList.none { it.first == Prefs.carBtAddr }) btList += Prefs.carBtAddr to (Prefs.carBtName.ifBlank { Prefs.carBtAddr } + " (saved)")
         val sp = Spinner(a).apply {
             adapter = ArrayAdapter(a, android.R.layout.simple_spinner_dropdown_item, btList.map { it.second })
             setSelection(btList.indexOfFirst { it.first == Prefs.carBtAddr }.coerceAtLeast(0))
@@ -321,7 +322,7 @@ class SettingsPage(a: MainActivity) : Page(a) {
         saves += {
             val sel = btList.getOrNull(sp.selectedItemPosition) ?: ("" to "")
             Prefs.carBtAddr = sel.first
-            Prefs.carBtName = if (sel.first.isEmpty()) "" else sel.second
+            Prefs.carBtName = if (sel.first.isEmpty()) "" else sel.second.removeSuffix(" (saved)")
             Prefs.autoStartCarBt = carBt.isChecked && sel.first.isNotEmpty()
             if (carBt.isChecked && sel.first.isEmpty()) ui.toast("Select the car's Bluetooth device to enable auto-start")
         }

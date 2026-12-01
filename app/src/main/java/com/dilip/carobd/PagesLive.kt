@@ -100,7 +100,6 @@ class LivePage(a: MainActivity) : Page(a) {
     private var pid2: String? = null
     private var lastSlow = 0L
     private var lastIssueN = -1
-    private var lastInsight = 0L
     private val cats = listOf("Issues", "Pinned", "All", "Engine", "Fuel", "Air", "Temp", "Electrical", "Emission", "Custom")
     private val groups = listOf("Engine", "Fuel", "Air", "Temp", "Electrical", "Emission", "Custom")
     private val hms = SimpleDateFormat("HH:mm:ss", Locale.US)

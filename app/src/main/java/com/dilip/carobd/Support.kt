@@ -335,9 +335,6 @@ object Prefs {
     var lastAddr: String
         get() = sp.getString("lastAddr", "") ?: ""
         set(v) = sp.edit().putString("lastAddr", v).apply()
-    var lastDiagReport: String
-        get() = sp.getString("lastDiag", "") ?: ""
-        set(v) = sp.edit().putString("lastDiag", v).apply()
     var roadFix: String
         get() = sp.getString("roadFix", "{}") ?: "{}"
         set(v) = sp.edit().putString("roadFix", v).apply()
@@ -356,9 +353,6 @@ object Prefs {
     var roadCam2: String
         get() = sp.getString("roadCam2", "{}") ?: "{}"
         set(v) = sp.edit().putString("roadCam2", v).apply()
-    var roadCam: String
-        get() = sp.getString("roadCam", "{}") ?: "{}"
-        set(v) = sp.edit().putString("roadCam", v).apply()
     var signAuto: Boolean get() = b("signAuto", true)
         set(v) = putB("signAuto", v)
     var signSpeak: Boolean get() = b("signSpeak", true)

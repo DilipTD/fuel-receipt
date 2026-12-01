@@ -68,7 +68,6 @@ object DiagSuite {
         results = tests.mapNotNull { merged[it.id] }
         time = System.currentTimeMillis()
         version++
-        try { Prefs.lastDiagReport = toText() } catch (_: Exception) {}
         return out
     }
 
