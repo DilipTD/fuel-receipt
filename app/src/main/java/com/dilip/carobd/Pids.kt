@@ -107,6 +107,10 @@ object Pids {
         PidDef(0x63, "Engine reference torque", "Nm", 0, ::ab),
         PidDef(0x67, "Coolant temp (sensor 1)", "°C", 0, { it[1] - 40.0 }),
         PidDef(0x68, "Intake air temp (sensor 1)", "°C", 0, { it[1] - 40.0 }),
+        PidDef(0x78, "Exhaust gas temp B1 (sensor 1)", "°C", 0, { if (it.size >= 3) (it[1] * 256 + it[2]) / 10.0 - 40.0 else 0.0 }),
+        PidDef(0x79, "Exhaust gas temp B2 (sensor 1)", "°C", 0, { if (it.size >= 3) (it[1] * 256 + it[2]) / 10.0 - 40.0 else 0.0 }),
+        PidDef(0x7A, "Particulate filter B1 delta pressure", "kPa", 2, { if (it.size >= 3) (it[1] * 256 + it[2]) / 100.0 else 0.0 }),
+        PidDef(0x7C, "Particulate filter B1 inlet temp", "°C", 0, { if (it.size >= 3) (it[1] * 256 + it[2]) / 10.0 - 40.0 else 0.0 }),
         PidDef(0x8E, "Engine friction torque", "%", 0, { it[0] - 125.0 }),
         PidDef(0xA4, "Transmission actual gear", "", 0, { d ->
             ((d[2] * 256 + d[3]) / 1000.0)

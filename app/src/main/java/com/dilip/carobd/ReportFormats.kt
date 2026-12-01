@@ -126,13 +126,16 @@ object XlsxWriter {
     }
 }
 
-/** One sheet of a multi-sheet workbook. [style] maps a 0-based row to 1 (bold) or 3 (large title); cells are numbers or text. */
-class XSheet(val name: String, val rows: List<List<Any?>>, val style: Map<Int, Int> = emptyMap(), val widths: List<Int> = emptyList())
+/** A styled cell: [s] 1 centred, 2 grey bold header, 3 bold 14 pt title, 4 bold centred. */
+class XC(val v: Any?, val s: Int = 1)
+
+/** One sheet of a multi-sheet workbook. Plain values are centred; use [XC] for headers and titles. */
+class XSheet(val name: String, val rows: List<List<Any?>>, val merges: List<String> = emptyList(), val widths: List<Int> = emptyList())
 
 /** Multi-sheet .xlsx writer (no library). Numbers stay numbers so Excel can sort and chart them. */
 object XlsxBook {
     private fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
-        .filter { it.code >= 32 || it == '\n' || it == '\t' }
+        .filter { it.code >= 32 || it == '\n' || it == '\t' || it.code > 127 }
     private fun col(i: Int): String { var n = i; var s = ""; do { s = ('A' + n % 26) + s; n = n / 26 - 1 } while (n >= 0); return s }
 
     private fun sheetXml(sh: XSheet): String {
@@ -144,33 +147,38 @@ object XlsxBook {
         }
         sb.append("<sheetData>")
         sh.rows.forEachIndexed { ri, row ->
-            val st = sh.style[ri] ?: 0
             sb.append("<row r=\"${ri + 1}\">")
-            row.forEachIndexed { ci, v ->
+            row.forEachIndexed { ci, cell ->
+                val v = if (cell is XC) cell.v else cell
+                val st = if (cell is XC) cell.s else 1
                 if (v == null) return@forEachIndexed
                 val ref = col(ci) + (ri + 1)
-                val s = if (st != 0) " s=\"$st\"" else ""
                 when (v) {
-                    is Int, is Long -> sb.append("<c r=\"$ref\"$s><v>$v</v></c>")
-                    is Double -> if (v.isNaN() || v.isInfinite()) sb.append("<c r=\"$ref\"$s/>") else sb.append("<c r=\"$ref\"$s><v>${java.math.BigDecimal(v).setScale(6, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()}</v></c>")
-                    else -> sb.append("<c r=\"$ref\" t=\"inlineStr\"$s><is><t xml:space=\"preserve\">${esc(v.toString())}</t></is></c>")
+                    is Int, is Long -> sb.append("<c r=\"$ref\" s=\"$st\"><v>$v</v></c>")
+                    is Double -> if (v.isNaN() || v.isInfinite()) sb.append("<c r=\"$ref\" s=\"$st\"/>") else sb.append("<c r=\"$ref\" s=\"$st\"><v>${java.math.BigDecimal(v).setScale(7, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()}</v></c>")
+                    else -> sb.append("<c r=\"$ref\" t=\"inlineStr\" s=\"$st\"><is><t xml:space=\"preserve\">${esc(v.toString())}</t></is></c>")
                 }
             }
             sb.append("</row>")
         }
-        sb.append("</sheetData></worksheet>")
+        sb.append("</sheetData>")
+        if (sh.merges.isNotEmpty()) sb.append("<mergeCells count=\"${sh.merges.size}\">" + sh.merges.joinToString("") { "<mergeCell ref=\"$it\"/>" } + "</mergeCells>")
+        sb.append("</worksheet>")
         return sb.toString()
     }
 
     fun build(sheets: List<XSheet>): ByteArray {
         val styles = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">" +
-            "<fonts count=\"3\"><font><sz val=\"11\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"11\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"16\"/><name val=\"Calibri\"/></font></fonts>" +
-            "<fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills>" +
+            "<fonts count=\"3\"><font><sz val=\"11\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"11\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"14\"/><name val=\"Calibri\"/></font></fonts>" +
+            "<fills count=\"3\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill>" +
+            "<fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFD7D7D7\"/><bgColor indexed=\"64\"/></patternFill></fill></fills>" +
             "<borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders>" +
             "<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>" +
-            "<cellXfs count=\"4\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/><xf numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"/>" +
-            "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyAlignment=\"1\"><alignment wrapText=\"1\" vertical=\"top\"/></xf>" +
-            "<xf numFmtId=\"0\" fontId=\"2\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"/></cellXfs></styleSheet>"
+            "<cellXfs count=\"5\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/>" +
+            "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"center\"/></xf>" +
+            "<xf numFmtId=\"0\" fontId=\"1\" fillId=\"2\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\"/></xf>" +
+            "<xf numFmtId=\"0\" fontId=\"2\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\"/></xf>" +
+            "<xf numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\"/></xf></cellXfs></styleSheet>"
         val bo = ByteArrayOutputStream()
         ZipOutputStream(bo).use { z ->
             fun put(n: String, s: String) { z.putNextEntry(ZipEntry(n)); z.write(s.toByteArray(Charsets.UTF_8)); z.closeEntry() }
@@ -193,43 +201,106 @@ object XlsxBook {
         return bo.toByteArray()
     }
 
-    /** Whole-trip workbook in the layout of a "Driving records" file: summary sheet plus a second-by-second details sheet. */
-    fun tripBook(t: Trip, track: List<TrackPoint>, vehicleTitle: String): List<XSheet> {
+    /** Column order of the "Driving Details" sheet, exactly as in a "Driving records" file: header and the OBD PID behind it (0 = not a PID). */
+    val DETAIL_COLS: List<Pair<String, Int>> = listOf(
+        "Vehicle Speed Sensor" to 0x0D, "Engine RPM" to 0x0C, "Accelerator Pedal Position D" to 0x49, "Absolute Throttle Position" to 0x11,
+        "Fuel Rail Pressure" to 0x23, "Air Flow Rate from Mass Air Flow Sensor" to 0x10, "Fuel Level Input" to 0x2F, "Engine Reference Torque" to 0x63,
+        "Calculated Engine Load Value" to 0x04, "Intake Manifold Absolute Pressure" to 0x0B, "Engine Oil Temperature" to 0x5C, "Engine Coolant Temperature" to 0x05,
+        "Short Term Fuel Trim - Bank1" to 0x06, "Short Term Fuel Trim - Bank2" to 0x08, "Long Term Fuel Trim - Bank1" to 0x07, "Long Term Fuel Trim - Bank2" to 0x09,
+        "Ambient Air Temperature" to 0x46, "Barometric Pressure" to 0x33, "Hybrid/EV Battery Pack Remaining Charge" to 0x5B,
+        "Particulate Filter (PF) Bank1 Delta Pressure" to 0x7A, "Particulate Filter (PF) Bank1 Inlet Temperature" to 0x7C, "Intake Air Temperature" to 0x0F,
+        "Exhaust Gas Temperature - Bank1 Sensor1" to 0x78, "Exhaust Gas Temperature - Bank2 Sensor1" to 0x79, "Control Module Voltage" to 0x42
+    )
+    private val WHOLE = setOf(0x0D, 0x0C, 0x23, 0x63, 0x0B, 0x5C, 0x05, 0x46, 0x33, 0x0F, 0x78, 0x79, 0x7C)
+
+    private fun r1(v: Double) = Math.round(v * 10.0) / 10.0
+    private fun r2(v: Double) = Math.round(v * 100.0) / 100.0
+
+    /** Economic score 0-100 from the harsh-driving counts and idling (the app's own estimate). */
+    fun ecoScore(t: Trip): Int {
+        val pen = t.rapidAcc * 2.0 + (t.hardBrake + t.suddenBrake) * 1.5 + t.overRev + t.coldRev + t.longIdle * 2.0
+        val idleShare = if (t.durationS > 0) (t.idleS / t.durationS).coerceIn(0.0, 1.0) else 0.0
+        return (100.0 - pen * 10.0 / maxOf(t.distanceKm, 5.0) - idleShare * 30.0).coerceIn(0.0, 100.0).toInt()
+    }
+
+    /**
+     * Whole-trip workbook laid out like a "Driving records" file: a summary sheet and a second-by-second "Driving Details" sheet
+     * with 28 columns. Readings the car did not report are written as 0, as in the original files.
+     */
+    fun tripBook(t: Trip, track: List<TrackPoint>, dep: String, arr: String): List<XSheet> {
         val loc = java.util.Locale.US
-        val fmt = java.text.SimpleDateFormat("MMM d, yyyy 'at' h:mm a", loc)
+        val fmt = java.text.SimpleDateFormat("MMM d, yyyy 'at' h:mm\u202fa", loc)
         val tm = java.text.SimpleDateFormat("HH:mm:ss", loc)
-        val gps = track.filter { it.lat != null && it.lon != null }
-        fun place(p: TrackPoint?) = if (p == null) "" else " %.5f, %.5f".format(loc, p.lat, p.lon)
         val end = if (t.end > 0) t.end else t.start
         val mins = Math.round(t.durationS / 60.0).toInt()
-        val rpms = track.map { it.rpm }.filter { it > 0 }
-        fun r2(v: Double) = Math.round(v * 100.0) / 100.0
+        val speeds = track.map { it.speed }
+        val rpms = track.map { it.rpm }
+        fun h(s: String) = XC(s, 2)
         val s1 = listOf(
-            listOf("Driving records"),
-            listOf("Dep.", place(gps.firstOrNull()), "Arr.", place(gps.lastOrNull())),
-            listOf("Departure time", fmt.format(java.util.Date(t.start)), "Arrival time", fmt.format(java.util.Date(end))),
-            listOf("Time", "$mins minutes", "Dist. (km)", r2(t.distanceKm)),
+            listOf(XC("Driving records", 3)),
+            listOf(h("Dep."), " $dep", h("Arr."), " $arr"),
+            listOf(h("Departure time"), fmt.format(java.util.Date(t.start)), h("Arrival time"), fmt.format(java.util.Date(end))),
+            listOf(h("Time"), if (mins == 1) "1 minute" else "$mins minutes", h("Dist."), r2(t.distanceKm)),
             listOf(),
-            listOf("General data"),
-            listOf("Safety score", "Idle time (min)", "Fuel efficiency (km/l)", "Fuel consumed"),
-            listOf(t.score, r2(t.idleS / 60.0), t.kmpl?.let { r2(it) } ?: "", r2(t.fuel)),
+            listOf(XC("General data", 4)),
+            listOf(h("Safety score"), h("Economic score"), h("Fuel efficiency"), h("Fuel Consumed")),
+            listOf(t.score, ecoScore(t), t.kmpl?.let { r2(it) } ?: 0.0, r2(t.fuel)),
             listOf(),
-            listOf("Rapid Decel.", "Rapid Acc.", "Speeding", "Max Coolant Temp (°C)"),
+            listOf(h("Rapid Decel."), h("Rapid Acc."), h("Speeding"), h("Max Coolant Temp")),
             listOf(t.hardBrake + t.suddenBrake, t.rapidAcc, t.overspeed, Math.round(t.maxCoolant).toInt()),
             listOf(),
-            listOf("Avg. speed (km/h)", "Max Speed (km/h)", "Avg. RPM", "Max RPM"),
-            listOf(r2(t.avgSpeed), Math.round(t.maxSpeed).toInt(), if (rpms.isEmpty()) "" else r2(rpms.average()), Math.round(t.maxRpm).toInt()),
-            listOf(),
-            listOf("Vehicle", vehicleTitle, "Exported by", "${AppInfo.NAME} v${AppInfo.VERSION}")
+            listOf(h("Avg. speed"), h("Max Speed"), h("Avg. RPM"), h("Max RPM")),
+            listOf(r2(if (speeds.isNotEmpty()) speeds.average() else t.avgSpeed), Math.round(maxOf(t.maxSpeed, speeds.maxOrNull() ?: 0.0)).toInt(),
+                r2(if (rpms.isNotEmpty()) rpms.average() else 0.0), Math.round(maxOf(t.maxRpm, rpms.maxOrNull() ?: 0.0)).toInt())
         )
-        val st1 = mapOf(0 to 3, 1 to 1, 2 to 1, 3 to 1, 5 to 1, 6 to 1, 9 to 1, 12 to 1, 15 to 1)
         val s2 = ArrayList<List<Any?>>()
-        s2.add(listOf("Driving Details"))
-        s2.add(listOf("Time", "Lat.", "Lon.", "Vehicle Speed (km/h)", "Engine RPM", "GPS Speed (km/h)"))
-        for (p in track) s2.add(listOf(tm.format(java.util.Date(p.t)), p.lat, p.lon, Math.round(p.speed).toInt(), Math.round(p.rpm).toInt(), p.gpsSpeed?.let { r2(it) }))
+        s2.add(listOf(XC("Driving Details", 3)))
+        s2.add(listOf(h("Time"), h("Lat."), h("Lon.")) + DETAIL_COLS.map { h(it.first) })
+        for (p in track) {
+            val row = ArrayList<Any?>()
+            row.add(tm.format(java.util.Date(p.t))); row.add(p.lat ?: 0); row.add(p.lon ?: 0)
+            for ((_, pid) in DETAIL_COLS) {
+                val v = when (pid) { 0x0D -> p.speed; 0x0C -> p.rpm; else -> p.pids?.get(pid) ?: 0.0 }
+                row.add(if (pid in WHOLE) Math.round(v).toInt() else r1(v))
+            }
+            s2.add(row)
+        }
         return listOf(
-            XSheet("Driving records", s1, st1, listOf(24, 34, 24, 34)),
-            XSheet("Driving Details", s2, mapOf(0 to 3, 1 to 1), listOf(12, 12, 12, 22, 14, 18))
+            XSheet("Driving records", s1, listOf("A1:D1", "A6:D6"), listOf(31, 34, 24, 34)),
+            XSheet("Driving Details", s2, listOf("A1:AB1"), listOf(12) + List(27) { 14 })
         )
+    }
+}
+
+/** Place names for the start and end of a drive, e.g. "Moti Khavdi GJ Reliance Greens"; falls back to coordinates when offline. */
+object TripPlaces {
+    /** Replaceable in tests. Returns a short name or null. */
+    @Volatile var lookup: (Context, Double, Double) -> String? = { ctx, lat, lon -> geocode(ctx, lat, lon) }
+
+    private val states = mapOf(
+        "andhra pradesh" to "AP", "arunachal pradesh" to "AR", "assam" to "AS", "bihar" to "BR", "chhattisgarh" to "CG", "goa" to "GA", "gujarat" to "GJ",
+        "haryana" to "HR", "himachal pradesh" to "HP", "jharkhand" to "JH", "karnataka" to "KA", "kerala" to "KL", "madhya pradesh" to "MP", "maharashtra" to "MH",
+        "manipur" to "MN", "meghalaya" to "ML", "mizoram" to "MZ", "nagaland" to "NL", "odisha" to "OD", "punjab" to "PB", "rajasthan" to "RJ", "sikkim" to "SK",
+        "tamil nadu" to "TN", "telangana" to "TS", "tripura" to "TR", "uttar pradesh" to "UP", "uttarakhand" to "UK", "west bengal" to "WB", "delhi" to "DL",
+        "jammu and kashmir" to "JK", "ladakh" to "LA", "chandigarh" to "CH", "puducherry" to "PY"
+    )
+
+    private fun geocode(ctx: Context, lat: Double, lon: Double): String? = try {
+        if (!android.location.Geocoder.isPresent()) null else {
+            @Suppress("DEPRECATION")
+            val a = android.location.Geocoder(ctx, java.util.Locale.ENGLISH).getFromLocation(lat, lon, 1)?.firstOrNull()
+            if (a == null) null else {
+                val town = a.subLocality ?: a.locality ?: a.subAdminArea
+                val city = if (a.subLocality != null) a.locality else null
+                val st = a.adminArea?.let { states[it.lowercase()] ?: it }
+                val spot = a.featureName?.takeIf { it.isNotBlank() && it.toDoubleOrNull() == null && it != town }
+                listOfNotNull(city ?: town, st, spot ?: a.thoroughfare).joinToString(" ").ifBlank { null }
+            }
+        }
+    } catch (_: Exception) { null }
+
+    fun name(ctx: Context, lat: Double?, lon: Double?): String {
+        if (lat == null || lon == null || (lat == 0.0 && lon == 0.0)) return ""
+        return try { lookup(ctx, lat, lon) } catch (_: Exception) { null } ?: "%.5f, %.5f".format(java.util.Locale.US, lat, lon)
     }
 }

@@ -502,9 +502,18 @@ class TripDetailPage(a: MainActivity) : Page(a) {
         val gps = track.filter { it.lat != null && it.lon != null }
         if (kind == "xlsx") {
             val xn = "carobd_trip_${ui.date(t.start, "yyyyMMdd_HHmm")}.xlsx"
-            val os = Exporter.open(a, xn, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-            val ok = os != null && try { os.use { it.write(XlsxBook.build(XlsxBook.tripBook(t, track, Db.vehicle(t.vehicleId)?.title ?: ObdManager.vehicle.title))) }; true } catch (_: Exception) { false }
-            ui.toast(if (ok) "Saved to Downloads/CarOBD/$xn" else "Export failed")
+            ui.toast("Preparing Excel…")
+            val first = gps.firstOrNull(); val last = gps.lastOrNull()
+            val vt = Db.vehicle(t.vehicleId)?.title ?: ObdManager.vehicle.title
+            Thread {
+                val dep = TripPlaces.name(a, first?.lat, first?.lon)
+                val arr = TripPlaces.name(a, last?.lat, last?.lon)
+                val ok = try {
+                    val os = Exporter.open(a, xn, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                    os != null && run { os.use { it.write(XlsxBook.build(XlsxBook.tripBook(t, track, dep, arr))) }; true }
+                } catch (_: Exception) { false }
+                a.runOnUiThread { ui.toast(if (ok) "Saved to Downloads/CarOBD/$xn" else "Export failed") }
+            }.start()
             return
         }
         val text = when (kind) {

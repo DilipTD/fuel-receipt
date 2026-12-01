@@ -117,7 +117,23 @@ class DriveEvent(
     }
 }
 
-class TrackPoint(val t: Long, val lat: Double?, val lon: Double?, val speed: Double, val rpm: Double, val gpsSpeed: Double?)
+class TrackPoint(val t: Long, val lat: Double?, val lon: Double?, val speed: Double, val rpm: Double, val gpsSpeed: Double?,
+                 /** Extra live readings of that second, keyed by OBD PID (used by the Excel export). */
+                 val pids: Map<Int, Double>? = null) {
+    companion object {
+        fun packPids(m: Map<Int, Double>?): String? = m?.takeIf { it.isNotEmpty() }?.entries?.joinToString(";") { "%X=%s".format(it.key, it.value.toString()) }
+        fun unpackPids(s: String?): Map<Int, Double>? {
+            if (s.isNullOrBlank()) return null
+            val out = HashMap<Int, Double>()
+            for (part in s.split(';')) {
+                val k = part.substringBefore('=').toIntOrNull(16) ?: continue
+                val v = part.substringAfter('=', "").toDoubleOrNull() ?: continue
+                out[k] = v
+            }
+            return out
+        }
+    }
+}
 
 class FuelLog(
     var id: Long = 0, var vehicleId: Long = 0, var t: Long = System.currentTimeMillis(),
@@ -143,14 +159,14 @@ object Db {
     private const val NAME = "carobd.db"
     private lateinit var helper: Helper
 
-    private class Helper(ctx: Context) : SQLiteOpenHelper(ctx, NAME, null, 4) {
+    private class Helper(ctx: Context) : SQLiteOpenHelper(ctx, NAME, null, 5) {
         override fun onCreate(db: SQLiteDatabase) {
             db.execSQL("CREATE TABLE vehicles(id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT)")
             db.execSQL("CREATE TABLE trips(id INTEGER PRIMARY KEY AUTOINCREMENT, vid INTEGER, start INTEGER, data TEXT)")
             db.execSQL("CREATE INDEX trips_v ON trips(vid, start)")
             db.execSQL("CREATE TABLE events(id INTEGER PRIMARY KEY AUTOINCREMENT, trip INTEGER, vid INTEGER, t INTEGER, type TEXT, value REAL, speed REAL, lat REAL, lon REAL)")
             db.execSQL("CREATE INDEX events_t ON events(trip)")
-            db.execSQL("CREATE TABLE track(trip INTEGER, t INTEGER, lat REAL, lon REAL, speed REAL, rpm REAL, gps REAL)")
+            db.execSQL("CREATE TABLE track(trip INTEGER, t INTEGER, lat REAL, lon REAL, speed REAL, rpm REAL, gps REAL, pids TEXT)")
             db.execSQL("CREATE INDEX track_t ON track(trip)")
             db.execSQL("CREATE TABLE fuel(id INTEGER PRIMARY KEY AUTOINCREMENT, vid INTEGER, t INTEGER, odo REAL, qty REAL, cost REAL, full INTEGER, note TEXT)")
             db.execSQL("CREATE TABLE maint(id INTEGER PRIMARY KEY AUTOINCREMENT, vid INTEGER, name TEXT, ikm REAL, idays INTEGER, lkm REAL, lt INTEGER, enabled INTEGER)")
@@ -178,6 +194,7 @@ object Db {
             if (oldVersion < 2) createV2(db)
             if (oldVersion < 3) addFuelExtras(db)
             if (oldVersion < 4) createDocs(db)
+            if (oldVersion < 5) try { db.execSQL("ALTER TABLE track ADD COLUMN pids TEXT") } catch (_: Exception) {}
         }
     }
 
@@ -324,14 +341,14 @@ object Db {
     fun insertTrack(tripId: Long, p: TrackPoint) {
         val cv = ContentValues().apply {
             put("trip", tripId); put("t", p.t); put("lat", p.lat); put("lon", p.lon)
-            put("speed", p.speed); put("rpm", p.rpm); put("gps", p.gpsSpeed)
+            put("speed", p.speed); put("rpm", p.rpm); put("gps", p.gpsSpeed); put("pids", TrackPoint.packPids(p.pids))
         }
         db.insert("track", null, cv)
     }
 
     fun track(tripId: Long): List<TrackPoint> =
-        query("SELECT t, lat, lon, speed, rpm, gps FROM track WHERE trip=? ORDER BY t", arrayOf(tripId.toString())) {
-            TrackPoint(it.getLong(0), it.dOrNull(1), it.dOrNull(2), it.getDouble(3), it.getDouble(4), it.dOrNull(5))
+        query("SELECT t, lat, lon, speed, rpm, gps, pids FROM track WHERE trip=? ORDER BY t", arrayOf(tripId.toString())) {
+            TrackPoint(it.getLong(0), it.dOrNull(1), it.dOrNull(2), it.getDouble(3), it.getDouble(4), it.dOrNull(5), TrackPoint.unpackPids(it.getString(6)))
         }
 
     /* fuel log */

@@ -466,12 +466,16 @@ object ObdManager {
                 }
 
                 val tr = engine.current
-                if (tr != null && now - lastTrack >= 2000) {
+                if (tr != null && now - lastTrack >= 1000) {
                     lastTrack = now
                     val g = Gps.fresh()
                     try {
+                        val extra = HashMap<Int, Double>()
+                        for (p in TRACK_PIDS) values[p]?.let { extra[p] = it }
+                        if (0x23 !in extra) values[0x22]?.let { extra[0x23] = it }
+                        if (0x42 !in extra) batteryV?.let { extra[0x42] = it }
                         Db.insertTrack(tr.id, TrackPoint(now, g?.latitude, g?.longitude, spd ?: 0.0, rpm ?: 0.0,
-                            g?.let { if (it.hasSpeed()) it.speed * 3.6 else null }))
+                            g?.let { if (it.hasSpeed()) it.speed * 3.6 else null }, extra))
                     } catch (_: Exception) {
                     }
                 }
@@ -523,6 +527,9 @@ object ObdManager {
     }
 
     /** Range left from fuel level and recent economy (trip average once > 5 km, else 30-day average). */
+    /** Readings saved with every second of a drive so the trip can be exported to Excel with the full table. */
+    val TRACK_PIDS = intArrayOf(0x49, 0x11, 0x23, 0x10, 0x2F, 0x63, 0x04, 0x0B, 0x5C, 0x05, 0x06, 0x08, 0x07, 0x09, 0x46, 0x33, 0x5B, 0x7A, 0x7C, 0x0F, 0x78, 0x79, 0x42)
+
     fun rangeKm(): Double? {
         val f = values[0x2F] ?: return null
         val t = engine.current

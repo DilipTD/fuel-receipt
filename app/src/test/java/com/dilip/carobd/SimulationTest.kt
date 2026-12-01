@@ -2601,9 +2601,11 @@ class TripExcelAndMapZoomTest : SimBase() {
         val t0 = System.currentTimeMillis() - 3_600_000L
         val t = Trip(t0, v.id).apply { end = t0 + 23 * 60_000L; distanceKm = 12.03; fuel = 0.49; movingS = 1200.0; maxSpeed = 41.0; maxRpm = 2614.0; maxCoolant = 90.0; hardBrake = 1; idleS = 120.0 }
         Db.insertTrip(t)
-        for (i in 0 until 120) Db.insertTrack(t.id, TrackPoint(t0 + i * 1000L, 22.3797 + i * 0.0001, 69.8375 + i * 0.0001, 20.0 + i % 20, 1500.0 + i * 5, 20.0))
+        for (i in 0 until 120) Db.insertTrack(t.id, TrackPoint(t0 + i * 1000L, 22.3797 + i * 0.0001, 69.8375 + i * 0.0001, 20.0 + i % 20, 1500.0 + i * 5, 20.0, mapOf(0x49 to 22.4, 0x2F to 7.5, 0x05 to 57.0, 0x42 to 14.1, 0x7A to 1.25)))
         val track = Db.track(t.id)
-        val bytes = XlsxBook.build(XlsxBook.tripBook(t, track, v.title))
+        val withPids = track.count { it.pids?.get(0x05) == 57.0 && it.pids?.get(0x42) == 14.1 }
+        if (withPids == 120) Report.ok("Every recorded second keeps its extra readings in the database (120 of 120)") else Report.bad("Only $withPids of ${track.size} points kept their PID readings")
+        val bytes = XlsxBook.build(XlsxBook.tripBook(t, track, "Test Town GJ Start Road", "Other Town GJ End Road"))
         val wb = xml(bytes, "xl/workbook.xml")
         if (wb.contains("Driving records") && wb.contains("Driving Details")) Report.ok("The workbook has the two sheets: Driving records and Driving Details") else Report.bad("Sheets missing: $wb")
         val s1 = xml(bytes, "xl/worksheets/sheet1.xml"); val s2 = xml(bytes, "xl/worksheets/sheet2.xml")
@@ -2611,7 +2613,17 @@ class TripExcelAndMapZoomTest : SimBase() {
         if (summaryOk) Report.ok("The summary sheet carries departure, arrival, time, distance, scores, events, speeds and RPM") else Report.bad("Summary sheet incomplete")
         val rows = Regex("<row ").findAll(s2).count()
         if (rows == 122) Report.ok("The details sheet has a heading, a header row and ${rows - 2} second-by-second rows") else Report.bad("Details rows = $rows (expected 122)")
-        if (s2.contains("<c r=\"B3\"><v>22.3797</v></c>")) Report.ok("Latitude is stored as a number so Excel can sort and chart it") else Report.bad("Latitude cell not numeric: ${s2.take(900)}")
+        if (s2.contains("<v>22.3797</v>")) Report.ok("Latitude is stored as a number so Excel can sort and chart it") else Report.bad("Latitude cell not numeric: ${s2.take(900)}")
+        val hdr = Regex("<c r=\"[A-Z]+2\" t=\"inlineStr\" s=\"2\">").findAll(s2).count()
+        if (hdr == 28) Report.ok("The details header row has all 28 columns in grey bold, like the original file") else Report.bad("Header cells: $hdr (expected 28)")
+        if (s2.contains("Control Module Voltage") && s2.contains("Exhaust Gas Temperature - Bank2 Sensor1") && s2.contains("Particulate Filter (PF) Bank1 Inlet Temperature")) Report.ok("Column names match the original (…Control Module Voltage as the last one)") else Report.bad("Column names differ")
+        if (s2.contains("<v>14.1</v>") && s2.contains("<v>57</v>") && s2.contains("<v>22.4</v>") && s2.contains("<v>1.3</v>")) Report.ok("PID readings (voltage, coolant, pedal, filter pressure) are written into their columns") else Report.bad("PID values missing in sheet 2")
+        if (s1.contains("Test Town GJ Start Road") && s1.contains("Other Town GJ End Road")) Report.ok("Departure and arrival place names are written") else Report.bad("Place names missing")
+        if (s1.contains("<mergeCell ref=\"A1:D1\"/>") && s2.contains("<mergeCell ref=\"A1:AB1\"/>")) Report.ok("Title rows are merged across the table like the original") else Report.bad("Merged title cells missing")
+        TripPlaces.lookup = { _, _, _ -> "Fake Place GJ Spot" }
+        if (TripPlaces.name(act, 22.38, 69.84) == "Fake Place GJ Spot") Report.ok("Place lookup can be replaced and is used for names") else Report.bad("Place lookup")
+        TripPlaces.lookup = { _, _, _ -> null }
+        if (TripPlaces.name(act, 22.38, 69.84).startsWith("22.38")) Report.ok("Without a place name (offline) the coordinates are written instead") else Report.bad("Offline fallback missing")
         val tmp = java.io.File.createTempFile("trip", ".xlsx"); tmp.writeBytes(bytes)
         try {
             val zf = java.util.zip.ZipFile(tmp); val n = zf.size(); zf.close()
