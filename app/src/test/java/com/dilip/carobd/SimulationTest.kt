@@ -2715,11 +2715,13 @@ class FuelioExcelTest : SimBase() {
         // 2. export from the app
         val vid = ObdManager.vehicle.id
         val mk = { d: Int, odo: Double, q: Double, c: Double, full: Boolean, note: String -> FuelLog(0, vid, System.currentTimeMillis() - d * 86_400_000L, odo, q, c, full, note, "Pump A", 22.37, 69.84, "") }
-        val logs = listOf(mk(30, 1000.0, 40.0, 4000.0, true, ""), mk(20, 1400.0, 20.0, 2000.0, false, ""), mk(10, 1800.0, 20.0, 2100.0, true, "after trip [missed]"), mk(2, 2200.0, 35.0, 3600.0, true, "last"))
+        val logs = listOf(mk(30, 1000.0, 40.0, 4000.0, true, ""), mk(20, 1400.0, 20.0, 2000.0, false, ""), mk(10, 1800.0, 20.0, 2100.0, true, "after trip"), mk(2, 2200.0, 35.0, 3600.0, true, "last [missed]"))
         val x = FuelImport.exportXlsx("Test car", logs, "fuel-log-2026-12-01")
         val sx = sheet(x)
         val head = Regex("<c r=\"[A-U]5\" t=\"inlineStr\" s=\"0\"><is><t xml:space=\"preserve\">([^<]*)</t>").findAll(sx).map { it.groupValues[1] }.toList()
         if (head == FuelImport.COLUMNS && head.size == 21 && head[5] == "km/l" && head[20] == "lastupdated") Report.ok("The Excel header row has the 21 Fuelio columns in the same order (Date … lastupdated)") else Report.bad("Header: $head")
+        val st = java.util.zip.ZipInputStream(java.io.ByteArrayInputStream(x)).let { z -> var r = ""; while (true) { val e = z.nextEntry ?: break; if (e.name == "xl/styles.xml") r = z.readBytes().toString(Charsets.UTF_8) }; r }
+        if (st.contains("numFmtId=\"164\" formatCode=\"dd\\-mm\\-yyyy\"")) Report.ok("The dd-mm-yyyy date format is defined in the workbook styles") else Report.bad("Date format 164 missing from styles")
         if (sx.contains("## Vehicle") && sx.contains("## Log") && sx.contains("ImportCSVDateFormat") && sx.contains("yyyy-MM-dd HH:mm")) Report.ok("The ## Vehicle and ## Log blocks are written like the original") else Report.bad("Vehicle / Log blocks missing")
         if (Regex("<c r=\"A6\" s=\"5\"><v>[0-9.]+</v></c>").containsMatchIn(sx)) Report.ok("Dates are real Excel dates formatted dd-mm-yyyy") else Report.bad("Date cell: ${sx.substringAfter("r=\"A6\"").take(80)}")
         val back = FuelImport.parse(FuelImport.decodeAny(x))
