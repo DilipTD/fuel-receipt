@@ -173,7 +173,13 @@ class GaragePage(a: MainActivity) : Page(a) {
                 setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12))
                 addView(LinearLayout(a).apply {
                     gravity = android.view.Gravity.CENTER_VERTICAL
-                    addView(ui.badge(Ic.CAR, col, 44), LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)).apply { rightMargin = ui.dp(12) })
+                    val ref = RefImage.load(a, v.id)
+                    addView(
+                        if (ref != null) android.widget.ImageView(a).apply {
+                            setImageBitmap(ref); scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                            background = ui.rounded(Ui.CARD, 10); clipToOutline = true
+                        } else ui.badge(Ic.CAR, col, 44),
+                        LinearLayout.LayoutParams(ui.dp(if (ref != null) 72 else 44), ui.dp(44)).apply { rightMargin = ui.dp(12) })
                     addView(ui.vbox().apply {
                         addView(ui.tv(v.title, 16f, Ui.WHITE, true))
                         addView(ui.tv("${v.fuel} · ${v.dispL} L · odo ${ui.dist(v.odoKm, 0)}" + (if (v.year > 0) " · ${v.year}" else ""), 12.5f, Ui.DIM))
@@ -191,6 +197,7 @@ class GaragePage(a: MainActivity) : Page(a) {
                         AlertDialog.Builder(a).setTitle("Delete ${v.name} and all its trips, fuel and service history?")
                             .setPositiveButton("Delete") { _, _ ->
                                 Docs.purge(a, v.id)
+                                RefImage.file(a, v.id).delete()
                                 Db.deleteVehicle(v.id)
                                 if (v.id == Prefs.activeVehicle) { Prefs.activeVehicle = 0; ObdManager.reloadVehicle() }
                                 onShow()
@@ -204,7 +211,7 @@ class GaragePage(a: MainActivity) : Page(a) {
             }
             box.addView(card, ui.lp(10))
         }
-        box.addView(ui.btn("+ Add vehicle", Ui.GOOD) { edit(Vehicle()) }, ui.lp(14))
+        box.addView(ui.btn("+ Add vehicle", Ui.GOOD) { VehicleWizard(this) { onShow() }.show() }, ui.lp(14))
         box.addView(ui.tv("Tip: speed limit drives overspeed alerts; RPM limit drives over-rev alerts. " +
                 "Fuel correction is set automatically from the Fuel log (full-to-full fills).", 12f, Ui.DIM), ui.lp())
     }

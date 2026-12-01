@@ -2287,3 +2287,106 @@ class FuelTypesTest : SimBase() {
         Report.flush("Fuel types")
     }
 }
+
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class VehicleWizardTest : SimBase() {
+    private var cur: VehicleWizard? = null
+    private fun top(): android.view.View = cur!!.decor!!
+    private fun tap(tag: String): Boolean {
+        val v = top().findViewWithTag<android.view.View>(tag) ?: return false
+        return v.performClick()
+    }
+    private fun png(): ByteArray {
+        val b = android.graphics.Bitmap.createBitmap(40, 20, android.graphics.Bitmap.Config.ARGB_8888)
+        val o = java.io.ByteArrayOutputStream(); b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o); return o.toByteArray()
+    }
+
+    @Test
+    fun wizard() {
+        prep(); launch()
+        Report.head("Add vehicle wizard")
+        val cat = VehicleCatalog.makes
+        if (cat.size >= 50 && cat.map { it.name }.distinct().size == cat.size && cat.all { it.name.isNotBlank() }) Report.ok("Catalogue: ${cat.size} manufacturers, ${cat.sumOf { it.models.size }} models") else Report.bad("Catalogue ${cat.size}")
+        val tata = VehicleCatalog.make("tata")
+        val nex = VehicleCatalog.model("Tata", "nexon")
+        if (tata != null && listOf("Harrier", "Hexa", "Indica", "Aria", "Bolt", "Ace", "Magic", "Movus", "Indigo").all { m -> tata.models.any { it.name == m } } && nex != null && "Electric (EV)" in nex.fuels)
+            Report.ok("Manufacturer and model lists hold the models of the screenshots, with the fuels each is sold with") else Report.bad("Tata models")
+        if (VehicleCatalog.makes.flatMap { m -> m.models.flatMap { it.fuels } }.all { it in Fuels.all.map { f -> f.name } }) Report.ok("Every fuel named in the catalogue exists in the fuel list") else Report.bad("Unknown fuel in catalogue")
+        if (VehicleCatalog.searchMakes("mer").any { it.name == "Mercedes-Benz" } && VehicleCatalog.searchModels(tata, "har").map { it.name } == listOf("Harrier")) Report.ok("Search narrows makes and models while typing") else Report.bad("Search")
+        if (VehicleCatalog.defaultTank(nex, "Electric (EV)") == 40.0 && VehicleCatalog.defaultTank(nex, "CNG") == 12.0 && VehicleCatalog.defaultDisp(nex, "Electric (EV)") == 0.0 && VehicleCatalog.defaultTank(nex, "Petrol") == 44.0)
+            Report.ok("Tank defaults follow the fuel: kWh for electric, kg for CNG, litres otherwise") else Report.bad("Tank defaults")
+
+        val summaries = ArrayList<String>()
+        RefImage.http = { u ->
+            summaries += u
+            when {
+                u.contains("api/rest_v1/page/summary/Tata_Nexon") -> """{"type":"standard","thumbnail":{"source":"https://img.test/nexon.png"}}""".toByteArray()
+                u.contains("w/api.php") -> """{"query":{"search":[]}}""".toByteArray()
+                u == "https://img.test/nexon.png" -> png()
+                else -> null
+            }
+        }
+        val before = Db.vehicles().size
+        var done = false
+        val w = VehicleWizard(GaragePage(act)) { done = true }
+        cur = w; w.show(); idle(300)
+        if (w.step == 1 && top().findViewWithTag<android.view.View>("make:Manual Entry") != null && top().findViewWithTag<android.view.View>("make:Tata") != null && top().findViewWithTag<android.view.View>("search") != null)
+            Report.ok("Step 1 shows Manual Entry, a search box and a tile for each manufacturer") else Report.bad("Step 1 content")
+        tap("make:Tata"); idle(300)
+        if (w.step == 2 && w.make == "Tata" && top().findViewWithTag<android.view.View>("model:Harrier") != null && top().findViewWithTag<android.view.View>("model:manual") != null)
+            Report.ok("Choosing a manufacturer opens step 2 with its models and Manual Entry") else Report.bad("Step 2 content step=${w.step} make=${w.make}")
+        tap("model:Nexon"); idle(300)
+        val ok3 = w.step == 3 && w.model == "Nexon" && w.fuel == "Petrol" && top().findViewWithTag<android.view.View>("fuel:Hydrogen (fuel cell)") != null && top().findViewWithTag<android.view.View>("fuel:Diesel") != null
+        if (ok3) Report.ok("Choosing a model opens step 3 with the fuel list and the model's first fuel selected") else Report.bad("Step 3 content step=${w.step} fuel=${w.fuel}")
+        val gotImage = waitFor(6000) { top().findViewWithTag<android.view.View>("refimage") != null }
+        if (gotImage && summaries.any { it.contains("Tata_Nexon") }) Report.ok("A reference picture is found and shown") else Report.bad("Reference picture missing: $summaries")
+        tap("fuel:Electric (EV)"); idle(200)
+        if (w.fuel == "Electric (EV)") Report.ok("The fuel type can be changed in step 3") else Report.bad("Fuel not changed ${w.fuel}")
+        val regBtn = findButton(top(), "Register")
+        if (regBtn != null) regBtn.performClick() else Report.bad("Register button missing")
+        idle(500)
+        val v = Db.vehicles().maxByOrNull { it.id }
+        if (done && Db.vehicles().size == before + 1 && v != null && v.make == "Tata" && v.model == "Nexon" && v.fuel == "Electric (EV)" && v.tankL == 40.0 && v.name == "Tata Nexon" && v.id == Prefs.activeVehicle)
+            Report.ok("Register saves Tata Nexon as an electric vehicle with a 40 kWh battery and makes it the active vehicle") else Report.bad("Saved vehicle: ${v?.name} ${v?.fuel} ${v?.tankL} done=$done")
+        if (v != null && RefImage.file(act, v.id).exists() && RefImage.load(act, v.id) != null) Report.ok("The reference picture is kept with the vehicle") else Report.bad("Picture not kept")
+        if (v != null && Maint.defaultsFor(v.fuel).isNotEmpty() && Db.maintItems(v.id).isNotEmpty()) Report.ok("The service plan for the chosen fuel is created") else Report.bad("Service plan")
+
+        // manual entry of a make and a model that are not in the list, and a failed picture search
+        RefImage.http = { null }
+        var done2 = false
+        val w2 = VehicleWizard(GaragePage(act)) { done2 = true }
+        cur = w2; w2.show(); idle(200)
+        tap("make:Manual Entry"); idle(200)
+        val dlgNow = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
+        val et = dlgNow?.window?.decorView?.let { findEdit(it) }
+        et?.setText("Zzyzx Motors"); dlgNow?.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.performClick(); idle(300)
+        if (w2.step == 2 && w2.make == "Zzyzx Motors") Report.ok("Manual Entry accepts a manufacturer that is not listed") else Report.bad("Manual make step=${w2.step} make=${w2.make}")
+        tap("model:manual"); idle(200)
+        val d2 = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
+        findEdit(d2!!.window!!.decorView)?.setText("Rover 9"); d2.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick(); idle(500)
+        if (w2.step == 3 && w2.model == "Rover 9") Report.ok("Manual Entry accepts a model that is not listed") else Report.bad("Manual model step=${w2.step}")
+        waitFor(6000) { (top().findViewWithTag<android.view.View>("refstatus") as? android.widget.TextView)?.text?.toString().orEmpty().startsWith("No reference") }
+        idle(300)
+        val st = (top().findViewWithTag<android.view.View>("refstatus") as? android.widget.TextView)?.text?.toString().orEmpty()
+        if (st.startsWith("No reference picture") && findButton(top(), "Search the web") != null) Report.ok("When no picture is found the wizard says so and offers a web search") else Report.bad("Failed search state: '$st'")
+        w2.back(); idle(100)
+        if (w2.step == 2) Report.ok("Back returns to the previous step") else Report.bad("Back step=${w2.step}")
+        RefImage.http = { null }
+        Report.flush("Vehicle wizard")
+    }
+
+    private fun findButton(root: android.view.View, text: String): android.widget.Button? {
+        if (root is android.widget.Button && root.text.toString().contains(text)) return root
+        if (root is android.view.ViewGroup) for (i in 0 until root.childCount) findButton(root.getChildAt(i), text)?.let { return it }
+        return null
+    }
+    private fun findEdit(root: android.view.View): android.widget.EditText? {
+        if (root is android.widget.EditText) return root
+        if (root is android.view.ViewGroup) for (i in 0 until root.childCount) findEdit(root.getChildAt(i))?.let { return it }
+        return null
+    }
+}
