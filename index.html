@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dr. Vittu OBDII Pro – car diagnostics, trips and road assistant</title>
+<meta name="description" content="Dr. Vittu OBDII Pro connects to an ELM327 OBD-II adapter and gives live gauges, trip and fuel logs, fault-code help and a voice road assistant. Your data stays on your phone.">
+<style>
+:root{--bg:#0b1020;--card:#141b30;--line:#26304d;--txt:#e8ecf8;--dim:#9aa6c4;--acc:#35b6ff;--good:#3ddc97;--warn:#ffb547}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--acc)}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+header.top{position:sticky;top:0;z-index:5;background:rgba(11,16,32,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:16px;min-height:56px;flex-wrap:wrap}
+.brand{font-weight:700;color:var(--txt);text-decoration:none;margin-right:auto}
+nav a{color:var(--dim);text-decoration:none;margin-left:16px;font-size:14px;padding:6px 0;border-bottom:2px solid transparent}
+nav a.on,nav a:hover{color:var(--txt);border-color:var(--acc)}
+.hero{padding:56px 0 36px;display:grid;grid-template-columns:1.1fr .9fr;gap:32px;align-items:center}
+.hero h1{font-size:clamp(30px,5vw,46px);line-height:1.15;margin:0 0 14px}
+.hero p.lead{color:var(--dim);font-size:18px;margin:0 0 22px}
+.btn{display:inline-block;background:var(--acc);color:#04121e;font-weight:700;border-radius:12px;padding:12px 20px;text-decoration:none;margin:0 10px 10px 0}
+.btn.alt{background:transparent;color:var(--txt);border:1px solid var(--line)}
+.note{font-size:13px;color:var(--dim)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:12px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.card h3{margin:0 0 6px;font-size:17px}
+.card p{margin:0;color:var(--dim);font-size:15px}
+h2{font-size:26px;margin:44px 0 10px}
+.pill{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:99px;padding:2px 10px;color:var(--dim);margin-right:6px}
+ul.tick{list-style:none;padding:0;margin:0}
+ul.tick li{padding:6px 0 6px 28px;position:relative}
+ul.tick li:before{content:"✓";position:absolute;left:0;color:var(--good);font-weight:700}
+.warn{border-left:4px solid var(--warn);background:#2a2314;border-radius:8px;padding:12px 16px;color:#f3dfb5;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600}
+.doc{max-width:760px;padding:36px 0 60px}
+.doc h1{font-size:32px;margin:0 0 6px}
+.doc h2{font-size:21px;margin:30px 0 6px}
+.doc p,.doc li{color:#cfd7ee}
+footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--dim);font-size:14px}
+footer a{margin-right:14px}
+.view{display:none}.view.on{display:block}
+@media(max-width:720px){.hero{grid-template-columns:1fr;padding-top:34px}nav a{margin-left:12px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#home">Dr. Vittu OBDII Pro</a>
+  <nav>
+    <a href="#home" data-v="home">App</a>
+    <a href="#privacy" data-v="privacy">Privacy policy</a>
+    <a href="#terms" data-v="terms">Terms of use</a>
+    <a href="#support" data-v="support">Support</a>
+  </nav>
+</div></header>
+
+<!-- ============ HOME ============ -->
+<main id="home" class="view"><div class="wrap">
+  <section class="hero">
+    <div>
+      <span class="pill">Android</span><span class="pill">ELM327 OBD-II</span><span class="pill">No ads · no account</span>
+      <h1>Know your car. Drive with confidence.</h1>
+      <p class="lead">Plug in a low-cost ELM327 adapter and Dr. Vittu OBDII Pro turns your phone into a live dashboard, trip and fuel log, fault-code helper and voice road assistant. Everything stays on your phone.</p>
+      <a class="btn" href="#get">Get the app</a><a class="btn alt" href="#features">See features</a>
+      <p class="note">Developed by Dilip Kumar TD. Needs an ELM327 Bluetooth or Wi-Fi adapter for live car data.</p>
+    </div>
+    <svg viewBox="0 0 320 260" role="img" aria-label="Illustration of a dashboard gauge" style="width:100%;height:auto">
+      <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#3ddc97"/><stop offset=".6" stop-color="#35b6ff"/><stop offset="1" stop-color="#ffb547"/></linearGradient></defs>
+      <rect x="6" y="6" width="308" height="248" rx="26" fill="#141b30" stroke="#26304d"/>
+      <path d="M60 190 A100 100 0 1 1 260 190" fill="none" stroke="#26304d" stroke-width="16" stroke-linecap="round"/>
+      <path d="M60 190 A100 100 0 0 1 215 108" fill="none" stroke="url(#g)" stroke-width="16" stroke-linecap="round"/>
+      <line x1="160" y1="160" x2="214" y2="112" stroke="#e8ecf8" stroke-width="5" stroke-linecap="round"/><circle cx="160" cy="160" r="9" fill="#e8ecf8"/>
+      <text x="160" y="218" text-anchor="middle" fill="#e8ecf8" font-size="28" font-weight="700">2,450</text>
+      <text x="160" y="238" text-anchor="middle" fill="#9aa6c4" font-size="12">RPM</text>
+      <rect x="28" y="28" width="82" height="26" rx="13" fill="#1d2748"/><text x="69" y="46" text-anchor="middle" fill="#3ddc97" font-size="12">Coolant 88°C</text>
+      <rect x="210" y="28" width="82" height="26" rx="13" fill="#1d2748"/><text x="251" y="46" text-anchor="middle" fill="#35b6ff" font-size="12">Battery 14.1V</text>
+    </svg>
+  </section>
+
+  <h2 id="features">What it does</h2>
+  <div class="grid">
+    <div class="card"><h3>Live gauges</h3><p>Speed, RPM, temperatures, load, fuel level, battery voltage and many more readings, read straight from the car's computer.</p></div>
+    <div class="card"><h3>Fault codes explained</h3><p>Read and clear fault codes, see freeze-frame data and get plain-language possible causes. Guidance only; confirm with a mechanic.</p></div>
+    <div class="card"><h3>Trips and driving score</h3><p>Automatic trip recording with route, fuel used, economy, and a driving score with tips to drive smoother.</p></div>
+    <div class="card"><h3>Fuel log</h3><p>Log fill-ups with price, station and receipt photo. Import and export CSV, and the app learns your fuel correction factor from real fills.</p></div>
+    <div class="card"><h3>Any fuel type</h3><p>Petrol, diesel, CNG, LPG, ethanol blends, biodiesel, hybrids, plug-in, electric and hydrogen, each with its own maths and service plan.</p></div>
+    <div class="card"><h3>Add vehicle in 3 steps</h3><p>Pick the manufacturer, the model, then the specification. Add a reference or your own photo.</p></div>
+    <div class="card"><h3>Service and documents</h3><p>Service reminders by distance and date, plus a folder for RC, insurance, PUC and licence with expiry alerts.</p></div>
+    <div class="card"><h3>Road assistant (Pro)</h3><p>Spoken speed limits, speed-breaker and hazard warnings, voice commands and an optional camera sign reader. A driver aid only.</p></div>
+    <div class="card"><h3>Private by design</h3><p>No account, no ads, no analytics. Backups go only where you choose. Delete everything with one tap.</p></div>
+  </div>
+
+  <h2>Free and Pro</h2>
+  <div class="grid">
+    <div class="card"><h3>Free</h3><ul class="tick"><li>Live data and gauges</li><li>Fault-code reading</li><li>Trips, fuel, service and documents</li><li>Backups and CSV import / export</li></ul></div>
+    <div class="card"><h3>Pro</h3><ul class="tick"><li>Road assistant and voice commands</li><li>Drive vision camera aids</li><li>Trip replay</li><li>One-time lifetime purchase or yearly subscription, paid through Google Play</li></ul></div>
+  </div>
+
+  <h2 id="get">Get the app</h2>
+  <div class="card">
+    <p style="color:var(--txt)">Dr. Vittu OBDII Pro is being prepared for Google Play. The store link will appear here when the listing is live.</p>
+    <p class="note">What you need: an Android phone (7.0 or newer) and an ELM327 adapter plugged into the car's OBD-II port. Choose a good-quality adapter.</p>
+  </div>
+
+  <h2>Please note</h2>
+  <div class="warn">Do not use the app while driving; set it up first or let a passenger use it. Readings, fault explanations and sign recognition are aids and can be wrong. The app never controls the car. Speed limits and hazards come from OpenStreetMap and may be missing or out of date.</div>
+</div></main>
+
+<!-- ============ PRIVACY ============ -->
+<main id="privacy" class="view"><div class="wrap doc">
+<h1>Privacy Policy</h1>
+<p class="note">Dr. Vittu OBDII Pro · developer Dilip Kumar TD · last updated 1 December 2026</p>
+<h2>In short</h2>
+<p>Your data stays on your phone. The app has no user accounts, no advertising, no analytics and no tracking. The developer does not receive, collect or sell your personal data.</p>
+<h2>Information the app handles</h2>
+<ul>
+<li><b>Vehicle data from your OBD adapter:</b> speed, RPM, temperatures, fuel level, fault codes, battery voltage, odometer and similar readings, plus vehicle details you enter (name, make, model, VIN, registration, insurance, service details).</li>
+<li><b>Vehicle documents and photos you add:</b> pictures or PDFs of papers such as the registration certificate, insurance, PUC or licence, receipt photos, and vehicle photos taken with the camera or chosen from your gallery. They are kept in the app's private storage.</li>
+<li><b>Precise location (GPS):</b> for trip routes, speed, the road assistant (speed limit, direction, hazards), parking position and petrol-station position of a fill-up.</li>
+<li><b>Fuel data you enter:</b> litres, price, station, notes and an optional receipt photo.</li>
+<li><b>Bluetooth / Wi-Fi adapter details:</b> name and address of the adapter you choose, so the app can reconnect.</li>
+<li><b>Camera and microphone (optional):</b> the camera for receipt, document and vehicle photos and for the optional driver-assist sign reader; the microphone only for voice commands. Camera pictures used by the sign reader are analysed on the phone and are not saved or sent. Audio is not recorded, stored or sent by the app.</li>
+</ul>
+<p>All of this is stored only on your device. Nothing is uploaded to the developer.</p>
+<h2>How it is used</h2>
+<ul>
+<li>To show live gauges, record trips, and calculate economy and driving scores.</li>
+<li>To announce speed limits, speed breakers, cameras and school or hospital zones while you drive.</li>
+<li>To suggest possible causes of fault codes and maintenance reminders using rules on your phone. No data is sent to an AI service.</li>
+<li>To create backups that you control.</li>
+</ul>
+<p>We do not use your data for advertising, profiling or sale to third parties.</p>
+<h2>Location and background use</h2>
+<p>If the road assistant or background watch is on, the app keeps running with a visible notification and uses your location while the engine or adapter is active, even with the screen off. You can turn this off in Settings or by denying the location permission. The app does not request the separate "background location" permission; it uses a foreground service with a notification.</p>
+<h2>Services the app contacts</h2>
+<p>Some features need the internet. Only what is needed is sent, and none of it goes to the developer.</p>
+<table>
+<tr><th>Service</th><th>Why</th><th>What it sees</th></tr>
+<tr><td>OpenStreetMap tile servers</td><td>Map tiles</td><td>Your IP address and the tile you view</td></tr>
+<tr><td>Overpass API (OpenStreetMap)</td><td>Road speed limit, hazards, nearest petrol station</td><td>Coordinates near you</td></tr>
+<tr><td>Open-Meteo</td><td>Weather for trips and alerts</td><td>Approximate coordinates</td></tr>
+<tr><td>Wikipedia</td><td>Reference picture when you add a vehicle</td><td>The make and model you chose, and your IP address</td></tr>
+<tr><td>Your own MQTT broker / Home Assistant</td><td>Only if you turn it on in Settings</td><td>Live car readings and car location, sent to the address you enter. The password stays on the phone and is left out of backups.</td></tr>
+<tr><td>Google Play</td><td>Pro purchase and subscription</td><td>Handled by Google. The app only learns whether Pro is active.</td></tr>
+</table>
+<p>These services have their own privacy policies. Their data is open data and can be inaccurate. Your speech may be processed by your phone maker's speech service when you use voice commands, depending on your phone.</p>
+<h2>Backups and cloud</h2>
+<p>Backup lets you save one file (trips, routes, fuel log, receipts, documents, service, alerts, settings) to a place you pick: the phone or your own cloud storage. It goes directly to the provider you choose; the developer never sees it. Anyone with access to that file or account can read it. Android's automatic backup may copy app data to your Google account if you have it turned on in Android settings; that is controlled by Google and your phone.</p>
+<h2>Sharing</h2>
+<p>We do not sell or share your data. Data leaves the app only when you choose to share a report or trip, save a backup, or use the services above. Information may be disclosed if required by law.</p>
+<h2>Retention and deletion</h2>
+<p>Data stays on your phone until you delete it. Swipe a drive, fill-up, service record, document or alert to delete it, or use <b>More → Privacy &amp; legal → Delete all my data</b>. Uninstalling the app removes its local data. Backup files saved elsewhere must be deleted by you in that location. Because there is no account and the developer holds no copy of your data, there is nothing to request from the developer.</p>
+<h2>Security</h2>
+<p>Data is kept in the app's private storage, protected by Android. Network requests use HTTPS. No storage is perfectly secure, and backups in cloud storage are protected only by that provider.</p>
+<h2>Your choices and rights</h2>
+<p>You can use the app without granting optional permissions (the related features will not work), export your data with Backup, delete it as described above, and withdraw consent by turning features off or uninstalling. Depending on where you live (for example India's Digital Personal Data Protection Act, 2023, or the GDPR) you may have rights to access, correct or erase your data; you can do all of this directly in the app.</p>
+<h2>Children</h2>
+<p>The app is for drivers and vehicle owners and is not directed at children under 13 (or the age required in your country). We do not knowingly collect children's data.</p>
+<h2>Changes</h2>
+<p>If this policy changes, the new version will be shown in the app (More → Privacy &amp; legal) and on this page, with a new date at the top.</p>
+<h2>Contact</h2>
+<p>Developer: Dilip Kumar TD. <span class="mail">Contact e-mail: to be added.</span></p>
+</div></main>
+
+<!-- ============ TERMS ============ -->
+<main id="terms" class="view"><div class="wrap doc">
+<h1>Terms of Use</h1>
+<p class="note">Dr. Vittu OBDII Pro · last updated 1 December 2026</p>
+<h2>Acceptance</h2><p>By installing or using the app you agree to these terms. If you do not agree, do not use the app.</p>
+<h2>Licence</h2><p>You get a personal, non-exclusive, non-transferable licence to use the app on your own devices. You may not copy, sell, rent, reverse-engineer (except where the law allows) or remove the developer credit.</p>
+<h2>Do not use while driving</h2><p>Do not operate or read the app while driving. Set it up before you start and let a passenger use it, or rely on voice announcements. You are fully responsible for driving safely and obeying traffic laws.</p>
+<h2>Diagnostics are a guide only</h2><p>Readings, fault-code explanations, cause suggestions, health scores, range and economy estimates are produced by rules and calculations on your phone. They can be wrong or incomplete. Confirm faults with a qualified mechanic before repairs, and do not ignore dashboard warning lights.</p>
+<h2>Sign recognition is a driver aid, not a safety system</h2><p>The camera aids (sign reading, lane lines, vehicle ahead, estimated distance, lane-departure and collision warnings) are an aid only. Distance and lane position are estimated from one phone camera and can be wrong; pedestrians are not detected. The app gives spoken and on-screen warnings only and never steers, brakes, accelerates or controls the car. The recognition model was trained on German road signs and can miss, misread or invent signs, especially in glare, darkness or rain, and signs in other countries can look different. Always watch the road and obey the real signs. Mount the phone firmly and do not touch it while driving.</p>
+<h2>Speed limits and road data</h2><p>Speed limits, hazards and station names come from OpenStreetMap contributors and may be missing, outdated or wrong. Your speedometer and the road signs always take priority.</p>
+<h2>Adapter and vehicle</h2><p>Use a good-quality ELM327 adapter. Leaving an adapter plugged in for long periods, or sending commands to a vehicle, can in rare cases affect its electronics or battery. Clearing fault codes erases stored data in the car's computer; do it knowingly. You use the app and any adapter at your own risk.</p>
+<h2>Pro purchases</h2><p>Some driver-assist features need Pro in the Google Play version. Pro is a one-time lifetime purchase or a yearly subscription, both paid through Google Play. The subscription renews every year until you cancel it in Google Play (Play Store → profile → Payments and subscriptions). Refunds follow Google Play's refund policy. Free features stay free. The developer never sees your payment details. Prices are shown in your currency by Google Play before you buy. Pro belongs to your Google account and can be restored on a new phone with More → Pro → Restore purchases.</p>
+<h2>Your data</h2><p>You own your data. How it is handled is described in the <a href="#privacy">Privacy Policy</a>.</p>
+<h2>No warranty and liability</h2><p>The app is provided "as is" without warranty. To the extent the law allows, the developer is not liable for any loss or damage arising from use of the app, an adapter, or reliance on its readings or warnings.</p>
+<h2>Changes</h2><p>These terms may be updated. The new version will be shown in the app and on this page.</p>
+</div></main>
+
+<!-- ============ SUPPORT ============ -->
+<main id="support" class="view"><div class="wrap doc">
+<h1>Support</h1>
+<p class="note">Dr. Vittu OBDII Pro · developer Dilip Kumar TD</p>
+<h2>Contact</h2>
+<p><span class="mail">Support e-mail: to be added.</span></p>
+<h2>Common questions</h2>
+<h2 style="font-size:17px">The app does not connect to my adapter</h2>
+<p>Pair the ELM327 adapter in your phone's Bluetooth settings first (usual PIN 1234 or 0000), then choose it in the app. Turn the ignition on. For Wi-Fi adapters, join the adapter's Wi-Fi network before connecting. Very cheap clone adapters are often unreliable; a good-quality adapter helps.</p>
+<h2 style="font-size:17px">Some readings are missing</h2>
+<p>Each car reports only the readings it supports. The app shows what your car offers.</p>
+<h2 style="font-size:17px">How do I delete my data?</h2>
+<p>More → Privacy &amp; legal → Delete all my data. There is no account to delete.</p>
+<h2 style="font-size:17px">How do I restore or cancel Pro?</h2>
+<p>Restore: More → Pro → Restore purchases. Cancel a subscription: Google Play → profile → Payments and subscriptions.</p>
+<h2 style="font-size:17px">Import my Fuelio fuel log</h2>
+<p>Fuel → Import CSV and choose the file. The app reads common column layouts and units automatically and shows what it found before importing.</p>
+</div></main>
+
+<footer><div class="wrap">
+  <a href="#home">App</a><a href="#privacy">Privacy policy</a><a href="#terms">Terms of use</a><a href="#support">Support</a>
+  <div style="margin-top:10px">© 2026 Dilip Kumar TD. Map data © OpenStreetMap contributors. Other names are trademarks of their owners.</div>
+</div></footer>
+
+<script>
+(function(){
+  var views=['home','privacy','terms','support'];
+  var SUPPORT_EMAIL=""; // set when known; shown on Privacy and Support pages
+  if(SUPPORT_EMAIL){document.querySelectorAll('.mail').forEach(function(e){e.textContent="Contact e-mail: "+SUPPORT_EMAIL;});}
+  function show(){
+    var h=(location.hash||'#home').slice(1);
+    var v=views.indexOf(h)>=0?h:'home';
+    views.forEach(function(n){document.getElementById(n).classList.toggle('on',n===v);});
+    document.querySelectorAll('nav a').forEach(function(a){a.classList.toggle('on',a.getAttribute('data-v')===v);});
+    if(views.indexOf(h)>=0||!location.hash)window.scrollTo(0,0);
+  }
+  window.addEventListener('hashchange',show);show();
+})();
+</script>
+</body>
+</html>
