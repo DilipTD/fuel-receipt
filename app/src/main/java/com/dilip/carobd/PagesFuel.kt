@@ -73,20 +73,15 @@ class FuelPage(a: MainActivity) : Page(a) {
         val v = ObdManager.vehicle
         val logs = Db.fuelLogs(v.id)
         if (logs.isEmpty()) { ui.toast("No fill-ups to export"); return }
-        AlertDialog.Builder(a).setTitle("Export fuel log")
-            .setItems(arrayOf("Excel (.xlsx) – Fuelio layout", "CSV – Fuelio layout")) { _, which ->
-                val day = ui.date(System.currentTimeMillis(), "yyyy-MM-dd")
-                val name = v.name.ifBlank { "My car" }
-                val xl = which == 0
-                exportBytes = if (xl) FuelImport.exportXlsx(name, logs, "fuel-log-$day") else FuelImport.export(name, logs).toByteArray(Charsets.UTF_8)
-                exportCount = logs.size
-                val i = android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).apply {
-                    addCategory(android.content.Intent.CATEGORY_OPENABLE)
-                    type = if (xl) "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" else "text/csv"
-                    putExtra(android.content.Intent.EXTRA_TITLE, "fuel-log-$day." + if (xl) "xlsx" else "csv")
-                }
-                @Suppress("DEPRECATION") a.startActivityForResult(i, REQ_EXPORT)
-            }.setNegativeButton("Cancel", null).show()
+        val day = ui.date(System.currentTimeMillis(), "yyyy-MM-dd")
+        exportBytes = FuelImport.exportXlsx(v.name.ifBlank { "My car" }, logs, "fuel-log-$day")
+        exportCount = logs.size
+        val i = android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(android.content.Intent.CATEGORY_OPENABLE)
+            type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            putExtra(android.content.Intent.EXTRA_TITLE, "fuel-log-$day.xlsx")
+        }
+        @Suppress("DEPRECATION") a.startActivityForResult(i, REQ_EXPORT)
     }
 
     /** Called with the place the user chose: writes the file there. */
@@ -97,7 +92,10 @@ class FuelPage(a: MainActivity) : Page(a) {
     }
 
     private fun pickImport() {
-        val i = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(android.content.Intent.CATEGORY_OPENABLE); type = "*/*" }
+        val i = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(android.content.Intent.CATEGORY_OPENABLE); type = "*/*"
+            putExtra(android.content.Intent.EXTRA_MIME_TYPES, arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/octet-stream", "application/zip"))
+        }
         @Suppress("DEPRECATION") a.startActivityForResult(i, REQ_IMPORT)
     }
 
@@ -135,9 +133,18 @@ class FuelPage(a: MainActivity) : Page(a) {
             setOnClickListener { a.selectedFuelId = 0; a.show("FuelAdd") }
             ui.pressAnim(this)
         }
+        fun round(ic: Ic, desc: String, tag: String, go: () -> Unit) = ui.iconView(ic, Ui.WHITE, 22).apply {
+            background = ui.rounded(Ui.CARD, 26)
+            setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10))
+            contentDescription = desc; this.tag = tag
+            setOnClickListener { go() }
+            ui.pressAnim(this)
+        }
         box.addView(LinearLayout(a).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(ui.tv("Fill-ups", 30f, Ui.WHITE, true), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            addView(round(Ic.DOWNLOAD, "Import fuel log from Excel", "fuel_import") { pickImport() }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)).apply { rightMargin = ui.dp(8) })
+            addView(round(Ic.UPLOAD, "Export fuel log to Excel", "fuel_export") { pickExport() }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)).apply { rightMargin = ui.dp(10) })
             addView(add, LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)))
         })
         box.addView(ui.row(
@@ -145,7 +152,6 @@ class FuelPage(a: MainActivity) : Page(a) {
                 ui.btn(l, if (m == mode) Ui.ACC else Ui.CARD) { mode = m; onShow() }
             }.toTypedArray()), ui.lp(8))
 
-        box.addView(ui.row(ui.btn("Import", Ui.CARD) { pickImport() }, ui.btn("Export", Ui.CARD) { pickExport() }), ui.lp(8))
         if (logs.isEmpty()) {
             box.addView(ui.iconCard(Ic.FUEL, Ui.ORANGE, "No fill-ups yet", "Tap + to add your first one") { a.selectedFuelId = 0; a.show("FuelAdd") }, ui.lp(14))
             return

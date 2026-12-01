@@ -2700,6 +2700,13 @@ class FuelioExcelTest : SimBase() {
     fun fuelio() {
         prep(); launch()
         Report.head("Fuel log in Fuelio layout (Excel and CSV)")
+        act.show("Fuel"); idle(500)
+        val fv = act.pages["Fuel"]!!.view
+        val imp = fv.findViewWithTag<android.view.View>("fuel_import"); val exp = fv.findViewWithTag<android.view.View>("fuel_export")
+        val par = imp?.parent as? android.view.ViewGroup
+        if (imp != null && exp != null && par != null && exp.parent === par && par.indexOfChild(imp) == par.childCount - 3 && par.indexOfChild(exp) == par.childCount - 2) Report.ok("Import and Export are icons placed just left of the + button") else Report.bad("Import/Export icons not in place (import=$imp export=$exp)")
+        val labels = allViews(fv).filterIsInstance<android.widget.TextView>().map { it.text.toString() }
+        if (labels.none { it == "Import CSV" || it == "Export CSV" || it == "Import" || it == "Export" }) Report.ok("The old text buttons are gone from the Fuel page") else Report.bad("Old buttons still present: $labels")
         // 1. a Fuelio .xlsx exactly as exported by another app (dates as real dates, many numbers stored as text)
         val src = javaClass.classLoader!!.getResourceAsStream("fuelio_sample.xlsx")!!.readBytes()
         val p = FuelImport.parse(FuelImport.decodeAny(src))
