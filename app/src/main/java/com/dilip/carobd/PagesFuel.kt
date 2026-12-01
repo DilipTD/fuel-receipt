@@ -66,25 +66,34 @@ class FuelPage(a: MainActivity) : Page(a) {
     override fun build(): View { box = ui.col(); return ui.scroll(box) }
 
     companion object { const val REQ_IMPORT = 93; const val REQ_EXPORT = 94 }
-    private var exportText = ""
+    private var exportBytes = ByteArray(0)
+    private var exportCount = 0
 
     private fun pickExport() {
         val v = ObdManager.vehicle
         val logs = Db.fuelLogs(v.id)
         if (logs.isEmpty()) { ui.toast("No fill-ups to export"); return }
-        exportText = FuelImport.export(v.name.ifBlank { "My car" }, logs)
-        val i = android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).apply {
-            addCategory(android.content.Intent.CATEGORY_OPENABLE); type = "text/csv"
-            putExtra(android.content.Intent.EXTRA_TITLE, "fuel-log-" + ui.date(System.currentTimeMillis(), "yyyy-MM-dd") + ".csv")
-        }
-        @Suppress("DEPRECATION") a.startActivityForResult(i, REQ_EXPORT)
+        AlertDialog.Builder(a).setTitle("Export fuel log")
+            .setItems(arrayOf("Excel (.xlsx) – Fuelio layout", "CSV – Fuelio layout")) { _, which ->
+                val day = ui.date(System.currentTimeMillis(), "yyyy-MM-dd")
+                val name = v.name.ifBlank { "My car" }
+                val xl = which == 0
+                exportBytes = if (xl) FuelImport.exportXlsx(name, logs, "fuel-log-$day") else FuelImport.export(name, logs).toByteArray(Charsets.UTF_8)
+                exportCount = logs.size
+                val i = android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                    type = if (xl) "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" else "text/csv"
+                    putExtra(android.content.Intent.EXTRA_TITLE, "fuel-log-$day." + if (xl) "xlsx" else "csv")
+                }
+                @Suppress("DEPRECATION") a.startActivityForResult(i, REQ_EXPORT)
+            }.setNegativeButton("Cancel", null).show()
     }
 
-    /** Called with the place the user chose: writes the CSV there. */
+    /** Called with the place the user chose: writes the file there. */
     fun exportPicked(uri: android.net.Uri?) {
         if (uri == null) return
-        val ok = try { a.contentResolver.openOutputStream(uri, "wt")?.use { it.write(exportText.toByteArray(Charsets.UTF_8)) } != null } catch (_: Exception) { false }
-        ui.toast(if (ok) "Fuel log saved (${exportText.lines().count { it.isNotBlank() } - 5} fill-ups)" else "Could not save the file")
+        val ok = try { a.contentResolver.openOutputStream(uri, "wt")?.use { it.write(exportBytes) } != null } catch (_: Exception) { false }
+        ui.toast(if (ok) "Fuel log saved ($exportCount fill-ups)" else "Could not save the file")
     }
 
     private fun pickImport() {
@@ -95,7 +104,7 @@ class FuelPage(a: MainActivity) : Page(a) {
     /** Called with the chosen file: reads it, shows what was found, and imports after confirmation. */
     fun importPicked(uri: android.net.Uri?) {
         if (uri == null) return
-        val text = try { a.contentResolver.openInputStream(uri)?.use { FuelImport.decode(it.readBytes()) } } catch (_: Exception) { null }
+        val text = try { a.contentResolver.openInputStream(uri)?.use { FuelImport.decodeAny(it.readBytes()) } } catch (_: Exception) { null }
         if (text == null) { ui.toast("Could not read that file"); return }
         val p = FuelImport.parse(text)
         if (p.rows.isEmpty()) { AlertDialog.Builder(a).setTitle("Import fuel log").setMessage(if (p.note.isNotEmpty()) p.note else "No fill-ups found in this file" + if (p.skipped > 0) " (${p.skipped} rows could not be read: check the date and number columns)" else "").setPositiveButton("OK", null).show(); return }
@@ -136,7 +145,7 @@ class FuelPage(a: MainActivity) : Page(a) {
                 ui.btn(l, if (m == mode) Ui.ACC else Ui.CARD) { mode = m; onShow() }
             }.toTypedArray()), ui.lp(8))
 
-        box.addView(ui.row(ui.btn("Import CSV", Ui.CARD) { pickImport() }, ui.btn("Export CSV", Ui.CARD) { pickExport() }), ui.lp(8))
+        box.addView(ui.row(ui.btn("Import", Ui.CARD) { pickImport() }, ui.btn("Export", Ui.CARD) { pickExport() }), ui.lp(8))
         if (logs.isEmpty()) {
             box.addView(ui.iconCard(Ic.FUEL, Ui.ORANGE, "No fill-ups yet", "Tap + to add your first one") { a.selectedFuelId = 0; a.show("FuelAdd") }, ui.lp(14))
             return

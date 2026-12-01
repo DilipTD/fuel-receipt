@@ -147,22 +147,144 @@ object FuelImport {
 
     private fun q(x: String) = "\"" + x.replace("\"", "\"\"") + "\""
 
-    /** Fuelio-style CSV ("## Vehicle" + "## Log"), oldest fill-up first, so it can be re-imported here or into Fuelio. */
+    /** Column titles of a Fuelio log, in order. */
+    val COLUMNS = listOf("Date", "Odo (km)", "Fuel (l)", "Full", "Price", "km/l", "latitude", "longitude", "City", "Notes", "Missed", "TankNumber", "FuelType",
+        "VolumePrice", "StationID", "ExcludeDistance", "UniqueId", "TankCalc", "Weather", "guid", "lastupdated")
+
+    /** One log line per fill-up, oldest first. km/l is worked out like Fuelio does: distance since the previous full tank divided by the fuel since then. */
+    internal fun logRows(logs: List<FuelLog>): List<List<Any?>> {
+        val out = ArrayList<List<Any?>>()
+        var prevFullOdo: Double? = null; var carry = 0.0
+        val sorted = logs.sortedBy { it.t }
+        sorted.forEachIndexed { i, l ->
+            val missed = l.note.contains("[missed]")
+            val note = l.note.replace("[missed]", "").trim()
+            var kml = 0.0
+            if (l.full && !missed) {
+                val p = prevFullOdo
+                if (p != null && l.odo > p && l.qty + carry > 0) kml = (l.odo - p) / (l.qty + carry)
+                prevFullOdo = l.odo; carry = 0.0
+            } else carry += l.qty
+            fun r2(v: Double) = Math.round(v * 100.0) / 100.0
+            out += listOf(l.t, r2(l.odo), r2(l.qty), if (l.full) 1 else 0, r2(l.cost), kml, l.lat, l.lon, l.station.ifBlank { null }, note.ifBlank { null },
+                if (missed) 1 else 0, 1, 0, if (l.qty > 0) r2(l.cost / l.qty) else 0.0, 0, 0, i + 1, 0, null, null, 0)
+        }
+        return out
+    }
+
+    /** Fuelio-style CSV ("## Vehicle" + "## Log", all 21 columns), oldest fill-up first, so it can be re-imported here or into Fuelio. */
     fun export(vehicleName: String, logs: List<FuelLog>): String {
         val f = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
         val sb = StringBuilder("\"## Vehicle\"\n\"Name\",\"DistUnit\",\"FuelUnit\",\"ConsumptionUnit\",\"ImportCSVDateFormat\"\n")
         sb.append(q(vehicleName)).append(",\"0\",\"0\",\"0\",\"yyyy-MM-dd HH:mm\"\n\"## Log\"\n")
-        sb.append("\"Date\",\"Odo (km)\",\"Fuel (l)\",\"Full\",\"Price\",\"latitude\",\"longitude\",\"City\",\"Notes\",\"Missed\"\n")
-        for (l in logs.sortedBy { it.t }) {
-            val missed = l.note.contains("[missed]")
-            val note = l.note.replace("[missed]", "").trim()
-            sb.append(q(f.format(java.util.Date(l.t)))).append(',').append(q("%.1f".format(Locale.US, l.odo))).append(',').append(q("%.2f".format(Locale.US, l.qty)))
-                .append(',').append(q(if (l.full) "1" else "0")).append(',').append(q("%.2f".format(Locale.US, l.cost)))
-                .append(',').append(q(l.lat?.toString() ?: "")).append(',').append(q(l.lon?.toString() ?: "")).append(',').append(q(l.station))
-                .append(',').append(q(note)).append(',').append(q(if (missed) "1" else "0")).append('\n')
+        sb.append(COLUMNS.joinToString(",") { q(it) }).append('\n')
+        for (r in logRows(logs)) {
+            sb.append(r.mapIndexed { i, v ->
+                when {
+                    v == null -> q("")
+                    i == 0 -> q(f.format(java.util.Date(v as Long)))
+                    v is Double -> q(if (i == 5) "%.6f".format(Locale.US, v) else if (i == 6 || i == 7) v.toString() else "%.2f".format(Locale.US, v))
+                    else -> q(v.toString())
+                }
+            }.joinToString(",")).append('\n')
         }
         return sb.toString()
     }
+
+    private fun serial(t: Long): Double {
+        val off = java.util.TimeZone.getDefault().getOffset(t)
+        return (t + off) / 86_400_000.0 + 25569.0
+    }
+
+    /** The same log as an Excel file with the Fuelio layout: "## Vehicle" block, then "## Log" with the 21 columns and real dates (dd-mm-yyyy). */
+    fun exportXlsx(vehicleName: String, logs: List<FuelLog>, label: String): ByteArray {
+        val rows = ArrayList<List<Any?>>()
+        rows += listOf("## Vehicle")
+        rows += listOf("Name", "DistUnit", "FuelUnit", "ConsumptionUnit", "ImportCSVDateFormat")
+        rows += listOf(vehicleName, 0, 0, 0, "yyyy-MM-dd HH:mm")
+        rows += listOf("## Log")
+        rows += COLUMNS
+        for (r in logRows(logs)) rows += r.mapIndexed { i, v -> if (i == 0) XC(serial(v as Long), 5) else v }
+        return XlsxBook.build(listOf(XSheet(label.take(31), rows, emptyList(), listOf(17, 10, 10, 6, 10, 20, 19), 0)))
+    }
+
+    private fun unxml(s: String) = s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&")
+
+    private fun colIndex(ref: String): Int { var n = 0; for (c in ref) { if (c in 'A'..'Z') n = n * 26 + (c - 'A' + 1) else break }; return n - 1 }
+
+    /** True when the number format of a cell shows a date or time. */
+    private fun isDateFmt(id: Int, custom: Map<Int, String>): Boolean {
+        if (id in 14..22 || id in 45..47) return true
+        val code = custom[id] ?: return false
+        val c = code.replace(Regex("\"[^\"]*\""), "").replace(Regex("\\\\."), "").replace(Regex("\\[[^\\]]*\\]"), "").lowercase()
+        return Regex("[dmyhs]").containsMatchIn(c) && !c.contains("general")
+    }
+
+    /**
+     * Reads the first sheet of an .xlsx and rebuilds it as the CSV text the importer already understands. Date cells become
+     * "yyyy-MM-dd HH:mm"; numbers stored as text are fine too.
+     */
+    fun fromXlsx(bytes: ByteArray): String {
+        val parts = HashMap<String, String>()
+        java.util.zip.ZipInputStream(java.io.ByteArrayInputStream(bytes)).use { z ->
+            while (true) {
+                val e = z.nextEntry ?: break
+                if (e.name.endsWith(".xml") || e.name.endsWith(".rels")) parts[e.name] = z.readBytes().toString(Charsets.UTF_8)
+            }
+        }
+        val dot = RegexOption.DOT_MATCHES_ALL
+        val shared = ArrayList<String>()
+        parts["xl/sharedStrings.xml"]?.let { x ->
+            for (m in Regex("<si\\b[^>]*?(?:/>|>(.*?)</si>)", dot).findAll(x))
+                shared += Regex("<t\\b[^>]*?(?:/>|>(.*?)</t>)", dot).findAll(m.groupValues[1]).joinToString("") { unxml(it.groupValues[1]) }
+        }
+        val custom = HashMap<Int, String>()
+        val xfDate = ArrayList<Boolean>()
+        parts["xl/styles.xml"]?.let { x ->
+            for (m in Regex("<numFmt\\b([^>]*?)/?>").findAll(x)) {
+                val id = Regex("numFmtId=\"(\\d+)\"").find(m.groupValues[1])?.groupValues?.get(1)?.toIntOrNull() ?: continue
+                Regex("formatCode=\"([^\"]*)\"").find(m.groupValues[1])?.groupValues?.get(1)?.let { custom[id] = unxml(it) }
+            }
+            val xfs = Regex("<cellXfs\\b[^>]*>(.*?)</cellXfs>", dot).find(x)?.groupValues?.get(1) ?: ""
+            for (m in Regex("<xf\\b([^>]*?)(?:/>|>.*?</xf>)", dot).findAll(xfs)) {
+                val id = Regex("numFmtId=\"(\\d+)\"").find(m.groupValues[1])?.groupValues?.get(1)?.toIntOrNull() ?: 0
+                xfDate += isDateFmt(id, custom)
+            }
+        }
+        val sheetName = parts.keys.filter { it.startsWith("xl/worksheets/sheet") }.sorted().firstOrNull() ?: return ""
+        val sx = parts[sheetName] ?: return ""
+        val out = StringBuilder()
+        val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+        for (rm in Regex("<row\\b[^>]*?(?:/>|>(.*?)</row>)", dot).findAll(sx)) {
+            val cells = ArrayList<String>()
+            for (cm in Regex("<c\\b([^>]*?)(?:/>|>(.*?)</c>)", dot).findAll(rm.groupValues[1])) {
+                val at = cm.groupValues[1]; val body = cm.groupValues[2]
+                val ref = Regex("\\br=\"([A-Z]+)\\d+\"").find(at)?.groupValues?.get(1) ?: continue
+                val type = Regex("\\bt=\"([a-zA-Z]+)\"").find(at)?.groupValues?.get(1)
+                val style = Regex("\\bs=\"(\\d+)\"").find(at)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+                val v = Regex("<v>(.*?)</v>", dot).find(body)?.groupValues?.get(1)
+                var text = when (type) {
+                    "s" -> v?.toIntOrNull()?.let { shared.getOrNull(it) } ?: ""
+                    "inlineStr" -> Regex("<t\\b[^>]*?(?:/>|>(.*?)</t>)", dot).findAll(body).joinToString("") { unxml(it.groupValues[1]) }
+                    "b" -> if (v == "1") "1" else "0"
+                    else -> unxml(v ?: "")
+                }
+                if (type == null || type == "n") {
+                    val d = text.toDoubleOrNull()
+                    if (d != null && xfDate.getOrNull(style) == true) text = fmt.format(java.util.Date(Math.round((d - 25569.0) * 86_400_000.0 / 60_000.0) * 60_000L))
+                }
+                val ci = colIndex(ref)
+                while (cells.size <= ci) cells.add("")
+                cells[ci] = text
+            }
+            out.append(cells.joinToString(",") { q(it) }).append('\n')
+        }
+        return out.toString()
+    }
+
+    /** Reads a chosen file whether it is a CSV (any text encoding) or an Excel .xlsx. */
+    fun decodeAny(b: ByteArray): String =
+        if (b.size > 4 && b[0] == 0x50.toByte() && b[1] == 0x4B.toByte()) try { fromXlsx(b) } catch (_: Exception) { "" } else decode(b)
 
     private fun isDup(r: Row, existing: List<FuelLog>): Boolean = existing.any {
         kotlin.math.abs(it.t - r.t) < 36 * 3_600_000L && kotlin.math.abs(it.odo - r.odo) < 1.0 && kotlin.math.abs(it.qty - r.qty) < 0.05

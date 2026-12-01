@@ -2684,3 +2684,53 @@ class TripExcelAndMapZoomTest : SimBase() {
         Report.flush("Trip Excel and map zoom")
     }
 }
+
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class FuelioExcelTest : SimBase() {
+    private fun sheet(bytes: ByteArray): String {
+        val z = java.util.zip.ZipInputStream(java.io.ByteArrayInputStream(bytes))
+        while (true) { val e = z.nextEntry ?: return ""; if (e.name == "xl/worksheets/sheet1.xml") return z.readBytes().toString(Charsets.UTF_8) }
+    }
+
+    @Test
+    fun fuelio() {
+        prep(); launch()
+        Report.head("Fuel log in Fuelio layout (Excel and CSV)")
+        // 1. a Fuelio .xlsx exactly as exported by another app (dates as real dates, many numbers stored as text)
+        val src = javaClass.classLoader!!.getResourceAsStream("fuelio_sample.xlsx")!!.readBytes()
+        val p = FuelImport.parse(FuelImport.decodeAny(src))
+        if (p.rows.size == 6) Report.ok("A Fuelio .xlsx file is read: ${p.rows.size} fill-ups") else Report.bad("xlsx rows = ${p.rows.size}, note ${p.note}")
+        val f0 = p.rows.firstOrNull()
+        val cal = java.util.Calendar.getInstance().apply { timeInMillis = f0?.t ?: 0L }
+        if (f0 != null && cal.get(java.util.Calendar.YEAR) == 2024 && cal.get(java.util.Calendar.MONTH) == 7 && cal.get(java.util.Calendar.DAY_OF_MONTH) == 23) Report.ok("Date cells (dd-mm-yyyy) are read as 23 Aug 2024") else Report.bad("First date wrong")
+        val l5 = p.rows.getOrNull(5)
+        if (l5 != null && Math.abs(l5.qty - 36.73) < 0.001 && Math.abs(l5.cost - 3911.75) < 0.001 && l5.odo == 24959.0) Report.ok("Numbers stored as text (36.730000000000004) are read as numbers") else Report.bad("Row 6: ${l5?.qty} ${l5?.cost}")
+        if (l5 != null && l5.place == "Town" && l5.note == "Note & more" && l5.lat != null && Math.abs(l5.lat!! - 22.370175753759682) < 1e-9) Report.ok("City, notes (with &) and GPS position are read") else Report.bad("City/notes/lat not read")
+        if (p.rows.sumOf { it.qty }.let { Math.abs(it - (40.19 + 35.35 + 39.01 + 15.58 + 42.16 + 36.73)) < 0.01 }) Report.ok("Fuel total matches the file") else Report.bad("Fuel total differs")
+
+        // 2. export from the app
+        val vid = ObdManager.vehicle.id
+        val mk = { d: Int, odo: Double, q: Double, c: Double, full: Boolean, note: String -> FuelLog(0, vid, System.currentTimeMillis() - d * 86_400_000L, odo, q, c, full, note, "Pump A", 22.37, 69.84, "") }
+        val logs = listOf(mk(30, 1000.0, 40.0, 4000.0, true, ""), mk(20, 1400.0, 20.0, 2000.0, false, ""), mk(10, 1800.0, 20.0, 2100.0, true, "after trip [missed]"), mk(2, 2200.0, 35.0, 3600.0, true, "last"))
+        val x = FuelImport.exportXlsx("Test car", logs, "fuel-log-2026-12-01")
+        val sx = sheet(x)
+        val head = Regex("<c r=\"[A-U]5\" t=\"inlineStr\" s=\"0\"><is><t xml:space=\"preserve\">([^<]*)</t>").findAll(sx).map { it.groupValues[1] }.toList()
+        if (head == FuelImport.COLUMNS && head.size == 21 && head[5] == "km/l" && head[20] == "lastupdated") Report.ok("The Excel header row has the 21 Fuelio columns in the same order (Date … lastupdated)") else Report.bad("Header: $head")
+        if (sx.contains("## Vehicle") && sx.contains("## Log") && sx.contains("ImportCSVDateFormat") && sx.contains("yyyy-MM-dd HH:mm")) Report.ok("The ## Vehicle and ## Log blocks are written like the original") else Report.bad("Vehicle / Log blocks missing")
+        if (Regex("<c r=\"A6\" s=\"5\"><v>[0-9.]+</v></c>").containsMatchIn(sx)) Report.ok("Dates are real Excel dates formatted dd-mm-yyyy") else Report.bad("Date cell: ${sx.substringAfter("r=\"A6\"").take(80)}")
+        val back = FuelImport.parse(FuelImport.decodeAny(x))
+        if (back.rows.size == 4 && Math.abs(back.rows.sumOf { it.qty } - 115.0) < 0.01 && back.rows.count { it.missed } == 1) Report.ok("The exported .xlsx imports back into the app with the same 4 fill-ups") else Report.bad("Round trip ${back.rows.size}")
+        val csv = FuelImport.export("Test car", logs)
+        val csvHead = csv.lines().first { it.startsWith("\"Date\"") }
+        if (csvHead.split(",").size == 21 && csvHead.contains("\"km/l\"") && csvHead.endsWith("\"lastupdated\"")) Report.ok("The CSV export has the same 21 columns") else Report.bad("CSV header $csvHead")
+        val kml = Regex("<c r=\"F8\"><v>([0-9.]+)</v>").find(sx)?.groupValues?.get(1)?.toDoubleOrNull()
+        // third log (row 8): odo 1800 − 1000 = 800 km over 40 litres (20 partial + 20) = 20 km/l
+        if (kml != null && Math.abs(kml - 800.0 / 40.0) < 0.01) Report.ok("km/l is worked out like Fuelio: distance since the last full tank ÷ fuel since then (%.2f)".format(kml)) else Report.bad("km/l cell: $kml")
+        if (FuelImport.parse(csv).rows.size == 4) Report.ok("The CSV export still imports back (4 fill-ups)") else Report.bad("CSV round trip failed")
+        Report.flush("Fuelio Excel")
+    }
+}
