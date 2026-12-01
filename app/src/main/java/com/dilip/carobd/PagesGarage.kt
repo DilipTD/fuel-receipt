@@ -237,20 +237,44 @@ class GaragePage(a: MainActivity) : Page(a) {
         val rDisp = labeledRow("Engine displacement (L)", disp); val rTank = labeledRow("Tank", tank); val rVe = labeledRow("Volumetric efficiency", ve)
         val rPrice = labeledRow("Fuel price", price); val rRpm = labeledRow("Over-rev alert (rpm)", rpm)
         val rCorr = labeledRow("Fuel correction factor", corr)
-        fun defRpm(f: String) = if (f == "Diesel") 4500 else 6000
+        val fuelNote = ui.tv("", 11.5f, Ui.DIM)
+        val suggest = ui.tv("", 12.5f, Ui.ACC).apply { visibility = View.GONE }
+        val ecuCode = ObdManager.values[0x51]?.toInt()
+        fun refreshSuggest() {
+            val list = (listOfNotNull(ecuCode?.let { Fuels.fromObd(it) }) + Fuels.suggestFor(make.text.toString())).distinct()
+            suggest.visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
+            suggest.text = if (ecuCode != null && Fuels.fromObd(ecuCode) != null) "Suggested fuel types (car reports ${ObdManager.texts[0x51] ?: "its fuel"}) – tap to choose"
+                else "Fuel types usually offered for ${make.text.toString().trim()} – tap to choose"
+            suggest.setOnClickListener {
+                AlertDialog.Builder(a).setTitle("Suggested fuel types")
+                    .setItems(list.toTypedArray()) { _, i -> fuel.setSelection(Fuels.all.indexOfFirst { it.name == list[i] }.coerceAtLeast(0)) }
+                    .setNegativeButton("Cancel", null).show()
+            }
+        }
+        make.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, af: Int) {}
+            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) { refreshSuggest() }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+        fun defRpm(f: String) = if (Fuels.get(f).diesel) 4500 else 6000
         var lastFuel = v.fuel
         fun applyFuel(f: String) {
-            val sp = Fuels.get(f); val ev = f.startsWith("Electric")
+            val sp = Fuels.get(f); val ev = sp.kind == "ev" || sp.kind == "h2"
             val lbl = { r: LinearLayout, t: String -> (r.getChildAt(0) as TextView).text = t }
             rDisp.visibility = if (ev) View.GONE else View.VISIBLE
             rVe.visibility = if (ev) View.GONE else View.VISIBLE
             rRpm.visibility = if (ev) View.GONE else View.VISIBLE
-            lbl(rTank, when { ev -> "Battery capacity (kWh)"; sp.unit == "kg" -> "Tank capacity (kg)"; f == "LPG" -> "Tank capacity (L)"; else -> "Tank capacity (L)" })
-            tank.hint = if (ev) "kWh" else sp.unit
+            lbl(rTank, when (sp.kind) { "ev" -> "Battery capacity (kWh)"; "h2" -> "Hydrogen tank capacity (kg)"; else -> "Tank capacity (${sp.unit})" })
+            tank.hint = sp.unit
             lbl(rPrice, "Price per ${sp.unit} (${Prefs.currency})")
             lbl(rCorr, if (ev) "Energy correction factor" else "Fuel correction factor")
-            lbl(rDisp, if (f.startsWith("Hybrid")) "Petrol engine displacement (L)" else "Engine displacement (L)")
-            lbl(rVe, if (f == "Diesel") "Volumetric efficiency (turbo diesel ~0.90–1.0)" else if (sp.unit == "kg") "Volumetric efficiency (CNG ~0.80)" else "Volumetric efficiency (0.80–0.90)")
+            lbl(rDisp, if (sp.kind == "hybrid") "${if (sp.diesel) "Diesel" else "Petrol"} engine displacement (L)" else "Engine displacement (L)")
+            lbl(rVe, when {
+                sp.diesel -> "Volumetric efficiency (turbo diesel ~0.90–1.0)"
+                sp.kind == "gas" && sp.unit == "kg" -> "Volumetric efficiency (natural gas ~0.80)"
+                else -> "Volumetric efficiency (0.80–0.90)"
+            })
+            fuelNote.text = sp.note + (if (sp.kind == "h2") ". Consumption comes from the fuel log; there is no engine data." else "")
             // follow the typical limits for the fuel unless the user already typed their own
             if (!ev && rpm.num()?.toInt() == defRpm(lastFuel)) rpm.setText(defRpm(f).toString())
             if (rpm.text.isNullOrBlank() && !ev) rpm.setText(defRpm(f).toString())
@@ -260,9 +284,9 @@ class GaragePage(a: MainActivity) : Page(a) {
             override fun onItemSelected(p: android.widget.AdapterView<*>?, view: View?, pos: Int, id: Long) { applyFuel(Fuels.all[pos].name) }
             override fun onNothingSelected(p: android.widget.AdapterView<*>?) {}
         }
-        applyFuel(v.fuel)
+        applyFuel(v.fuel); refreshSuggest()
         rawFormDialog(if (v.id == 0L) "Add vehicle" else "Edit ${v.name}", listOf(
-            labeledRow("Name", name), labeledRow("Make", make), labeledRow("Model", model), labeledRow("Year", year), labeledRow("Vehicle type (road speed limits)", vtype), labeledRow("Fuel type", fuel),
+            labeledRow("Name", name), labeledRow("Make", make), labeledRow("Model", model), labeledRow("Year", year), labeledRow("Vehicle type (road speed limits)", vtype), labeledRow("Fuel type", fuel), suggest, fuelNote,
             rDisp, rTank, rVe, rPrice, rCorr, labeledRow("Odometer (km)", odo),
             labeledRow("Overspeed alert (km/h)", spd), rRpm,
             labeledRow("VIN", vinE), labeledRow("Registration number", regE)

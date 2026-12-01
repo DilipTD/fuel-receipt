@@ -63,20 +63,22 @@ object EmissionAi {
     fun fuelTips(f: String, inc: List<Mon>, warm: Boolean): List<String> {
         val out = ArrayList<String>()
         if (!warm) out += "Warm the engine fully first (coolant above ~80 °C); most monitors only run when hot."
+        val sp = Fuels.get(f)
         when {
-            f == "Diesel" -> {
+            sp.diesel && sp.kind != "hybrid" -> {
                 if (inc.isEmpty() || has(inc, "particulate")) out += "DPF: drive 20+ minutes at a steady 60–90 km/h on open road so the filter can regenerate."
                 if (inc.isEmpty() || has(inc, "NOx")) out += "SCR: check the AdBlue/DEF level and keep it topped up; the system tests itself on a warm, steady drive."
                 if (has(inc, "boost")) out += "Boost: a few firm (not flat-out) accelerations on a warm engine complete the boost check."
                 out += "Avoid only short, cold trips – diesel after-treatment needs sustained heat."
+                if (f.startsWith("Biodiesel")) out += "Biodiesel: use the blend your engine maker approves and replace the fuel filter early; old filters clog on biodiesel."
             }
-            f == "CNG" || f == "LPG" -> {
+            sp.kind == "gas" -> {
                 out += "Run on $f (not petrol) for the drive cycle, with a steady 50–80 km/h cruise for 15–20 minutes."
                 if (inc.isEmpty() || has(inc, "catalyst") || has(inc, "oxygen")) out += "Catalyst and O2 monitors need a warm engine on gas; a rich or lean mixture from the $f kit can stop them completing."
                 if (has(inc, "fuel system") || has(inc, "misfire")) out += "Check the $f kit tuning and spark plugs – they are the usual cause of misfire and fuel-system monitors staying incomplete."
             }
-            f.startsWith("Hybrid") -> {
-                out += "The petrol engine must actually run: use normal/hybrid mode (not EV-only) for a 20-minute mixed drive."
+            sp.kind == "hybrid" -> {
+                out += "The ${if (sp.diesel) "diesel" else "petrol"} engine must actually run: use normal/hybrid mode (not EV-only) for a 20-minute mixed drive."
                 if (has(inc, "evap")) out += "Evap monitor: keep the tank between 15 % and 85 % and park it cold overnight."
             }
             else -> {   // petrol, E20
@@ -84,6 +86,7 @@ object EmissionAi {
                 if (has(inc, "evap")) out += "Evap system: keep the tank between 15 % and 85 %, make sure the fuel cap is tight and let the car sit cold for 6+ hours before a drive."
                 if (has(inc, "egr")) out += "EGR/VVT: include a few light accelerations and a gentle decelerating coast."
                 if (has(inc, "misfire") || has(inc, "fuel system")) out += "Misfire/fuel-system: a mixed 20-minute drive with varied throttle completes these; persistent failure points to plugs or injectors."
+                if (f.startsWith("E85") || f.startsWith("Ethanol") || f.startsWith("Methanol")) out += "$f changes the fuel trims a lot and the ECU needs a few fill-ups to adapt; use the same fuel for the whole drive cycle."
                 if (f.startsWith("E20")) out += "E20 fuel can briefly change fuel trims; refill with the same blend and drive a full cycle."
             }
         }
@@ -114,8 +117,8 @@ object EmissionAi {
         if (cool < 70) return "Emission monitors pending – keep driving until the engine is fully warm."
         val f = m.vehicle.fuel
         return when {
-            f == "Diesel" && spd in 60.0..95.0 -> "Hold this steady speed 15–20 min to help the DPF/SCR monitors finish."
-            f != "Diesel" && spd in 55.0..90.0 -> "Hold a steady speed for 10–15 min to complete the emission monitors (${r.incomplete} pending)."
+            Fuels.get(f).diesel && spd in 60.0..95.0 -> "Hold this steady speed 15–20 min to help the DPF/SCR monitors finish."
+            !Fuels.get(f).diesel && spd in 55.0..90.0 -> "Hold a steady speed for 10–15 min to complete the emission monitors (${r.incomplete} pending)."
             else -> null
         }
     }

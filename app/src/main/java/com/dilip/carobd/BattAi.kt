@@ -34,7 +34,7 @@ object BattAi {
     fun crankAmps(): Double {
         val v = ObdManager.vehicle
         val base = 140.0 + 110.0 * v.dispL
-        return base * (if (v.fuel.contains("Diesel", true)) 1.5 else 1.0)
+        return base * (if (v.isDiesel) 1.5 else 1.0)
     }
 
     fun socFromRest(v: Double, type: String): Pair<Int?, String> {

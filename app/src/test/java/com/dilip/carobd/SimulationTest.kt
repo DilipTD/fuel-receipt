@@ -2216,3 +2216,74 @@ class AutoLearnTest : SimBase() {
         Report.flush("Auto learn")
     }
 }
+
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class FuelTypesTest : SimBase() {
+    private fun rate(fuel: String, maf: Double): Double? {
+        val v = ObdManager.vehicle; v.fuel = fuel; v.fuelCorr = 1.0
+        for (p in intArrayOf(0x5E, 0x03, 0x11, 0x44, 0x24, 0x34, 0x0B, 0x0F)) ObdManager.values.remove(p)
+        ObdManager.values[0x0C] = 2500.0; ObdManager.values[0x10] = maf
+        return ObdManager.fuelRate()
+    }
+
+    @Test
+    fun fuelTypes() {
+        prep(); launch()
+        Report.head("Fuel types")
+        val names = Fuels.all.map { it.name }
+        if (names.size >= 20 && names.distinct().size == names.size) Report.ok("${names.size} fuel types, all names unique") else Report.bad("Fuel list: $names")
+        val old = listOf("Petrol", "Diesel", "E20 petrol", "CNG", "LPG", "Hybrid (petrol)", "Electric (EV)")
+        if (old.all { it in names } && names[0] == "Petrol") Report.ok("Fuel names stored by earlier versions are still valid") else Report.bad("Old fuel names missing")
+        val must = listOf("Premium petrol", "E10 petrol", "E85 flex-fuel", "Ethanol (E100)", "Methanol (M100)", "Premium diesel", "Biodiesel B20", "Biodiesel B100",
+            "Methane / biogas", "LNG", "Plug-in hybrid (petrol)", "Hybrid (diesel)", "Hydrogen (fuel cell)")
+        if (must.all { it in names }) Report.ok("Premium, ethanol, methanol, biodiesel, methane, LNG, plug-in, diesel hybrid and hydrogen are offered") else Report.bad("Missing: ${must.filter { it !in names }}")
+        val bad = Fuels.all.filter { (it.kind != "ev" && it.kind != "h2" && (it.afr <= 0 || it.density <= 0 || it.co2PerUnit <= 0)) }
+        if (bad.isEmpty()) Report.ok("Every engine fuel has air-fuel ratio, density and CO2 values") else Report.bad("Bad specs: ${bad.map { it.name }}")
+        if (Fuels.get("Hydrogen (fuel cell)").co2PerUnit == 0.0 && Fuels.get("Hydrogen (fuel cell)").unit == "kg") Report.ok("Hydrogen: kg, no tailpipe CO2") else Report.bad("Hydrogen spec")
+        if (Fuels.get("no such fuel").name == "Petrol") Report.ok("An unknown stored fuel name falls back to Petrol") else Report.bad("Fallback")
+
+        val v = ObdManager.vehicle
+        fun flags(f: String): String { v.fuel = f; return "${v.isEv}/${v.isHybrid}/${v.isGas}/${v.isDiesel}" }
+        val exp = mapOf("Petrol" to "false/false/false/false", "Biodiesel B20" to "false/false/false/true", "LNG" to "false/false/true/false",
+            "Plug-in hybrid (petrol)" to "false/true/false/false", "Hybrid (diesel)" to "false/true/false/true", "Hydrogen (fuel cell)" to "true/false/false/false",
+            "Electric (EV)" to "true/false/false/false", "E85 flex-fuel" to "false/false/false/false")
+        val wrong = exp.filter { (k, e) -> flags(k) != e }
+        if (wrong.isEmpty()) Report.ok("Engine / hybrid / gas / diesel / no-engine flags are right for every group") else Report.bad("Flags: ${wrong.map { (k, _) -> k + "=" + flags(k) }}")
+
+        val rp = rate("Petrol", 10.0); val re = rate("Ethanol (E100)", 10.0); val r85 = rate("E85 flex-fuel", 10.0); val rd = rate("Diesel", 10.0)
+        if (rp != null && re != null && Math.abs(re / rp - 1.54) < 0.06) Report.ok("Same air flow burns %.2f L/h of ethanol against %.2f L/h of petrol".format(re, rp)) else Report.bad("Ethanol $re petrol $rp")
+        if (rp != null && r85 != null && r85 > rp * 1.2 && re != null && r85 < re) Report.ok("E85 sits between petrol and pure ethanol (%.2f L/h)".format(r85)) else Report.bad("E85 $r85")
+        if (rp != null && rd != null && rd < rp) Report.ok("Diesel uses less fuel for the same air flow because it runs lean (%.2f L/h)".format(rd)) else Report.bad("Diesel $rd")
+        if (rate("Hydrogen (fuel cell)", 10.0) == null && rate("Electric (EV)", 10.0) == null) Report.ok("Hydrogen and electric cars have no engine fuel rate") else Report.bad("EV fuel rate")
+
+        fun names(f: String) = Maint.defaultsFor(f).map { it.first }
+        val h2 = names("Hydrogen (fuel cell)")
+        if (h2.none { it.startsWith("Engine oil") || it.startsWith("Spark") } && h2.any { it.startsWith("Hydrogen tank") }) Report.ok("Hydrogen service plan: tank and leak check, no engine oil or spark plugs") else Report.bad("H2 plan $h2")
+        val hd = names("Hybrid (diesel)")
+        if (hd.none { it.startsWith("Spark") } && hd.any { it.startsWith("Hybrid battery") } && hd.any { it.startsWith("DPF") }) Report.ok("Diesel hybrid plan: no spark plugs, hybrid battery and DPF checks") else Report.bad("Diesel hybrid plan $hd")
+        if (names("Plug-in hybrid (petrol)").any { it.startsWith("Charging port") }) Report.ok("Plug-in hybrid plan includes the charging port") else Report.bad("PHEV plan")
+        if (names("Biodiesel B20").any { it.contains("biodiesel") } && names("E85 flex-fuel").any { it.startsWith("Fuel lines") }) Report.ok("Biodiesel and E85 get their own fuel-system checks") else Report.bad("Bio/E85 plan")
+        if (names("LNG").any { it.startsWith("LNG kit") } && names("Methane / biogas").any { it.startsWith("Methane / biogas kit") }) Report.ok("Gas fuels get a kit and cylinder check named after the fuel") else Report.bad("Gas plan")
+
+        v.fuel = "Petrol"
+        val t1 = EmissionAi.fuelTips("E85 flex-fuel", emptyList(), true)
+        val t2 = EmissionAi.fuelTips("Hybrid (diesel)", emptyList(), true)
+        val t3 = EmissionAi.fuelTips("Biodiesel B20", emptyList(), true)
+        if (t1.any { it.contains("E85") } && t2.any { it.contains("diesel engine") } && t3.any { it.contains("DPF") && true } && t3.any { it.contains("Biodiesel") }) Report.ok("Emission tips follow the fuel: E85, diesel hybrid, biodiesel") else Report.bad("Tips $t1 / $t2 / $t3")
+
+        val st = Fuels.suggestFor("Toyota"); val te = Fuels.suggestFor("tesla"); val un = Fuels.suggestFor("Zzyzx")
+        if ("Hybrid (petrol)" in st && te == listOf("Electric (EV)") && un.isEmpty() && Fuels.suggestFor("").isEmpty()) Report.ok("Make-based suggestions: hybrid first for a hybrid maker, electric only for an EV maker, none for an unknown make") else Report.bad("Suggest $st $te $un")
+        if (Fuels.suggestFor("Ford F-150").contains("E85 flex-fuel") && Fuels.suggestFor("Ashok Leyland").first() == "Diesel") Report.ok("Make text with a model or a company word still matches") else Report.bad("Partial make match")
+        if (Fuels.suggestFor("Maruti Suzuki").contains("CNG") && Fuels.suggestFor("Mahindra").contains("Diesel")) Report.ok("Common local makes are covered (CNG, diesel)") else Report.bad("Local makes")
+        if (Fuels.fromObd(3) == "Ethanol (E100)" && Fuels.fromObd(19) == "Hybrid (diesel)" && Fuels.fromObd(6) == "CNG" && Fuels.fromObd(99) == null) Report.ok("The fuel type the car reports maps onto the list") else Report.bad("fromObd")
+
+        v.fuel = "Hybrid (diesel)"; v.make = "Toyota"; Db.saveVehicle(v)
+        if (Db.vehicle(v.id)!!.fuel == "Hybrid (diesel)") Report.ok("A new fuel type is saved and loaded with the vehicle") else Report.bad("Save fuel")
+        v.fuel = "Petrol"; Db.saveVehicle(v); ObdManager.reloadVehicle()
+        Report.flush("Fuel types")
+    }
+}

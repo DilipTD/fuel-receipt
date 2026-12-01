@@ -16,7 +16,7 @@ class SpecCtx(val v: Map<Int, Double>, val veh: Vehicle, val engineOn: Boolean, 
     val spd: Double = v[0x0D] ?: 0.0
     val cool: Double? = v[0x05]
     val runS: Double = v[0x1F] ?: 0.0
-    val diesel: Boolean = veh.fuel.contains("Diesel", true)
+    val diesel: Boolean = veh.isDiesel
     val running: Boolean = rpm > 400
     val idle: Boolean = running && spd < 2.0 && rpm < 1300
     val warm: Boolean = (cool ?: 0.0) >= 80.0

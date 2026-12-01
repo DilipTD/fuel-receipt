@@ -20,8 +20,11 @@ object Pids {
         8 to "Open loop (fault)", 16 to "Closed loop (fault)"
     )
     private val fuelTypes = mapOf(
-        1 to "Petrol", 2 to "Methanol", 3 to "Ethanol", 4 to "Diesel", 5 to "LPG", 6 to "CNG",
-        8 to "Electric", 9 to "Bifuel petrol"
+        0 to "Not available", 1 to "Petrol", 2 to "Methanol", 3 to "Ethanol", 4 to "Diesel", 5 to "LPG", 6 to "CNG",
+        7 to "Propane", 8 to "Electric", 9 to "Bifuel petrol", 10 to "Bifuel methanol", 11 to "Bifuel ethanol",
+        12 to "Bifuel LPG", 13 to "Bifuel CNG", 14 to "Bifuel propane", 15 to "Bifuel electric",
+        16 to "Bifuel electric + engine", 17 to "Hybrid petrol", 18 to "Hybrid ethanol", 19 to "Hybrid diesel",
+        20 to "Hybrid electric", 21 to "Hybrid mixed fuel", 22 to "Hybrid regenerative", 23 to "Bifuel diesel"
     )
     private val obdStd = mapOf(
         1 to "OBD-II (CARB)", 2 to "OBD (EPA)", 3 to "OBD + OBD-II", 6 to "EOBD", 7 to "EOBD + OBD-II",
@@ -88,7 +91,7 @@ object Pids {
         PidDef(0x4D, "Time run with MIL on", "min", 0, ::ab),
         PidDef(0x4E, "Time since codes cleared", "min", 0, ::ab),
         PidDef(0x50, "Max MAF value", "g/s", 0, { it[0] * 10.0 }),
-        PidDef(0x51, "Fuel type", "", 0, text = { d -> fuelTypes[d[0]] ?: "Type ${d[0]}" }),
+        PidDef(0x51, "Fuel type", "", 0, { it[0].toDouble() }, text = { d -> fuelTypes[d[0]] ?: "Type ${d[0]}" }),
         PidDef(0x52, "Ethanol fuel", "%", 1, ::pct),
         PidDef(0x53, "Absolute evap pressure", "kPa", 2, { ab(it) / 200.0 }),
         PidDef(0x55, "Short term O2 trim B1 (sec.)", "%", 1, ::trim),

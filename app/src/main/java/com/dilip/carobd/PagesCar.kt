@@ -110,7 +110,7 @@ class CarDashPage(a: MainActivity) : Page(a) {
         gRpm.visibility = if (ev) View.GONE else View.VISIBLE
         rSoc.visibility = if (ev) View.VISIBLE else View.GONE
         fuel.label = if (ev) "Range" else "Fuel"
-        val diesel = ObdManager.vehicle.fuel.contains("Diesel", true)
+        val diesel = ObdManager.vehicle.isDiesel
         gRpm.max = if (diesel) 6000f else 8000f
         gRpm.redFrom = if (diesel) 4500f else 6500f
     }
