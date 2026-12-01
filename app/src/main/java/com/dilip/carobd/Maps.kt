@@ -69,6 +69,9 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
     private var zoom = 15
     private var cx = 0.0   // centre in world pixels at current zoom
     private var cy = 0.0
+    private var vs = 1.0f  // live pinch scale around the view centre (kept between 0.75 and 1.5, then the tile zoom steps)
+    /** Pinch to zoom, drag to move, double-tap to zoom in. Off for the small preview maps. */
+    var gestures = !compact
     var lazyLoader: ((TileMapView) -> Unit)? = null
     private var loaded = false
 
@@ -84,6 +87,7 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
     private val attr = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#334155"); textSize = 9f * d }
 
     init {
+        isClickable = !compact
         outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, 18f * d) }
         }
@@ -105,6 +109,46 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { super.onSizeChanged(w, h, ow, oh); fit() }
 
+    /** Zoom by [g] keeping the map point under screen position (fx, fy) in place. */
+    private fun zoomAt(g: Float, fx: Float, fy: Float) {
+        if (width == 0) return
+        val ctrX = width / 2.0; val ctrY = height / 2.0
+        val newS = (vs * g).coerceIn(0.4f, 2.6f)
+        val wX = cx + (fx - ctrX) / vs; val wY = cy + (fy - ctrY) / vs
+        cx = wX - (fx - ctrX) / newS; cy = wY - (fy - ctrY) / newS
+        vs = newS
+        // step the tile level so tiles stay sharp
+        while (vs > 1.5f && zoom < 19) { zoom++; cx *= 2; cy *= 2; vs /= 2f }
+        while (vs < 0.75f && zoom > 3) { zoom--; cx /= 2; cy /= 2; vs *= 2f }
+        if (zoom >= 19) vs = vs.coerceAtMost(1.5f)
+        if (zoom <= 3) vs = vs.coerceAtLeast(0.75f)
+        invalidate()
+    }
+
+    private val scaler = android.view.ScaleGestureDetector(ctx, object : android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+        override fun onScale(det: android.view.ScaleGestureDetector): Boolean { zoomAt(det.scaleFactor, det.focusX, det.focusY); return true }
+    })
+    private val panner = android.view.GestureDetector(ctx, object : android.view.GestureDetector.SimpleOnGestureListener() {
+        override fun onScroll(e1: android.view.MotionEvent?, e2: android.view.MotionEvent, dx: Float, dy: Float): Boolean {
+            if (scaler.isInProgress) return false
+            cx += dx / vs; cy += dy / vs; invalidate(); return true
+        }
+        override fun onDoubleTap(e: android.view.MotionEvent): Boolean { zoomAt(2f, e.x, e.y); return true }
+    })
+
+    override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
+        if (!gestures) return super.onTouchEvent(e)
+        if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) parent?.requestDisallowInterceptTouchEvent(true)
+        if (e.actionMasked == android.view.MotionEvent.ACTION_UP || e.actionMasked == android.view.MotionEvent.ACTION_CANCEL) parent?.requestDisallowInterceptTouchEvent(false)
+        scaler.onTouchEvent(e); panner.onTouchEvent(e)
+        return true
+    }
+
+    /** Test hook: current tile zoom level. */
+    fun zoomLevel() = zoom
+    fun zoomBy(g: Float) = zoomAt(g, width / 2f, height / 2f)
+    fun panBy(dx: Float, dy: Float) { cx += dx / vs; cy += dy / vs; invalidate() }
+
     private fun wx(lon: Double, z: Int) = (lon + 180.0) / 360.0 * 256.0 * (1 shl z)
     private fun wy(lat: Double, z: Int): Double {
         val r = Math.toRadians(lat.coerceIn(-85.0, 85.0))
@@ -113,6 +157,7 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
 
     private fun fit() {
         if (width == 0 || height == 0) return
+        vs = 1f
         if (pts.size >= 2) {
             val minLat = pts.minOf { it.first }; val maxLat = pts.maxOf { it.first }
             val minLon = pts.minOf { it.second }; val maxLon = pts.maxOf { it.second }
@@ -140,13 +185,16 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
         if (width == 0) return
         // tiles
         val n = 1 shl zoom
-        val left = cx - width / 2.0; val top = cy - height / 2.0
-        val tx0 = floor(left / 256).toInt(); val tx1 = floor((left + width) / 256).toInt()
-        val ty0 = floor(top / 256).toInt(); val ty1 = floor((top + height) / 256).toInt()
+        c.save()
+        c.scale(vs, vs, width / 2f, height / 2f)
+        val ew = width / vs.toDouble(); val eh = height / vs.toDouble()
+        val left = cx - ew / 2.0; val top = cy - eh / 2.0
+        val tx0 = floor(left / 256).toInt(); val tx1 = floor((left + ew) / 256).toInt()
+        val ty0 = floor(top / 256).toInt(); val ty1 = floor((top + eh) / 256).toInt()
         for (ty in ty0..ty1) for (tx in tx0..tx1) {
             if (ty < 0 || ty >= n) continue
             val x = ((tx % n) + n) % n
-            val sx = (tx * 256 - left).toFloat(); val sy = (ty * 256 - top).toFloat()
+            val sx = (tx * 256 - cx + width / 2.0).toFloat(); val sy = (ty * 256 - cy + height / 2.0).toFloat()
             val b = Tiles.peek(zoom, x, ty)
             if (b != null) c.drawBitmap(b, null, RectF(sx, sy, sx + 256, sy + 256), tilePaint)
             else {
@@ -191,6 +239,7 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
             fill.color = Color.argb(60, 47, 123, 255); c.drawCircle(x, y, 22 * d, fill)
             fill.color = Color.WHITE; c.drawCircle(x, y, 9 * d, fill); fill.color = Color.parseColor("#2F7BFF"); c.drawCircle(x, y, 6.5f * d, fill)
         }
+        c.restore()
         if (!compact) c.drawText("© OpenStreetMap", width - attr.measureText("© OpenStreetMap") - 6 * d, height - 5 * d, attr)
     }
 

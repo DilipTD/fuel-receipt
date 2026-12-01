@@ -2574,3 +2574,101 @@ class HomeWidgetsTest : SimBase() {
         Report.flush("Home widgets")
     }
 }
+
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class TripExcelAndMapZoomTest : SimBase() {
+    private fun xml(zip: ByteArray, name: String): String {
+        val z = java.util.zip.ZipInputStream(java.io.ByteArrayInputStream(zip))
+        while (true) { val e = z.nextEntry ?: return ""; if (e.name == name) return z.readBytes().toString(Charsets.UTF_8) }
+    }
+
+    private fun ev(down: Long, t: Long, action: Int, xs: FloatArray, ys: FloatArray): android.view.MotionEvent {
+        val n = xs.size
+        val pp = Array(n) { android.view.MotionEvent.PointerProperties().apply { id = it; toolType = android.view.MotionEvent.TOOL_TYPE_FINGER } }
+        val pc = Array(n) { android.view.MotionEvent.PointerCoords().apply { x = xs[it]; y = ys[it]; pressure = 1f; size = 1f } }
+        return android.view.MotionEvent.obtain(down, t, action, n, pp, pc, 0, 0, 1f, 1f, 0, 0, 0, 0)
+    }
+
+    @Test
+    fun excelAndZoom() {
+        prep(); launch()
+        Report.head("Trip Excel export and replay-map pinch zoom")
+        val v = Db.activeVehicle()
+        val t0 = System.currentTimeMillis() - 3_600_000L
+        val t = Trip(t0, v.id).apply { end = t0 + 23 * 60_000L; distanceKm = 12.03; fuel = 0.49; movingS = 1200.0; maxSpeed = 41.0; maxRpm = 2614.0; maxCoolant = 90.0; hardBrake = 1; idleS = 120.0 }
+        Db.insertTrip(t)
+        for (i in 0 until 120) Db.insertTrack(t.id, TrackPoint(t0 + i * 1000L, 22.3797 + i * 0.0001, 69.8375 + i * 0.0001, 20.0 + i % 20, 1500.0 + i * 5, 20.0))
+        val track = Db.track(t.id)
+        val bytes = XlsxBook.build(XlsxBook.tripBook(t, track, v.title))
+        val wb = xml(bytes, "xl/workbook.xml")
+        if (wb.contains("Driving records") && wb.contains("Driving Details")) Report.ok("The workbook has the two sheets: Driving records and Driving Details") else Report.bad("Sheets missing: $wb")
+        val s1 = xml(bytes, "xl/worksheets/sheet1.xml"); val s2 = xml(bytes, "xl/worksheets/sheet2.xml")
+        val summaryOk = listOf("Departure time", "Arrival time", "Safety score", "Rapid Decel.", "Max RPM", "23 minutes", "12.03").all { s1.contains(it) }
+        if (summaryOk) Report.ok("The summary sheet carries departure, arrival, time, distance, scores, events, speeds and RPM") else Report.bad("Summary sheet incomplete")
+        val rows = Regex("<row ").findAll(s2).count()
+        if (rows == 122) Report.ok("The details sheet has a heading, a header row and ${rows - 2} second-by-second rows") else Report.bad("Details rows = $rows (expected 122)")
+        if (s2.contains("<c r=\"B3\"><v>22.3797</v></c>")) Report.ok("Latitude is stored as a number so Excel can sort and chart it") else Report.bad("Latitude cell not numeric: ${s2.take(900)}")
+        val tmp = java.io.File.createTempFile("trip", ".xlsx"); tmp.writeBytes(bytes)
+        try {
+            val zf = java.util.zip.ZipFile(tmp); val n = zf.size(); zf.close()
+            Report.ok("The .xlsx is a valid zip package with $n parts")
+        } catch (e: Exception) { Report.bad("Not a valid zip: $e") }
+        tmp.delete()
+
+        val m = TileMapView(act)
+        m.measure(android.view.View.MeasureSpec.makeMeasureSpec(1000, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(1000, android.view.View.MeasureSpec.EXACTLY))
+        m.layout(0, 0, 1000, 1000)
+        m.setRoute(track.map { it.lat!! to it.lon!! }, track.map { it.speed }, emptyList(), "Start", "End")
+        val z0 = m.zoomLevel()
+        m.zoomBy(2f)
+        if (m.zoomLevel() == z0 + 1) Report.ok("Zooming in by 2x moves the map one level closer ($z0 → ${m.zoomLevel()})") else Report.bad("zoom ${m.zoomLevel()} after zoom in from $z0")
+        m.zoomBy(0.5f)
+        if (m.zoomLevel() == z0) Report.ok("Zooming out by 2x goes back to level $z0") else Report.bad("zoom ${m.zoomLevel()} after zoom out")
+        m.panBy(100f, 50f); Report.ok("Dragging the map moves it without error")
+
+        // real finger gestures
+        var tt = 1000L
+        m.dispatchTouchEvent(ev(tt, tt, android.view.MotionEvent.ACTION_DOWN, floatArrayOf(400f), floatArrayOf(500f)))
+        m.dispatchTouchEvent(ev(tt, tt + 40, android.view.MotionEvent.ACTION_UP, floatArrayOf(400f), floatArrayOf(500f)))
+        m.dispatchTouchEvent(ev(tt + 120, tt + 120, android.view.MotionEvent.ACTION_DOWN, floatArrayOf(400f), floatArrayOf(500f)))
+        m.dispatchTouchEvent(ev(tt + 120, tt + 160, android.view.MotionEvent.ACTION_UP, floatArrayOf(400f), floatArrayOf(500f)))
+        if (m.zoomLevel() == z0 + 1) Report.ok("Double-tap zooms in one level") else Report.bad("Double-tap: zoom ${m.zoomLevel()} (was $z0)")
+        val zb = m.zoomLevel()
+        tt = 5000L
+        val d0 = tt
+        m.dispatchTouchEvent(ev(d0, tt, android.view.MotionEvent.ACTION_DOWN, floatArrayOf(450f), floatArrayOf(500f)))
+        tt += 20
+        m.dispatchTouchEvent(ev(d0, tt, android.view.MotionEvent.ACTION_POINTER_DOWN or (1 shl android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT), floatArrayOf(450f, 550f), floatArrayOf(500f, 500f)))
+        for (step in 1..14) {
+            tt += 20
+            val gap = 100f + step * 40f
+            m.dispatchTouchEvent(ev(d0, tt, android.view.MotionEvent.ACTION_MOVE, floatArrayOf(500f - gap / 2, 500f + gap / 2), floatArrayOf(500f, 500f)))
+        }
+        tt += 20
+        m.dispatchTouchEvent(ev(d0, tt, android.view.MotionEvent.ACTION_POINTER_UP or (1 shl android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT), floatArrayOf(250f, 750f), floatArrayOf(500f, 500f)))
+        m.dispatchTouchEvent(ev(d0, tt + 20, android.view.MotionEvent.ACTION_UP, floatArrayOf(250f), floatArrayOf(500f)))
+        if (m.zoomLevel() > zb) Report.ok("Spreading two fingers zooms in ($zb → ${m.zoomLevel()})") else Report.bad("Pinch out: zoom ${m.zoomLevel()} (was $zb)")
+        val zc = m.zoomLevel()
+        tt = 9000L
+        val d1 = tt
+        m.dispatchTouchEvent(ev(d1, tt, android.view.MotionEvent.ACTION_DOWN, floatArrayOf(250f), floatArrayOf(500f)))
+        tt += 20
+        m.dispatchTouchEvent(ev(d1, tt, android.view.MotionEvent.ACTION_POINTER_DOWN or (1 shl android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT), floatArrayOf(250f, 750f), floatArrayOf(500f, 500f)))
+        for (step in 1..14) {
+            tt += 20
+            val gap = 500f - step * 30f
+            m.dispatchTouchEvent(ev(d1, tt, android.view.MotionEvent.ACTION_MOVE, floatArrayOf(500f - gap / 2, 500f + gap / 2), floatArrayOf(500f, 500f)))
+        }
+        tt += 20
+        m.dispatchTouchEvent(ev(d1, tt, android.view.MotionEvent.ACTION_POINTER_UP or (1 shl android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT), floatArrayOf(425f, 575f), floatArrayOf(500f, 500f)))
+        m.dispatchTouchEvent(ev(d1, tt + 20, android.view.MotionEvent.ACTION_UP, floatArrayOf(425f), floatArrayOf(500f)))
+        if (m.zoomLevel() < zc) Report.ok("Pinching two fingers together zooms out ($zc → ${m.zoomLevel()})") else Report.bad("Pinch in: zoom ${m.zoomLevel()} (was $zc)")
+        m.draw(android.graphics.Canvas(android.graphics.Bitmap.createBitmap(1000, 1000, android.graphics.Bitmap.Config.ARGB_8888)))
+        Report.ok("The map still draws after zooming")
+        Report.flush("Trip Excel and map zoom")
+    }
+}

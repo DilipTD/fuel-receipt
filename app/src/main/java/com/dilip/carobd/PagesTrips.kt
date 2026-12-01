@@ -464,7 +464,8 @@ class TripDetailPage(a: MainActivity) : Page(a) {
         box.addView(ui.row(
             ui.btn("GPX") { export(t, track, events, "gpx") },
             ui.btn("KML") { export(t, track, events, "kml") },
-            ui.btn("CSV") { export(t, track, events, "csv") }
+            ui.btn("CSV") { export(t, track, events, "csv") },
+            ui.btn("Excel") { export(t, track, events, "xlsx") }
         ), ui.lp())
         box.addView(ui.btn("Delete trip", Ui.BAD) {
             AlertDialog.Builder(a).setTitle("Delete this trip?")
@@ -499,6 +500,13 @@ class TripDetailPage(a: MainActivity) : Page(a) {
         }
         val name = "carobd_trip_${ui.date(t.start, "yyyyMMdd_HHmm")}.$kind"
         val gps = track.filter { it.lat != null && it.lon != null }
+        if (kind == "xlsx") {
+            val xn = "carobd_trip_${ui.date(t.start, "yyyyMMdd_HHmm")}.xlsx"
+            val os = Exporter.open(a, xn, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+            val ok = os != null && try { os.use { it.write(XlsxBook.build(XlsxBook.tripBook(t, track, Db.vehicle(t.vehicleId)?.title ?: ObdManager.vehicle.title))) }; true } catch (_: Exception) { false }
+            ui.toast(if (ok) "Saved to Downloads/CarOBD/$xn" else "Export failed")
+            return
+        }
         val text = when (kind) {
             "gpx" -> buildString {
                 append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"CarOBD\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
