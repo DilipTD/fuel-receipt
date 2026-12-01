@@ -18,6 +18,8 @@ class EmuTransport(
     override val name = "Emulator"
     /** Ignition switch: when false the ECU stops answering (adapter still answers AT commands). */
     @Volatile var ignition = true
+    /** Odometer the emulated ECU reports through PID A6, in km. */
+    @Volatile var odoKm = 45230.5
     private val t0 = System.currentTimeMillis()
     private var headers = false
     private var spaces = true
@@ -70,6 +72,7 @@ class EmuTransport(
             0x1C -> a(6.0); 0x1F -> ab(now()); 0x21 -> ab(0.0); 0x2F -> a(car.fuelPct * 255 / 100)
             0x30 -> a(12.0); 0x31 -> ab(850.0); 0x33 -> a(100.0); 0x3C -> ab((620.0 + 40) * 10)
             0x42 -> ab(car.volt * 1000 - 120); 0x46 -> a(31.0 + 40); 0x4E -> ab(900.0); 0x5C -> a(95.0 + 40)
+            0xA6 -> (odoKm * 10).toLong().let { o -> listOf((o shr 24).toInt() and 0xFF, (o shr 16).toInt() and 0xFF, (o shr 8).toInt() and 0xFF, o.toInt() and 0xFF) }
             0x0E -> a((10 + 64) * 2.0); 0x44 -> ab(1.0 * 32768); 0x5E -> ab(car.maf * 0.33 * 20)
             else -> null
         }

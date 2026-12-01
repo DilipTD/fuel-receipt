@@ -2485,3 +2485,31 @@ class VehiclePhotoTest : SimBase() {
         return out
     }
 }
+
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class OdometerPidTest : SimBase() {
+    @Test
+    fun odometer() {
+        prep(); launch()
+        Report.head("Odometer from the car (PID A6)")
+        val v = Db.activeVehicle(); v.fuel = "Petrol"; v.odoKm = 1000.0; Db.saveVehicle(v); ObdManager.reloadVehicle()
+        val pids = setOf(0x01, 0x04, 0x05, 0x0C, 0x0D, 0x0F, 0x10, 0x11, 0x2F, 0x20, 0x40, 0x60, 0x80, 0xA0, 0xA6)
+        lateinit var emu: EmuTransport
+        ObdManager.connect(act) { EmuTransport({ EmuTransport.Car(820.0, 0.0) }, pids).also { emu = it } }
+        if (!waitFor(20_000) { ObdManager.state == ObdManager.State.CONNECTED }) { Report.bad("Did not connect to the emulator"); Report.flush("Odometer PID"); return }
+        if (0xA6 in ObdManager.supported) Report.ok("The car reports the odometer PID as supported") else Report.bad("A6 not in supported PIDs: ${ObdManager.supported}")
+        if (Math.abs(ObdManager.vehicle.odoKm - 45230.5) < 0.06) Report.ok("At connect the vehicle odometer is taken from the car: %.1f km (was 1000)".format(ObdManager.vehicle.odoKm)) else Report.bad("Odometer at connect ${ObdManager.vehicle.odoKm}")
+        emu.odoKm = 45233.7
+        val moved = waitFor(30_000) { Math.abs(ObdManager.vehicle.odoKm - 45233.7) < 0.06 }
+        if (moved) Report.ok("While connected the odometer follows the car: %.1f km".format(ObdManager.vehicle.odoKm)) else Report.bad("Odometer stayed at ${ObdManager.vehicle.odoKm}")
+        if (Math.abs((ObdManager.values[0xA6] ?: 0.0) - 45233.7) < 0.06) Report.ok("The live value of PID A6 is %.1f km".format(ObdManager.values[0xA6])) else Report.bad("values[A6]=${ObdManager.values[0xA6]}")
+        disconnectAndWait()
+        val saved = Db.vehicle(v.id)!!.odoKm
+        if (Math.abs(saved - 45233.7) < 0.06) Report.ok("The odometer is saved with the vehicle when the connection ends (%.1f km)".format(saved)) else Report.bad("Saved odometer $saved")
+        Report.flush("Odometer PID")
+    }
+}

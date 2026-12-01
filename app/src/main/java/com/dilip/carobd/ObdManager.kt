@@ -611,7 +611,7 @@ object ObdManager {
                     t.odoCounted = t.distanceKm
                     Db.updateTrip(t)
                     Db.saveVehicle(vehicle)
-                }
+                } else Db.saveVehicle(vehicle)
                 (Gps.fresh() ?: Gps.last)?.let { g ->
                     Prefs.parkLat = g.latitude; Prefs.parkLon = g.longitude; Prefs.parkT = System.currentTimeMillis()
                 }
@@ -662,6 +662,18 @@ object ObdManager {
 
     /* ---------------- reading ---------------- */
 
+    @Volatile private var odoSavedAt = 0L
+
+    /** The car's own odometer (PID A6) is the truth: follow it while driving and keep it on the vehicle. */
+    private fun updateOdometer(km: Double) {
+        val v = vehicle
+        odoFromEcu = true
+        if (Math.abs(v.odoKm - km) < 0.05) return
+        v.odoKm = km
+        val now = System.currentTimeMillis()
+        if (now - odoSavedAt >= 30_000) { odoSavedAt = now; try { Db.saveVehicle(v) } catch (_: Exception) {} }
+    }
+
     private fun readPid(elm: Elm327, p: Int): Boolean {
         val d = elm.pid01(p) ?: return false
         val def = Pids.byId[p]
@@ -676,6 +688,7 @@ object ObdManager {
                 if (p == 0x0D) v *= 1.0 + Prefs.speedCorrPct / 100.0
                 if (p == 0x42 && Prefs.voltMethod == "ECU") recordVolt(v, true)
                 values[p] = v
+                if (p == 0xA6 && v > 0) updateOdometer(v)
                 if (p == 0x5B && vehicle.isEv) values[0x2F] = v
                 history.getOrPut(p) { Ring() }.add(v.toFloat())
                 SpecEngine.feed(p, v)
