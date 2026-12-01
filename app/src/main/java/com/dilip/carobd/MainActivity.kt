@@ -351,6 +351,9 @@ class MainActivity : Activity() {
         if (requestCode == FuelAddPage.REQ_CAM || requestCode == FuelAddPage.REQ_PICK) {
             (pages["FuelAdd"] as FuelAddPage).photoResult(requestCode, resultCode == RESULT_OK, data?.data); return
         }
+        if (requestCode == VehiclePhoto.REQ_CAM || requestCode == VehiclePhoto.REQ_PICK) {
+            VehiclePhoto.result(this, requestCode, resultCode == RESULT_OK, data?.data); return
+        }
         if (requestCode == FuelPage.REQ_EXPORT) { if (resultCode == RESULT_OK) (pages["Fuel"] as FuelPage).exportPicked(data?.data); return }
         if (requestCode == FuelPage.REQ_IMPORT) { if (resultCode == RESULT_OK) (pages["Fuel"] as FuelPage).importPicked(data?.data); return }
         if (requestCode == DocsPage.REQ_CAM || requestCode == DocsPage.REQ_PICK) {

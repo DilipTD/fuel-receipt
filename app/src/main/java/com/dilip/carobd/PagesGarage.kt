@@ -162,7 +162,7 @@ class GaragePage(a: MainActivity) : Page(a) {
     override fun onShow() {
         box.removeAllViews()
         box.addView(ui.section("Vehicles"))
-        box.addView(ui.tv("The vehicle with the green frame is the one in use. Tap another vehicle to switch.", 12f, Ui.DIM), ui.lp(2))
+        box.addView(ui.tv("The vehicle with the green frame is the one in use. Tap another vehicle to switch. Tap a vehicle's picture to add or change its photo.", 12f, Ui.DIM), ui.lp(2))
         val active = ObdManager.vehicle.id
         for (v in Db.vehicles()) {
             val on = v.id == active
@@ -175,10 +175,10 @@ class GaragePage(a: MainActivity) : Page(a) {
                     gravity = android.view.Gravity.CENTER_VERTICAL
                     val ref = RefImage.load(a, v.id)
                     addView(
-                        if (ref != null) android.widget.ImageView(a).apply {
+                        (if (ref != null) android.widget.ImageView(a).apply {
                             setImageBitmap(ref); scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
                             background = ui.rounded(Ui.CARD, 10); clipToOutline = true
-                        } else ui.badge(Ic.CAR, col, 44),
+                        } else ui.badge(Ic.CAR, col, 44)).apply { tag = "photo:${v.id}"; setOnClickListener { changePhoto(v) } },
                         LinearLayout.LayoutParams(ui.dp(if (ref != null) 72 else 44), ui.dp(44)).apply { rightMargin = ui.dp(12) })
                     addView(ui.vbox().apply {
                         addView(ui.tv(v.title, 16f, Ui.WHITE, true))
@@ -214,6 +214,13 @@ class GaragePage(a: MainActivity) : Page(a) {
         box.addView(ui.btn("+ Add vehicle", Ui.GOOD) { VehicleWizard(this) { onShow() }.show() }, ui.lp(14))
         box.addView(ui.tv("Tip: speed limit drives overspeed alerts; RPM limit drives over-rev alerts. " +
                 "Fuel correction is set automatically from the Fuel log (full-to-full fills).", 12f, Ui.DIM), ui.lp())
+    }
+
+    /** Take or choose a photo for an existing vehicle and keep it with the vehicle. */
+    private fun changePhoto(v: Vehicle) {
+        VehiclePhoto.choose(a) { bmp ->
+            if (bmp != null) { RefImage.save(a, v.id, bmp); ui.toast("Photo saved"); onShow() }
+        }
     }
 
     private fun edit(v: Vehicle) {
@@ -295,6 +302,7 @@ class GaragePage(a: MainActivity) : Page(a) {
         rawFormDialog(if (v.id == 0L) "Add vehicle" else "Edit ${v.name}", listOf(
             labeledRow("Name", name), labeledRow("Make", make), labeledRow("Model", model), labeledRow("Year", year), labeledRow("Vehicle type (road speed limits)", vtype), labeledRow("Fuel type", fuel), suggest, fuelNote,
             rDisp, rTank, rVe, rPrice, rCorr, labeledRow("Odometer (km)", odo),
+            ui.btn("Vehicle photo", Ui.CARD) { if (v.id == 0L) ui.toast("Save the vehicle first") else changePhoto(v) },
             labeledRow("Overspeed alert (km/h)", spd), rRpm,
             labeledRow("VIN", vinE), labeledRow("Registration number", regE)
         )) {

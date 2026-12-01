@@ -81,8 +81,15 @@ object RefImage {
         try { file(ctx, vehicleId).outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 88, it) } } catch (_: Exception) {}
     }
 
-    fun load(ctx: Context, vehicleId: Long): Bitmap? = try {
-        file(ctx, vehicleId).takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
+    /** The kept picture, shrunk to about [maxSide] pixels so a list of vehicles stays light. */
+    fun load(ctx: Context, vehicleId: Long, maxSide: Int = 480): Bitmap? = try {
+        file(ctx, vehicleId).takeIf { it.exists() }?.let { f ->
+            val b = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(f.path, b)
+            var s = 1
+            while (maxOf(b.outWidth, b.outHeight) / (s * 2) >= maxSide) s *= 2
+            BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = s })
+        }
     } catch (_: Exception) { null }
 }
 
@@ -279,7 +286,7 @@ class VehicleWizard(private val page: Page, private val onDone: () -> Unit) {
     private fun enterSpec() {
         val offered = suggested()
         if (fuel !in offered || pictureKey != "$make|$model") fuel = offered.firstOrNull() ?: fuel
-        if (pictureKey != "$make|$model") { picture = null; pictureFailed = false; pictureKey = "$make|$model" }
+        if (pictureKey != "$make|$model") { picture = null; ownPhoto = false; pictureFailed = false; pictureKey = "$make|$model" }
     }
 
     private fun suggested(): List<String> =
@@ -309,6 +316,13 @@ class VehicleWizard(private val page: Page, private val onDone: () -> Unit) {
 
     private var searching = false
     private var pictureFailed = false
+    private var ownPhoto = false
+
+    private fun ownPhotoButton(): View = ui.btn(if (ownPhoto) "Change my photo" else "Add my own photo", Ui.CARD) {
+        VehiclePhoto.choose(a) { bmp ->
+            if (bmp != null) { picture = bmp; ownPhoto = true; pictureFailed = false; searching = false; if (step == 3) drawImage() }
+        }
+    }.apply { tag = "ownphoto" }
 
     private fun drawImage() {
         val h = imageHolder ?: return
@@ -319,13 +333,15 @@ class VehicleWizard(private val page: Page, private val onDone: () -> Unit) {
                 setImageBitmap(pic); scaleType = ImageView.ScaleType.CENTER_CROP; tag = "refimage"
                 background = ui.rounded(Ui.CARD, 14); clipToOutline = true
             }, LinearLayout.LayoutParams(Ui.MATCH, ui.dp(170)))
-            h.addView(ui.tv("Reference picture from Wikipedia. Shown for orientation only; your car may differ.", 11f, Ui.DIM), ui.lp(4))
+            h.addView(ui.tv(if (ownPhoto) "Your photo of this vehicle." else "Reference picture from Wikipedia. Shown for orientation only; your car may differ.", 11f, Ui.DIM), ui.lp(4))
+            h.addView(ownPhotoButton(), ui.lp(4))
         } else {
             h.addView(ui.tv(if (searching) "Finding a reference picture…" else if (pictureFailed) "No reference picture found." else "", 12.5f, Ui.DIM).apply { tag = "refstatus" })
             if (!searching) h.addView(ui.btn("Find reference image", Ui.CARD) { pictureFailed = false; findPicture() }, ui.lp(4))
             if (pictureFailed) h.addView(ui.btn("Search the web", Ui.CARD) {
                 try { a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(RefImage.webSearchUrl(make, model)))) } catch (_: Exception) {}
             }, ui.lp(4))
+            h.addView(ownPhotoButton(), ui.lp(4))
         }
     }
 
@@ -337,7 +353,7 @@ class VehicleWizard(private val page: Page, private val onDone: () -> Unit) {
             val bmp = try { RefImage.find(mk, md) } catch (_: Exception) { null }
             handler.post {
                 searching = false
-                if (key == pictureKey && dlg.isShowing) { picture = bmp; pictureFailed = bmp == null; if (step == 3) drawImage() }
+                if (key == pictureKey && dlg.isShowing && !ownPhoto) { picture = bmp; pictureFailed = bmp == null; if (step == 3) drawImage() }
             }
         }.start()
     }

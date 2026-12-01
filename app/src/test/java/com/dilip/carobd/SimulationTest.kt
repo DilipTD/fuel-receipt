@@ -2404,3 +2404,84 @@ class VehicleWizardTest : SimBase() {
         return null
     }
 }
+
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class VehiclePhotoTest : SimBase() {
+    private fun imageFile(w: Int, h: Int, orientation: Int? = null): android.net.Uri {
+        val f = java.io.File(act.cacheDir, "pic_${w}x${h}_${orientation ?: 0}.jpg")
+        val b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        f.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }
+        if (orientation != null) { val e = android.media.ExifInterface(f.path); e.setAttribute(android.media.ExifInterface.TAG_ORIENTATION, orientation.toString()); e.saveAttributes() }
+        return android.net.Uri.fromFile(f)
+    }
+    private fun pickFirstOption() {
+        val d = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
+        org.robolectric.Shadows.shadowOf(d).clickOnItem(1); idle(200)
+    }
+
+    @Test
+    fun photo() {
+        prep(); launch()
+        Report.head("Vehicle photo")
+        RefImage.http = { null }
+        val up = imageFile(40, 20)
+        val d1 = VehiclePhoto.decode(act, up)
+        if (d1 != null && d1.width == 40 && d1.height == 20) Report.ok("A photo is read at its own size") else Report.bad("Decode ${d1?.width}x${d1?.height}")
+        val d2 = VehiclePhoto.decode(act, imageFile(40, 20, android.media.ExifInterface.ORIENTATION_ROTATE_90))
+        if (d2 != null && d2.width == 20 && d2.height == 40) Report.ok("A sideways phone photo is turned upright using its orientation tag") else Report.bad("Rotate ${d2?.width}x${d2?.height}")
+        val big = VehiclePhoto.decode(act, imageFile(3000, 2000))
+        if (big != null && maxOf(big.width, big.height) <= 1500 && maxOf(big.width, big.height) >= 1000) Report.ok("A large photo is shrunk (%dx%d) to keep the app light".format(big.width, big.height)) else Report.bad("Big ${big?.width}x${big?.height}")
+        if (VehiclePhoto.decode(act, android.net.Uri.parse("file:///no/such/file.jpg")) == null) Report.ok("A missing or unreadable file gives no picture instead of a crash") else Report.bad("Missing file decoded")
+
+        // wizard step 3: own photo replaces the reference picture and is kept
+        val w = VehicleWizard(GaragePage(act)) { }
+        w.show(); idle(200)
+        w.decor!!.findViewWithTag<android.view.View>("make:Tata").performClick(); idle(200)
+        w.decor!!.findViewWithTag<android.view.View>("model:Nexon").performClick(); idle(200)
+        waitFor(6000) { (w.decor!!.findViewWithTag<android.view.View>("refstatus") as? android.widget.TextView)?.text?.toString().orEmpty().startsWith("No reference") }
+        val btn = w.decor!!.findViewWithTag<android.view.View>("ownphoto")
+        if (btn != null) Report.ok("Step 3 offers 'Add my own photo' even when no reference picture is found") else Report.bad("Own photo button missing")
+        btn?.performClick(); idle(200)
+        val dlg = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
+        if (dlg != null && dlg.isShowing) Report.ok("It asks: take a photo or choose from gallery") else Report.bad("Chooser not shown")
+        pickFirstOption()
+        val started = org.robolectric.Shadows.shadowOf(act).peekNextStartedActivityForResult()
+        if (started != null && started.intent.action == android.content.Intent.ACTION_OPEN_DOCUMENT && started.requestCode == VehiclePhoto.REQ_PICK) Report.ok("Choose from gallery opens the phone's image picker") else Report.bad("Gallery intent ${started?.intent?.action} ${started?.requestCode}")
+        VehiclePhoto.result(act, VehiclePhoto.REQ_PICK, true, up); idle(300)
+        if (w.decor!!.findViewWithTag<android.view.View>("refimage") != null) Report.ok("The chosen photo is shown in step 3") else Report.bad("Photo not shown")
+        w.decor!!.findViewWithTag<android.view.View>("ownphoto")?.let { Report.ok("The button changes to 'Change my photo'") } ?: Report.bad("Button gone")
+        val before = Db.vehicles().map { it.id }.toSet()
+        (allButtons(w.decor!!).firstOrNull { it.text.toString().contains("Register") })?.performClick(); idle(400)
+        val nv = Db.vehicles().firstOrNull { it.id !in before }
+        val kept = nv?.let { RefImage.load(act, it.id) }
+        if (nv != null && kept != null && kept.width == 40) Report.ok("Register keeps the user's own photo with the new vehicle") else Report.bad("Own photo not kept: ${nv?.name} ${kept?.width}")
+
+        // Garage: tapping the picture changes the photo of an existing vehicle
+        if (nv != null) {
+            showPage("Garage")
+            val thumb = act.pages["Garage"]!!.view.findViewWithTag<android.view.View>("photo:${nv.id}")
+            if (thumb != null) Report.ok("Each vehicle's picture in Garage can be tapped") else Report.bad("No thumbnail tag")
+            thumb?.performClick(); idle(200)
+            pickFirstOption()
+            VehiclePhoto.result(act, VehiclePhoto.REQ_PICK, true, imageFile(80, 60)); idle(400)
+            val again = RefImage.load(act, nv.id)
+            if (again != null && again.width == 80 && again.height == 60) Report.ok("The new photo replaces the old one for that vehicle") else Report.bad("Replace failed ${again?.width}x${again?.height}")
+            // cancelled and failed picks change nothing
+            thumb?.let { showPage("Garage"); act.pages["Garage"]!!.view.findViewWithTag<android.view.View>("photo:${nv.id}")?.performClick(); idle(200) }
+            pickFirstOption()
+            VehiclePhoto.result(act, VehiclePhoto.REQ_PICK, false, null); idle(200)
+            if (RefImage.load(act, nv.id)?.width == 80) Report.ok("Cancelling the picker leaves the photo as it was") else Report.bad("Cancel changed photo")
+        }
+        Report.flush("Vehicle photo")
+    }
+
+    private fun allButtons(root: android.view.View, out: MutableList<android.widget.Button> = ArrayList()): List<android.widget.Button> {
+        if (root is android.widget.Button) out += root
+        if (root is android.view.ViewGroup) for (i in 0 until root.childCount) allButtons(root.getChildAt(i), out)
+        return out
+    }
+}
