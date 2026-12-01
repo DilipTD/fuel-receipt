@@ -131,6 +131,8 @@ abstract class SimBase {
         val d = try { ShadowDialog.getLatestDialog() } catch (_: Throwable) { null } ?: return
         if (!d.isShowing) return
         val title = try { shadowOf(d).title?.toString() } catch (_: Throwable) { null } ?: ""
+        val deco = d.window?.decorView
+        if (deco != null && tagged(deco, "make:Manual Entry") != null) { driveWizard(deco, where); return }
         if (d is AlertDialog && !skip.containsMatchIn(title)) {
             val pos = d.getButton(DialogInterface.BUTTON_POSITIVE)
             if (pos != null && pos.visibility == View.VISIBLE && !skip.containsMatchIn(pos.text.toString())) {
@@ -138,6 +140,18 @@ abstract class SimBase {
             }
         }
     }
+
+    /** The Add vehicle wizard: picks the first manufacturer and model and registers, like a user adding a car. */
+    private fun driveWizard(deco: View, where: String) {
+        try {
+            tagged(deco, "make:", "make:Manual Entry")?.performClick(); idle(300)
+            tagged(deco, "model:", "model:manual")?.performClick(); idle(300)
+            allViews(deco).firstOrNull { it is android.widget.Button && it.text.toString().contains("Register") }?.performClick(); idle(500)
+        } catch (e: Throwable) { Report.bad("$where: the Add vehicle wizard crashed", e) }
+    }
+
+    private fun tagged(root: View, prefix: String, not: String? = null): View? =
+        allViews(root).firstOrNull { val t = it.tag as? String; t != null && t.startsWith(prefix) && t != not }
 
     fun refreshAll(tag: String) {
         for (k in act.pages.keys.toList()) {
