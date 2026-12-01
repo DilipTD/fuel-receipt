@@ -2561,7 +2561,7 @@ class HomeWidgetsTest : SimBase() {
         disconnectAndWait()
         val t = Trip(System.currentTimeMillis() - 3_600_000L, v.id).apply { end = System.currentTimeMillis() - 1_800_000L; distanceKm = 24.0; fuel = 2.0; movingS = 1500.0; maxSpeed = 88.0; fuelPrice = 100.0 }
         Db.insertTrip(t)
-        val item = MaintItem(0, v.id, "Engine oil", 10000.0, 365, 15000.0, System.currentTimeMillis())
+        val item = MaintItem(0, v.id, "Test oil change", 1000.0, 0, 15000.0, System.currentTimeMillis())
         Db.saveMaint(item)
         Db.saveDoc(VDoc(0, v.id, "Insurance", "Insurance", "P1", "", 0, System.currentTimeMillis() + 10 * 86_400_000L, "", "", "", System.currentTimeMillis()))
         for (cls in listOf(LastTripWidget::class.java, ServiceWidget::class.java, DocsWidget::class.java, MonthWidget::class.java)) {
