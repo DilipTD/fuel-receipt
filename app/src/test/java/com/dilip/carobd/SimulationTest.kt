@@ -2978,6 +2978,21 @@ class ReplayScreenTest : SimBase() {
         mapV.measure(android.view.View.MeasureSpec.makeMeasureSpec(600, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(800, android.view.View.MeasureSpec.EXACTLY)); mapV.layout(0, 0, 600, 800)
         try { mapV.draw(android.graphics.Canvas(bmp)); if (mapV.isTilt() && txt().contains("2D")) Report.ok("3D view draws (tilted, follows the car) and the button turns into 2D") else Report.bad("3D state: ${mapV.isTilt()}") } catch (e: Throwable) { Report.bad("3D drawing crashed", e) }
         click("2D"); idle(100)
+        // road speed limit on the replay map: the data has a 50 limit; the sign follows the replay position
+        val sign = allViews(act.pages["TripReplay"]!!.view).filterIsInstance<LimitSign>().firstOrNull()
+        if (sign != null && sign.shown.startsWith("50 |")) Report.ok("A road speed limit sign (${sign.shown}) is shown on the replay map") else Report.bad("Limit sign: ${sign?.shown}")
+        RoadData.setFix(77L, 40, "Test", 22.3, 69.8)
+        act.show("TripReplay"); idle(400)
+        val sign2 = allViews(act.pages["TripReplay"]!!.view).filterIsInstance<LimitSign>().first()
+        if (sign2.shown.startsWith("40 |")) Report.ok("A limit you corrected is what the replay sign shows (40)") else Report.bad("Sign after correction: ${sign2.shown}")
+        RoadData.setFix(77L, null, "", 0.0, 0.0)
+        // event pins: large, tap shows the name
+        val map2 = allViews(act.pages["TripReplay"]!!.view).filterIsInstance<TileMapView>().first()
+        map2.measure(android.view.View.MeasureSpec.makeMeasureSpec(600, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(800, android.view.View.MeasureSpec.EXACTLY)); map2.layout(0, 0, 600, 800)
+        val pp = map2.pinScreenPos(0)
+        if (pp != null && map2.tapAt(pp.first, pp.second) && map2.selectedPin() == 0) Report.ok("Tapping an event pin selects it and shows its name") else Report.bad("Pin tap: $pp / ${map2.selectedPin()}")
+        try { map2.draw(android.graphics.Canvas(bmp)); map2.zoomBy(1.8f); map2.draw(android.graphics.Canvas(bmp)); map2.zoomBy(0.4f); map2.draw(android.graphics.Canvas(bmp)); Report.ok("Pins draw at every zoom level (in, out)") } catch (e: Throwable) { Report.bad("Pin drawing crashed", e) }
+        map2.tapAt(1f, 1f)
         try { mapV.draw(android.graphics.Canvas(bmp)); if (!mapV.isTilt()) Report.ok("Back to 2D draws normally with the event pin") else Report.bad("Still tilted") } catch (e: Throwable) { Report.bad("2D drawing crashed", e) }
         // Select: pick more data
         click("Select ▾"); idle(200)

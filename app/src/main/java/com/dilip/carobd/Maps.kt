@@ -122,6 +122,52 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
         else { zoom = saveZoom; cx = saveCx; cy = saveCy; vs = 1f }
         invalidate()
     }
+    private var selPin = -1
+    fun selectedPin() = selPin
+
+    /** A large map pin (constant on-screen size however far you zoom); the tip sits on the place. Label when selected or the car is near. */
+    private fun drawPin(c: Canvas, x: Float, y: Float, label: String, showLabel: Boolean, upright: Boolean) {
+        c.save()
+        c.scale(1f / vs, 1f / vs, x, y)
+        if (upright) c.rotate(heading(), x, y)
+        val r = 15 * d
+        fill.color = Color.argb(70, 0, 0, 0); c.drawOval(RectF(x - r * 0.6f, y - 2.5f * d, x + r * 0.6f, y + 2.5f * d), fill)
+        val cy0 = y - r * 1.95f
+        val tip = Path(); tip.moveTo(x, y); tip.lineTo(x - r * 0.7f, cy0 + r * 0.45f); tip.lineTo(x + r * 0.7f, cy0 + r * 0.45f); tip.close()
+        fill.color = Color.WHITE; c.drawPath(tip, fill); c.drawCircle(x, cy0, r, fill)
+        fill.color = Color.parseColor("#FF9F0A"); c.drawCircle(x, cy0, r - 2.6f * d, fill)
+        val inner = Path(); inner.moveTo(x, y - 3.5f * d); inner.lineTo(x - r * 0.52f, cy0 + r * 0.5f); inner.lineTo(x + r * 0.52f, cy0 + r * 0.5f); inner.close(); c.drawPath(inner, fill)
+        val bang = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = r * 1.35f; typeface = Typeface.DEFAULT_BOLD; textAlign = Paint.Align.CENTER }
+        c.drawText("!", x, cy0 + r * 0.48f, bang)
+        if (showLabel) {
+            val lp = Paint(txt).apply { textSize = 13 * d; typeface = Typeface.DEFAULT_BOLD; color = Color.WHITE }
+            val w2 = lp.measureText(label) + 24 * d; val h2 = 30 * d
+            val l2 = (x - w2 / 2).coerceIn(4 * d - (x - width / 2f) * (1f - 1f / vs) , x + width)  // keep near the pin
+            val top = cy0 - r - 8 * d - h2
+            fill.color = Color.parseColor("#E61B2430"); c.drawRoundRect(RectF(x - w2 / 2, top, x + w2 / 2, top + h2), 10 * d, 10 * d, fill)
+            c.drawText(label, x - w2 / 2 + 12 * d, top + h2 / 2 + 4.6f * d, lp)
+        }
+        c.restore()
+    }
+
+    /** Selects the pin under a tap (or clears the selection). Test hook as well as the real tap handler. */
+    fun tapAt(x: Float, y: Float): Boolean {
+        val w2 = width / 2f; val h2 = height / 2f
+        for ((i, pn) in pins.withIndex()) {
+            val (px0, py0) = px(pn.first, pn.second)
+            val sx = w2 + (px0 - w2) * vs; val sy = h2 + (py0 - h2) * vs - 29 * d
+            if (Math.hypot((x - sx).toDouble(), (y - sy).toDouble()) < 34 * d) { selPin = if (selPin == i) -1 else i; invalidate(); return true }
+        }
+        if (selPin >= 0) { selPin = -1; invalidate() }
+        return false
+    }
+    /** Where the body of a pin is on screen (test hook). */
+    fun pinScreenPos(i: Int): Pair<Float, Float>? {
+        val pn = pins.getOrNull(i) ?: return null
+        val (px0, py0) = px(pn.first, pn.second); val w2 = width / 2f; val h2 = height / 2f
+        return (w2 + (px0 - w2) * vs) to (h2 + (py0 - h2) * vs - 29 * d)
+    }
+
     private fun markerIndex() = (progress * (pts.size - 1)).roundToInt().coerceIn(0, max(0, pts.size - 1))
     private fun followMarker() {
         if (pts.size < 2 || progress < 0) return
@@ -161,6 +207,7 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
             if (scaler.isInProgress) return false
             cx += dx / vs; cy += dy / vs; invalidate(); return true
         }
+        override fun onSingleTapUp(e: android.view.MotionEvent): Boolean = tapAt(e.x, e.y)
         override fun onDoubleTap(e: android.view.MotionEvent): Boolean { zoomAt(2f, e.x, e.y); return true }
     })
 
@@ -260,12 +307,11 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
             }
             seg.alpha = 255
             for (m in marks) { val (x, y) = px(m.first, m.second); fill.color = Color.WHITE; c.drawCircle(x, y, 5 * d, fill); fill.color = m.third; c.drawCircle(x, y, 3.5f * d, fill) }
-            for (pn in pins) {
-                val (x, y) = px(pn.first, pn.second); val r = 9 * d
-                val tri = Path(); tri.moveTo(x, y - r); tri.lineTo(x + r, y + r * 0.8f); tri.lineTo(x - r, y + r * 0.8f); tri.close()
-                fill.color = Color.WHITE; c.drawPath(tri, fill)
-                fill.color = Color.parseColor("#FFB300"); c.save(); c.scale(0.72f, 0.72f, x, y + r * 0.2f); c.drawPath(tri, fill); c.restore()
-                fill.color = Color.parseColor("#2A1F00"); c.drawRect(x - 0.9f * d, y - r * 0.35f, x + 0.9f * d, y + r * 0.2f, fill); c.drawCircle(x, y + r * 0.5f, 1.1f * d, fill)
+            val nearK = if (progress >= 0 && pts.size >= 2) markerIndex() else -1
+            for ((i, pn) in pins.withIndex()) {
+                val (x, y) = px(pn.first, pn.second)
+                val near = nearK >= 0 && Loc.dist(pts[nearK].first, pts[nearK].second, pn.first, pn.second) * 1000 < 60
+                drawPin(c, x, y, pn.third, i == selPin || near, tiltOn)
             }
             val (sx, sy) = px(pts.first().first, pts.first().second)
             val (ex, ey) = px(pts.last().first, pts.last().second)
@@ -276,13 +322,6 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
                 val (x, y) = px(pts[k].first, pts[k].second)
                 fill.color = Color.argb(70, 47, 123, 255); c.drawCircle(x, y, 16 * d, fill)
                 fill.color = Color.WHITE; c.drawCircle(x, y, 8 * d, fill); fill.color = Color.parseColor("#2F7BFF"); c.drawCircle(x, y, 5.5f * d, fill)
-                if (!tiltOn) pins.firstOrNull { Loc.dist(pts[k].first, pts[k].second, it.first, it.second) * 1000 < 60 }?.let { pn ->
-                    val (qx, qy) = px(pn.first, pn.second)
-                    val w2 = txt.measureText(pn.third) + 20 * d; val h2 = 26 * d
-                    val l2 = (qx - w2 / 2).coerceIn(4 * d, width - w2 - 4 * d)
-                    fill.color = Color.parseColor("#CC1B2430"); c.drawRoundRect(RectF(l2, qy - 18 * d - h2, l2 + w2, qy - 18 * d), 8 * d, 8 * d, fill)
-                    c.drawText("• " + pn.third, l2 + 10 * d, qy - 18 * d - h2 / 2 + 4.3f * d, txt)
-                }
             }
         }
         me?.let { (la, lo) ->

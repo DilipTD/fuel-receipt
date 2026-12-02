@@ -228,6 +228,7 @@ class TripReplayPage(a: MainActivity) : Page(a) {
     private lateinit var playBtn: TextView
     private lateinit var speedTv: TextView
     private lateinit var tiltTv: TextView
+    private lateinit var limitSign: LimitSign
     private lateinit var graph: ReplayGraph
     private lateinit var content: LinearLayout
     private lateinit var chipRow: LinearLayout
@@ -260,6 +261,7 @@ class TripReplayPage(a: MainActivity) : Page(a) {
         val i = index()
         map.setProgress(frac)
         timeTv.text = ui.date(pts[i].t, "HH:mm:ss")
+        limitSign.set(RoadData.effective(pts[i].wid, pts[i].lim), pts[i].speed)
         seek.progress = (frac * 1000).toInt()
         if (i != lastPanel) { lastPanel = i; updatePanel() }
     }
@@ -405,6 +407,8 @@ class TripReplayPage(a: MainActivity) : Page(a) {
         }
         val frame = android.widget.FrameLayout(a)
         frame.addView(map, android.widget.FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+        limitSign = LimitSign(a)
+        frame.addView(limitSign, android.widget.FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.TOP or Gravity.END).apply { topMargin = ui.dp(10); rightMargin = ui.dp(10) })
         frame.addView(tiltTv, android.widget.FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.TOP or Gravity.START).apply { topMargin = ui.dp(12); leftMargin = ui.dp(12) })
         frame.addView(LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.parseColor("#990F1623")); setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(6))
@@ -444,7 +448,7 @@ class TripReplayPage(a: MainActivity) : Page(a) {
         box.addView(ui.section("Events on this drive (${evs.size})", Ic.FLAG))
         if (evs.isEmpty()) box.addView(ui.iconCard(Ic.CHECK, Ui.GOOD, "Smooth drive", "No over-speed, harsh braking or rapid acceleration events.", Ui.CARD), ui.lp(4))
         else {
-            box.addView(ui.tv("Tap an event to jump to it in the replay. Warning triangles on the map mark them.", 11.5f, Ui.DIM), ui.lp(2))
+            box.addView(ui.tv("Tap an event to jump to it in the replay. Large pins on the map mark them; tap a pin to see its name.", 11.5f, Ui.DIM), ui.lp(2))
             for (e in evs) {
                 val sc = Ui.speedColor3(e.speed)
                 box.addView(ui.iconCard(Ui.eventIcon(e.type), sc, Ui.eventName(e.type),

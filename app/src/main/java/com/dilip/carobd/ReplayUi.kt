@@ -5,6 +5,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.DashPathEffect
 import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
 import android.graphics.Path
 import android.view.View
 import kotlin.math.abs
@@ -128,5 +130,43 @@ class ReplayGraph(ctx: Context) : View(ctx) {
 
     private class ReplaySigsRange(ls: Line, imperial: Boolean) {
         val lo = ReplaySigs.conv(ls.lo, ls.unit, imperial).first; val hi = ReplaySigs.conv(if (ls.hi - ls.lo < 1e-9) ls.lo + 1 else ls.hi, ls.unit, imperial).first
+    }
+}
+
+
+/** Round road-speed-limit sign with your current speed under it; red when over the limit. */
+class LimitSign(ctx: Context) : View(ctx) {
+    private val d = ctx.resources.displayMetrics.density
+    /** What is shown, for tests: "limit | speed", or "-" when no limit is known. */
+    var shown = "-"
+    private var limit: Int? = null
+    private var speedText = ""
+    private var over = false
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    fun set(limitKmh: Int?, speedKmh: Double) {
+        limit = limitKmh?.let { Units.spd(it.toDouble()).toInt() }
+        val sp = Units.spd(speedKmh).toInt()
+        speedText = "$sp ${Units.spdLabel}"
+        over = limitKmh != null && speedKmh > limitKmh + Prefs.speedMargin
+        shown = if (limit == null) "-" else "$limit | $sp"
+        invalidate()
+    }
+
+    override fun onMeasure(w: Int, h: Int) { setMeasuredDimension((78 * d).toInt(), (108 * d).toInt()) }
+
+    override fun onDraw(c: Canvas) {
+        val cx = width / 2f; val r = 34 * d; val cy = r + 2 * d
+        p.style = Paint.Style.FILL; p.color = Color.argb(60, 0, 0, 0); c.drawCircle(cx, cy + 2 * d, r + 2 * d, p)
+        p.color = Color.WHITE; c.drawCircle(cx, cy, r, p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = 7 * d; p.color = if (limit == null) Color.parseColor("#9AA0AC") else Color.parseColor("#E5383B"); c.drawCircle(cx, cy, r - 3.5f * d, p)
+        p.style = Paint.Style.FILL; p.color = Color.parseColor("#141B27"); p.typeface = Typeface.DEFAULT_BOLD; p.textAlign = Paint.Align.CENTER
+        val t = limit?.toString() ?: "–"
+        p.textSize = (if (t.length >= 3) 23f else 28f) * d
+        c.drawText(t, cx, cy + p.textSize * 0.35f, p)
+        // current speed pill
+        val pill = RectF(2 * d, cy + r + 8 * d, width - 2 * d, cy + r + 32 * d)
+        p.color = if (over) Color.parseColor("#E5383B") else Color.parseColor("#E61B2430"); c.drawRoundRect(pill, 12 * d, 12 * d, p)
+        p.color = Color.WHITE; p.textSize = 12 * d; c.drawText(speedText, cx, pill.centerY() + 4.3f * d, p)
     }
 }
