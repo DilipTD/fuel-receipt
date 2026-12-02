@@ -11,8 +11,8 @@ android {
         applicationId = "com.dilip.carobd"
         minSdk = 24
         targetSdk = 36
-        versionCode = 119
-        versionName = "5.18.0"
+        versionCode = 120
+        versionName = "5.19.0"
         // Google Play build: gradle bundleRelease -Pgated=true locks the Pro features; the sideload APK stays unlocked
         buildConfigField("boolean", "GATED", (project.findProperty("gated")?.toString() ?: "false"))
     }

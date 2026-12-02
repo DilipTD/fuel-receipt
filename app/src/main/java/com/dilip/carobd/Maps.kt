@@ -105,7 +105,24 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
     }
 
     /** 0..1 position of the replay car along the route, or -1 to hide. */
-    fun setProgress(f: Float) { progress = f; if (tilt) followMarker(); invalidate() }
+    fun setProgress(f: Float) {
+        progress = f
+        if (tilt) followMarker()
+        else if (!compact && width > 0 && pts.size >= 2 && f >= 0f) {
+            // 2D: keep the car inside the middle 60 % of the map (re-centre when it nears the edge, also after seeking)
+            val k = markerIndex()
+            val dx = (wx(pts[k].second, zoom) - cx) * vs; val dy = (wy(pts[k].first, zoom) - cy) * vs
+            if (Math.abs(dx) > width * 0.3 || Math.abs(dy) > height * 0.3) followMarker()
+        }
+        invalidate()
+    }
+
+    /** Screen position of the replay car (for tests), or null. */
+    fun markerScreen(): Pair<Float, Float>? {
+        if (pts.size < 2 || progress < 0f || width == 0) return null
+        val k = markerIndex()
+        return (width / 2f + ((wx(pts[k].second, zoom) - cx) * vs).toFloat()) to (height / 2f + ((wy(pts[k].first, zoom) - cy) * vs).toFloat())
+    }
 
     /** Event pins (warning triangles); the label shows when the replay car is next to one. */
     private var pins: List<Triple<Double, Double, String>> = emptyList()

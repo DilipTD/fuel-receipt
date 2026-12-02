@@ -2986,6 +2986,15 @@ class ReplayScreenTest : SimBase() {
         val rSign2 = allViews(act.pages["TripReplay"]!!.view).filterIsInstance<LimitSign>().first()
         if (rSign2.shown.startsWith("40 |")) Report.ok("A limit you corrected is what the replay rSign shows (40)") else Report.bad("Sign after correction: ${rSign2.shown}")
         RoadData.setFix(77L, null, "", 0.0, 0.0)
+        // the replay car stays on the map in 2D while playing/seeking
+        run {
+            val fm = allViews(act.pages["TripReplay"]!!.view).filterIsInstance<TileMapView>().first()
+            fm.measure(android.view.View.MeasureSpec.makeMeasureSpec(600, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(800, android.view.View.MeasureSpec.EXACTLY)); fm.layout(0, 0, 600, 800)
+            var outside = 0
+            for (i in 0..100) { fm.setProgress(i / 100f); val m = fm.markerScreen(); if (m == null || m.first < 0 || m.first > 600 || m.second < 0 || m.second > 800) outside++ }
+            fm.setProgress(1f); fm.setProgress(0f); val m0 = fm.markerScreen()
+            if (outside == 0 && m0 != null && m0.first in 0f..600f && m0.second in 0f..800f) Report.ok("The replay car stays on the map while playing and after jumping back to the start") else Report.bad("Car left the map $outside times, start at $m0")
+        }
         // event pins: large, tap shows the name
         val map2 = allViews(act.pages["TripReplay"]!!.view).filterIsInstance<TileMapView>().first()
         map2.measure(android.view.View.MeasureSpec.makeMeasureSpec(600, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(800, android.view.View.MeasureSpec.EXACTLY)); map2.layout(0, 0, 600, 800)
