@@ -217,7 +217,7 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
         if (tiltOn) {
             c.save()
             val m = android.graphics.Matrix(); val w = width.toFloat(); val h = height.toFloat()
-            m.setPolyToPoly(floatArrayOf(0f, 0f, w, 0f, w, h, 0f, h), 0, floatArrayOf(w * 0.2f, h * 0.1f, w * 0.8f, h * 0.1f, w, h, 0f, h), 0)
+            m.setPolyToPoly(floatArrayOf(0f, 0f, w, 0f, w, h, 0f, h), 0, floatArrayOf(w * 0.2f, h * 0.1f, w * 0.8f, h * 0.1f, w, h, 0f, h), 0, 4)
             c.concat(m)
             c.rotate(-heading(), w / 2f, h / 2f)
         }
