@@ -3036,7 +3036,8 @@ class AndroidAutoScreensTest : SimBase() {
         Report.head("Android Auto: menu and feature screens")
         val v = Db.activeVehicle()
         val now = System.currentTimeMillis()
-        Db.insertTrip(Trip(now - 900_000L, v.id).apply { end = now - 300_000L; distanceKm = 12.0; fuel = 1.0; maxSpeed = 80.0 })
+        val tripRow = Trip(now - 900_000L, v.id).apply { end = now - 300_000L; distanceKm = 12.0; fuel = 1.0; maxSpeed = 80.0 }
+        Db.insertTrip(tripRow)
         Db.saveFuel(FuelLog(vehicleId = v.id, t = now - 86_400_000L, odo = 1000.0, qty = 30.0, cost = 3000.0))
         val ctx = androidx.car.app.testing.TestCarContext.createCarContext(org.robolectric.RuntimeEnvironment.getApplication())
         val menu = CarMenuScreen(ctx).onGetTemplate() as androidx.car.app.model.ListTemplate
@@ -3050,5 +3051,8 @@ class AndroidAutoScreensTest : SimBase() {
         }
         val tr = rows(TripCarScreen(ctx)).joinToString(" | ")
         if (tr.contains("12.0")) Report.ok("Trip screen shows the last trip distance") else Report.bad("Trip: $tr")
+        // leave no data behind: the database is shared by the other simulation tests
+        Db.deleteTrip(tripRow.id)
+        Db.fuelLogs(v.id).forEach { Db.deleteFuel(it.id) }
     }
 }
