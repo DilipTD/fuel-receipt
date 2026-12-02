@@ -486,7 +486,8 @@ object ObdManager {
                         if (0x23 !in extra) values[0x22]?.let { extra[0x23] = it }
                         if (0x42 !in extra) batteryV?.let { extra[0x42] = it }
                         Db.insertTrack(tr.id, TrackPoint(now, g?.latitude, g?.longitude, spd ?: 0.0, rpm ?: 0.0,
-                            g?.let { if (it.hasSpeed()) it.speed * 3.6 else null }, extra))
+                            g?.let { if (it.hasSpeed()) it.speed * 3.6 else null }, extra,
+                            RoadAssist.info?.takeIf { now - RoadAssist.lastFix < 10_000 }?.limit, RoadAssist.info?.takeIf { now - RoadAssist.lastFix < 10_000 }?.wayId ?: 0L))
                     } catch (_: Exception) {
                     }
                 }

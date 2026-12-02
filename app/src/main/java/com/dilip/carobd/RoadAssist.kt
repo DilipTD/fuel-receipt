@@ -114,20 +114,16 @@ object RoadAssist {
 
     /* ---------------- user data: limit corrections and own hazards ---------------- */
 
-    private fun fixes(): JSONObject = try { JSONObject(Prefs.roadFix) } catch (_: Exception) { JSONObject() }
-
     fun setLimitFix(wayId: Long, limit: Int?) {
         if (wayId == 0L) return
-        val o = fixes()
-        if (limit == null) o.remove(wayId.toString()) else o.put(wayId.toString(), limit)
-        Prefs.roadFix = o.toString()
+        RoadData.setFix(wayId, limit, info?.takeIf { it.wayId == wayId }?.road ?: "", lat, lon)
         lastMatchT = 0L
     }
 
     private var camMap: HashMap<String, Int>? = null
 
     /** After a restore: forget cached corrections so the restored ones are used. */
-    fun reloadUserData() { camMap = null; hazT = 0L; lastMatchT = 0L; synchronized(estCache) { estCache.clear() }; info = null; curWay = 0L }
+    fun reloadUserData() { RoadData.reload(); camMap = null; hazT = 0L; lastMatchT = 0L; synchronized(estCache) { estCache.clear() }; info = null; curWay = 0L }
 
     /** Car, Truck or Bus – from the active vehicle in the Garage. */
     private fun vclass(): String = try { Prefs.vehicleClass(ObdManager.vehicle.id) } catch (_: Throwable) { "Car" }
@@ -216,8 +212,7 @@ object RoadAssist {
         (userHazards() + hazards).any { it.kind == kind && Loc.dist(lat, lon, it.lat, it.lon) * 1000 < meters }
 
     private fun userHazards(): List<Hazard> = try {
-        val a = JSONArray(Prefs.roadUserHaz)
-        (0 until a.length()).map { val o = a.getJSONObject(it); Hazard(o.getString("k"), o.getDouble("a"), o.getDouble("o"), o.optString("b", labelFor(o.getString("k"))), true) }
+        RoadData.hazardList().map { Hazard(it.kind, it.lat, it.lon, it.label.ifEmpty { labelFor(it.kind) }, true) }
     } catch (_: Exception) { emptyList() }
 
     /** Road assistant runs always (works alone on GPS + offline map) or only while the ELM327 adapter is connected. */
@@ -241,27 +236,13 @@ object RoadAssist {
 
     fun reportHazard(kind: String): Boolean {
         if (lastFix == 0L || (lat == 0.0 && lon == 0.0)) return false
-        val a = try { JSONArray(Prefs.roadUserHaz) } catch (_: Exception) { JSONArray() }
-        val out = JSONArray()
-        val start = max(0, a.length() - 399)
-        for (i in start until a.length()) out.put(a.get(i))
-        out.put(JSONObject().put("k", kind).put("a", lat).put("o", lon).put("b", labelFor(kind)))
-        Prefs.roadUserHaz = out.toString(); hazT = 0L
+        RoadData.addHazard(kind, lat, lon, labelFor(kind)); hazT = 0L
         addLog("You reported: ${labelFor(kind)}")
         return true
     }
 
     /** Removes your own hazards within 80 m; returns how many. */
-    fun removeMyHazardsHere(): Int {
-        val keep = JSONArray(); var n = 0
-        val a = try { JSONArray(Prefs.roadUserHaz) } catch (_: Exception) { JSONArray() }
-        for (i in 0 until a.length()) {
-            val o = a.getJSONObject(i)
-            if (Loc.dist(lat, lon, o.getDouble("a"), o.getDouble("o")) * 1000 < 80) n++ else keep.put(o)
-        }
-        Prefs.roadUserHaz = keep.toString(); hazT = 0L
-        return n
-    }
+    fun removeMyHazardsHere(): Int { val n = RoadData.removeNear(lat, lon, 80.0); hazT = 0L; return n }
 
     /* ---------------- saved map areas ---------------- */
 
@@ -859,7 +840,7 @@ object RoadAssist {
     }
 
     private fun limitOf(w: Way, near: Int, snap: List<Tile>, dir: Int = 0): Lim {
-        val fix = fixes().optInt(w.id.toString(), -1).takeIf { it > 0 }
+        val fix = RoadData.fix(w.id)
         if (fix != null) return Lim(fix, 100, "Set by you", "you")
         cams()["${w.id}:$dir"]?.let { return Lim(it, 90, "Read from a road sign by the camera", "cam") }
         val mode = Prefs.limitSource
@@ -889,7 +870,7 @@ object RoadAssist {
             var bestD = 4000.0; var bestV = -1; var bestWay: Way? = null; var bestFix = false
             for (t in snap) for (o in t.ways) {
                 if (o.id == w.id || o.hw != w.hw || (if (w.ref.isNotBlank()) o.ref != w.ref else o.name != w.name)) continue
-                val fv = fixes().optInt(o.id.toString(), -1)
+                val fv = RoadData.fix(o.id) ?: -1
                 val v = if (fv > 0) fv else markedFor(o, cls, 0)
                 if (v <= 0) continue
                 val dd = wayDist(o, lat, lon)

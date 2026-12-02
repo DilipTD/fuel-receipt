@@ -447,6 +447,8 @@ class TripDetailPage(a: MainActivity) : Page(a) {
         }, ui.lp(6))
 
         box.addView(speedProfile(track), ui.lp(6))
+        box.addView(limitReport(track), ui.lp(6))
+        hazardRows(t)?.let { box.addView(it, ui.lp(6)) }
 
         val spdChart = LineChart(a)
         spdChart.set(track.map { Units.spd(it.speed).toFloat() }.toFloatArray(), "Speed", " " + Units.spdLabel, Color.parseColor("#4FC3F7"))
@@ -527,6 +529,114 @@ class TripDetailPage(a: MainActivity) : Page(a) {
                 val cv = c.text.toString().toIntOrNull() ?: 50; val rv = r.text.toString().toIntOrNull() ?: 80
                 Prefs.cityMax = cv.coerceIn(10, 200); Prefs.roadMax = maxOf(rv, cv + 1).coerceIn(20, 250); onShow()
             }.setNegativeButton("Cancel", null).show()
+    }
+
+
+    /** Actual speed against the road speed limit; your corrected limits (saved in the database) replace the recorded ones. */
+    private fun limitReport(track: List<TrackPoint>): View {
+        val margin = Prefs.speedMargin.toDouble()
+        val sec = DoubleArray(4); val km = DoubleArray(4)          // 0 within, 1 over by up to 10, 2 over by more, 3 no limit known
+        var maxOver = 0.0
+        class Seg(var over: Double = 0.0, var limit: Int = 0, var lat: Double = 0.0, var lon: Double = 0.0, var total: Double = 0.0)
+        val segs = LinkedHashMap<Long, Seg>()
+        for (i in 1 until track.size) {
+            val p = track[i]
+            val dt = ((p.t - track[i - 1].t) / 1000.0).coerceIn(0.0, 5.0)
+            val v = p.speed
+            if (v < 3.0 || dt <= 0) continue
+            val lim = RoadData.effective(p.wid, p.lim)
+            val b = when { lim == null -> 3; v <= lim + margin -> 0; v <= lim + 10 -> 1; else -> 2 }
+            sec[b] += dt; km[b] += v * dt / 3600.0
+            if (lim != null && p.wid != 0L) {
+                val sg = segs.getOrPut(p.wid) { Seg(0.0, lim, p.lat ?: 0.0, p.lon ?: 0.0) }
+                sg.total += dt; sg.limit = lim
+                if (b >= 1) { sg.over += dt; if (sg.lat == 0.0 && p.lat != null) { sg.lat = p.lat; sg.lon = p.lon ?: 0.0 } }
+            }
+            if (lim != null && v > lim) maxOver = maxOf(maxOver, v - lim)
+        }
+        val known = sec[0] + sec[1] + sec[2]
+        val cols = intArrayOf(Ui.GOOD, Ui.WARN, Ui.BAD, Ui.DIM)
+        val names = arrayOf("Within the limit", "Over by up to 10 km/h", "Over by more than 10 km/h", "No limit data")
+        val root = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; background = ui.rounded(Ui.CARD, 20); setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(10)) }
+        root.addView(LinearLayout(a).apply {
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            addView(ui.iconView(Ic.GAUGE, Ui.ACC, 22), LinearLayout.LayoutParams(ui.dp(22), ui.dp(22)).apply { rightMargin = ui.dp(10) })
+            addView(ui.tv("Road speed limit vs actual", 18f, Ui.WHITE, true), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        })
+        if (known <= 0) {
+            root.addView(ui.tv(if (sec[3] > 0) "No road speed-limit data was recorded on this drive. Turn on the Road assistant before driving to compare your speed with the limit." else "Not enough moving data on this drive.", 13f, Ui.DIM), ui.lp(8))
+            return root
+        }
+        val over = sec[1] + sec[2]
+        root.addView(ui.tv(if (over < 1) "You stayed within the limit" else "Over the limit for ${ui.hms(over)} (${(over * 100 / known).toInt()} % of the time)",
+            15f, if (over < 1) Ui.GOOD else if (sec[2] > 0) Ui.BAD else Ui.WARN, true), ui.lp(8))
+        if (maxOver > 0) root.addView(ui.tv("Highest speed above the limit: +${Units.spd(maxOver).toInt()} ${Units.spdLabel}", 12.5f, Ui.DIM), ui.lp(2))
+        root.addView(LinearLayout(a).apply {
+            for (i in 0..3) if (sec[i] > 0) addView(View(a).apply { background = ui.rounded(cols[i], 4) }, LinearLayout.LayoutParams(0, ui.dp(14), sec[i].toFloat()).apply { marginEnd = ui.dp(2) })
+        }, ui.lp(10))
+        for (i in 0..3) if (sec[i] > 0) root.addView(LinearLayout(a).apply {
+            gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(0, ui.dp(7), 0, ui.dp(7))
+            addView(View(a).apply { background = ui.rounded(cols[i], 20) }, LinearLayout.LayoutParams(ui.dp(14), ui.dp(14)).apply { rightMargin = ui.dp(14) })
+            addView(ui.tv(names[i], 15f, Ui.WHITE), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            addView(ui.tv("${ui.hms(sec[i])} · ${ui.dist(km[i], 1)}", 14f, Ui.WHITE))
+        })
+        val worst = segs.entries.filter { it.value.over >= 5 }.sortedByDescending { it.value.over }.take(5)
+        if (worst.isNotEmpty()) {
+            root.addView(ui.tv("Wrong limit? Tap a road and set the real one. It is saved and used from now on, here and in the road assistant.", 12f, Ui.DIM), ui.lp(8))
+            for ((wid, sg) in worst) {
+                val tv = ui.tv("", 14f, Ui.WHITE)
+                val mine = RoadData.fix(wid) != null
+                val row = LinearLayout(a).apply {
+                    gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(0, ui.dp(8), 0, ui.dp(8))
+                    addView(ui.vbox().apply {
+                        addView(tv)
+                        addView(ui.tv("Limit ${Units.sStr(sg.limit.toDouble())}${if (mine) " · set by you" else ""} · over for ${ui.hms(sg.over)}", 12f, if (mine) Ui.GOOD else Ui.DIM))
+                    }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                    addView(ui.tv("Correct ›", 14f, Ui.ACC, true))
+                    setOnClickListener { correctDialog(wid, sg.limit, sg.lat, sg.lon) }
+                }
+                tv.text = "Road segment"
+                if (sg.lat != 0.0) Geo.name(a, sg.lat, sg.lon) { tv.text = "Road near $it" }
+                root.addView(row)
+            }
+        }
+        return root
+    }
+
+    private fun correctDialog(wid: Long, current: Int, lat: Double, lon: Double) {
+        val opts = listOf(20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120)
+        val items = opts.map { Units.sStr(it.toDouble()) }.toMutableList()
+        val mine = RoadData.fix(wid) != null
+        if (mine) items.add("Remove my correction")
+        AlertDialog.Builder(a).setTitle("Real speed limit here (now ${Units.sStr(current.toDouble())})").setItems(items.toTypedArray()) { _, k ->
+            if (k < opts.size) { RoadData.setFix(wid, opts[k], "", lat, lon); ui.toast("Saved – ${Units.sStr(opts[k].toDouble())} on this road") }
+            else { RoadData.setFix(wid, null, "", lat, lon); ui.toast("Correction removed") }
+            RoadAssist.reloadUserData()
+            onShow()
+        }.show()
+    }
+
+    /** Hazards you reported during this drive, from the database; tap one to delete it. */
+    private fun hazardRows(t: Trip): View? {
+        val end = if (t.end > 0) t.end else t.start + 3_600_000L
+        val list = RoadData.hazardList().filter { it.t in (t.start - 60_000)..(end + 120_000) }
+        if (list.isEmpty()) return null
+        val root = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; background = ui.rounded(Ui.CARD, 20); setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(10)) }
+        root.addView(ui.tv("Hazards you reported (${list.size})", 18f, Ui.WHITE, true))
+        for (h in list) {
+            val tv = ui.tv("", 12f, Ui.DIM)
+            tv.text = ui.date(h.t, "HH:mm:ss")
+            root.addView(LinearLayout(a).apply {
+                gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(0, ui.dp(8), 0, ui.dp(8))
+                addView(ui.vbox().apply { addView(ui.tv(h.label.ifEmpty { RoadAssist.labelFor(h.kind) }, 15f, Ui.WHITE)); addView(tv) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                addView(ui.tv("Delete", 14f, Ui.BAD, true))
+                setOnClickListener {
+                    AlertDialog.Builder(a).setTitle("Delete this hazard report?").setPositiveButton("Delete") { _, _ -> RoadData.deleteHazard(h.id); RoadAssist.reloadUserData(); onShow() }.setNegativeButton("Cancel", null).show()
+                }
+            })
+            Geo.name(a, h.lat, h.lon) { tv.text = ui.date(h.t, "HH:mm:ss") + " · " + it }
+        }
+        return root
     }
 
     private fun editTrip(t: Trip) {

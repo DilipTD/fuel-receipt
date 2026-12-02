@@ -2873,3 +2873,59 @@ class OdometerFinderTest : SimBase() {
         Report.flush("Odometer finder")
     }
 }
+
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class LimitVsActualTest : SimBase() {
+    @Test
+    fun limits() {
+        prep(); launch()
+        Report.head("Road speed limit vs actual, corrected limits and hazards in the database")
+        val v = Db.activeVehicle()
+        val now = System.currentTimeMillis()
+        val t0 = now - 200_000L
+        val t = Trip(t0, v.id).apply { end = now + 20_000L; distanceKm = 4.0 }
+        Db.insertTrip(t)
+        var tt = t0
+        fun pt(speed: Double, lim: Int?, wid: Long) { Db.insertTrack(t.id, TrackPoint(tt, 22.30 + (tt - t0) * 1e-6, 69.8, speed, 1500.0, speed, null, lim, wid)); tt += 1000L }
+        pt(0.0, null, 0)
+        repeat(60) { pt(60.0, 50, 111) }      // over by 10 on road 111
+        repeat(30) { pt(80.0, 60, 222) }      // over by 20 on road 222
+        repeat(40) { pt(40.0, 50, 333) }      // within on road 333
+        repeat(20) { pt(45.0, null, 0) }      // no limit data
+        Db.insertHazardRow("pothole", 22.30, 69.8, "Pothole", now)
+        act.selectedTripId = t.id
+        act.show("TripDetail"); idle(500)
+        fun txt() = allViews(act.pages["TripDetail"]!!.view).filterIsInstance<android.widget.TextView>().joinToString(" | ") { it.text.toString() }
+        var x = txt()
+        if (x.contains("Road speed limit vs actual") && x.contains("Within the limit") && x.contains("Over by more than 10") && x.contains("No limit data")) Report.ok("Trip details show the limit-vs-actual card with all four bands") else Report.bad("Card missing: ${x.take(700)}")
+        val over0 = Regex("Over the limit for ([^|(]+)\\((\\d+) %").find(x)
+        if (over0 != null && over0.groupValues[2] == "56") Report.ok("Time over the limit: ${over0.groupValues[1].trim()} = 56 % of the 160 s with a known limit (90 s over)") else Report.bad("Over-limit line: ${over0?.value} / ${x.take(500)}")
+        if (x.contains("Correct ›") && x.contains("Hazards you reported (1)")) Report.ok("Roads to correct and the reported hazard are listed") else Report.bad("No correct/hazard rows: ${x.take(600)}")
+        // your real limit for road 222 is 90: saved in the database and applied to this trip at once
+        RoadData.setFix(222L, 90, "Test road", 22.3, 69.8)
+        if (Db.limitFixes().any { it.way == 222L && it.limit == 90 }) Report.ok("The corrected limit is stored in the database (road 222 → 90)") else Report.bad("Not in the database: ${Db.limitFixes().size} rows")
+        if (RoadData.fix(222L) == 90 && Prefs.roadFix.contains("222")) Report.ok("The correction is also mirrored into the settings backup") else Report.bad("Mirror: ${Prefs.roadFix}")
+        act.show("Trips"); idle(100); act.show("TripDetail"); idle(500)
+        x = txt()
+        val over1 = Regex("Over the limit for ([^|(]+)\\((\\d+) %").find(x)
+        if (!x.contains("Over by more than 10") && over1 != null && over1.groupValues[2] == "37") Report.ok("After the correction road 222 is within the limit: over only 60 s = 37 %") else Report.bad("After correction: ${over1?.value} / ${x.take(600)}")
+        if (x.contains("set by you")) Report.ok("The corrected road is marked as set by you") else Report.bad("No 'set by you' mark")
+        // the road assistant uses the same stored limit
+        if (RoadData.effective(222L, 60) == 90 && RoadData.effective(111L, 50) == 50) Report.ok("Stored limits override the recorded ones; other roads keep theirs") else Report.bad("effective() wrong")
+        RoadData.setFix(222L, null, "", 0.0, 0.0)
+        if (Db.limitFixes().none { it.way == 222L }) Report.ok("Removing the correction deletes it from the database") else Report.bad("Fix still stored")
+        // hazards
+        RoadData.reload()
+        val before = Db.count("hz_user")
+        RoadData.addHazard("bump", 22.31, 69.81, "Speed breaker")
+        if (Db.count("hz_user") == before + 1 && Prefs.roadUserHaz.contains("bump")) Report.ok("A reported hazard is stored in the database (and mirrored to the settings)") else Report.bad("Hazard rows ${Db.count("hz_user")} / ${Prefs.roadUserHaz}")
+        val id = RoadData.hazardList().first { it.kind == "bump" }.id
+        RoadData.deleteHazard(id)
+        if (RoadData.hazardList().none { it.kind == "bump" } && Db.count("hz_user") == before) Report.ok("Deleting a hazard removes it from the database") else Report.bad("Hazard not deleted")
+        Report.flush("Limit vs actual")
+    }
+}

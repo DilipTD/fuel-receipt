@@ -119,7 +119,9 @@ class DriveEvent(
 
 class TrackPoint(val t: Long, val lat: Double?, val lon: Double?, val speed: Double, val rpm: Double, val gpsSpeed: Double?,
                  /** Extra live readings of that second, keyed by OBD PID (used by the Excel export). */
-                 val pids: Map<Int, Double>? = null) {
+                 val pids: Map<Int, Double>? = null,
+                 /** Road speed limit known on that second (km/h) and the road segment it belongs to, for the limit-vs-actual report. */
+                 val lim: Int? = null, val wid: Long = 0L) {
     companion object {
         fun packPids(m: Map<Int, Double>?): String? = m?.takeIf { it.isNotEmpty() }?.entries?.joinToString(";") { "%X=%s".format(it.key, it.value.toString()) }
         fun unpackPids(s: String?): Map<Int, Double>? {
@@ -159,7 +161,7 @@ object Db {
     private const val NAME = "carobd.db"
     private lateinit var helper: Helper
 
-    private class Helper(ctx: Context) : SQLiteOpenHelper(ctx, NAME, null, 5) {
+    private class Helper(ctx: Context) : SQLiteOpenHelper(ctx, NAME, null, 6) {
         override fun onCreate(db: SQLiteDatabase) {
             db.execSQL("CREATE TABLE vehicles(id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT)")
             db.execSQL("CREATE TABLE trips(id INTEGER PRIMARY KEY AUTOINCREMENT, vid INTEGER, start INTEGER, data TEXT)")
@@ -175,6 +177,13 @@ object Db {
             createV2(db)
             addFuelExtras(db)
             createDocs(db)
+            createRoadData(db)
+        }
+
+        private fun createRoadData(db: SQLiteDatabase) {
+            for (c in listOf("lim INTEGER", "wid INTEGER")) try { db.execSQL("ALTER TABLE track ADD COLUMN $c") } catch (_: Exception) {}
+            db.execSQL("CREATE TABLE IF NOT EXISTS limit_fix(way INTEGER PRIMARY KEY, lim INTEGER, road TEXT, lat REAL, lon REAL, t INTEGER)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS hz_user(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, lat REAL, lon REAL, label TEXT, t INTEGER)")
         }
 
         private fun createDocs(db: SQLiteDatabase) {
@@ -195,6 +204,7 @@ object Db {
             if (oldVersion < 3) addFuelExtras(db)
             if (oldVersion < 4) createDocs(db)
             if (oldVersion < 5) try { db.execSQL("ALTER TABLE track ADD COLUMN pids TEXT") } catch (_: Exception) {}
+            if (oldVersion < 6) createRoadData(db)
         }
     }
 
@@ -342,14 +352,34 @@ object Db {
         val cv = ContentValues().apply {
             put("trip", tripId); put("t", p.t); put("lat", p.lat); put("lon", p.lon)
             put("speed", p.speed); put("rpm", p.rpm); put("gps", p.gpsSpeed); put("pids", TrackPoint.packPids(p.pids))
+            if (p.lim != null) put("lim", p.lim); if (p.wid != 0L) put("wid", p.wid)
         }
         db.insert("track", null, cv)
     }
 
     fun track(tripId: Long): List<TrackPoint> =
-        query("SELECT t, lat, lon, speed, rpm, gps, pids FROM track WHERE trip=? ORDER BY t", arrayOf(tripId.toString())) {
-            TrackPoint(it.getLong(0), it.dOrNull(1), it.dOrNull(2), it.getDouble(3), it.getDouble(4), it.dOrNull(5), TrackPoint.unpackPids(it.getString(6)))
+        query("SELECT t, lat, lon, speed, rpm, gps, pids, lim, wid FROM track WHERE trip=? ORDER BY t", arrayOf(tripId.toString())) {
+            TrackPoint(it.getLong(0), it.dOrNull(1), it.dOrNull(2), it.getDouble(3), it.getDouble(4), it.dOrNull(5), TrackPoint.unpackPids(it.getString(6)),
+                if (it.isNull(7)) null else it.getInt(7), if (it.isNull(8)) 0L else it.getLong(8))
         }
+
+    /* your own road data: corrected speed limits and reported hazards */
+    @Synchronized
+    fun saveLimitFix(way: Long, lim: Int, road: String, lat: Double, lon: Double) {
+        val cv = ContentValues().apply { put("way", way); put("lim", lim); put("road", road); put("lat", lat); put("lon", lon); put("t", System.currentTimeMillis()) }
+        db.insertWithOnConflict("limit_fix", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+    @Synchronized fun deleteLimitFix(way: Long) { db.delete("limit_fix", "way=?", arrayOf(way.toString())) }
+    fun limitFixes(): List<RoadData.FixRow> = query("SELECT way, lim, road, lat, lon, t FROM limit_fix ORDER BY t", emptyArray()) {
+        RoadData.FixRow(it.getLong(0), it.getInt(1), it.getString(2) ?: "", it.getDouble(3), it.getDouble(4), it.getLong(5)) }
+    @Synchronized
+    fun addHazardRow(kind: String, lat: Double, lon: Double, label: String, t: Long) {
+        val cv = ContentValues().apply { put("kind", kind); put("lat", lat); put("lon", lon); put("label", label); put("t", t) }
+        db.insert("hz_user", null, cv)
+    }
+    @Synchronized fun deleteHazardRow(id: Long) { db.delete("hz_user", "id=?", arrayOf(id.toString())) }
+    fun hazardRows(): List<RoadData.HazRow> = query("SELECT id, kind, lat, lon, label, t FROM hz_user ORDER BY id", emptyArray()) {
+        RoadData.HazRow(it.getLong(0), it.getString(1), it.getDouble(2), it.getDouble(3), it.getString(4) ?: "", it.getLong(5)) }
 
     /* fuel log */
     @Synchronized
