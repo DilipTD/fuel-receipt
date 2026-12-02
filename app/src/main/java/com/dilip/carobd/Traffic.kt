@@ -4,7 +4,8 @@ import org.json.JSONObject
 
 /**
  * Traffic jams on the road ahead.
- * Detected from your own driving: a long stretch at crawling speed after faster driving means you are in a jam. Warnings only.
+ *  1. Without any key: your own driving – a long stretch at crawling speed after faster driving means you are in a jam.
+ * Warnings only. Live data is as good as the provider's coverage in your area.
  */
 object Traffic {
     class Jam(val distM: Int, val cur: Int, val free: Int, val closed: Boolean)
@@ -12,10 +13,6 @@ object Traffic {
     @Volatile var jamAhead: Jam? = null
     @Volatile var inJam = false
     @Volatile var live = false
-    private var slowSince = 0L; private var fastAt = 0L
-
-    fun reset() { jamAhead = null; inJam = false; slowSince = 0; fastAt = 0 }
-
     /** Reads one flow-segment answer. Returns (current, freeFlow, closed) or null. */
     internal fun parseFlow(body: String): Triple<Int, Int, Boolean>? = try {
         val f = JSONObject(body).getJSONObject("flowSegmentData")
