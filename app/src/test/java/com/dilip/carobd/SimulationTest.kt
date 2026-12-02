@@ -3101,3 +3101,21 @@ class IosThemeTest : SimBase() {
         Prefs.theme = "dark"
     }
 }
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class TomTomKeyMessagesTest : SimBase() {
+    @Test
+    fun messages() {
+        prep(); launch()
+        Report.head("TomTom key messages")
+        if (Traffic.explain(403).contains("Traffic API") && Traffic.explain(429).contains("limit") && Traffic.explain(200) == "OK") Report.ok("403 tells the person to tick the Traffic API product; 429 means the daily limit") else Report.bad("Messages: ${Traffic.explain(403)}")
+        if (Traffic.test("   ", 12.9, 77.5) == "No key entered") Report.ok("An empty key is reported without a network call") else Report.bad("Empty key not handled")
+        Prefs.trafficKey = "abc"; act.show("Road"); idle(300)
+        val x = allViews(act.pages["Road"]!!.view).filterIsInstance<android.widget.TextView>().joinToString(" | ") { it.text.toString() }
+        if (x.contains("TomTom: ")) Report.ok("Road page shows the TomTom status line once a key is set") else Report.bad("No TomTom status line: ${x.take(300)}")
+        Prefs.trafficKey = ""
+    }
+}

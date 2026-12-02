@@ -18,6 +18,31 @@ object Traffic {
     @Volatile var jamAhead: Jam? = null
     @Volatile var inJam = false
     @Volatile var live = false
+    /** Last answer from TomTom, shown on the Road page (so a wrong key or missing permission is visible). */
+    @Volatile var status = "No check yet"
+
+    /** Plain-words meaning of a TomTom HTTP answer. */
+    internal fun explain(code: Int) = when (code) {
+        200 -> "OK"
+        400 -> "HTTP 400 – bad request (point not on a road)"
+        401, 403 -> "HTTP $code – key refused. In your TomTom dashboard open the key and tick the \"Traffic API\" product (Traffic Flow), then save"
+        404 -> "HTTP 404 – no traffic road here"
+        429 -> "HTTP 429 – daily free limit used up"
+        else -> "HTTP $code"
+    }
+
+    /** One live check with the given key at a point; returns a sentence for the person. Run off the main thread. */
+    fun test(key: String, la: Double, lo: Double): String = try {
+        val k = key.trim()
+        if (k.isEmpty()) "No key entered" else {
+            val url = "https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json?unit=KMPH&point=%.5f,%.5f&key=%s".format(java.util.Locale.US, la, lo, k)
+            val c = URL(url).openConnection() as HttpURLConnection
+            c.connectTimeout = 8000; c.readTimeout = 8000
+            val code = c.responseCode
+            val r = if (code == 200) parseFlow(c.inputStream.bufferedReader().use { it.readText() })?.let { "Working: traffic here moves at ${it.first} km/h (free flow ${it.second} km/h)" } ?: "Answered, but the data could not be read" else explain(code)
+            c.disconnect(); r
+        }
+    } catch (e: Throwable) { "No internet or TomTom not reachable (${e.javaClass.simpleName})" }
     private var slowSince = 0L; private var fastAt = 0L; private var lastPoll = 0L; private var busy = false
     private val samples = intArrayOf(400, 1000, 2000)
 
@@ -42,7 +67,7 @@ object Traffic {
 
     fun update(now: Long, spd: Double) {
         inJam = ownJam(now, spd)
-        val key = Prefs.trafficKey
+        val key = Prefs.trafficKey.trim()
         if (key.isEmpty() || spd < 8 || RoadAssist.lastFix == 0L) { if (key.isEmpty()) jamAhead = null; return }
         if (busy || now - lastPoll < 60_000) return
         val h = RoadAssist.heading ?: return
@@ -56,14 +81,17 @@ object Traffic {
                     val url = "https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json?unit=KMPH&point=%.5f,%.5f&key=%s".format(java.util.Locale.US, la + dLat, lo + dLon, key)
                     val c = URL(url).openConnection() as HttpURLConnection
                     c.connectTimeout = 6000; c.readTimeout = 6000
-                    if (c.responseCode == 200) {
+                    val code = c.responseCode
+                    if (code != 200) status = explain(code)
+                    if (code == 200) {
                         val f = parseFlow(c.inputStream.bufferedReader().use { it.readText() })
                         if (f != null) { okAny = true; if (found == null && isJam(f.first, f.second, f.third)) found = Jam(d, f.first, f.second, f.third) }
                     }
                     c.disconnect()
                 }
                 live = okAny; jamAhead = found
-            } catch (_: Throwable) { live = false } finally { busy = false }
+                if (okAny) status = "Live traffic working (checked ${java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())})"
+            } catch (e: Throwable) { live = false; status = "No internet or TomTom not reachable" } finally { busy = false }
         }.start()
     }
 }
