@@ -142,7 +142,6 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
         if (showLabel) {
             val lp = Paint(txt).apply { textSize = 13 * d; typeface = Typeface.DEFAULT_BOLD; color = Color.WHITE }
             val w2 = lp.measureText(label) + 24 * d; val h2 = 30 * d
-            val l2 = (x - w2 / 2).coerceIn(4 * d - (x - width / 2f) * (1f - 1f / vs) , x + width)  // keep near the pin
             val top = cy0 - r - 8 * d - h2
             fill.color = Color.parseColor("#E61B2430"); c.drawRoundRect(RectF(x - w2 / 2, top, x + w2 / 2, top + h2), 10 * d, 10 * d, fill)
             c.drawText(label, x - w2 / 2 + 12 * d, top + h2 / 2 + 4.6f * d, lp)
