@@ -283,15 +283,18 @@ object ObdManager {
             }
         } catch (_: Exception) {
         }
-        if (0xA6 in supported) {
+        // the standard odometer is tried even when the car does not list it as supported
+        try {
             elm.pid01(0xA6)?.let { d ->
                 Pids.byId[0xA6]?.decode?.invoke(d)?.let { odo ->
                     if (odo > 0) {
                         vehicle.odoKm = odo; odoFromEcu = true; Db.saveVehicle(vehicle)
+                        if (0xA6 !in supported) supported = supported + 0xA6
                     }
                 }
             }
-        }
+        } catch (_: Exception) {}
+        OdoSrc.get(vehicle.id)?.let { s -> OdoSrc.read(elm, s)?.let { if (it > 0) { values[0xA6] = it; updateOdometer(it) } } }
         ecuReady = true
         engineOn = true
         CarWidget.update(app)
@@ -419,6 +422,13 @@ object ObdManager {
                     if (preCrank && (values[0x0C] ?: 0.0) > 400) preCrank = false
                 }
                 cycle++
+                OdoSrc.get(vehicle.id)?.let { src ->
+                    val tNow = System.currentTimeMillis()
+                    if (tNow - lastOdoRead >= 8000) {
+                        lastOdoRead = tNow
+                        OdoSrc.read(elm, src)?.let { if (it > 0) { values[0xA6] = it; updateOdometer(it) } }
+                    }
+                }
 
                 val now = System.currentTimeMillis()
                 if (rpmOk) lastOk = now
@@ -670,6 +680,7 @@ object ObdManager {
     /* ---------------- reading ---------------- */
 
     @Volatile private var odoSavedAt = 0L
+    @Volatile private var lastOdoRead = 0L
 
     /** The car's own odometer (PID A6) is the truth: follow it while driving and keep it on the vehicle. */
     private fun updateOdometer(km: Double) {

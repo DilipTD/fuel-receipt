@@ -20,6 +20,8 @@ class EmuTransport(
     @Volatile var ignition = true
     /** Odometer the emulated ECU reports through PID A6, in km. */
     @Volatile var odoKm = 45230.5
+    /** When set, an instrument-cluster module (address 7B0) holds the odometer in data identifier F1B2 as a status byte + 3-byte whole km. */
+    @Volatile var clusterOdo: Double? = null
     private val t0 = System.currentTimeMillis()
     private var headers = false
     private var spaces = true
@@ -101,7 +103,17 @@ class EmuTransport(
         if (cmd.length < 2 || !cmd.all { it in "0123456789ABCDEF" }) return "?"
         // physically addressed UDS to other modules: not supported
         if (header != "7DF" && header != "7E0" && cmd.startsWith("19")) return frames(listOf(0x7F, 0x19, 0x11), "7E" + (header.last().digitToIntOrNull()?.plus(8) ?: 8))
-        if (cmd.startsWith("22")) return frames(listOf(0x7F, 0x22, 0x31))
+        if (cmd.startsWith("22")) {
+            val co = clusterOdo
+            if (co != null && header == "7B0" && cmd.length >= 6) {
+                val did = cmd.substring(2, 6).toInt(16)
+                if (did == 0xF190) return frames(listOf(0x62, 0xF1, 0x90) + "CLUSTER0000000001".map { it.code }, "7B8")
+                if (did == 0xF1B2) { val o = co.toInt(); return frames(listOf(0x62, 0xF1, 0xB2, 0x01, (o shr 16) and 0xFF, (o shr 8) and 0xFF, o and 0xFF), "7B8") }
+                return frames(listOf(0x7F, 0x22, 0x31), "7B8")
+            }
+            if (header != "7DF" && header != "7E0") return "NO DATA"
+            return frames(listOf(0x7F, 0x22, 0x31))
+        }
         if (cmd.startsWith("14")) return frames(listOf(0x54))
         val mode = cmd.substring(0, 2)
         val engineAwake = car.rpm != null || 0x0C !in supported

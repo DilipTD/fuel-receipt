@@ -51,6 +51,8 @@ object Prefs {
         set(v) = sp.edit().putString("autoLearnLog", v).apply()
     var cityMax: Int get() = sp.getInt("spCityMax", 50); set(v) = sp.edit().putInt("spCityMax", v).apply()
     var roadMax: Int get() = sp.getInt("spRoadMax", 80); set(v) = sp.edit().putInt("spRoadMax", v).apply()
+    fun odoSource(vid: Long): String = sp.getString("odoSrc$vid", "") ?: ""
+    fun setOdoSource(vid: Long, v: String) = sp.edit().putString("odoSrc$vid", v).apply()
     var trafficKey: String get() = sp.getString("trafficKey", "") ?: ""
         set(v) = sp.edit().putString("trafficKey", v.trim()).apply()
     var alertTraffic: Boolean get() = b("alertTraffic", true)

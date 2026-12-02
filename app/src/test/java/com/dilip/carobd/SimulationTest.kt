@@ -2813,3 +2813,32 @@ class FuelStatsPageTest : SimBase() {
         Report.flush("Fuel stats")
     }
 }
+
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class OdometerFinderTest : SimBase() {
+    @Test
+    fun finder() {
+        prep(); launch()
+        Report.head("Odometer finder (car without the standard odometer)")
+        val v = Db.activeVehicle(); v.fuel = "Petrol"; v.odoKm = 1000.0; Db.saveVehicle(v); ObdManager.reloadVehicle()
+        val pids = setOf(0x01, 0x04, 0x05, 0x0C, 0x0D, 0x0F, 0x10, 0x11, 0x2F, 0x20, 0x40)
+        lateinit var emu: EmuTransport
+        ObdManager.connect(act) { EmuTransport({ EmuTransport.Car(820.0, 0.0) }, pids).also { it.clusterOdo = 45230.0; emu = it } }
+        if (!waitFor(20_000) { ObdManager.state == ObdManager.State.CONNECTED }) { Report.bad("Did not connect to the emulator"); Report.flush("Odometer finder"); return }
+        if (OdoSrc.get(v.id) == null) Report.ok("No odometer source is saved before the search") else Report.bad("Source already saved")
+        ObdManager.runDiag("Searching for the odometer") { e -> OdoSrc.find(e, 45230.0, v.id) { } }
+        val done = waitFor(240_000) { !ObdManager.busy && ObdManager.diagText.contains("Found") }
+        val src = OdoSrc.get(v.id)
+        if (done && src != null && src.header == "7B0" && src.did == 0xF1B2) Report.ok("The search found the odometer in control unit 7B0, data F1B2 (${src})") else Report.bad("Search result: ${ObdManager.diagText} / $src")
+        if (Math.abs(ObdManager.vehicle.odoKm - 45230.0) < 0.6) Report.ok("The vehicle odometer is set to the found value (%.1f km)".format(ObdManager.vehicle.odoKm)) else Report.bad("Vehicle odometer ${ObdManager.vehicle.odoKm}")
+        emu.clusterOdo = 45236.0
+        val follows = waitFor(40_000) { Math.abs(ObdManager.vehicle.odoKm - 45236.0) < 0.6 }
+        if (follows) Report.ok("While driving the odometer follows the cluster value (%.1f km)".format(ObdManager.vehicle.odoKm)) else Report.bad("Odometer stayed at ${ObdManager.vehicle.odoKm}")
+        disconnectAndWait()
+        Report.flush("Odometer finder")
+    }
+}
