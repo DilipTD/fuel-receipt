@@ -2896,7 +2896,7 @@ class LimitVsActualTest : SimBase() {
         repeat(30) { pt(80.0, 60, 222) }      // over by 20 on road 222
         repeat(40) { pt(40.0, 50, 333) }      // within on road 333
         repeat(20) { pt(45.0, null, 0) }      // no limit data
-        Db.insertHazardRow("pothole", 22.30, 69.8, "Pothole", now)
+        Db.addHazardRow("pothole", 22.30, 69.8, "Pothole", now)
         act.selectedTripId = t.id
         act.show("TripDetail"); idle(500)
         fun txt() = allViews(act.pages["TripDetail"]!!.view).filterIsInstance<android.widget.TextView>().joinToString(" | ") { it.text.toString() }
