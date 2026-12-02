@@ -224,51 +224,173 @@ class TripReplayPage(a: MainActivity) : Page(a) {
     private var pts: List<TrackPoint> = emptyList()
     private lateinit var map: TileMapView
     private lateinit var seek: android.widget.SeekBar
-    private lateinit var spdTv: TextView
-    private lateinit var rpmTv: TextView
     private lateinit var timeTv: TextView
-    private lateinit var playBtn: android.widget.Button
-    private var totalMs = 40_000f
+    private lateinit var playBtn: TextView
+    private lateinit var speedTv: TextView
+    private lateinit var tiltTv: TextView
+    private lateinit var graph: ReplayGraph
+    private lateinit var content: LinearLayout
+    private lateinit var chipRow: LinearLayout
+    private lateinit var tabGraph: TextView
+    private lateinit var tabText: TextView
+    private var tripMs = 60_000f
+    private var sigs: List<ReplaySig> = emptyList()
+    private var shown: List<ReplaySig> = emptyList()
+    private var focus = 0
+    private var textMode = false
+    private var lastPanel = -1
+    private val speeds = listOf(1, 3, 7, 9, 11)
 
     private val tick = object : Runnable {
         override fun run() {
             if (!playing) return
             if (a.current != "TripReplay") { playing = false; return }
-            frac += 60f / totalMs
-            if (frac >= 1f) { frac = 1f; playing = false; playBtn.text = "Replay" }
+            frac += 60f * Prefs.replaySpeed / tripMs
+            if (frac >= 1f) { frac = 1f; playing = false; playBtn.text = "▶" }
             apply(); if (playing) h.postDelayed(this, 60)
         }
     }
 
     override fun build(): View { box = ui.col(); return ui.scroll(box) }
 
+    private fun index() = (frac * (pts.size - 1)).toInt().coerceIn(0, pts.size - 1)
+
     private fun apply() {
         if (pts.isEmpty()) return
-        val i = (frac * (pts.size - 1)).toInt().coerceIn(0, pts.size - 1)
-        val p = pts[i]
+        val i = index()
         map.setProgress(frac)
-        spdTv.text = "%.0f".format(p.speed); rpmTv.text = "%.0f".format(p.rpm)
-        timeTv.text = ui.date(p.t, "HH:mm:ss")
+        timeTv.text = ui.date(pts[i].t, "HH:mm:ss")
         seek.progress = (frac * 1000).toInt()
+        if (i != lastPanel) { lastPanel = i; updatePanel() }
+    }
+
+    /** Lines (graph) or values (text) of the chosen readings at the current replay position. */
+    private fun updatePanel() {
+        if (shown.isEmpty() || pts.isEmpty()) return
+        val imp = Prefs.replayImperial
+        if (!textMode) {
+            graph.set(shown.mapIndexed { k, sg ->
+                val vals = DoubleArray(pts.size) { i -> sg.get(pts[i]) ?: Double.NaN }
+                val ok = vals.filter { !it.isNaN() }
+                ReplayGraph.Line(sg.name, sg.unit, sg.decimals, ReplaySigs.COLORS[k % ReplaySigs.COLORS.size], vals, ok.minOrNull() ?: 0.0, ok.maxOrNull() ?: 1.0)
+            }, index(), focus, imp)
+        } else {
+            content.removeAllViews()
+            for ((k, sg) in shown.withIndex()) {
+                val v = sg.get(pts[index()])
+                val txt = if (v == null) "-" else ReplaySigs.conv(v, sg.unit, imp).let { (cv, u) -> ReplaySigs.fmt(cv, sg.decimals) + (if (u.isNotEmpty()) " $u" else "") }
+                content.addView(LinearLayout(a).apply {
+                    setPadding(0, ui.dp(7), 0, ui.dp(7))
+                    addView(ui.tv(sg.name, 14f, ReplaySigs.COLORS[k % ReplaySigs.COLORS.size]), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                    addView(ui.tv(txt, 15f, Ui.WHITE, true))
+                })
+            }
+        }
+    }
+
+    private fun chips() {
+        chipRow.removeAllViews()
+        chipRow.addView(ui.tv("Select ▾", 13f, Ui.WHITE).apply {
+            background = ui.rounded(Color.parseColor("#26323F"), 18); setPadding(ui.dp(14), ui.dp(7), ui.dp(14), ui.dp(7)); setOnClickListener { pickData() }
+        }, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { rightMargin = ui.dp(8) })
+        for ((k, sg) in shown.withIndex()) {
+            val col = ReplaySigs.COLORS[k % ReplaySigs.COLORS.size]
+            chipRow.addView(ui.tv("● ${sg.name}", 13f, Color.WHITE).apply {
+                setTextColor(Color.WHITE)
+                background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = ui.dp(18).toFloat(); setColor(Color.parseColor("#1F2A38")); setStroke(ui.dp(if (k == focus) 2 else 1), if (k == focus) col else Color.parseColor("#33414F")) }
+                setPadding(ui.dp(12), ui.dp(7), ui.dp(12), ui.dp(7)); maxLines = 1
+                setOnClickListener { focus = k; chips(); lastPanel = -1; updatePanel() }
+            }, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { rightMargin = ui.dp(8) })
+        }
+    }
+
+    private fun rebuildPanel() {
+        shown = ReplaySigs.selected(sigs); focus = focus.coerceIn(0, max0(shown.size - 1)); chips(); lastPanel = -1
+        tabGraph.setTextColor(if (!textMode) Ui.ACC else Ui.DIM); tabText.setTextColor(if (textMode) Ui.ACC else Ui.DIM)
+        content.removeAllViews()
+        if (!textMode) content.addView(graph, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
+        updatePanel()
+    }
+    private fun max0(v: Int) = if (v < 0) 0 else v
+
+    /** Full-screen "Data to display": search, request counts, tick boxes, change unit, Save. */
+    private fun pickData() {
+        val dlg = android.app.Dialog(a, android.R.style.Theme_Material_NoActionBar_Fullscreen)
+        val chosen = LinkedHashSet(shown.map { it.key })
+        val bg = Color.parseColor("#141B27")
+        val root = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(bg); setPadding(ui.dp(14), ui.dp(30), ui.dp(14), ui.dp(12)) }
+        val unitBtn = ui.tv("", 14f, Ui.ACC, true).apply { background = ui.rounded(Color.parseColor("#26323F"), 18); setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(8)) }
+        fun unitText() { unitBtn.text = "change unit: " + if (Prefs.replayImperial) "mph · °F · psi" else "km/h · °C · kPa" }
+        unitText()
+        unitBtn.setOnClickListener { Prefs.replayImperial = !Prefs.replayImperial; unitText() }
+        root.addView(LinearLayout(a).apply {
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            addView(ui.tv("‹", 30f, Ui.WHITE).apply { setPadding(ui.dp(6), 0, ui.dp(14), 0); setOnClickListener { dlg.dismiss() } })
+            addView(ui.tv("Data to display", 16f, Ui.WHITE, true), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            addView(unitBtn)
+        })
+        val search = ui.edit("Search", "")
+        root.addView(search, ui.lp(10))
+        val count = ui.tv("", 12f, Ui.DIM)
+        root.addView(count, ui.lp(8))
+        val list = ui.col()
+        root.addView(android.widget.ScrollView(a).apply { addView(list) }, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
+        fun fill() {
+            list.removeAllViews()
+            val q = search.text.toString().trim().lowercase()
+            count.text = "Selected ${chosen.size} of ${ReplaySigs.MAX} · sorted by most requests"
+            for (sg in sigs.filter { q.isEmpty() || it.name.lowercase().contains(q) }) {
+                val cb = android.widget.CheckBox(a).apply { isChecked = sg.key in chosen; isClickable = false; isFocusable = false }
+                list.addView(LinearLayout(a).apply {
+                    gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(0, ui.dp(10), 0, ui.dp(10))
+                    addView(ui.vbox().apply {
+                        addView(ui.tv(sg.group, 12f, Ui.ACC)); addView(ui.tv(sg.name, 16f, Ui.WHITE)); addView(ui.tv("Requests:${sg.count}", 12f, Ui.DIM))
+                    }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                    addView(cb)
+                    setOnClickListener {
+                        if (sg.key in chosen) chosen.remove(sg.key) else if (chosen.size >= ReplaySigs.MAX) ui.toast("At most ${ReplaySigs.MAX} at a time") else chosen.add(sg.key)
+                        cb.isChecked = sg.key in chosen; count.text = "Selected ${chosen.size} of ${ReplaySigs.MAX} · sorted by most requests"
+                    }
+                })
+            }
+        }
+        search.addTextChangedListener(object : android.text.TextWatcher {
+            override fun afterTextChanged(e: android.text.Editable?) { fill() }
+            override fun beforeTextChanged(x: CharSequence?, s: Int, c: Int, a: Int) {}
+            override fun onTextChanged(x: CharSequence?, s: Int, b: Int, c: Int) {}
+        })
+        fill()
+        root.addView(ui.btn("Save", Ui.ACC) {
+            Prefs.replaySel = chosen.joinToString(","); dlg.dismiss(); rebuildPanel()
+        }, ui.lp(8))
+        dlg.setContentView(root)
+        dlg.setOnDismissListener { rebuildPanel() }
+        dlg.show()
     }
 
     override fun onShow() {
-        playing = false; frac = 0f; h.removeCallbacks(tick)
+        playing = false; frac = 0f; h.removeCallbacks(tick); lastPanel = -1; focus = 0
         box.removeAllViews()
         val t = Db.trip(a.selectedTripId) ?: run { box.addView(ui.tv("Trip not found.", 14f, Ui.DIM)); return }
         pts = Db.track(t.id).filter { it.lat != null && it.lon != null }
         box.addView(ui.tv(ui.date(t.start, "EEE/MMM/dd · HH:mm"), 20f, Ui.WHITE, true), ui.lp(4))
         if (pts.size < 2) { box.addView(ui.iconCard(Ic.ROUTE, Ui.WARN, "No GPS route", "Enable GPS in Settings to record routes"), ui.lp(12)); return }
-        totalMs = (pts.size * 120f).coerceIn(15_000f, 60_000f)
+        tripMs = (pts.last().t - pts.first().t).toFloat().coerceAtLeast(10_000f)
+        sigs = ReplaySigs.build(pts)
         map = TileMapView(a)
         val evs = Db.events(t.id)
-        map.setRoute(pts.map { it.lat!! to it.lon!! }, pts.map { it.speed }, evs.filter { it.lat != null && it.lon != null }.map { Triple(it.lat!!, it.lon!!, Ui.speedColor3(it.speed)) }, "Start", "End")
+        map.setRoute(pts.map { it.lat!! to it.lon!! }, pts.map { it.speed }, emptyList(), "Dep.", "Arr.")
+        map.setPins(evs.filter { it.lat != null && it.lon != null }.map { Triple(it.lat!!, it.lon!!, Ui.eventName(it.type)) })
         map.setProgress(0f)
-        box.addView(map, LinearLayout.LayoutParams(Ui.MATCH, ui.dp(360)).apply { topMargin = ui.dp(10) })
-        val (s1, t1) = ui.stat(Ic.GAUGE, "Speed " + Units.spdLabel, Ui.ACC); spdTv = t1
-        val (s2, t2) = ui.stat(Ic.ENGINE, "RPM", Ui.ORANGE); rpmTv = t2
-        val (s3, t3) = ui.stat(Ic.CLOCK, "Time", Ui.CYAN); timeTv = t3
-        box.addView(ui.row(s1, s2, s3), ui.lp(10))
+
+        // map with the player on top of it
+        timeTv = ui.tv("", 15f, Color.WHITE, true)
+        playBtn = ui.tv("▶", 22f, Color.WHITE).apply { setPadding(ui.dp(4), 0, ui.dp(12), 0); setOnClickListener {
+            if (playing) { playing = false; text = "▶" } else { if (frac >= 1f) frac = 0f; playing = true; text = "❚❚"; h.post(tick) }
+        } }
+        speedTv = ui.tv("${Prefs.replaySpeed} x", 15f, Color.WHITE, true).apply { setPadding(ui.dp(12), ui.dp(4), ui.dp(4), ui.dp(4)); setOnClickListener {
+            val nx = speeds[(speeds.indexOf(Prefs.replaySpeed) + 1) % speeds.size]; Prefs.replaySpeed = nx; text = "$nx x"
+        } }
         seek = android.widget.SeekBar(a).apply {
             max = 1000
             setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
@@ -277,12 +399,41 @@ class TripReplayPage(a: MainActivity) : Page(a) {
                 override fun onStopTrackingTouch(s: android.widget.SeekBar) {}
             })
         }
-        box.addView(seek, ui.lp(10))
-        playBtn = ui.btn("Play", Ui.ACC) {
-            if (playing) { playing = false; playBtn.text = "Play" }
-            else { if (frac >= 1f) frac = 0f; playing = true; playBtn.text = "Pause"; h.post(tick) }
+        tiltTv = ui.tv("3D", 13f, Color.parseColor("#1B2430"), true).apply {
+            background = ui.rounded(Color.WHITE, 12); gravity = Gravity.CENTER; setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8))
+            setOnClickListener { map.setTilt(!map.isTilt()); text = if (map.isTilt()) "2D" else "3D"; apply() }
         }
-        box.addView(playBtn, ui.lp(8))
+        val frame = android.widget.FrameLayout(a)
+        frame.addView(map, android.widget.FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+        frame.addView(tiltTv, android.widget.FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.TOP or Gravity.START).apply { topMargin = ui.dp(12); leftMargin = ui.dp(12) })
+        frame.addView(LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.parseColor("#990F1623")); setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(6))
+            addView(LinearLayout(a).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(playBtn); addView(timeTv, LinearLayout.LayoutParams(0, Ui.WRAP, 1f)); addView(speedTv)
+            })
+            addView(seek)
+        }, android.widget.FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM))
+        box.addView(frame, LinearLayout.LayoutParams(Ui.MATCH, ui.dp(440)).apply { topMargin = ui.dp(10) })
+
+        // Drive Data panel
+        val panel = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; background = ui.rounded(Color.parseColor("#141B27"), 20); setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(10)) }
+        tabGraph = ui.tv("Graph", 14f, Ui.ACC, true).apply { setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4)); setOnClickListener { textMode = false; rebuildPanel() } }
+        tabText = ui.tv("Text", 14f, Ui.DIM, true).apply { setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4)); setOnClickListener { textMode = true; rebuildPanel() } }
+        panel.addView(LinearLayout(a).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(ui.tv("Drive Data", 18f, Ui.WHITE, true), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            addView(tabGraph); addView(ui.tv("|", 14f, Ui.DIM)); addView(tabText)
+        })
+        chipRow = LinearLayout(a)
+        panel.addView(android.widget.HorizontalScrollView(a).apply { isHorizontalScrollBarEnabled = false; addView(chipRow) }, ui.lp(10))
+        graph = ReplayGraph(a)
+        content = ui.col()
+        panel.addView(content, ui.lp(6))
+        box.addView(panel, ui.lp(10))
+        textMode = false
+        rebuildPanel()
+
         box.addView(LinearLayout(a).apply {
             gravity = android.view.Gravity.CENTER
             for ((c, l) in listOf(Ui.speedColor3(0.0) to "Below " + Units.sStr(50.0), Ui.speedColor3(60.0) to "%.0f–%s".format(Units.spd(50.0), Units.sStr(80.0)), Ui.speedColor3(100.0) to "Above " + Units.sStr(80.0))) {
@@ -293,14 +444,14 @@ class TripReplayPage(a: MainActivity) : Page(a) {
         box.addView(ui.section("Events on this drive (${evs.size})", Ic.FLAG))
         if (evs.isEmpty()) box.addView(ui.iconCard(Ic.CHECK, Ui.GOOD, "Smooth drive", "No over-speed, harsh braking or rapid acceleration events.", Ui.CARD), ui.lp(4))
         else {
-            box.addView(ui.tv("Tap an event to jump to it in the replay. Symbol colour shows the speed at that moment.", 11.5f, Ui.DIM), ui.lp(2))
+            box.addView(ui.tv("Tap an event to jump to it in the replay. Warning triangles on the map mark them.", 11.5f, Ui.DIM), ui.lp(2))
             for (e in evs) {
                 val sc = Ui.speedColor3(e.speed)
                 box.addView(ui.iconCard(Ui.eventIcon(e.type), sc, Ui.eventName(e.type),
                     "${ui.date(e.t, "HH:mm:ss")} · ${"%.0f".format(e.speed)} km/h · ${e.label.substringAfter(e.type).trim()}", Ui.CARD) {
                     if (pts.isNotEmpty()) {
                         val i = pts.indexOfFirst { it.t >= e.t }.let { if (it < 0) pts.size - 1 else it }
-                        frac = i.toFloat() / (pts.size - 1).coerceAtLeast(1); playing = false; playBtn.text = "Play"; apply()
+                        frac = i.toFloat() / (pts.size - 1).coerceAtLeast(1); playing = false; playBtn.text = "▶"; apply()
                     }
                 }, ui.lp(4))
             }

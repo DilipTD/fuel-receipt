@@ -2929,3 +2929,83 @@ class LimitVsActualTest : SimBase() {
         Report.flush("Limit vs actual")
     }
 }
+
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class ReplayScreenTest : SimBase() {
+    @Test
+    fun replay() {
+        prep(); launch()
+        Report.head("Trip replay: player, 3D view, event pins and Drive Data")
+        val v = Db.activeVehicle()
+        val now = System.currentTimeMillis(); val t0 = now - 400_000L
+        val t = Trip(t0, v.id).apply { end = t0 + 130_000L; distanceKm = 3.0 }
+        Db.insertTrip(t)
+        for (i in 0 until 130) {
+            val sp = 30.0 + 20 * Math.sin(i / 10.0)
+            Db.insertTrack(t.id, TrackPoint(t0 + i * 1000L, 22.30 + i * 0.0004, 69.80 + i * 0.0002, sp, 1200.0 + 300 * Math.sin(i / 8.0), sp + 1, mapOf(0x11 to 15.0 + i % 20, 0x05 to 88.0, 0x0B to 40.0), 50, 77L))
+        }
+        Db.insertEvent(DriveEvent("Rapid decel.", 0.4, 40.0, t0 + 60_000L, 22.30 + 60 * 0.0004, 69.80 + 60 * 0.0002, t.id, v.id))
+        Prefs.replaySel = "spd,rpm"; Prefs.replayImperial = false; Prefs.replaySpeed = 11
+        act.selectedTripId = t.id
+        act.show("TripReplay"); idle(600)
+        fun txt() = allViews(act.pages["TripReplay"]!!.view).filterIsInstance<android.widget.TextView>().map { it.text.toString() }
+        fun click(label: String): Boolean { val tv = allViews(act.pages["TripReplay"]!!.view).filterIsInstance<android.widget.TextView>().firstOrNull { it.text.toString() == label }; return tv?.performClick() ?: false }
+        var x = txt().joinToString(" | ")
+        if (x.contains("Drive Data") && x.contains("Graph") && x.contains("Text") && x.contains("Select ▾") && x.contains("● Vehicle Speed Sensor") && x.contains("● Engine RPM")) Report.ok("Drive Data panel with Graph/Text tabs, Select and the two default readings") else Report.bad("Panel: ${x.take(500)}")
+        if (x.contains("11 x") && x.contains("3D")) Report.ok("Player shows the speed (11 x) and the 3D button") else Report.bad("Player controls missing: ${x.take(300)}")
+        click("11 x"); idle(50)
+        if (txt().contains("1 x") && Prefs.replaySpeed == 1) Report.ok("Tapping the speed steps it on (11 x → 1 x) and remembers it") else Report.bad("Speed step: ${Prefs.replaySpeed}")
+        click("1 x"); click("3 x"); click("7 x"); click("9 x"); idle(50)
+        Prefs.replaySpeed = 11
+        val t1 = txt().first { Regex("\\d\\d:\\d\\d:\\d\\d").matches(it) }
+        click("▶"); idle(3000)
+        val t2 = txt().first { Regex("\\d\\d:\\d\\d:\\d\\d").matches(it) }
+        if (t1 != t2 && txt().contains("❚❚")) Report.ok("Playing moves the clock ($t1 → $t2)") else Report.bad("Clock did not move: $t1 / $t2")
+        click("❚❚"); idle(100)
+        // text tab shows the values at this moment
+        click("Text"); idle(100)
+        x = txt().joinToString(" | ")
+        if (x.contains("Vehicle Speed Sensor") && x.contains("km/h") && x.contains("rpm")) Report.ok("Text tab lists the chosen readings with their units at the current moment") else Report.bad("Text tab: ${x.take(500)}")
+        click("Graph"); idle(100)
+        // 3D view
+        val mapV = allViews(act.pages["TripReplay"]!!.view).filterIsInstance<TileMapView>().first()
+        click("3D"); idle(100)
+        val bmp = android.graphics.Bitmap.createBitmap(600, 800, android.graphics.Bitmap.Config.ARGB_8888)
+        mapV.measure(android.view.View.MeasureSpec.makeMeasureSpec(600, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(800, android.view.View.MeasureSpec.EXACTLY)); mapV.layout(0, 0, 600, 800)
+        try { mapV.draw(android.graphics.Canvas(bmp)); if (mapV.isTilt() && txt().contains("2D")) Report.ok("3D view draws (tilted, follows the car) and the button turns into 2D") else Report.bad("3D state: ${mapV.isTilt()}") } catch (e: Throwable) { Report.bad("3D drawing crashed", e) }
+        click("2D"); idle(100)
+        try { mapV.draw(android.graphics.Canvas(bmp)); if (!mapV.isTilt()) Report.ok("Back to 2D draws normally with the event pin") else Report.bad("Still tilted") } catch (e: Throwable) { Report.bad("2D drawing crashed", e) }
+        // Select: pick more data
+        click("Select ▾"); idle(200)
+        val dlg = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+        val dv = dlg?.window?.decorView
+        val dt = dv?.let { allViews(it).filterIsInstance<android.widget.TextView>().map { tv -> tv.text.toString() } } ?: emptyList()
+        if (dlg != null && dt.contains("Data to display") && dt.any { it.startsWith("change unit") } && dt.any { it.startsWith("Requests:") }) Report.ok("'Data to display' opens with change unit and request counts") else Report.bad("Picker: ${dt.take(20)}")
+        val names = dt.filter { it == "Absolute Throttle Position" || it == "Engine Coolant Temperature" || it == "Intake Air Temperature" || it == "Accelerator Pedal Position D" || it.contains("Throttle") || it.contains("Coolant") }
+        if (names.isNotEmpty()) Report.ok("Recorded extra readings are offered: ${names.take(3).joinToString(", ")}") else Report.bad("No extra readings offered: ${dt.take(40)}")
+        // search
+        val search = allViews(dv!!).filterIsInstance<android.widget.EditText>().first()
+        search.setText("coolant"); idle(100)
+        val after = allViews(dv).filterIsInstance<android.widget.TextView>().map { it.text.toString() }.filter { it.startsWith("Requests:") }
+        if (after.size == 1) Report.ok("Search narrows the list (coolant → 1 reading)") else Report.bad("Search left ${after.size} readings")
+        search.setText("")
+        // tick Coolant, switch units, save
+        val coolRow = allViews(dv).filterIsInstance<android.widget.TextView>().first { it.text.toString().contains("Coolant") }
+        (coolRow.parent.parent as android.view.View).performClick()
+        allViews(dv).filterIsInstance<android.widget.TextView>().first { it.text.toString().startsWith("change unit") }.performClick()
+        allViews(dv).filterIsInstance<android.widget.TextView>().first { it.text.toString() == "Save" || false }.let { } 
+        allViews(dv).filterIsInstance<android.widget.Button>().first { it.text.toString() == "Save" }.performClick(); idle(200)
+        if (Prefs.replaySel.contains("p5") && Prefs.replayImperial) Report.ok("Save keeps the choice (${Prefs.replaySel}) and the unit setting (imperial)") else Report.bad("Saved: ${Prefs.replaySel} / imperial=${Prefs.replayImperial}")
+        x = txt().joinToString(" | ")
+        if (x.contains("● Engine Coolant Temperature")) Report.ok("The new reading appears as a chip") else Report.bad("Chip missing: ${x.take(400)}")
+        click("Text"); idle(100)
+        x = txt().joinToString(" | ")
+        if (x.contains("mph") && x.contains("°F")) Report.ok("Imperial units applied: speed in mph, temperature in °F") else Report.bad("Units: ${x.take(500)}")
+        Prefs.replayImperial = false
+        Report.flush("Trip replay")
+    }
+}

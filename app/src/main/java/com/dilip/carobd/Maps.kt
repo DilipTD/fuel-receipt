@@ -105,7 +105,35 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
     }
 
     /** 0..1 position of the replay car along the route, or -1 to hide. */
-    fun setProgress(f: Float) { progress = f; invalidate() }
+    fun setProgress(f: Float) { progress = f; if (tilt) followMarker(); invalidate() }
+
+    /** Event pins (warning triangles); the label shows when the replay car is next to one. */
+    private var pins: List<Triple<Double, Double, String>> = emptyList()
+    private var tilt = false
+    private var saveZoom = 15; private var saveCx = 0.0; private var saveCy = 0.0
+    fun setPins(p: List<Triple<Double, Double, String>>) { pins = p; invalidate() }
+    fun isTilt() = tilt
+
+    /** "3D" view: close zoom that follows the replay car, map turned to its heading and tilted in perspective (no buildings). */
+    fun setTilt(on: Boolean) {
+        if (on == tilt) return
+        tilt = on; gestures = !on && !compact
+        if (on) { saveZoom = zoom; saveCx = cx; saveCy = cy; zoom = 17; vs = 1f; followMarker() }
+        else { zoom = saveZoom; cx = saveCx; cy = saveCy; vs = 1f }
+        invalidate()
+    }
+    private fun markerIndex() = (progress * (pts.size - 1)).roundToInt().coerceIn(0, max(0, pts.size - 1))
+    private fun followMarker() {
+        if (pts.size < 2 || progress < 0) return
+        val k = markerIndex(); cx = wx(pts[k].second, zoom); cy = wy(pts[k].first, zoom)
+    }
+    private fun heading(): Float {
+        if (pts.size < 2) return 0f
+        val k = markerIndex(); val a = (k - 3).coerceAtLeast(0); val b = (k + 4).coerceAtMost(pts.size - 1)
+        if (a == b) return 0f
+        val dy = (pts[b].first - pts[a].first); val dx = (pts[b].second - pts[a].second) * Math.cos(Math.toRadians(pts[k].first))
+        return Math.toDegrees(Math.atan2(dx, dy)).toFloat()
+    }
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { super.onSizeChanged(w, h, ow, oh); fit() }
 
@@ -185,9 +213,18 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
         if (width == 0) return
         // tiles
         val n = 1 shl zoom
+        val tiltOn = tilt && pts.size >= 2 && progress >= 0
+        if (tiltOn) {
+            c.save()
+            val m = android.graphics.Matrix(); val w = width.toFloat(); val h = height.toFloat()
+            m.setPolyToPoly(floatArrayOf(0f, 0f, w, 0f, w, h, 0f, h), 0, floatArrayOf(w * 0.2f, h * 0.1f, w * 0.8f, h * 0.1f, w, h, 0f, h), 0)
+            c.concat(m)
+            c.rotate(-heading(), w / 2f, h / 2f)
+        }
         c.save()
         c.scale(vs, vs, width / 2f, height / 2f)
-        val ew = width / vs.toDouble(); val eh = height / vs.toDouble()
+        val ew = if (tiltOn) Math.hypot(width.toDouble(), height.toDouble()) * 1.3 / vs else width / vs.toDouble()
+        val eh = if (tiltOn) ew else height / vs.toDouble()
         val left = cx - ew / 2.0; val top = cy - eh / 2.0
         val tx0 = floor(left / 256).toInt(); val tx1 = floor((left + ew) / 256).toInt()
         val ty0 = floor(top / 256).toInt(); val ty1 = floor((top + eh) / 256).toInt()
@@ -223,6 +260,13 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
             }
             seg.alpha = 255
             for (m in marks) { val (x, y) = px(m.first, m.second); fill.color = Color.WHITE; c.drawCircle(x, y, 5 * d, fill); fill.color = m.third; c.drawCircle(x, y, 3.5f * d, fill) }
+            for (pn in pins) {
+                val (x, y) = px(pn.first, pn.second); val r = 9 * d
+                val tri = Path(); tri.moveTo(x, y - r); tri.lineTo(x + r, y + r * 0.8f); tri.lineTo(x - r, y + r * 0.8f); tri.close()
+                fill.color = Color.WHITE; c.drawPath(tri, fill)
+                fill.color = Color.parseColor("#FFB300"); c.save(); c.scale(0.72f, 0.72f, x, y + r * 0.2f); c.drawPath(tri, fill); c.restore()
+                fill.color = Color.parseColor("#2A1F00"); c.drawRect(x - 0.9f * d, y - r * 0.35f, x + 0.9f * d, y + r * 0.2f, fill); c.drawCircle(x, y + r * 0.5f, 1.1f * d, fill)
+            }
             val (sx, sy) = px(pts.first().first, pts.first().second)
             val (ex, ey) = px(pts.last().first, pts.last().second)
             if (compact) { dot(c, sx, sy, Color.parseColor("#2EBD85")); dot(c, ex, ey, Color.parseColor("#E5383B")) }
@@ -232,6 +276,13 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
                 val (x, y) = px(pts[k].first, pts[k].second)
                 fill.color = Color.argb(70, 47, 123, 255); c.drawCircle(x, y, 16 * d, fill)
                 fill.color = Color.WHITE; c.drawCircle(x, y, 8 * d, fill); fill.color = Color.parseColor("#2F7BFF"); c.drawCircle(x, y, 5.5f * d, fill)
+                if (!tiltOn) pins.firstOrNull { Loc.dist(pts[k].first, pts[k].second, it.first, it.second) * 1000 < 60 }?.let { pn ->
+                    val (qx, qy) = px(pn.first, pn.second)
+                    val w2 = txt.measureText(pn.third) + 20 * d; val h2 = 26 * d
+                    val l2 = (qx - w2 / 2).coerceIn(4 * d, width - w2 - 4 * d)
+                    fill.color = Color.parseColor("#CC1B2430"); c.drawRoundRect(RectF(l2, qy - 18 * d - h2, l2 + w2, qy - 18 * d), 8 * d, 8 * d, fill)
+                    c.drawText("• " + pn.third, l2 + 10 * d, qy - 18 * d - h2 / 2 + 4.3f * d, txt)
+                }
             }
         }
         me?.let { (la, lo) ->
@@ -240,6 +291,7 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
             fill.color = Color.WHITE; c.drawCircle(x, y, 9 * d, fill); fill.color = Color.parseColor("#2F7BFF"); c.drawCircle(x, y, 6.5f * d, fill)
         }
         c.restore()
+        if (tiltOn) c.restore()
         if (!compact) c.drawText("© OpenStreetMap", width - attr.measureText("© OpenStreetMap") - 6 * d, height - 5 * d, attr)
     }
 
