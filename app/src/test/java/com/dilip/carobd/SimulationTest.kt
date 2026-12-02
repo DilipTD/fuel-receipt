@@ -2624,8 +2624,8 @@ class TripExcelAndMapZoomTest : SimBase() {
         val t2 = Trip(t0 + 7_200_000L, v.id).apply { end = t0 + 7_300_000L; distanceKm = 5.0 }
         Db.insertTrip(t2)
         val sp = doubleArrayOf(0.0, 30.0, 60.0, 100.0); val len = intArrayOf(11, 20, 30, 40)
-        var tt = t2.start
-        for (b in 0..3) for (k in 0 until len[b]) { Db.insertTrack(t2.id, TrackPoint(tt, 22.3 + tt % 1000 * 1e-6, 69.8, sp[b], 1500.0, sp[b])); tt += 1000L }
+        var spT = t2.start
+        for (b in 0..3) for (k in 0 until len[b]) { Db.insertTrack(t2.id, TrackPoint(spT, 22.3 + spT % 1000 * 1e-6, 69.8, sp[b], 1500.0, sp[b])); spT += 1000L }
         act.selectedTripId = t2.id
         val dp = act.pages["TripDetail"]!!; dp.onShow()
         val dt = allViews(dp.view).filterIsInstance<android.widget.TextView>().joinToString(" | ") { it.text.toString() }
