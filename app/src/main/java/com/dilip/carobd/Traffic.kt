@@ -33,7 +33,8 @@ object Traffic {
 
     /** Nearest incident ahead (within 2.5 km, inside +-70 degrees of the heading) from an Incident Details answer. */
     internal fun parseIncidents(body: String, la: Double, lo: Double, hd: Double): Incident? = try {
-        val arr = JSONObject(body).optJSONArray("incidents") ?: return null
+        val arr = JSONObject(body).optJSONArray("incidents")
+        if (arr == null) null else {
         var best: Incident? = null
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i)
@@ -53,6 +54,7 @@ object Traffic {
             }
         }
         best
+        }
     } catch (_: Throwable) { null }
 
     /** Plain-words meaning of a TomTom HTTP answer. */
