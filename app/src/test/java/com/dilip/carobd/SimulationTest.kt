@@ -2979,12 +2979,12 @@ class ReplayScreenTest : SimBase() {
         try { mapV.draw(android.graphics.Canvas(bmp)); if (mapV.isTilt() && txt().contains("2D")) Report.ok("3D view draws (tilted, follows the car) and the button turns into 2D") else Report.bad("3D state: ${mapV.isTilt()}") } catch (e: Throwable) { Report.bad("3D drawing crashed", e) }
         click("2D"); idle(100)
         // road speed limit on the replay map: the data has a 50 limit; the sign follows the replay position
-        val sign = allViews(act.pages["TripReplay"]!!.view).filterIsInstance<LimitSign>().firstOrNull()
-        if (sign != null && sign.shown.startsWith("50 |")) Report.ok("A road speed limit sign (${sign.shown}) is shown on the replay map") else Report.bad("Limit sign: ${sign?.shown}")
+        val rSign = allViews(act.pages["TripReplay"]!!.view).filterIsInstance<LimitSign>().firstOrNull()
+        if (rSign != null && rSign.shown.startsWith("50 |")) Report.ok("A road speed limit rSign (${rSign.shown}) is shown on the replay map") else Report.bad("Limit rSign: ${rSign?.shown}")
         RoadData.setFix(77L, 40, "Test", 22.3, 69.8)
         act.show("TripReplay"); idle(400)
-        val sign2 = allViews(act.pages["TripReplay"]!!.view).filterIsInstance<LimitSign>().first()
-        if (sign2.shown.startsWith("40 |")) Report.ok("A limit you corrected is what the replay sign shows (40)") else Report.bad("Sign after correction: ${sign2.shown}")
+        val rSign2 = allViews(act.pages["TripReplay"]!!.view).filterIsInstance<LimitSign>().first()
+        if (rSign2.shown.startsWith("40 |")) Report.ok("A limit you corrected is what the replay rSign shows (40)") else Report.bad("Sign after correction: ${rSign2.shown}")
         RoadData.setFix(77L, null, "", 0.0, 0.0)
         // event pins: large, tap shows the name
         val map2 = allViews(act.pages["TripReplay"]!!.view).filterIsInstance<TileMapView>().first()
@@ -2996,10 +2996,10 @@ class ReplayScreenTest : SimBase() {
         try { mapV.draw(android.graphics.Canvas(bmp)); if (!mapV.isTilt()) Report.ok("Back to 2D draws normally with the event pin") else Report.bad("Still tilted") } catch (e: Throwable) { Report.bad("2D drawing crashed", e) }
         // Select: pick more data
         click("Select ▾"); idle(200)
-        val dlg = org.robolectric.shadows.ShadowDialog.getLatestDialog()
-        val dv = dlg?.window?.decorView
+        val rDlg = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+        val dv = rDlg?.window?.decorView
         val dt = dv?.let { allViews(it).filterIsInstance<android.widget.TextView>().map { tv -> tv.text.toString() } } ?: emptyList()
-        if (dlg != null && dt.contains("Data to display") && dt.any { it.startsWith("change unit") } && dt.any { it.startsWith("Requests:") }) Report.ok("'Data to display' opens with change unit and request counts") else Report.bad("Picker: ${dt.take(20)}")
+        if (rDlg != null && dt.contains("Data to display") && dt.any { it.startsWith("change unit") } && dt.any { it.startsWith("Requests:") }) Report.ok("'Data to display' opens with change unit and request counts") else Report.bad("Picker: ${dt.take(20)}")
         val names = dt.filter { it == "Absolute Throttle Position" || it == "Engine Coolant Temperature" || it == "Intake Air Temperature" || it == "Accelerator Pedal Position D" || it.contains("Throttle") || it.contains("Coolant") }
         if (names.isNotEmpty()) Report.ok("Recorded extra readings are offered: ${names.take(3).joinToString(", ")}") else Report.bad("No extra readings offered: ${dt.take(40)}")
         // search
@@ -3021,14 +3021,14 @@ class ReplayScreenTest : SimBase() {
         x = txt().joinToString(" | ")
         if (x.contains("mph") && x.contains("°F")) Report.ok("Imperial units applied: speed in mph, temperature in °F") else Report.bad("Units: ${x.take(500)}")
         Prefs.replayImperial = false
-        val sign = allViews(act.pages["TripReplay"]!!.view).filterIsInstance<LimitSign>().firstOrNull()
-        sign?.performClick(); idle(100)
-        val dlg = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
-        if (sign != null && dlg != null && dlg.isShowing) {
-            dlg.listView.performItemClick(null, 3, 3L); idle(100)
-            if (RoadData.fix(77L) == 50) Report.ok("Tapping the road sign opens the limit list; picking 50 saves the correction for that road") else Report.bad("Correction not saved: ${RoadData.fix(77L)}")
+        val rSign = allViews(act.pages["TripReplay"]!!.view).filterIsInstance<LimitSign>().firstOrNull()
+        rSign?.performClick(); idle(100)
+        val rDlg = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
+        if (rSign != null && rDlg != null && rDlg.isShowing) {
+            rDlg.listView.performItemClick(null, 3, 3L); idle(100)
+            if (RoadData.fix(77L) == 50) Report.ok("Tapping the road rSign opens the limit list; picking 50 saves the correction for that road") else Report.bad("Correction not saved: ${RoadData.fix(77L)}")
             RoadData.setFix(77L, null, "", 22.3, 69.8)
-        } else Report.bad("Tap on the limit sign opened no list (sign=$sign)")
+        } else Report.bad("Tap on the limit rSign opened no list (rSign=$rSign)")
         Report.flush("Trip replay")
     }
 }
