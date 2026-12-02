@@ -306,6 +306,12 @@ object RoadAssist {
 
     fun reloadMaps() { synchronized(tiles) { tiles.clear(); estCache.clear(); loaded = false }; info = null; next = null; curve = null; curWay = 0L; lastMatchT = 0L }
 
+    /** Id of the saved-map road nearest to a point (for trips recorded without road ids); 0 when none is within 45 m. */
+    fun wayNear(la: Double, lo: Double): Long {
+        val snap = synchronized(tiles) { loadTiles(); tiles.toList() }
+        return scan(snap, la, lo, null, 45.0, 0L)?.w?.id ?: 0L
+    }
+
     fun savedInfo(): String {
         synchronized(tiles) { loadTiles() }
         val kb = (file()?.length() ?: 0L) / 1024

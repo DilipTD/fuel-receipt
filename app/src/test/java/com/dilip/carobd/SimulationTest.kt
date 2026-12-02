@@ -3021,6 +3021,14 @@ class ReplayScreenTest : SimBase() {
         x = txt().joinToString(" | ")
         if (x.contains("mph") && x.contains("°F")) Report.ok("Imperial units applied: speed in mph, temperature in °F") else Report.bad("Units: ${x.take(500)}")
         Prefs.replayImperial = false
+        val sign = allViews(act.pages["TripReplay"]!!.view).filterIsInstance<LimitSign>().firstOrNull()
+        sign?.performClick(); idle(100)
+        val dlg = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
+        if (sign != null && dlg != null && dlg.isShowing) {
+            dlg.listView.performItemClick(null, 3, 3L); idle(100)
+            if (RoadData.fix(77L) == 50) Report.ok("Tapping the road sign opens the limit list; picking 50 saves the correction for that road") else Report.bad("Correction not saved: ${RoadData.fix(77L)}")
+            RoadData.setFix(77L, null, "", 22.3, 69.8)
+        } else Report.bad("Tap on the limit sign opened no list (sign=$sign)")
         Report.flush("Trip replay")
     }
 }

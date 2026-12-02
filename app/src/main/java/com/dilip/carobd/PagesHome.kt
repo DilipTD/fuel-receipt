@@ -254,6 +254,27 @@ class TripReplayPage(a: MainActivity) : Page(a) {
 
     override fun build(): View { box = ui.col(); return ui.scroll(box) }
 
+    /** Tap on the sign: pick the real limit of the road at this replay position; saved in the database for every trip. */
+    private fun correctLimit() {
+        if (pts.isEmpty()) return
+        playing = false; playBtn.text = "▶"
+        val p = pts[index()]
+        val la = p.lat ?: return; val lo = p.lon ?: return
+        val wid = if (p.wid != 0L) p.wid else RoadAssist.wayNear(la, lo)
+        if (wid == 0L) { ui.toast("This road is not in the saved map. Drive here once with the Road assistant on."); return }
+        val cur = RoadData.effective(wid, p.lim)
+        val opts = listOf(20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120)
+        val items = opts.map { Units.sStr(it.toDouble()) }.toMutableList()
+        val mine = RoadData.fix(wid) != null
+        if (mine) items.add("Remove my correction")
+        android.app.AlertDialog.Builder(a).setTitle("Real speed limit here" + (cur?.let { " (now ${Units.sStr(it.toDouble())})" } ?: "")).setItems(items.toTypedArray()) { _, k ->
+            if (k < opts.size) { RoadData.setFix(wid, opts[k], "", la, lo); ui.toast("Saved – ${Units.sStr(opts[k].toDouble())} on this road") }
+            else { RoadData.setFix(wid, null, "", la, lo); ui.toast("Correction removed") }
+            RoadAssist.reloadUserData()
+            lastPanel = -1; apply()
+        }.show()
+    }
+
     private fun index() = (frac * (pts.size - 1)).toInt().coerceIn(0, pts.size - 1)
 
     private fun apply() {
@@ -408,6 +429,7 @@ class TripReplayPage(a: MainActivity) : Page(a) {
         val frame = android.widget.FrameLayout(a)
         frame.addView(map, android.widget.FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
         limitSign = LimitSign(a)
+        limitSign.setOnClickListener { correctLimit() }
         frame.addView(limitSign, android.widget.FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.TOP or Gravity.END).apply { topMargin = ui.dp(10); rightMargin = ui.dp(10) })
         frame.addView(tiltTv, android.widget.FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.TOP or Gravity.START).apply { topMargin = ui.dp(12); leftMargin = ui.dp(12) })
         frame.addView(LinearLayout(a).apply {
