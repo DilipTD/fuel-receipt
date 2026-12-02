@@ -56,8 +56,6 @@ object Prefs {
     var replaySel: String get() = sp.getString("replaySel", "spd,rpm") ?: "spd,rpm"; set(v) = sp.edit().putString("replaySel", v).apply()
     var replayImperial: Boolean get() = sp.getBoolean("replayImperial", false); set(v) = sp.edit().putBoolean("replayImperial", v).apply()
     var replaySpeed: Int get() = sp.getInt("replaySpeed", 11); set(v) = sp.edit().putInt("replaySpeed", v).apply()
-    var trafficKey: String get() = sp.getString("trafficKey", "") ?: ""
-        set(v) = sp.edit().putString("trafficKey", v.trim()).apply()
     var alertTraffic: Boolean get() = b("alertTraffic", true)
         set(v) = putB("alertTraffic", v)
     var roadHazards: Boolean get() = b("roadHazards", true)
