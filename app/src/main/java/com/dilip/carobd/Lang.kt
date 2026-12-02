@@ -57,7 +57,7 @@ object Lang {
 
 /** System / light / dark appearance. Light uses a hue-preserving colour inversion on the root view. */
 object Theme {
-    val options = listOf("system" to "System setting", "light" to "Light mode", "dark" to "Dark mode")
+    val options = listOf("system" to "System setting", "light" to "Light mode", "dark" to "Dark mode", "ios_dark" to "iOS 27 Dark (glass)", "ios_light" to "iOS 27 Light")
     private val INV = floatArrayOf(
         0.574f, -1.430f, -0.144f, 0f, 255f,
         -0.426f, -0.430f, -0.144f, 0f, 255f,
@@ -66,8 +66,25 @@ object Theme {
     )
     var applied = ""
 
+    private fun c(h: String) = android.graphics.Color.parseColor(h)
+
+    /** Colour set for the chosen theme. The iOS light set is pre-inverted, so the light filter turns it into iOS greys and white cards. */
+    fun palette() {
+        when (Prefs.theme) {
+            "ios_dark" -> { Ui.BG = c("#000000"); Ui.CARD = c("#1C1C1E"); Ui.STROKE = c("#2C2C2E"); Ui.ACC = c("#0A84FF"); Ui.SEL = c("#12335A")
+                Ui.DIM = c("#98989F"); Ui.GOOD = c("#30D158"); Ui.WARN = c("#FF9F0A"); Ui.BAD = c("#FF453A"); Ui.CYAN = c("#64D2FF")
+                Ui.VIOLET = c("#BF5AF2"); Ui.ORANGE = c("#FF9F0A"); Ui.PINK = c("#FF375F"); Ui.RAD = 20 }
+            "ios_light" -> { Ui.BG = c("#0C0C11"); Ui.CARD = c("#000000"); Ui.STROKE = c("#19191E"); Ui.ACC = c("#2BA5FF"); Ui.SEL = c("#0C1C35")
+                Ui.DIM = c("#707075"); Ui.GOOD = c("#008618"); Ui.WARN = c("#BC5200"); Ui.BAD = c("#FF7267"); Ui.CYAN = c("#037EB7")
+                Ui.VIOLET = c("#CE71FD"); Ui.ORANGE = c("#AC4C00"); Ui.PINK = c("#FF729A"); Ui.RAD = 20 }
+            else -> { Ui.BG = c("#0A0F14"); Ui.CARD = c("#131B24"); Ui.STROKE = c("#233140"); Ui.ACC = c("#2F80ED"); Ui.SEL = c("#17406E")
+                Ui.DIM = c("#8E9BAA"); Ui.GOOD = c("#1FA463"); Ui.WARN = c("#FFB300"); Ui.BAD = c("#E5484D"); Ui.CYAN = c("#00D4E8")
+                Ui.VIOLET = c("#8E6BFF"); Ui.ORANGE = c("#FF8A3D"); Ui.PINK = c("#FF5C93"); Ui.RAD = 12 }
+        }
+    }
+
     fun isLight(act: Activity): Boolean = when (Prefs.theme) {
-        "light" -> true
+        "light", "ios_light" -> true
         "system" -> (act.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES
         else -> false
     }

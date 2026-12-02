@@ -9,6 +9,8 @@ import androidx.car.app.Screen
 import androidx.car.app.Session
 import androidx.car.app.model.Action
 import androidx.car.app.model.CarColor
+import androidx.car.app.CarToast
+import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.ItemList
 import androidx.car.app.model.ListTemplate
 import androidx.car.app.model.Pane
@@ -129,7 +131,7 @@ class TripCarScreen(ctx: CarContext) : CarPane(ctx, "Trip") {
 }
 
 /** Fuel log summary. */
-class FuelCarScreen(ctx: CarContext) : CarPane(ctx, "Fuel") {
+class FuelCarScreen(ctx: CarContext) : CarPane(ctx, "Fuel and service") {
     override fun rows(): List<Row> {
         val v = Db.activeVehicle()
         val logs = Db.fuelLogs(v.id)
@@ -144,10 +146,13 @@ class FuelCarScreen(ctx: CarContext) : CarPane(ctx, "Fuel") {
             val q = full.drop(1).sumOf { it.qty }
             if (km > 0 && q > 0) out.add(row("Average economy", Units.econ(km / q)))
         }
-        val monthAgo = System.currentTimeMillis() - 30L * 86400000
-        out.add(row("Last 30 days", "$cur%.0f   ·   ${logs.count { it.t >= monthAgo }} fill-ups".format(logs.filter { it.t >= monthAgo }.sumOf { it.cost })))
         out.add(row("Range  ·  Fuel level", "${ObdManager.rangeKm()?.let { "%.0f %s".format(Units.km(it), Units.distLabel) } ?: "--"}   ·   ${ObdManager.values[0x2F]?.let { "%.0f %%".format(it) } ?: "--"}"))
-        return out
+        Maint.dueList(v).firstOrNull()?.let { out.add(row(it.item.name, it.text)) } ?: out.add(row("Service", "No service items set up"))
+        val doc = Db.docs(v.id).filter { it.expiry > 0 }.minByOrNull { it.expiry }
+        val n = doc?.let { Docs.days(it) }
+        out.add(row(doc?.title?.ifBlank { doc.type } ?: "Documents",
+            if (doc == null || n == null) "No expiry dates saved" else if (n < 0) "expired ${-n} days ago" else if (n == 0L) "expires today" else "$n days left"))
+        return out.take(4)
     }
 }
 
@@ -177,9 +182,48 @@ class CarMenuScreen(ctx: CarContext) : Screen(ctx) {
             .addItem(item("Live data", "Speed, engine, temperatures, battery") { LiveCarScreen(it) })
             .addItem(item("Speed limit", "Limit, road, next limit, hazard ahead") { SpeedCarScreen(it) })
             .addItem(item("Trip", "Current or last trip, score, odometer") { TripCarScreen(it) })
-            .addItem(item("Fuel", "Last fill-up, economy, range") { FuelCarScreen(it) })
-            .addItem(item("Service and documents", "Due items and expiry dates") { ServiceCarScreen(it) })
+            .addItem(item("Fuel and service", "Last fill-up, economy, due items, documents") { FuelCarScreen(it) })
+            .addItem(item("Report hazard", "Mark a hazard at your position") { HazardCarScreen(it) })
+            .addItem(item("Correct speed limit", "Save the real limit of this road") { LimitCarScreen(it, false) })
             .build()
         return ListTemplate.Builder().setSingleList(l).setTitle(AppInfo.NAME).setHeaderAction(Action.APP_ICON).build()
+    }
+}
+
+
+private fun carToast(ctx: CarContext, t: String) = try { CarToast.makeText(ctx, t, CarToast.LENGTH_SHORT).show() } catch (_: Throwable) {}
+
+/** One tap hazard report at the current GPS position (stored with your own hazards). */
+class HazardCarScreen(ctx: CarContext) : Screen(ctx) {
+    private val kinds = listOf("bump", "camera", "pothole", "police", "accident", "work")
+    override fun onGetTemplate(): Template {
+        val l = ItemList.Builder()
+        for (k in kinds) l.addItem(Row.Builder().setTitle(RoadAssist.labelFor(k)).setOnClickListener {
+            carToast(carContext, if (RoadAssist.reportHazard(k)) "Reported: ${RoadAssist.labelFor(k)}" else "No GPS position yet")
+        }.build())
+        return ListTemplate.Builder().setSingleList(l.build()).setTitle("Report hazard").setHeaderAction(Action.BACK).build()
+    }
+}
+
+/** Save the real speed limit of the road you are on (stored in the database, used from now on). */
+class LimitCarScreen(ctx: CarContext, private val more: Boolean) : Screen(ctx) {
+    private val first = listOf(30, 40, 50, 60, 80, 100)
+    private val rest = listOf(20, 70, 90, 110, 120)
+    private fun save(v: Int?) {
+        val w = RoadAssist.info?.wayId ?: 0L
+        if (w == 0L) { carToast(carContext, "No road matched yet"); return }
+        RoadAssist.setLimitFix(w, v)
+        carToast(carContext, if (v == null) "Correction removed" else "Saved ${Units.spd(v.toDouble()).toInt()} ${Units.spdLabel} on this road")
+    }
+    override fun onGetTemplate(): Template {
+        val l = ItemList.Builder()
+        for (v in if (more) rest else first) l.addItem(Row.Builder().setTitle("${Units.spd(v.toDouble()).toInt()} ${Units.spdLabel}").setOnClickListener { save(v) }.build())
+        if (more) l.addItem(Row.Builder().setTitle("Remove my correction").setOnClickListener { save(null) }.build())
+        val cur = RoadAssist.info?.limit
+        val strip = ActionStrip.Builder()
+        if (!more) strip.addAction(Action.Builder().setTitle("More").setOnClickListener { screenManager.push(LimitCarScreen(carContext, true)) }.build())
+        return ListTemplate.Builder().setSingleList(l.build())
+            .setTitle("Real limit here" + (cur?.let { " (now ${Units.spd(it.toDouble()).toInt()})" } ?: ""))
+            .setHeaderAction(Action.BACK).apply { if (!more) setActionStrip(strip.build()) }.build()
     }
 }

@@ -45,20 +45,21 @@ class IconButton(ctx: Context) : Button(ctx) {
 /** View-building toolkit (no AndroidX): consistent cards, icon badges, tiles, switches and buttons. */
 class Ui(val a: Activity) {
     companion object {
-        val BG = Color.parseColor("#0A0F14")
-        val CARD = Color.parseColor("#131B24")
-        val STROKE = Color.parseColor("#233140")
-        val ACC = Color.parseColor("#2F80ED")
-        val SEL = Color.parseColor("#17406E")
-        val DIM = Color.parseColor("#8E9BAA")
-        val GOOD = Color.parseColor("#1FA463")
-        val WARN = Color.parseColor("#FFB300")
-        val BAD = Color.parseColor("#E5484D")
-        val CYAN = Color.parseColor("#00D4E8")
-        val VIOLET = Color.parseColor("#8E6BFF")
-        val ORANGE = Color.parseColor("#FF8A3D")
-        val PINK = Color.parseColor("#FF5C93")
+        @JvmField var BG = Color.parseColor("#0A0F14")
+        @JvmField var CARD = Color.parseColor("#131B24")
+        @JvmField var STROKE = Color.parseColor("#233140")
+        @JvmField var ACC = Color.parseColor("#2F80ED")
+        @JvmField var SEL = Color.parseColor("#17406E")
+        @JvmField var DIM = Color.parseColor("#8E9BAA")
+        @JvmField var GOOD = Color.parseColor("#1FA463")
+        @JvmField var WARN = Color.parseColor("#FFB300")
+        @JvmField var BAD = Color.parseColor("#E5484D")
+        @JvmField var CYAN = Color.parseColor("#00D4E8")
+        @JvmField var VIOLET = Color.parseColor("#8E6BFF")
+        @JvmField var ORANGE = Color.parseColor("#FF8A3D")
+        @JvmField var PINK = Color.parseColor("#FF5C93")
         val WHITE = Color.WHITE
+        @JvmField var RAD = 12
         const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
         const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
 
@@ -161,13 +162,13 @@ class Ui(val a: Activity) {
         setTextIsSelectable(true)
     }
 
-    fun rounded(c: Int, r: Int = 12) = GradientDrawable().apply {
+    fun rounded(c: Int, r: Int = RAD) = GradientDrawable().apply {
         setColor(c)
         cornerRadius = dp(r).toFloat()
         if (c == CARD) setStroke(dp(1), STROKE)
     }
 
-    fun outlined(fill: Int, stroke: Int, r: Int = 12, w: Int = 2) = GradientDrawable().apply {
+    fun outlined(fill: Int, stroke: Int, r: Int = RAD, w: Int = 2) = GradientDrawable().apply {
         setColor(fill); cornerRadius = dp(r).toFloat(); setStroke(dp(w), stroke)
     }
 

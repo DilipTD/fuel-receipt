@@ -3042,17 +3042,45 @@ class AndroidAutoScreensTest : SimBase() {
         val ctx = androidx.car.app.testing.TestCarContext.createCarContext(org.robolectric.RuntimeEnvironment.getApplication())
         val menu = CarMenuScreen(ctx).onGetTemplate() as androidx.car.app.model.ListTemplate
         val titles = (menu.singleList?.items ?: emptyList()).map { (it as androidx.car.app.model.Row).title.toString() }
-        if (titles == listOf("Live data", "Speed limit", "Trip", "Fuel", "Service and documents")) Report.ok("Main menu lists the 5 car screens") else Report.bad("Menu: $titles")
+        if (titles == listOf("Live data", "Speed limit", "Trip", "Fuel and service", "Report hazard", "Correct speed limit")) Report.ok("Main menu lists the 6 car entries") else Report.bad("Menu: $titles")
         fun rows(s: androidx.car.app.Screen): List<String> =
             (s.onGetTemplate() as androidx.car.app.model.PaneTemplate).pane.rows.map { "${it.title} = ${it.texts.joinToString(" ")}" }
-        for ((name, s) in listOf("Live data" to LiveCarScreen(ctx), "Speed limit" to SpeedCarScreen(ctx), "Trip" to TripCarScreen(ctx), "Fuel" to FuelCarScreen(ctx), "Service" to ServiceCarScreen(ctx))) {
+        for ((name, s) in listOf("Live data" to LiveCarScreen(ctx), "Speed limit" to SpeedCarScreen(ctx), "Trip" to TripCarScreen(ctx), "Fuel and service" to FuelCarScreen(ctx), "Service" to ServiceCarScreen(ctx))) {
             val r = try { rows(s) } catch (e: Throwable) { Report.bad("$name screen threw $e"); continue }
             if (r.isNotEmpty() && r.size <= 4) Report.ok("$name screen: ${r.joinToString(" | ").take(160)}") else Report.bad("$name rows: $r")
         }
+        val before = RoadData.hazardList().size
+        RoadAssist.lat = 22.3; RoadAssist.lon = 69.8; RoadAssist.lastFix = System.currentTimeMillis()
+        val hz = HazardCarScreen(ctx).onGetTemplate() as androidx.car.app.model.ListTemplate
+        if (hz.singleList!!.items.size == 6) Report.ok("Hazard screen lists 6 one-tap hazard kinds") else Report.bad("Hazard rows ${hz.singleList!!.items.size}")
+        RoadAssist.reportHazard("bump")
+        if (RoadData.hazardList().size == before + 1) Report.ok("Car hazard row saves a hazard at the GPS position") else Report.bad("Hazard not saved: ${RoadData.hazardList().size}")
+        RoadData.hazardList().lastOrNull()?.let { RoadData.deleteHazard(it.id) }
+        val lim = LimitCarScreen(ctx, false).onGetTemplate() as androidx.car.app.model.ListTemplate
+        val limMore = LimitCarScreen(ctx, true).onGetTemplate() as androidx.car.app.model.ListTemplate
+        if (lim.singleList!!.items.size == 6 && limMore.singleList!!.items.size == 6) Report.ok("Limit correction lists 6 values, 'More' gives the other 5 plus Remove") else Report.bad("Limit rows ${lim.singleList!!.items.size}/${limMore.singleList!!.items.size}")
         val tr = rows(TripCarScreen(ctx)).joinToString(" | ")
         if (tr.contains("12.0")) Report.ok("Trip screen shows the last trip distance") else Report.bad("Trip: $tr")
         // leave no data behind: the database is shared by the other simulation tests
         Db.deleteTrip(tripRow.id)
         Db.fuelLogs(v.id).forEach { Db.deleteFuel(it.id) }
+    }
+}
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class IosThemeTest : SimBase() {
+    @Test
+    fun themes() {
+        prep(); launch()
+        Report.head("iOS 27 themes")
+        for ((name, bg, rad) in listOf(Triple("ios_dark", "#000000", 20), Triple("ios_light", "#0C0C11", 20), Triple("dark", "#0A0F14", 12))) {
+            Prefs.theme = name
+            try { relaunch(); Report.ok("Restarted in theme $name") } catch (e: Throwable) { Report.bad("Theme $name crashed", e); continue }
+            if (Ui.BG == android.graphics.Color.parseColor(bg) && Ui.RAD == rad) Report.ok("$name palette and corner radius applied") else Report.bad("$name palette wrong: ${Integer.toHexString(Ui.BG)} r=${Ui.RAD}")
+        }
+        Prefs.theme = "dark"
     }
 }
