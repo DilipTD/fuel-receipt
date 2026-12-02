@@ -15,11 +15,45 @@ import kotlin.math.sin
 object Traffic {
     class Jam(val distM: Int, val cur: Int, val free: Int, val closed: Boolean)
 
+    class Incident(val distM: Int, val kind: String, val text: String, val severe: Boolean)
+
     @Volatile var jamAhead: Jam? = null
+    @Volatile var incidentAhead: Incident? = null
     @Volatile var inJam = false
     @Volatile var live = false
     /** Last answer from TomTom, shown on the Road page (so a wrong key or missing permission is visible). */
     @Volatile var status = "No check yet"
+
+    /** TomTom iconCategory -> words, and whether it needs a stronger warning. */
+    internal fun incidentKind(cat: Int): Pair<String, Boolean>? = when (cat) {
+        1 -> "Accident" to true; 8 -> "Road closed" to true; 9 -> "Road works" to false; 7 -> "Lane closed" to false
+        11 -> "Flooding" to true; 14 -> "Broken-down vehicle" to false; 3 -> "Dangerous conditions" to true
+        5 -> "Ice" to true; 2 -> "Fog" to false; else -> null
+    }
+
+    /** Nearest incident ahead (within 2.5 km, inside +-70 degrees of the heading) from an Incident Details answer. */
+    internal fun parseIncidents(body: String, la: Double, lo: Double, hd: Double): Incident? = try {
+        val arr = JSONObject(body).optJSONArray("incidents") ?: return null
+        var best: Incident? = null
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            val kind = incidentKind(o.getJSONObject("properties").optInt("iconCategory", 0)) ?: continue
+            val g = o.optJSONObject("geometry") ?: continue
+            val co = g.optJSONArray("coordinates") ?: continue
+            // a Point is [lon,lat]; a LineString is [[lon,lat],...] (the first point is used)
+            val pt = co.optJSONArray(0) ?: co
+            val plo = pt.getDouble(0); val pla = pt.getDouble(1)
+            val dy = (pla - la) * 111_320.0; val dx = (plo - lo) * 111_320.0 * cos(Math.toRadians(la))
+            val dist = Math.hypot(dx, dy).toInt()
+            val brg = (Math.toDegrees(Math.atan2(dx, dy)) + 360) % 360
+            val diff = Math.abs(((brg - hd + 540) % 360) - 180)
+            if (dist in 30..2500 && diff <= 70 && (best == null || dist < best.distM)) {
+                val ev = o.getJSONObject("properties").optJSONArray("events")?.optJSONObject(0)?.optString("description").orEmpty()
+                best = Incident(dist, kind.first, if (ev.isNotBlank()) ev else kind.first, kind.second)
+            }
+        }
+        best
+    } catch (_: Throwable) { null }
 
     /** Plain-words meaning of a TomTom HTTP answer. */
     internal fun explain(code: Int) = when (code) {
@@ -46,7 +80,7 @@ object Traffic {
     private var slowSince = 0L; private var fastAt = 0L; private var lastPoll = 0L; private var busy = false
     private val samples = intArrayOf(400, 1000, 2000)
 
-    fun reset() { jamAhead = null; inJam = false; slowSince = 0; fastAt = 0; lastPoll = 0 }
+    fun reset() { jamAhead = null; incidentAhead = null; inJam = false; slowSince = 0; fastAt = 0; lastPoll = 0 }
 
     /** Reads one TomTom flowSegmentData answer. Returns (current, freeFlow, closed) or null. */
     internal fun parseFlow(body: String): Triple<Int, Int, Boolean>? = try {
@@ -68,8 +102,8 @@ object Traffic {
     fun update(now: Long, spd: Double) {
         inJam = ownJam(now, spd)
         val key = Prefs.trafficKey.trim()
-        if (key.isEmpty() || spd < 8 || RoadAssist.lastFix == 0L) { if (key.isEmpty()) jamAhead = null; return }
-        if (busy || now - lastPoll < 60_000) return
+        if (key.isEmpty() || spd < 8 || RoadAssist.lastFix == 0L) { if (key.isEmpty()) { jamAhead = null; incidentAhead = null }; return }
+        if (busy || now - lastPoll < 90_000) return
         val h = RoadAssist.heading ?: return
         lastPoll = now; busy = true
         val la = RoadAssist.lat; val lo = RoadAssist.lon; val hd = h.toDouble()
@@ -89,6 +123,20 @@ object Traffic {
                     }
                     c.disconnect()
                 }
+                var inc: Incident? = null
+                try {
+                    val cLa = la + 1200 * cos(Math.toRadians(hd)) / 111_320.0; val cLo = lo + 1200 * sin(Math.toRadians(hd)) / (111_320.0 * cos(Math.toRadians(la)))
+                    val hLa = 1500 / 111_320.0; val hLo = 1500 / (111_320.0 * cos(Math.toRadians(la)))
+                    val iu = "https://api.tomtom.com/traffic/services/5/incidentDetails?key=%s&bbox=%.5f,%.5f,%.5f,%.5f&fields=%s&language=en-GB&timeValidityFilter=present"
+                        .format(java.util.Locale.US, key, cLo - hLo, cLa - hLa, cLo + hLo, cLa + hLa,
+                            java.net.URLEncoder.encode("{incidents{geometry{type,coordinates},properties{iconCategory,events{description}}}}", "UTF-8"))
+                    val ic = URL(iu).openConnection() as HttpURLConnection
+                    ic.connectTimeout = 6000; ic.readTimeout = 6000
+                    val icode = ic.responseCode
+                    if (icode == 200) { inc = parseIncidents(ic.inputStream.bufferedReader().use { it.readText() }, la, lo, hd); okAny = true } else if (!okAny) status = explain(icode)
+                    ic.disconnect()
+                } catch (_: Throwable) {}
+                incidentAhead = inc
                 live = okAny; jamAhead = found
                 if (okAny) status = "Live traffic working (checked ${java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())})"
             } catch (e: Throwable) { live = false; status = "No internet or TomTom not reachable" } finally { busy = false }

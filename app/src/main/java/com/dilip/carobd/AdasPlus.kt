@@ -92,7 +92,10 @@ object AdasPlus {
             val j = Traffic.jamAhead
             if (j != null && spd > 8) w += Warn(if (j.closed) "ROAD CLOSED AHEAD · ${j.distM} m" else "TRAFFIC JAM AHEAD · ${j.distM} m · ${j.cur} km/h", if (j.distM < 800 && spd > 40) 2 else 1,
                 if (j.closed) "Road closed ahead in ${j.distM} meters." else "Traffic jam ahead in ${j.distM} meters. Traffic is moving at ${j.cur}. Slow down.", "ap-jam")
-            else if (Traffic.inJam) w += Warn("SLOW TRAFFIC – JAM", 1, "You are in slow traffic. Keep a safe distance.", "ap-injam")
+            val tinc = Traffic.incidentAhead
+            if (tinc != null && spd > 8) w += Warn("${tinc.kind.uppercase()} AHEAD · ${tinc.distM} m", if (tinc.severe && tinc.distM < 1000) 2 else 1,
+                "${tinc.kind} ahead in ${tinc.distM} meters. ${if (tinc.text != tinc.kind) tinc.text + ". " else ""}Be careful.", "ap-inc-${tinc.kind}")
+            if (j == null && Traffic.inJam) w += Warn("SLOW TRAFFIC – JAM", 1, "You are in slow traffic. Keep a safe distance.", "ap-injam")
         }
         if (Prefs.alertTrip) {
             val hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)

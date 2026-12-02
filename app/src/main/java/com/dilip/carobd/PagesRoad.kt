@@ -216,7 +216,7 @@ class RoadPage(a: MainActivity) : Page(a) {
         val keyBtn = ui.btn(if (Prefs.trafficKey.isEmpty()) "Live traffic key (TomTom, free) – not set" else "Live traffic key – set (tap to change)", Ui.CARD) {}
         keyBtn.setOnClickListener {
             val et = ui.edit("TomTom API key", Prefs.trafficKey)
-            android.app.AlertDialog.Builder(a).setTitle("Live traffic ahead").setMessage("Optional. Paste your own free TomTom Developer key to see real jams ahead. Without it the app only detects a jam from your own slow driving.").setView(et)
+            android.app.AlertDialog.Builder(a).setTitle("Live traffic ahead").setMessage("Optional. Paste your own free TomTom Developer key (tick \"Traffic API\") to see real jams, accidents, road works and closures ahead. About 4 requests every 90 s while driving, so the free 2,500 a day lasts around 10 hours of driving. Without a key the app only detects a jam from your own slow driving.").setView(et)
                 .setNeutralButton("Test key") { _, _ ->
                     val k = et.text.toString().trim(); Prefs.trafficKey = k
                     ui.toast("Testing the key…")
@@ -227,7 +227,7 @@ class RoadPage(a: MainActivity) : Page(a) {
                 .setNegativeButton("Cancel", null).show()
         }
         box.addView(keyBtn, ui.lp(4))
-        if (Prefs.trafficKey.isNotEmpty()) box.addView(ui.tv("TomTom: ${Traffic.status}. Live checks run every minute while driving above 8 km/h with GPS and the Road assistant on.", 11.5f, Ui.DIM), ui.lp(4))
+        if (Prefs.trafficKey.isNotEmpty()) box.addView(ui.tv("TomTom: ${Traffic.status}. Live checks run every 90 seconds while driving above 8 km/h with GPS and the Road assistant on.", 11.5f, Ui.DIM), ui.lp(4))
         box.addView(sw("Trip alerts (late night, phone battery, GPS lost)", Prefs.alertTrip) { Prefs.alertTrip = it }, ui.lp(4))
         box.addView(sw("Warn on estimated limits too", Prefs.roadEstWarn) { Prefs.roadEstWarn = it }, ui.lp(4))
         val marginBtn = ui.btn("Over-speed warning at limit + ${Units.sStr(Prefs.speedMargin.toDouble())}", Ui.CARD) {}

@@ -3113,6 +3113,18 @@ class TomTomKeyMessagesTest : SimBase() {
         Report.head("TomTom key messages")
         if (Traffic.explain(403).contains("Traffic API") && Traffic.explain(429).contains("limit") && Traffic.explain(200) == "OK") Report.ok("403 tells the person to tick the Traffic API product; 429 means the daily limit") else Report.bad("Messages: ${Traffic.explain(403)}")
         if (Traffic.test("   ", 12.9, 77.5) == "No key entered") Report.ok("An empty key is reported without a network call") else Report.bad("Empty key not handled")
+        // incidents: one behind us, one road-works 800 m north (heading 0), one accident as a line 1.2 km north
+        val la0 = 12.9000; val lo0 = 77.5000
+        val body = """{"incidents":[
+          {"geometry":{"type":"Point","coordinates":[77.5000,12.8950]},"properties":{"iconCategory":1,"events":[{"description":"Behind us"}]}},
+          {"geometry":{"type":"Point","coordinates":[77.5000,12.9072]},"properties":{"iconCategory":9,"events":[{"description":"Road works"}]}},
+          {"geometry":{"type":"LineString","coordinates":[[77.5001,12.9108],[77.5002,12.9120]]},"properties":{"iconCategory":1,"events":[{"description":"Stationary traffic"}]}},
+          {"geometry":{"type":"Point","coordinates":[77.5000,12.9050]},"properties":{"iconCategory":6,"events":[]}}]}"""
+        val inc = Traffic.parseIncidents(body, la0, lo0, 0.0)
+        if (inc != null && inc.kind == "Road works" && inc.distM in 780..820 && !inc.severe) Report.ok("Nearest incident ahead is picked (road works ~800 m); the one behind and the plain jam are ignored") else Report.bad("Incident: ${inc?.kind} ${inc?.distM}")
+        val acc = Traffic.parseIncidents(body.replace("\"iconCategory\":9", "\"iconCategory\":0"), la0, lo0, 0.0)
+        if (acc != null && acc.kind == "Accident" && acc.severe && acc.distM in 1180..1260) Report.ok("An accident given as a line is read from its first point and flagged severe") else Report.bad("Accident: ${acc?.kind} ${acc?.distM}")
+        if (Traffic.parseIncidents(body, la0, lo0, 180.0)?.kind == "Accident") Report.ok("Driving the other way, only the incident now ahead is reported") else Report.bad("Reverse heading: ${Traffic.parseIncidents(body, la0, lo0, 180.0)?.kind}")
         Prefs.trafficKey = "abc"; act.show("Road"); idle(300)
         val x = allViews(act.pages["Road"]!!.view).filterIsInstance<android.widget.TextView>().joinToString(" | ") { it.text.toString() }
         if (x.contains("TomTom: ")) Report.ok("Road page shows the TomTom status line once a key is set") else Report.bad("No TomTom status line: ${x.take(300)}")
