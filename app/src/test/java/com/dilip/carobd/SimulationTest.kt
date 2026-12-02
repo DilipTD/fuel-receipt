@@ -2627,7 +2627,7 @@ class TripExcelAndMapZoomTest : SimBase() {
         var spT = t2.start
         for (b in 0..3) for (k in 0 until len[b]) { Db.insertTrack(t2.id, TrackPoint(spT, 22.3 + spT % 1000 * 1e-6, 69.8, sp[b], 1500.0, sp[b])); spT += 1000L }
         act.selectedTripId = t2.id
-        val dp = act.pages["TripDetail"]!!; dp.onShow()
+        act.show("TripDetail"); idle(500); val dp = act.pages["TripDetail"]!!
         val dt = allViews(dp.view).filterIsInstance<android.widget.TextView>().joinToString(" | ") { it.text.toString() }
         if (dt.contains("Speed profile") && dt.contains("City speed") && dt.contains("Road speed") && dt.contains("Highway speed") && dt.contains("Stopped")) Report.ok("Trip details show the Speed profile card with Stopped, City, Road and Highway rows") else Report.bad("Speed profile card missing: ${dt.take(600)}")
         if (dt.contains("1 stop") && Regex("2.\\d km|1\\.[0-9] km|0\\.[0-9] km").containsMatchIn(dt)) Report.ok("Stop count and per-band distance are shown") else Report.bad("Stop count or distance missing: ${dt.take(900)}")
