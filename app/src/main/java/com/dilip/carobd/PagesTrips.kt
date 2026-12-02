@@ -446,6 +446,8 @@ class TripDetailPage(a: MainActivity) : Page(a) {
             if (t.best0100 > 0) addView(ui.dotRow("0-100 km/h", ui.f(t.best0100, 1, " s"), Ic.TIMER))
         }, ui.lp(6))
 
+        box.addView(speedProfile(track), ui.lp(6))
+
         val spdChart = LineChart(a)
         spdChart.set(track.map { Units.spd(it.speed).toFloat() }.toFloatArray(), "Speed", " " + Units.spdLabel, Color.parseColor("#4FC3F7"))
         box.addView(spdChart, ui.lp(10))
@@ -472,6 +474,59 @@ class TripDetailPage(a: MainActivity) : Page(a) {
                 .setPositiveButton("Delete") { _, _ -> Db.deleteTrip(t.id); a.show("Trips") }
                 .setNegativeButton("Cancel", null).show()
         }, ui.lp(10))
+    }
+
+
+    /** Time and distance split by speed band (stopped / city / road / highway); band limits are editable. */
+    private fun speedProfile(track: List<TrackPoint>): View {
+        val city = Prefs.cityMax.toDouble(); val road = Prefs.roadMax.toDouble()
+        val sec = DoubleArray(4); val km = DoubleArray(4); var stops = 0; var wasStopped = false
+        for (i in 1 until track.size) {
+            val dt = ((track[i].t - track[i - 1].t) / 1000.0).coerceIn(0.0, 5.0)
+            val v = track[i].speed
+            val b = when { v < 1.0 -> 0; v <= city -> 1; v <= road -> 2; else -> 3 }
+            sec[b] += dt; km[b] += v * dt / 3600.0
+            if (b == 0 && !wasStopped && dt > 0) stops++
+            wasStopped = b == 0
+        }
+        val total = sec.sum()
+        val cols = intArrayOf(Color.parseColor("#9AA0AC"), Color.parseColor("#47A08A"), Color.parseColor("#3F78F0"), Color.parseColor("#6240DC"))
+        val names = arrayOf("Stopped", "City speed", "Road speed", "Highway speed")
+        val subs = arrayOf("", "up to ${Units.spd(city).toInt()} ${Units.spdLabel}", "${Units.spd(city).toInt()}–${Units.spd(road).toInt()} ${Units.spdLabel}", "over ${Units.spd(road).toInt()} ${Units.spdLabel}")
+        val root = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; background = ui.rounded(Ui.CARD, 20); setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(10)) }
+        root.addView(LinearLayout(a).apply {
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            addView(ui.tv("Speed profile", 18f, Ui.WHITE, true), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            addView(ui.iconView(Ic.SLIDERS, Ui.DIM, 22).apply { setOnClickListener { limitsDialog() } })
+        })
+        root.addView(LinearLayout(a).apply {
+            for (i in 0..3) if (sec[i] > 0 && total > 0)
+                addView(View(a).apply { background = ui.rounded(cols[i], 4) }, LinearLayout.LayoutParams(0, ui.dp(16), sec[i].toFloat()).apply { marginEnd = ui.dp(2) })
+        }, ui.lp(10))
+        for (i in 0..3) {
+            val value = if (i == 0) ui.hms(sec[0]) else if (sec[i] < 1) "–" else "${ui.hms(sec[i])} · ${ui.dist(km[i], 1)}"
+            root.addView(LinearLayout(a).apply {
+                gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(0, ui.dp(8), 0, ui.dp(8))
+                addView(View(a).apply { background = ui.rounded(cols[i], 20) }, LinearLayout.LayoutParams(ui.dp(14), ui.dp(14)).apply { rightMargin = ui.dp(14) })
+                addView(ui.vbox().apply {
+                    addView(ui.tv(names[i], 16f, Ui.WHITE))
+                    addView(ui.tv(if (i == 0) "$stops stop${if (stops == 1) "" else "s"}" else subs[i], 12.5f, Ui.DIM))
+                }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                addView(ui.tv(value, 15f, Ui.WHITE))
+            })
+        }
+        return root
+    }
+
+    private fun limitsDialog() {
+        val c = ui.edit("City up to (km/h)", Prefs.cityMax.toString(), true)
+        val r = ui.edit("Road up to (km/h)", Prefs.roadMax.toString(), true)
+        val l = ui.col().apply { addView(c); addView(r) }
+        AlertDialog.Builder(a).setTitle("Speed profile limits (km/h)").setView(l)
+            .setPositiveButton("Save") { _, _ ->
+                val cv = c.text.toString().toIntOrNull() ?: 50; val rv = r.text.toString().toIntOrNull() ?: 80
+                Prefs.cityMax = cv.coerceIn(10, 200); Prefs.roadMax = maxOf(rv, cv + 1).coerceIn(20, 250); onShow()
+            }.setNegativeButton("Cancel", null).show()
     }
 
     private fun editTrip(t: Trip) {

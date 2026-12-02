@@ -2620,6 +2620,17 @@ class TripExcelAndMapZoomTest : SimBase() {
         if (s2.contains("<v>14.1</v>") && s2.contains("<v>57</v>") && s2.contains("<v>22.4</v>") && s2.contains("<v>1.3</v>")) Report.ok("PID readings (voltage, coolant, pedal, filter pressure) are written into their columns") else Report.bad("PID values missing in sheet 2")
         if (s1.contains("Test Town GJ Start Road") && s1.contains("Other Town GJ End Road")) Report.ok("Departure and arrival place names are written") else Report.bad("Place names missing")
         if (s1.contains("<mergeCell ref=\"A1:D1\"/>") && s2.contains("<mergeCell ref=\"A1:AB1\"/>")) Report.ok("Title rows are merged across the table like the original") else Report.bad("Merged title cells missing")
+        // speed profile card on the trip page: 10 s stopped, 20 s at 30, 30 s at 60, 40 s at 100 km/h
+        val t2 = Trip(t0 + 7_200_000L, v.id).apply { end = t0 + 7_300_000L; distanceKm = 5.0 }
+        Db.insertTrip(t2)
+        val sp = doubleArrayOf(0.0, 30.0, 60.0, 100.0); val len = intArrayOf(11, 20, 30, 40)
+        var tt = t2.start
+        for (b in 0..3) for (k in 0 until len[b]) { Db.insertTrack(t2.id, TrackPoint(tt, 22.3 + tt % 1000 * 1e-6, 69.8, sp[b], 1500.0, sp[b])); tt += 1000L }
+        act.selectedTripId = t2.id
+        val dp = act.pages["TripDetail"]!!; dp.onShow()
+        val dt = allViews(dp.view).filterIsInstance<android.widget.TextView>().joinToString(" | ") { it.text.toString() }
+        if (dt.contains("Speed profile") && dt.contains("City speed") && dt.contains("Road speed") && dt.contains("Highway speed") && dt.contains("Stopped")) Report.ok("Trip details show the Speed profile card with Stopped, City, Road and Highway rows") else Report.bad("Speed profile card missing: ${dt.take(600)}")
+        if (dt.contains("1 stop") && Regex("2.\\d km|1\\.[0-9] km|0\\.[0-9] km").containsMatchIn(dt)) Report.ok("Stop count and per-band distance are shown") else Report.bad("Stop count or distance missing: ${dt.take(900)}")
         TripPlaces.lookup = { _, _, _ -> "Fake Place GJ Spot" }
         if (TripPlaces.name(act, 22.38, 69.84) == "Fake Place GJ Spot") Report.ok("Place lookup can be replaced and is used for names") else Report.bad("Place lookup")
         TripPlaces.lookup = { _, _, _ -> null }

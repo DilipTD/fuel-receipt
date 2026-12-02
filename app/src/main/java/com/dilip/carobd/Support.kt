@@ -49,6 +49,8 @@ object Prefs {
         set(v) = sp.edit().putLong("autoLearnT", v).apply()
     var autoLearnLog: String get() = sp.getString("autoLearnLog", "") ?: ""
         set(v) = sp.edit().putString("autoLearnLog", v).apply()
+    var cityMax: Int get() = sp.getInt("spCityMax", 50); set(v) = sp.edit().putInt("spCityMax", v).apply()
+    var roadMax: Int get() = sp.getInt("spRoadMax", 80); set(v) = sp.edit().putInt("spRoadMax", v).apply()
     var trafficKey: String get() = sp.getString("trafficKey", "") ?: ""
         set(v) = sp.edit().putString("trafficKey", v.trim()).apply()
     var alertTraffic: Boolean get() = b("alertTraffic", true)
