@@ -3021,14 +3021,14 @@ class ReplayScreenTest : SimBase() {
         x = txt().joinToString(" | ")
         if (x.contains("mph") && x.contains("°F")) Report.ok("Imperial units applied: speed in mph, temperature in °F") else Report.bad("Units: ${x.take(500)}")
         Prefs.replayImperial = false
-        val rSign = allViews(act.pages["TripReplay"]!!.view).filterIsInstance<LimitSign>().firstOrNull()
-        rSign?.performClick(); idle(100)
-        val rDlg = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
-        if (rSign != null && rDlg != null && rDlg.isShowing) {
-            rDlg.listView.performItemClick(null, 3, 3L); idle(100)
-            if (RoadData.fix(77L) == 50) Report.ok("Tapping the road rSign opens the limit list; picking 50 saves the correction for that road") else Report.bad("Correction not saved: ${RoadData.fix(77L)}")
+        val mSign = allViews(act.pages["TripReplay"]!!.view).filterIsInstance<LimitSign>().firstOrNull()
+        mSign?.performClick(); idle(100)
+        val mDlg = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
+        if (mSign != null && mDlg != null && mDlg.isShowing) {
+            mDlg.listView.performItemClick(null, 3, 3L); idle(100)
+            if (RoadData.fix(77L) == 50) Report.ok("Tapping the road mSign opens the limit list; picking 50 saves the correction for that road") else Report.bad("Correction not saved: ${RoadData.fix(77L)}")
             RoadData.setFix(77L, null, "", 22.3, 69.8)
-        } else Report.bad("Tap on the limit rSign opened no list (rSign=$rSign)")
+        } else Report.bad("Tap on the limit mSign opened no list (mSign=$mSign)")
         Report.flush("Trip replay")
     }
 }
