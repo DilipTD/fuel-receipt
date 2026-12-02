@@ -580,9 +580,9 @@ class TripDetailPage(a: MainActivity) : Page(a) {
             addView(ui.tv(names[i], 15f, Ui.WHITE), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             addView(ui.tv("${ui.hms(sec[i])} · ${ui.dist(km[i], 1)}", 14f, Ui.WHITE))
         })
-        val worst = segs.entries.filter { it.value.over >= 5 }.sortedByDescending { it.value.over }.take(5)
+        val worst = segs.entries.filter { it.value.over >= 5 || RoadData.fix(it.key) != null }.sortedByDescending { it.value.over }.take(6)
         if (worst.isNotEmpty()) {
-            root.addView(ui.tv("Wrong limit? Tap a road and set the real one. It is saved and used from now on, here and in the road assistant.", 12f, Ui.DIM), ui.lp(8))
+            root.addView(ui.tv("Wrong limit? Tap a road and set the real one. It is saved in the database and used from now on, here and in the road assistant.", 12f, Ui.DIM), ui.lp(8))
             for ((wid, sg) in worst) {
                 val tv = ui.tv("", 14f, Ui.WHITE)
                 val mine = RoadData.fix(wid) != null
