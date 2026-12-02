@@ -3001,7 +3001,7 @@ class ReplayScreenTest : SimBase() {
         allViews(dv).filterIsInstance<android.widget.Button>().first { it.text.toString() == "Save" }.performClick(); idle(200)
         if (Prefs.replaySel.contains("p5") && Prefs.replayImperial) Report.ok("Save keeps the choice (${Prefs.replaySel}) and the unit setting (imperial)") else Report.bad("Saved: ${Prefs.replaySel} / imperial=${Prefs.replayImperial}")
         x = txt().joinToString(" | ")
-        if (x.contains("● Engine Coolant Temperature")) Report.ok("The new reading appears as a chip") else Report.bad("Chip missing: ${x.take(400)}")
+        if (x.contains("● Coolant temperature")) Report.ok("The new reading appears as a chip") else Report.bad("Chip missing: ${x.take(400)}")
         click("Text"); idle(100)
         x = txt().joinToString(" | ")
         if (x.contains("mph") && x.contains("°F")) Report.ok("Imperial units applied: speed in mph, temperature in °F") else Report.bad("Units: ${x.take(500)}")
