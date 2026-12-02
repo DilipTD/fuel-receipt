@@ -22,6 +22,12 @@ class EmuTransport(
     @Volatile var odoKm = 45230.5
     /** When set, an instrument-cluster module (address 7B0) holds the odometer in data identifier F1B2 as a status byte + 3-byte whole km. */
     @Volatile var clusterOdo: Double? = null
+    /** Where/how the cluster module encodes it (default: 7B0, F1B2, status byte + 3-byte whole km). */
+    @Volatile var clusterHeader = "7B0"
+    @Volatile var clusterDid = 0xF1B2
+    @Volatile var clusterBytes: (Double) -> List<Int> = { co -> val o = co.toInt(); listOf(0x01, (o shr 16) and 0xFF, (o shr 8) and 0xFF, o and 0xFF) }
+    /** PID A6 answers although the support bitmap does not list it. */
+    @Volatile var hiddenA6 = false
     private val t0 = System.currentTimeMillis()
     private var headers = false
     private var spaces = true
@@ -62,6 +68,7 @@ class EmuTransport(
             for (i in 1..32) if ((p + i) in supported) bits = bits or (1L shl (32 - i))
             return listOf((bits shr 24).toInt(), (bits shr 16).toInt(), (bits shr 8).toInt(), bits.toInt())
         }
+        if (p == 0xA6 && hiddenA6) return (odoKm * 10).toLong().let { o -> listOf((o shr 24).toInt() and 0xFF, (o shr 16).toInt() and 0xFF, (o shr 8).toInt() and 0xFF, o.toInt() and 0xFF) }
         if (p !in supported) return null
         fun ab(v: Double) = v.toInt().coerceIn(0, 65535).let { listOf(it shr 8, it and 0xFF) }
         fun a(v: Double) = listOf(v.toInt().coerceIn(0, 255))
@@ -105,11 +112,12 @@ class EmuTransport(
         if (header != "7DF" && header != "7E0" && cmd.startsWith("19")) return frames(listOf(0x7F, 0x19, 0x11), "7E" + (header.last().digitToIntOrNull()?.plus(8) ?: 8))
         if (cmd.startsWith("22")) {
             val co = clusterOdo
-            if (co != null && header == "7B0" && cmd.length >= 6) {
+            if (co != null && header == clusterHeader && cmd.length >= 6) {
                 val did = cmd.substring(2, 6).toInt(16)
-                if (did == 0xF190) return frames(listOf(0x62, 0xF1, 0x90) + "CLUSTER0000000001".map { it.code }, "7B8")
-                if (did == 0xF1B2) { val o = co.toInt(); return frames(listOf(0x62, 0xF1, 0xB2, 0x01, (o shr 16) and 0xFF, (o shr 8) and 0xFF, o and 0xFF), "7B8") }
-                return frames(listOf(0x7F, 0x22, 0x31), "7B8")
+                val src = "7" + (clusterHeader.substring(1, 2)) + (clusterHeader.substring(2).toInt(16) + 8).toString(16).uppercase()
+                if (did == 0xF190) return frames(listOf(0x62, 0xF1, 0x90) + "CLUSTER0000000001".map { it.code }, src)
+                if (did == clusterDid) return frames(listOf(0x62, did shr 8, did and 0xFF) + clusterBytes(co), src)
+                return frames(listOf(0x7F, 0x22, 0x31), src)
             }
             if (header != "7DF" && header != "7E0") return "NO DATA"
             return frames(listOf(0x7F, 0x22, 0x31))
