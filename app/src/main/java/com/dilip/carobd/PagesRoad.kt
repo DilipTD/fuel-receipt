@@ -213,6 +213,21 @@ class RoadPage(a: MainActivity) : Page(a) {
         box.addView(sw("Speed breaker, camera & school alerts", Prefs.roadHazards) { Prefs.roadHazards = it }, ui.lp(4))
         box.addView(sw("More hazard banners (camera, tunnel, hill, toll, junction, animals, flood…)", Prefs.alertMap) { Prefs.alertMap = it }, ui.lp(4))
         box.addView(sw("Traffic signal and traffic jam alerts", Prefs.alertTraffic) { Prefs.alertTraffic = it }, ui.lp(4))
+        val keyBtn = ui.btn(if (Prefs.trafficKey.isEmpty()) "Live traffic key (TomTom, free) – not set" else "Live traffic key – set (tap to change)", Ui.CARD) {}
+        keyBtn.setOnClickListener {
+            val et = ui.edit("TomTom API key", Prefs.trafficKey)
+            android.app.AlertDialog.Builder(a).setTitle("Live traffic ahead").setMessage("Optional. Paste your own free TomTom Developer key to see real jams ahead. Without it the app only detects a jam from your own slow driving.").setView(et)
+                .setNeutralButton("Test key") { _, _ ->
+                    val k = et.text.toString().trim(); Prefs.trafficKey = k
+                    ui.toast("Testing the key…")
+                    val la = if (RoadAssist.lastFix != 0L) RoadAssist.lat else 12.9716; val lo = if (RoadAssist.lastFix != 0L) RoadAssist.lon else 77.5946
+                    Thread { val r = Traffic.test(k, la, lo); Traffic.status = r; a.runOnUiThread { android.app.AlertDialog.Builder(a).setTitle("TomTom key test").setMessage(r + if (RoadAssist.lastFix == 0L) "\n\n(No GPS yet – tested at a sample point.)" else "").setPositiveButton("OK", null).show() } }.start()
+                }
+                .setPositiveButton("Save") { _, _ -> Prefs.trafficKey = et.text.toString().trim(); keyBtn.text = if (Prefs.trafficKey.isEmpty()) "Live traffic key (TomTom, free) – not set" else "Live traffic key – set (tap to change)" }
+                .setNegativeButton("Cancel", null).show()
+        }
+        box.addView(keyBtn, ui.lp(4))
+        if (Prefs.trafficKey.isNotEmpty()) box.addView(ui.tv("TomTom: ${Traffic.status}. Live checks run every minute while driving above 8 km/h with GPS and the Road assistant on.", 11.5f, Ui.DIM), ui.lp(4))
         box.addView(sw("Trip alerts (late night, phone battery, GPS lost)", Prefs.alertTrip) { Prefs.alertTrip = it }, ui.lp(4))
         box.addView(sw("Warn on estimated limits too", Prefs.roadEstWarn) { Prefs.roadEstWarn = it }, ui.lp(4))
         val marginBtn = ui.btn("Over-speed warning at limit + ${Units.sStr(Prefs.speedMargin.toDouble())}", Ui.CARD) {}
