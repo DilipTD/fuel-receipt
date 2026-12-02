@@ -3024,3 +3024,31 @@ class ReplayScreenTest : SimBase() {
         Report.flush("Trip replay")
     }
 }
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class AndroidAutoScreensTest : SimBase() {
+    @Test
+    fun screens() {
+        prep(); launch()
+        Report.head("Android Auto: menu and feature screens")
+        val v = Db.activeVehicle()
+        val now = System.currentTimeMillis()
+        Db.insertTrip(Trip(now - 900_000L, v.id).apply { end = now - 300_000L; distanceKm = 12.0; fuel = 1.0; maxSpeed = 80.0 })
+        Db.saveFuel(FuelLog(vehicleId = v.id, t = now - 86_400_000L, odo = 1000.0, qty = 30.0, cost = 3000.0))
+        val ctx = androidx.car.app.testing.TestCarContext.createCarContext(org.robolectric.RuntimeEnvironment.getApplication())
+        val menu = CarMenuScreen(ctx).onGetTemplate() as androidx.car.app.model.ListTemplate
+        val titles = (menu.singleList?.items ?: emptyList()).map { (it as androidx.car.app.model.Row).title.toString() }
+        if (titles == listOf("Live data", "Speed limit", "Trip", "Fuel", "Service and documents")) Report.ok("Main menu lists the 5 car screens") else Report.bad("Menu: $titles")
+        fun rows(s: androidx.car.app.Screen): List<String> =
+            (s.onGetTemplate() as androidx.car.app.model.PaneTemplate).pane.rows.map { "${it.title} = ${it.texts.joinToString(" ")}" }
+        for ((name, s) in listOf("Live data" to LiveCarScreen(ctx), "Speed limit" to SpeedCarScreen(ctx), "Trip" to TripCarScreen(ctx), "Fuel" to FuelCarScreen(ctx), "Service" to ServiceCarScreen(ctx))) {
+            val r = try { rows(s) } catch (e: Throwable) { Report.bad("$name screen threw $e"); continue }
+            if (r.isNotEmpty() && r.size <= 4) Report.ok("$name screen: ${r.joinToString(" | ").take(160)}") else Report.bad("$name rows: $r")
+        }
+        val tr = rows(TripCarScreen(ctx)).joinToString(" | ")
+        if (tr.contains("12.0")) Report.ok("Trip screen shows the last trip distance") else Report.bad("Trip: $tr")
+    }
+}

@@ -11,8 +11,8 @@ android {
         applicationId = "com.dilip.carobd"
         minSdk = 24
         targetSdk = 36
-        versionCode = 116
-        versionName = "5.15.0"
+        versionCode = 117
+        versionName = "5.16.0"
         // Google Play build: gradle bundleRelease -Pgated=true locks the Pro features; the sideload APK stays unlocked
         buildConfigField("boolean", "GATED", (project.findProperty("gated")?.toString() ?: "false"))
     }
@@ -72,4 +72,5 @@ dependencies {
     // simulation tests (run on CI): Robolectric runs the real app on the JVM against an emulated ELM327 car
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.12.2")
+    testImplementation("androidx.car.app:app-testing:1.4.0")
 }
