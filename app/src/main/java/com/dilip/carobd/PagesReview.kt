@@ -36,7 +36,7 @@ class ReviewPage(a: MainActivity) : Page(a) {
         if (signs.isEmpty()) { val g = Gps.fresh(); if (g != null) m.lookAt(g.latitude, g.longitude, 15) else m.lookAt(22.3, 70.0, 5) }
         map = m
         box.addView(m, LinearLayout.LayoutParams(Ui.MATCH, ui.dp(300)))
-        box.addView(ui.tv("Long-press the map to drop a pin, then set the speed limit (it applies to about 100 m of road around the pin, so drop a pin every 100 m) or report a hazard. Tap a row below to find it on the map.", 12f, Ui.DIM), ui.lp(8))
+        box.addView(ui.tv("Long-press the map to drop a pin, then set the speed limit (one pin sets the whole road until it ends) or report a hazard. Tap a row below to find it on the map.", 12f, Ui.DIM), ui.lp(8))
         box.addView(ui.tv("${fixes.size} road limit${if (fixes.size == 1) "" else "s"} · ${haz.size} hazard${if (haz.size == 1) "" else "s"}", 12.5f, Ui.WHITE, true), ui.lp(6))
         if (fixes.isEmpty() && haz.isEmpty()) box.addView(ui.iconCard(Ic.CHECK, Ui.GOOD, "Nothing to review", "Road limits you correct and hazards you report appear here."), ui.lp(8))
 
@@ -103,7 +103,7 @@ class ReviewPage(a: MainActivity) : Page(a) {
     private fun limitDialog(la: Double, lo: Double, m: TileMapView) {
         val opts = listOf(20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120)
         AlertDialog.Builder(a).setTitle("Real speed limit at this pin").setItems(opts.map { Units.sStr(it.toDouble()) }.toTypedArray()) { _, k ->
-            setLimitAt(la, lo, opts[k]); ui.toast("Saved – ${Units.sStr(opts[k].toDouble())} here"); onShow()
+            val onRoad = setLimitAt(la, lo, opts[k]); ui.toast("Saved – ${Units.sStr(opts[k].toDouble())} " + (if (onRoad) "for this whole road, until it ends" else "for about 100 m here (this road is not on the saved map)")); onShow()
         }.setOnCancelListener { m.setPending(null) }.show()
     }
 
@@ -114,10 +114,12 @@ class ReviewPage(a: MainActivity) : Page(a) {
         }.setOnCancelListener { m.setPending(null) }.show()
     }
 
-    /** Sets the limit for the road at a map position (for the 100 m stretch around the pin). */
-    fun setLimitAt(la: Double, lo: Double, limit: Int) {
-        RoadData.setFix(RoadData.cellId(la, lo), limit, "", la, lo)
+    /** Sets the limit for the road at a map position (for the whole road if the saved map has it, else for about 100 m around the pin). */
+    fun setLimitAt(la: Double, lo: Double, limit: Int): Boolean {
+        val way = try { RoadAssist.wayNear(la, lo, 90.0) } catch (_: Exception) { 0L }
+        RoadData.setFix(if (way != 0L) way else RoadData.cellId(la, lo), limit, "", la, lo)
         RoadAssist.reloadUserData()
+        return way != 0L
     }
 
     private fun change(f: RoadData.FixRow) {

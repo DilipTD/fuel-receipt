@@ -2018,6 +2018,42 @@ class DirectionLimitTest : SimBase() {
 @Config(sdk = [34])
 @LooperMode(LooperMode.Mode.PAUSED)
 @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class RoadChainTest : SimBase() {
+    @Test
+    fun oneSetForTheWholeRoad() {
+        val app = RuntimeEnvironment.getApplication(); Prefs.init(app)
+        Report.head("One limit set carries along the whole road until it ends")
+        Prefs.roadAssist = true; Prefs.roadMode = "always"; Prefs.limitSource = "map"
+        val body = """{"elements":[
+            {"type":"way","id":611,"tags":{"highway":"tertiary","name":"Main Road","maxspeed":"60"},"geometry":[{"lat":51.0,"lon":8.0},{"lat":51.0,"lon":8.01}]},
+            {"type":"way","id":612,"tags":{"highway":"tertiary","name":"Main Road"},"geometry":[{"lat":51.0,"lon":8.01},{"lat":51.0,"lon":8.02}]},
+            {"type":"way","id":613,"tags":{"highway":"tertiary","name":"Main Road","maxspeed":"70"},"geometry":[{"lat":51.0,"lon":8.02},{"lat":51.0,"lon":8.03}]},
+            {"type":"way","id":614,"tags":{"highway":"tertiary","name":"Side Street"},"geometry":[{"lat":51.0,"lon":8.03},{"lat":51.0,"lon":8.04}]}]}"""
+        val tile = RoadAssist.parseTile(body, 51.0, 8.02, 3000.0, false)
+        if (tile != null) RoadAssist.addTileForTest(tile)
+        RoadAssist.reloadUserData()
+        fun fix(la: Double, lo: Double, bearing: Float) { for (i in 0 until 4) { val l = android.location.Location("t"); l.latitude = la; l.longitude = lo + i * 0.00002; l.speed = 16f; l.bearing = bearing; l.accuracy = 5f; RoadAssist.onLocation(l) } }
+        RoadData.setFix(611L, 45, "", 51.0, 8.005)
+        RoadAssist.reloadUserData()
+        fix(51.0, 8.005, 90f)
+        if (RoadAssist.info?.limit == 45) Report.ok("The section you set shows 45") else Report.bad("Set section: ${RoadAssist.info?.limit}")
+        fix(51.0, 8.015, 90f)
+        if (RoadAssist.info?.limit == 45) Report.ok("The next section of the same road gets 45 too, no need to set it again") else Report.bad("Next section: ${RoadAssist.info?.limit} (${RoadAssist.info?.basis})")
+        fix(51.0, 8.025, 90f)
+        if (RoadAssist.info?.limit == 45) Report.ok("A later section, even with its own marked limit, follows your setting: 45") else Report.bad("Later section: ${RoadAssist.info?.limit} (${RoadAssist.info?.basis})")
+        fix(51.0, 8.035, 90f)
+        if (RoadAssist.info?.limit != 45) Report.ok("Where the road ends (another street), your limit does not carry over") else Report.bad("Carried onto another street")
+        RoadData.setFix(611L, null, "", 51.0, 8.005)
+        RoadAssist.reloadUserData()
+        Report.flush("One limit for the whole road")
+    }
+}
+
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 class MoreAlertsTest : SimBase() {
     @Test
     fun more() {

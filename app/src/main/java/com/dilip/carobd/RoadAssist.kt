@@ -123,7 +123,7 @@ object RoadAssist {
     private var camMap: HashMap<String, Int>? = null
 
     /** After a restore: forget cached corrections so the restored ones are used. */
-    fun reloadUserData() { RoadData.reload(); camMap = null; hazT = 0L; lastMatchT = 0L; synchronized(estCache) { estCache.clear() }; info = null; curWay = 0L }
+    fun reloadUserData() { synchronized(chainCache) { chainCache.clear() }; RoadData.reload(); camMap = null; hazT = 0L; lastMatchT = 0L; synchronized(estCache) { estCache.clear() }; info = null; curWay = 0L }
 
     /** Car, Truck or Bus – from the active vehicle in the Garage. */
     private fun vclass(): String = try { Prefs.vehicleClass(ObdManager.vehicle.id) } catch (_: Throwable) { "Car" }
@@ -304,12 +304,44 @@ object RoadAssist {
         if (dst != null && src.length() > 20) { src.copyTo(dst, true); true } else false
     } catch (_: Exception) { false }
 
-    fun reloadMaps() { synchronized(tiles) { tiles.clear(); estCache.clear(); loaded = false }; info = null; next = null; curve = null; curWay = 0L; lastMatchT = 0L }
+    fun reloadMaps() { synchronized(chainCache) { chainCache.clear() }; synchronized(tiles) { tiles.clear(); estCache.clear(); loaded = false }; info = null; next = null; curve = null; curWay = 0L; lastMatchT = 0L }
 
     /** Id of the saved-map road nearest to a point (for trips recorded without road ids); 0 when none is within 45 m. */
-    fun wayNear(la: Double, lo: Double): Long {
+    fun wayNear(la: Double, lo: Double, tol: Double = 45.0): Long {
         val snap = synchronized(tiles) { loadTiles(); tiles.toList() }
-        return scan(snap, la, lo, null, 45.0, 0L)?.w?.id ?: 0L
+        return scan(snap, la, lo, null, tol, 0L)?.w?.id ?: 0L
+    }
+
+    private val chainCache = HashMap<Long, Int>()
+
+    /** The road [w] belongs to: every section with the same ref (else name) and class that joins end to end, as far as the road goes. */
+    private fun roadChain(w: Way, snap: List<Tile>): List<Way> {
+        val byRef = w.ref.isNotBlank()
+        val cand = ArrayList<Way>()
+        for (t in snap) for (o in t.ways) if (o.hw == w.hw && (if (byRef) o.ref == w.ref else o.name == w.name && o.ref.isBlank())) cand.add(o)
+        fun ends(x: Way) = doubleArrayOf(x.pts[0], x.pts[1], x.pts[x.pts.size - 2], x.pts[x.pts.size - 1])
+        fun joined(x: Way, y: Way): Boolean {
+            val a = ends(x); val b = ends(y)
+            for (i in 0..2 step 2) for (j in 0..2 step 2) if (Loc.dist(a[i], a[i + 1], b[j], b[j + 1]) * 1000 < 15.0) return true
+            return false
+        }
+        val out = ArrayList<Way>(); val seen = HashSet<Long>()
+        val q = ArrayDeque<Way>(); q.add(w); seen.add(w.id)
+        while (q.isNotEmpty() && out.size < 400) {
+            val x = q.removeFirst(); out.add(x)
+            for (o in cand) if (o.id !in seen && o.pts.size >= 4 && joined(x, o)) { seen.add(o.id); q.add(o) }
+        }
+        return out
+    }
+
+    /** A limit you set on any section of this road counts for the whole road, until the road ends. */
+    private fun chainFix(w: Way, snap: List<Tile>): Int? {
+        if (w.pts.size < 4) return null
+        val c = synchronized(chainCache) { chainCache[w.id] }
+        if (c != null) return if (c > 0) c else null
+        val v = roadChain(w, snap).firstNotNullOfOrNull { RoadData.fix(it.id) } ?: 0
+        synchronized(chainCache) { chainCache[w.id] = v }
+        return if (v > 0) v else null
     }
 
     fun savedInfo(): String {
@@ -850,9 +882,9 @@ object RoadAssist {
     }
 
     private fun limitOf(w: Way, near: Int, snap: List<Tile>, dir: Int = 0): Lim {
-        RoadData.segFix(lat, lon)?.let { return Lim(it, 100, "Set by you for this 100 m", "you") }
         val fix = RoadData.fix(w.id)
         if (fix != null) return Lim(fix, 100, "Set by you", "you")
+        chainFix(w, snap)?.let { return Lim(it, 97, "Set by you for this road (it continues until the road ends)", "you") }
         cams()["${w.id}:$dir"]?.let { return Lim(it, 90, "Read from a road sign by the camera", "cam") }
         val mode = Prefs.limitSource
         if (mode == "signs") {
