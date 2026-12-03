@@ -260,10 +260,15 @@ object Mqtt {
 
     private fun loop() {
         var c: MqttClient? = null; var backoff = 3000L; var discVid = -1L
+        var settle = true   // one publish round after start / settings change, even with the adapter off
         val last = HashMap<String, String>(); val lastT = HashMap<String, Long>(); var lastLoc = ""; var lastLocT = 0L
         while (true) {
             try {
                 val on = Prefs.mqttOn && Prefs.mqttHost.isNotBlank()
+                if (reconnect) settle = true
+                val active = ObdManager.state == ObdManager.State.CONNECTED
+                // Power saving: with the adapter off there is nothing new to send, so no open socket, no keep-alive pings, no work
+                if (on && !active && c == null && !settle) { status = "Idle – connects when the adapter connects"; sleepMs(30_000); continue }
                 if (reconnect || !on) {
                     reconnect = false
                     if (c != null) { try { c.publish(base() + "/availability", "offline", true) } catch (_: Exception) {}; c.close(true); c = null }
@@ -293,15 +298,22 @@ object Mqtt {
                         if (key != lastLoc || now - lastLocT > 60_000) { cl.publish("$b/location", js, false); lastLoc = key; lastLocT = now; sent++ }
                     }
                 }
+                lastOkT = now
+                if (!active) {
+                    // adapter gone: leave the final state (offline) on the broker, then close the connection and sleep
+                    try { cl.publish("$b/availability", "offline", true) } catch (_: Exception) {}
+                    cl.close(true); c = null; settle = false
+                    status = "Idle – connects when the adapter connects"; sleepMs(30_000); continue
+                }
                 if (now - cl.lastWrite > 30_000) cl.ping()
                 cl.drain()
-                lastOkT = now; status = "Connected to ${Prefs.mqttHost}:${Prefs.mqttPort}"
+                status = "Connected to ${Prefs.mqttHost}:${Prefs.mqttPort}"
             } catch (e: Exception) {
                 status = "Disconnected: ${e.message ?: e.javaClass.simpleName} – reconnecting"
                 try { c?.close() } catch (_: Exception) {}; c = null
                 sleepMs(3000); continue
             }
-            sleepMs(Prefs.mqttSec.coerceIn(1, 60) * 1000L)
+            sleepMs(if (ObdManager.state == ObdManager.State.CONNECTED && !ObdManager.engineOn) 20_000L else Prefs.mqttSec.coerceIn(1, 60) * 1000L)
         }
     }
 }

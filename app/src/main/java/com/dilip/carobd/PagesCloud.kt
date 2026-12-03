@@ -10,6 +10,7 @@ import android.widget.LinearLayout
  */
 class CloudPage(a: MainActivity) : Page(a) {
     override val parent = "More"
+    private val DEFAULT_DASH = "https://raw.githack.com/DilipTD/fuel-receipt/car-obd-app/docs/dashboard.html"
     private lateinit var box: LinearLayout
 
     override fun build(): View { box = ui.col(); return ui.scroll(box) }
@@ -20,11 +21,13 @@ class CloudPage(a: MainActivity) : Page(a) {
     private fun link(): String {
         val q = "h=" + java.net.URLEncoder.encode(Prefs.mqttHost.trim(), "UTF-8") + "&p=" + Prefs.dashWsPort + "&t=" + java.net.URLEncoder.encode(Mqtt.topicRoot(), "UTF-8") +
             (if (Prefs.mqttUser.isNotEmpty()) "&u=" + java.net.URLEncoder.encode(Prefs.mqttUser, "UTF-8") else "")
-        return Prefs.dashUrl.trim() + "#" + q
+        return dashBase() + "#" + q
     }
 
     /** host:websocket-port/topic – everything the dashboard needs, no password inside. */
     private fun pairing() = "${Prefs.mqttHost.trim()}:${Prefs.dashWsPort}/${Mqtt.topicRoot()}"
+
+    private fun dashBase() = Prefs.dashUrl.trim().ifEmpty { DEFAULT_DASH }
 
     private fun draw() {
         box.removeAllViews()
@@ -43,6 +46,7 @@ class CloudPage(a: MainActivity) : Page(a) {
             Mqtt.apply(a); ui.toast("Connecting…"); draw(); box.postDelayed({ draw() }, 2500)
         }, ui.lp(6))
         if (Prefs.mqttHost.isNotBlank()) {
+            box.addView(ui.btn("Open dashboard in browser", Ui.ACC) { try { a.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link()))) } catch (_: Exception) { ui.toast("No browser found") } }, ui.lp(6))
             val code = pairing()
             box.addView(ui.card("Pairing code (type or paste it into the dashboard):\n$code", 12.5f), ui.lp(6))
             box.addView(ui.row(
@@ -55,7 +59,7 @@ class CloudPage(a: MainActivity) : Page(a) {
         val host = ui.edit("abc123.s1.eu.hivemq.cloud", Prefs.mqttHost)
         val user = ui.edit("broker user", Prefs.mqttUser)
         val pass = ui.edit("broker password", Prefs.mqttPass).apply { inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD }
-        val dash = ui.edit("https://… (where dashboard.html is hosted)", Prefs.dashUrl)
+        val dash = ui.edit("leave empty to use the built-in dashboard address", Prefs.dashUrl)
         box.addView(ui.labeled("Cluster address", host), ui.lp(6))
         box.addView(ui.labeled("User", user), ui.lp(6))
         box.addView(ui.labeled("Password", pass), ui.lp(6))
