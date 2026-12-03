@@ -11,8 +11,8 @@ android {
         applicationId = "com.dilip.carobd"
         minSdk = 24
         targetSdk = 36
-        versionCode = 124
-        versionName = "5.23.0"
+        versionCode = 125
+        versionName = "5.24.0"
         // Google Play build: gradle bundleRelease -Pgated=true locks the Pro features; the sideload APK stays unlocked
         buildConfigField("boolean", "GATED", (project.findProperty("gated")?.toString() ?: "false"))
     }
@@ -30,7 +30,9 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // APK: fixed sideload key (app/signing/sideload.jks) so updates install over each other. Play bundle: your upload key from the UPLOAD_* secrets.
             val bundling = gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) }
             signingConfig = if (bundling && System.getenv("UPLOAD_KEYSTORE_FILE") != null) signingConfigs.getByName("upload") else signingConfigs.getByName("sideload")
