@@ -354,8 +354,13 @@ class BatteryPage(a: MainActivity) : Page(a) {
         c.addView(chart, ui.lp(10))
         box = ui.vbox()
         c.addView(box, ui.lp(8))
+        altBox = ui.vbox()
+        c.addView(altBox, ui.lp(8))
         return ui.scroll(c)
     }
+
+    private lateinit var altBox: LinearLayout
+    private var altSig = ""
 
     private fun details() {
         val form = ui.vbox().apply { setPadding(ui.dp(16), ui.dp(8), ui.dp(16), 0) }
@@ -401,6 +406,7 @@ class BatteryPage(a: MainActivity) : Page(a) {
     }
 
     override fun onShow() {
+        altSig = AltUi.draw(a, ui, altBox, "", true)
         box.removeAllViews()
         val r = BattAi.analyze()
         box.addView(ui.section("AI battery analysis", Ic.SHIELD))
@@ -451,6 +457,7 @@ class BatteryPage(a: MainActivity) : Page(a) {
         chart.set(ObdManager.battHist.values(), "Battery voltage", " V", Color.parseColor("#FFD54F"))
         val sig = "${ObdManager.lastCrank?.first}|${Prefs.crankHistory.length}"
         if (sig != lastSig) { lastSig = sig; onShow() }
+        altSig = AltUi.draw(a, ui, altBox, altSig)
     }
 }
 

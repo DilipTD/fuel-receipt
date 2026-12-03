@@ -3206,7 +3206,17 @@ class TataOdometerTest : SimBase() {
         val weakIdle = AltLog.analyze((0 until 20).map { ss(if (it < 10) 12.9 else 14.1, if (it < 10) 800.0 else 2300.0) })
         if (weakIdle != null && weakIdle.findings.any { it.title == "Low output at idle" }) Report.ok("Low voltage at idle but normal when revved is flagged (belt / weak alternator)") else Report.bad("Idle case: ${weakIdle?.findings?.map { it.title }}")
         if (AltLog.analyze(listOf(ss(14.0, 900.0))) == null) Report.ok("Too few readings: no verdict yet") else Report.bad("Verdict from one reading")
+        // advanced analysis
+        fun sx(vv: Double, rpm: Double, ecu: Double?, soc: Double?) = AltLog.S(0L, vv, rpm, 30.0, ecu, 25.0, soc)
+        val adv = AltLog.analyze((0 until 30).map { sx(if (it % 6 == 0) 13.2 else 14.1, if (it < 10) 800.0 else 2000.0, 13.5, 70.0 + it / 5.0) })
+        if (adv != null && adv.dips >= 3 && adv.wiring != null && Math.abs(adv.wiring!! - 0.6) < 0.1 && adv.socDelta != null && adv.socDelta!! > 1 && adv.bins.any { it.second != null } && adv.score in 0..100)
+            Report.ok("Advanced analysis: ${adv.dips} dips, wiring difference %.2f V, charge level +%.0f, score ${adv.score}".format(adv.wiring, adv.socDelta)) else Report.bad("Advanced: ${adv?.dips} ${adv?.wiring} ${adv?.socDelta} ${adv?.findings?.map { it.title }}")
+        val falling = AltLog.analyze((0 until 30).map { sx(14.0, 1500.0, null, 80.0 - it / 3.0) })
+        if (falling != null && falling.findings.any { it.title == "Charge level falling while charging" }) Report.ok("A falling charge level while the voltage is normal is flagged") else Report.bad("Falling case: ${falling?.findings?.map { it.title }}")
         v.make = "Tata"; Db.saveVehicle(v); ObdManager.reloadVehicle()
+        act.show("Battery"); idle(200)
+        val bt = allViews(act.pages["Battery"]!!.view).filterIsInstance<android.widget.TextView>().joinToString(" | ") { it.text.toString() }
+        if (bt.contains("Alternator & charging circuit") && bt.contains("Charging PIDs") && bt.contains("AI battery analysis")) Report.ok("Battery page now has the alternator analysis and the charging PIDs under the battery analysis") else Report.bad("Battery page: ${bt.take(300)}")
         act.show("Alternator"); idle(200)
         fun ptxt(k: String) = allViews(act.pages[k]!!.view).filterIsInstance<android.widget.TextView>().joinToString(" | ") { it.text.toString() }
         if (ptxt("Alternator").contains("Alternator & charging circuit") && ptxt("Alternator").contains("Smart alternator")) Report.ok("Alternator page opens, with the smart-alternator section for this make") else Report.bad("Alternator page: ${ptxt("Alternator").take(300)}")
