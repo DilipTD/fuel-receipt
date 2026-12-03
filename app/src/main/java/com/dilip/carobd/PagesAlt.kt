@@ -66,22 +66,58 @@ object AltUi {
         }
         // the readings that matter for the charging circuit
         box.addView(ui.section("Charging PIDs", Ic.CODE))
-        val pl = StringBuilder()
-        fun line(n: String, x: String?) { pl.append("%-24s %s\n".format(n, x ?: "--")) }
-        line("Adapter voltage", m.batteryV?.let { "%.2f V".format(it) })
-        line("Engine unit voltage (42)", m.values[0x42]?.let { "%.2f V".format(it) })
-        line("Engine speed (0C)", m.values[0x0C]?.let { "%.0f rpm".format(it) })
-        line("Calculated load (04)", m.values[0x04]?.let { "%.0f %%".format(it) })
-        line("Absolute load (43)", m.values[0x43]?.let { "%.0f %%".format(it) })
-        line("Coolant (05)", m.values[0x05]?.let { "%.0f °C".format(it) })
-        line("Intake air (0F)", m.values[0x0F]?.let { "%.0f °C".format(it) })
-        line("Ambient (46)", m.values[0x46]?.let { "%.0f °C".format(it) })
-        line("Oil temperature (5C)", m.values[0x5C]?.let { "%.0f °C".format(it) })
-        if (tata) {
-            for (t in TataPids.list.take(3)) line(t.name.removeSuffix(" (ext.)"), m.values[t.id]?.let { "%.${t.decimals}f".format(it) + " " + t.unit })
-            for (rw in TataPids.raw.filter { it.did in listOf(0x12D6, 0x12EA, 0x12EE, 0x12DA, 0x12F4) }) line(rw.name, TataPids.rawHex[rw.did])
+        // one card per reading: value, a verdict and what it means
+        class P(val ic: Ic, val name: String, val value: String?, val lvl: Int, val note: String)
+        val ps = ArrayList<P>()
+        fun noData(ic: Ic, n: String) = ps.add(P(ic, n, null, -1, "Not reported by the car right now."))
+        val av = m.batteryV; val ev = m.values[0x42]
+        fun voltVerdict(x: Double): Pair<Int, String> = if (running) when {
+            x > 15.0 -> 2 to "Too high while running: the regulator may be faulty."
+            x < 12.8 -> 2 to "Below 12.8 V with the engine running: not charging."
+            x < 13.3 -> 1 to "Low charge voltage: weak alternator, loose belt or bad cable."
+            x <= 14.8 -> 0 to "Normal charging voltage."
+            else -> 1 to "Slightly high; fine only on a cold battery."
+        } else when {
+            x < 11.8 -> 2 to "Battery nearly flat. Charge it and test again."
+            x < 12.4 -> 1 to "Partly discharged. Start the engine to check charging."
+            else -> 0 to "Good resting voltage. Start the engine to test the alternator."
         }
-        box.addView(ui.mono(pl.toString().trimEnd(), 12f), ui.lp(4))
+        if (av != null) { val (l, n) = voltVerdict(av); ps.add(P(Ic.BATTERY, "Adapter voltage", "%.2f V".format(av), l, n)) } else noData(Ic.BATTERY, "Adapter voltage")
+        if (ev != null) {
+            val (l, n0) = voltVerdict(ev)
+            val d = if (av != null) av - ev else null
+            val (l2, n) = if (d != null && Math.abs(d) > 0.4) maxOf(l, 1) to "$n0 The adapter and engine unit differ by %.2f V: check the OBD socket and its wiring.".format(d) else l to n0
+            ps.add(P(Ic.BOLT, "Engine unit voltage (42)", "%.2f V".format(ev), l2, n))
+        } else noData(Ic.BOLT, "Engine unit voltage (42)")
+        m.values[0x0C]?.let { r -> ps.add(P(Ic.ENGINE, "Engine speed (0C)", "%.0f rpm".format(r), 0, if (r < 450) "Engine off or cranking." else if (r < 1100) "Idle. Alternator output is lowest here." else "Revved: charging should be at its best.")) } ?: noData(Ic.ENGINE, "Engine speed (0C)")
+        m.values[0x04]?.let { x -> ps.add(P(Ic.GAUGE, "Calculated load (04)", "%.0f %%".format(x), if (x > 85) 1 else 0, if (x > 85) "Heavy engine load: the alternator also works harder." else "Normal load.")) } ?: noData(Ic.GAUGE, "Calculated load (04)")
+        m.values[0x43]?.let { x -> ps.add(P(Ic.GAUGE, "Absolute load (43)", "%.0f %%".format(x), if (x > 90) 1 else 0, if (x > 90) "High air load for the engine speed." else "Normal.")) } ?: noData(Ic.GAUGE, "Absolute load (43)")
+        m.values[0x05]?.let { x -> ps.add(P(Ic.THERM, "Coolant (05)", "%.0f °C".format(x), if (x > 108) 2 else if (x > 100) 1 else 0, if (x > 108) "Overheating." else if (x > 100) "Running hot." else if (x < 60) "Still warming up; charging voltage is higher on a cold engine." else "Normal.")) } ?: noData(Ic.THERM, "Coolant (05)")
+        m.values[0x0F]?.let { x -> ps.add(P(Ic.WIND, "Intake air (0F)", "%.0f °C".format(x), if (x > 60) 1 else 0, if (x > 60) "Hot intake air; heat soak in the engine bay." else "Normal.")) }
+        m.values[0x46]?.let { x -> ps.add(P(Ic.SUN, "Ambient (46)", "%.0f °C".format(x), 0, "Used to judge the expected charging voltage.")) }
+        m.values[0x5C]?.let { x -> ps.add(P(Ic.DROP, "Oil temperature (5C)", "%.0f °C".format(x), if (x > 130) 2 else if (x > 115) 1 else 0, if (x > 130) "Oil too hot." else if (x > 115) "Oil running hot." else "Normal.")) }
+        if (tata) {
+            val t = TataPids.list
+            t.getOrNull(0)?.let { d -> m.values[d.id]?.let { x -> val (l, n) = voltVerdict(x); ps.add(P(Ic.BOLT, "Battery supply voltage", "%.1f V".format(x), l, n)) } ?: noData(Ic.BOLT, "Battery supply voltage") }
+            t.getOrNull(1)?.let { d -> m.values[d.id]?.let { x -> ps.add(P(Ic.BATTERY, "Battery state of charge", "%.0f %%".format(x), if (x < 30) 2 else if (x < 60) 1 else 0, if (x < 30) "Very low charge: drive a long way or charge it." else if (x < 60) "Moderate charge; a longer drive will top it up." else "Well charged.")) } ?: noData(Ic.BATTERY, "Battery state of charge") }
+            t.getOrNull(2)?.let { d -> m.values[d.id]?.let { x -> ps.add(P(Ic.SHIELD, "Battery state of health", "%.0f %%".format(x), if (x < 60) 2 else if (x < 80) 1 else 0, if (x < 60) "Battery is worn out: plan a replacement." else if (x < 80) "Ageing: capacity is dropping." else "Healthy battery.")) } ?: noData(Ic.SHIELD, "Battery state of health") }
+            for (rw in TataPids.raw.filter { it.did in listOf(0x12D6, 0x12EA, 0x12EE, 0x12DA, 0x12F4) }) {
+                val hx = TataPids.rawHex[rw.did]
+                if (hx == null) noData(Ic.CODE, rw.name)
+                else ps.add(P(Ic.CODE, rw.name, hx, -2, "Raw bytes. They are not turned into a reading until the scale is confirmed. Compare them with the car on and off."))
+            }
+        }
+        val known = ps.filter { it.lvl >= 0 }
+        val worst = known.maxOfOrNull { it.lvl } ?: 0
+        val bad = known.count { it.lvl == 2 }; val warn = known.count { it.lvl == 1 }
+        box.addView(ui.iconCard(if (known.isEmpty()) Ic.INFO else if (worst == 0) Ic.CHECK else Ic.WARN, if (known.isEmpty()) Ui.CYAN else lvlColor(worst),
+            if (known.isEmpty()) "No readings yet" else "Verdict: " + when (worst) { 0 -> "all readings normal"; 1 -> "$warn to check"; else -> "$bad problem" + (if (bad > 1) "s" else "") + (if (warn > 0) ", $warn to check" else "") },
+            if (known.isEmpty()) "Connect the adapter and start the engine." else (if (running) "Engine running: judged as a charging test." else "Engine off: judged as a resting battery.") + " ${known.size} of ${ps.size} readings available.", Ui.CARD), ui.lp(6))
+        for (q in ps) {
+            val col = when (q.lvl) { -1 -> Ui.DIM; -2 -> Ui.VIOLET; else -> lvlColor(q.lvl) }
+            val tag = when (q.lvl) { -1 -> "No data"; -2 -> "Raw"; 0 -> "OK"; 1 -> "Check"; else -> "Fault" }
+            box.addView(ui.iconCard(q.ic, col, q.name + " · " + (q.value ?: "--") + " · " + tag, q.note, Ui.CARD), ui.lp(6))
+        }
         if (tata) box.addView(ui.tv("The smart-alternator values (setpoint, PWM duty, current) are raw bytes until their scale is confirmed. All raw readings are on the Extended data page.", 11.5f, Ui.DIM), ui.lp(4))
         else box.addView(ui.tv("Uses the battery voltage and engine data every car reports. A smart alternator may lower the voltage on purpose, so judge a steady drive, not one moment.", 11.5f, Ui.DIM), ui.lp(4))
         box.addView(ui.btn("Clear readings", Ui.CARD) { AltLog.clear(); draw(a, ui, box, "", true) }, ui.lp(10))
