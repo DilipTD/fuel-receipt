@@ -2906,15 +2906,6 @@ class LimitVsActualTest : SimBase() {
         if (over0 != null && over0.groupValues[2] == "69") Report.ok("Time over the limit: ${over0.groupValues[1].trim()} = 69 % of the 130 s with a known limit (90 s over)") else Report.bad("Over-limit line: ${over0?.value} / ${x.take(500)}")
         if (!x.contains("Correct ›") && !x.contains("Wrong limit?") && !x.contains("Hazards you reported")) Report.ok("Trip details no longer list roads to correct or hazards (they live in Review)") else Report.bad("Old list still shown: ${x.take(600)}")
         // your real limit for road 222 is 90: saved in the database and applied to this trip at once
-        rp.setLimitAt(22.31, 69.81, 40)
-        val pinFix = Db.limitFixes().firstOrNull { it.limit == 40 && Math.abs(it.lat - 22.31) < 1e-6 }
-        if (pinFix != null) Report.ok("A pin placed on the map saves a road limit of 40 at that spot") else Report.bad("Pin limit not saved")
-        act.show("Review"); idle(200)
-        rx = rtxt()
-        if (rx.contains("Correct") && rx.contains("Remove")) Report.ok("Review rows have Correct and Remove") else Report.bad("Review rows: ${rx.take(300)}")
-        rp.locate(0); idle(50)
-        if (rp.map!!.selectedPin() == 0) Report.ok("Tapping a row selects and centres its sign on the map") else Report.bad("locate: ${rp.map!!.selectedPin()}")
-        pinFix?.let { RoadData.setFix(it.way, null, "", it.lat, it.lon) }
         RoadData.setFix(222L, 90, "Test road", 22.3, 69.8)
         if (Db.limitFixes().any { it.way == 222L && it.limit == 90 }) Report.ok("The corrected limit is stored in the database (road 222 → 90)") else Report.bad("Not in the database: ${Db.limitFixes().size} rows")
         if (RoadData.fix(222L) == 90 && Prefs.roadFix.contains("222")) Report.ok("The correction is also mirrored into the settings backup") else Report.bad("Mirror: ${Prefs.roadFix}")
@@ -2931,6 +2922,15 @@ class LimitVsActualTest : SimBase() {
         if (rp.map != null && !rp.map!!.hasRoute() && rp.map!!.pinCount() >= 2) Report.ok("Review map shows ${rp.map!!.pinCount()} pins and no trip route") else Report.bad("Review map: ${rp.map?.pinCount()} route=${rp.map?.hasRoute()}")
         allViews(rp.view).filterIsInstance<android.widget.TextView>().first { it.text.toString() == "Remove" }.performClick(); idle(200)
         if (Db.limitFixes().none { it.way == 222L }) Report.ok("Remove on the Review page deletes the correction") else Report.bad("Fix not removed from Review")
+        rp.setLimitAt(22.31, 69.81, 40)
+        val pinFix = Db.limitFixes().firstOrNull { it.limit == 40 && Math.abs(it.lat - 22.31) < 1e-6 }
+        if (pinFix != null) Report.ok("A pin placed on the map saves a road limit of 40 at that spot") else Report.bad("Pin limit not saved")
+        act.show("Review"); idle(200)
+        rx = rtxt()
+        if (rx.contains("Correct") && rx.contains("Remove")) Report.ok("Review rows have Correct and Remove") else Report.bad("Review rows: ${rx.take(300)}")
+        rp.locate(0); idle(50)
+        if (rp.map!!.selectedPin() == 0) Report.ok("Tapping a row selects and centres its sign on the map") else Report.bad("locate: ${rp.map!!.selectedPin()}")
+        pinFix?.let { RoadData.setFix(it.way, null, "", it.lat, it.lon) }
         RoadData.setFix(222L, 90, "Test road", 22.3, 69.8)
         // the road assistant uses the same stored limit
         if (RoadData.effective(222L, 60) == 90 && RoadData.effective(111L, 50) == 50) Report.ok("Stored limits override the recorded ones; other roads keep theirs") else Report.bad("effective() wrong")
