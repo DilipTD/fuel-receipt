@@ -115,6 +115,7 @@ class SignPage(a: MainActivity) : Page(a) {
     private lateinit var zoomBtn: android.widget.Button
     private lateinit var fullBtn: android.widget.Button
     private lateinit var settingsBox: LinearLayout
+    override fun configViews(): List<View> = listOf(settingsBox)
     private fun holderH() = (a.resources.displayMetrics.heightPixels * (if (full) 0.78 else 0.46)).toInt()
 
     override fun build(): View {

@@ -57,6 +57,9 @@ class CompassView(ctx: Context) : View(ctx) {
 class RoadPage(a: MainActivity) : Page(a) {
     override val parent = "More"
     private lateinit var box: LinearLayout
+    private lateinit var cfgA: LinearLayout
+    private lateinit var cfgB: LinearLayout
+    override fun configViews(): List<View> = listOf(cfgA, cfgB)
     private lateinit var recBtn: android.widget.Button
     private lateinit var sign: RoadSignView
     private lateinit var compass: CompassView
@@ -136,9 +139,10 @@ class RoadPage(a: MainActivity) : Page(a) {
         box.addView(ui.tv("Wrong limit or road? Record the drive, tap Mark problem where it happens, then Stop & save. The report shows GPS quality, the matched road and where each limit came from – send me the summary and I can fix it.", 12f, Ui.DIM))
         recBtn = ui.btn("Record this drive", Ui.BAD) { toggleDriveLog() }
         box.addView(ui.row(recBtn, ui.btn("Mark problem", Ui.CARD) { if (DriveLog.recording) { DriveLog.mark(); ui.toast("Marked") } else ui.toast("Start recording first") }), ui.lp(6))
-        box.addView(ui.section("Offline map", Ic.DATABASE))
+        cfgA = ui.vbox(); box.addView(cfgA)
+        cfgA.addView(ui.section("Offline map", Ic.DATABASE))
         mapTv = ui.tv(RoadAssist.savedInfo(), 12.5f, Ui.DIM)
-        box.addView(mapTv, ui.lp(4))
+        cfgA.addView(mapTv, ui.lp(4))
         val radii = listOf(10, 25, 50, 100, 200)
         val sp = android.widget.Spinner(a).apply {
             adapter = android.widget.ArrayAdapter(a, android.R.layout.simple_spinner_dropdown_item, radii.map { "Map radius $it km  (about ${RoadAssist.areasFor(it)} areas)" })
@@ -148,19 +152,19 @@ class RoadPage(a: MainActivity) : Page(a) {
                 override fun onNothingSelected(pr: android.widget.AdapterView<*>?) {}
             }
         }
-        box.addView(sp, ui.lp(4))
+        cfgA.addView(sp, ui.lp(4))
         dlBar = android.widget.ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; visibility = View.GONE }
-        box.addView(dlBar, ui.lp(4))
+        cfgA.addView(dlBar, ui.lp(4))
         dlTv = ui.tv("", 12.5f, Ui.WHITE, true).apply { visibility = View.GONE }
-        box.addView(dlTv, ui.lp(2))
-        box.addView(ui.row(
+        cfgA.addView(dlTv, ui.lp(2))
+        cfgA.addView(ui.row(
             ui.btn("Download map", Ui.ACC) {
                 RoadAssist.downloadWide(Prefs.mapRadiusKm) { m -> ui.toast(m); mapTv.text = RoadAssist.savedInfo() }
                 ui.toast("Downloading in the background – you can leave this screen")
                 refresh()
             },
             ui.btn("Stop", Ui.CARD) { RoadAssist.cancelDownload() }), ui.lp(6))
-        box.addView(ui.row(
+        cfgA.addView(ui.row(
             ui.btn("Town detail here", Ui.CARD) {
                 ui.toast("Downloading town detail in the background")
                 RoadAssist.downloadArea { m -> ui.toast(m); mapTv.text = RoadAssist.savedInfo() }
@@ -169,22 +173,23 @@ class RoadPage(a: MainActivity) : Page(a) {
                 AlertDialog.Builder(a).setTitle("Clear saved maps?").setMessage("Road data will be downloaded again when needed.")
                     .setPositiveButton("Clear") { _, _ -> RoadAssist.clearSaved(); mapTv.text = RoadAssist.savedInfo() }.setNegativeButton("Cancel", null).show()
             }), ui.lp(6))
-        box.addView(ui.check("Download highway maps ahead automatically", Prefs.mapAuto).apply { setOnCheckedChangeListener { _, v -> Prefs.mapAuto = v } }, ui.lp(4))
-        box.addView(ui.tv("Highways, ramps and hazards are saved for the whole radius, so the limit is known before you get there and without internet. Town streets are saved in detail around where you drive. A 200 km map has many areas and can take an hour or more; it carries on in the background and continues where it stopped if interrupted.", 11.5f, Ui.DIM), ui.lp(4))
+        cfgA.addView(ui.check("Download highway maps ahead automatically", Prefs.mapAuto).apply { setOnCheckedChangeListener { _, v -> Prefs.mapAuto = v } }, ui.lp(4))
+        cfgA.addView(ui.tv("Highways, ramps and hazards are saved for the whole radius, so the limit is known before you get there and without internet. Town streets are saved in detail around where you drive. A 200 km map has many areas and can take an hour or more; it carries on in the background and continues where it stopped if interrupted.", 11.5f, Ui.DIM), ui.lp(4))
         box.addView(ui.section("Announcements", Ic.VOICE))
         logBox = ui.vbox(); box.addView(logBox)
 
-        box.addView(ui.section("Settings", Ic.SLIDERS))
+        cfgB = ui.vbox(); box.addView(cfgB)
+        cfgB.addView(ui.section("Settings", Ic.SLIDERS))
         fun sw(label: String, v: Boolean, set: (Boolean) -> Unit) = ui.check(label, v).apply {
             setOnCheckedChangeListener { _, on -> set(on); if (label.startsWith("Road assistant")) {
                 if (on) { Gps.startIfAllowed(a); ObdService.start(a) } else if (!Prefs.backgroundWatch && ObdManager.state == ObdManager.State.DISCONNECTED) a.stopService(android.content.Intent(a, ObdService::class.java))
             } }
         }
-        box.addView(sw("Road assistant (works in background)", Prefs.roadAssist) { Prefs.roadAssist = it }, ui.lp(4))
-        box.addView(ui.iconCard(Ic.PLUG, Ui.CYAN, "Runs with the ELM327 adapter", "Now: ${RoadAssist.modeText()}. The road assistant and GPS are off while the adapter is not connected."), ui.lp(4))
-        if (Prefs.trafficKey.isNotEmpty()) box.addView(ui.tv("TomTom speed limits: ${TomLimit.status}. Used only for roads with no real limit on the saved map; each answer is stored in the database (up to ${TomLimit.DAILY_CAP} a day).", 11.5f, Ui.DIM), ui.lp(4))
+        cfgB.addView(sw("Road assistant (works in background)", Prefs.roadAssist) { Prefs.roadAssist = it }, ui.lp(4))
+        cfgB.addView(ui.iconCard(Ic.PLUG, Ui.CYAN, "Runs with the ELM327 adapter", "Now: ${RoadAssist.modeText()}. The road assistant and GPS are off while the adapter is not connected."), ui.lp(4))
+        if (Prefs.trafficKey.isNotEmpty()) cfgB.addView(ui.tv("TomTom speed limits: ${TomLimit.status}. Used only for roads with no real limit on the saved map; each answer is stored in the database (up to ${TomLimit.DAILY_CAP} a day).", 11.5f, Ui.DIM), ui.lp(4))
         val srcNames = listOf("map" to "Real limit only: camera signs + limit marked on the map (recommended)", "est" to "Also estimate by road type when none is marked", "signs" to "Camera signs only (German-standard signs)")
-        box.addView(ui.btn("Speed limit from: " + srcNames.first { it.first == Prefs.limitSource }.second, Ui.CARD) {}.also { bt ->
+        cfgB.addView(ui.btn("Speed limit from: " + srcNames.first { it.first == Prefs.limitSource }.second, Ui.CARD) {}.also { bt ->
             bt.setOnClickListener {
                 android.app.AlertDialog.Builder(a).setTitle("Where the speed limit comes from")
                     .setSingleChoiceItems(srcNames.map { it.second }.toTypedArray(), srcNames.indexOfFirst { it.first == Prefs.limitSource }) { d, i ->
@@ -193,7 +198,7 @@ class RoadPage(a: MainActivity) : Page(a) {
             }
         }, ui.lp(4))
         val ruleNames = listOf("auto" to "Automatic (by position)", "DE" to "Germany (StVO: 50 in town, 100 outside, Autobahn 130 advised)", "IN" to "India", "XX" to "General")
-        box.addView(ui.btn("Estimate rules (only in the estimates mode): " + ruleNames.first { it.first == Prefs.roadRules }.second, Ui.CARD) {}.also { bt ->
+        cfgB.addView(ui.btn("Estimate rules (only in the estimates mode): " + ruleNames.first { it.first == Prefs.roadRules }.second, Ui.CARD) {}.also { bt ->
             bt.setOnClickListener {
                 android.app.AlertDialog.Builder(a).setTitle("Rules for estimated speed limits")
                     .setSingleChoiceItems(ruleNames.map { it.second }.toTypedArray(), ruleNames.indexOfFirst { it.first == Prefs.roadRules }) { d, i ->
@@ -201,10 +206,10 @@ class RoadPage(a: MainActivity) : Page(a) {
                     }.setNegativeButton("Close", null).show()
             }
         }, ui.lp(4))
-        box.addView(sw("Voice announcements", Prefs.roadAnnounce) { Prefs.roadAnnounce = it }, ui.lp(4))
-        box.addView(sw("Speed breaker, camera & school alerts", Prefs.roadHazards) { Prefs.roadHazards = it }, ui.lp(4))
-        box.addView(sw("More hazard banners (camera, tunnel, hill, toll, junction, animals, flood…)", Prefs.alertMap) { Prefs.alertMap = it }, ui.lp(4))
-        box.addView(sw("Traffic signal and traffic jam alerts", Prefs.alertTraffic) { Prefs.alertTraffic = it }, ui.lp(4))
+        cfgB.addView(sw("Voice announcements", Prefs.roadAnnounce) { Prefs.roadAnnounce = it }, ui.lp(4))
+        cfgB.addView(sw("Speed breaker, camera & school alerts", Prefs.roadHazards) { Prefs.roadHazards = it }, ui.lp(4))
+        cfgB.addView(sw("More hazard banners (camera, tunnel, hill, toll, junction, animals, flood…)", Prefs.alertMap) { Prefs.alertMap = it }, ui.lp(4))
+        cfgB.addView(sw("Traffic signal and traffic jam alerts", Prefs.alertTraffic) { Prefs.alertTraffic = it }, ui.lp(4))
         val keyBtn = ui.btn(if (Prefs.trafficKey.isEmpty()) "Live traffic key (TomTom, free) – not set" else "Live traffic key – set (tap to change)", Ui.CARD) {}
         keyBtn.setOnClickListener {
             val et = ui.edit("TomTom API key", Prefs.trafficKey)
@@ -218,17 +223,17 @@ class RoadPage(a: MainActivity) : Page(a) {
                 .setPositiveButton("Save") { _, _ -> Prefs.trafficKey = et.text.toString().trim(); keyBtn.text = if (Prefs.trafficKey.isEmpty()) "Live traffic key (TomTom, free) – not set" else "Live traffic key – set (tap to change)" }
                 .setNegativeButton("Cancel", null).show()
         }
-        box.addView(keyBtn, ui.lp(4))
-        if (Prefs.trafficKey.isNotEmpty()) box.addView(ui.tv("TomTom: ${Traffic.status}. Live checks run every 90 seconds while driving above 8 km/h with GPS and the Road assistant on.", 11.5f, Ui.DIM), ui.lp(4))
-        box.addView(sw("Trip alerts (late night, phone battery, GPS lost)", Prefs.alertTrip) { Prefs.alertTrip = it }, ui.lp(4))
-        box.addView(sw("Warn on estimated limits too", Prefs.roadEstWarn) { Prefs.roadEstWarn = it }, ui.lp(4))
+        cfgB.addView(keyBtn, ui.lp(4))
+        if (Prefs.trafficKey.isNotEmpty()) cfgB.addView(ui.tv("TomTom: ${Traffic.status}. Live checks run every 90 seconds while driving above 8 km/h with GPS and the Road assistant on.", 11.5f, Ui.DIM), ui.lp(4))
+        cfgB.addView(sw("Trip alerts (late night, phone battery, GPS lost)", Prefs.alertTrip) { Prefs.alertTrip = it }, ui.lp(4))
+        cfgB.addView(sw("Warn on estimated limits too", Prefs.roadEstWarn) { Prefs.roadEstWarn = it }, ui.lp(4))
         val marginBtn = ui.btn("Over-speed warning at limit + ${Units.sStr(Prefs.speedMargin.toDouble())}", Ui.CARD) {}
         marginBtn.setOnClickListener {
             Prefs.speedMargin = when (Prefs.speedMargin) { 0 -> 5; 5 -> 10; 10 -> 15; else -> 0 }
             marginBtn.text = "Over-speed warning at limit + ${Units.sStr(Prefs.speedMargin.toDouble())}"
         }
-        box.addView(marginBtn, ui.lp(8))
-        box.addView(ui.tv("Limits and hazards come from OpenStreetMap and can be missing or out of date – estimated limits (grey, \"est.\") are guesses from the road type. Always follow the road signs. GPS is needed; internet is only needed the first time in an area (use Download this area before a trip).", 11.5f, Ui.DIM), ui.lp(10))
+        cfgB.addView(marginBtn, ui.lp(8))
+        cfgB.addView(ui.tv("Limits and hazards come from OpenStreetMap and can be missing or out of date – estimated limits (grey, \"est.\") are guesses from the road type. Always follow the road signs. GPS is needed; internet is only needed the first time in an area (use Download this area before a trip).", 11.5f, Ui.DIM), ui.lp(10))
         logSig = ""
         refresh()
     }

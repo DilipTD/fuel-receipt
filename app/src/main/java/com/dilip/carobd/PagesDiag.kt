@@ -22,7 +22,6 @@ class DiagPage(a: MainActivity) : Page(a) {
     override fun build(): View {
         val c = ui.col()
         c.addView(ui.btn("Full AI scan · all tests", Ui.VIOLET) { runSuite(DiagSuite.tests.map { it.id }) }, ui.lp(10))
-        c.addView(ui.iconCard(Ic.GAUGE, Ui.CYAN, "Odometer finder", "Car does not show its odometer? Type the dashboard reading and the app searches the car for it", Ui.CARD) { odoFinder() }, ui.lp(6))
         progTv = ui.tv("", 13f, Ui.ACC, true).apply { visibility = View.GONE }
         c.addView(progTv, ui.lp(6))
         c.addView(ui.tv("Best result: engine warm and idling, car stationary.", 11.5f, Ui.DIM), ui.lp(4))
@@ -62,25 +61,6 @@ class DiagPage(a: MainActivity) : Page(a) {
         return ui.scroll(c)
     }
 
-
-    private fun odoFinder() {
-        val vid = ObdManager.vehicle.id
-        val cur = OdoSrc.get(vid)
-        val et = ui.edit("Odometer on the dashboard (km)", if (ObdManager.vehicle.odoKm > 0) "%.0f".format(ObdManager.vehicle.odoKm) else "", true)
-        val box = ui.col().apply {
-            addView(ui.tv(if (cur != null) "Reading from: $cur" else "Reading: standard odometer only", 12.5f, Ui.DIM))
-            addView(et)
-            addView(ui.tv("Ignition on, engine running, car stationary. The search can take several minutes; progress shows below.", 12f, Ui.DIM))
-        }
-        AlertDialog.Builder(a).setTitle("Odometer finder").setView(box)
-            .setPositiveButton("Start search") { _, _ ->
-                val target = et.text.toString().toDoubleOrNull() ?: 0.0
-                if (ObdManager.busy) { ui.toast("A scan is already running"); return@setPositiveButton }
-                ObdManager.runDiag("Searching for the odometer") { e -> OdoSrc.find(e, target, vid) { ObdManager.diagText = "Searching for the odometer\n$it" } }
-            }
-            .setNeutralButton("Stop / clear") { _, _ -> OdoSrc.cancel = true; OdoSrc.set(vid, null) }
-            .setNegativeButton("Close", null).show()
-    }
 
     private fun runSuite(ids: List<String>) {
         if (ObdManager.busy) { ui.toast("A scan is already running"); return }

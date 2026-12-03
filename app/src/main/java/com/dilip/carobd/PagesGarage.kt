@@ -110,6 +110,7 @@ class MorePage(a: MainActivity) : Page(a) {
             Triple("Performance", Ui.CYAN) { a.show("Perf") },
             Triple("Battery", Ui.GOOD) { a.show("Battery") },
             Triple("Alternator", Ui.ORANGE) { a.show("Alternator") },
+            Triple("OBD Data", Ui.CYAN) { a.show("ObdData") },
             Triple("HUD", Ui.ACC) { a.show("HUD") },
             Triple("Parking", Ui.ORANGE) { openParking() },
             Triple("Connect", Ui.GOOD) { a.show("Connect") },
@@ -131,7 +132,7 @@ class MorePage(a: MainActivity) : Page(a) {
         l.startsWith("Live") -> Ic.CHART; l.startsWith("ADAS") -> Ic.SCAN; l.startsWith("Road") -> Ic.NAV; l.startsWith("Backup") -> Ic.DATABASE; l.startsWith("Diag") -> Ic.PULSE; l.startsWith("Drive") -> Ic.GAUGE
         l.startsWith("Car health") -> Ic.SHIELD; l.startsWith("Driving") -> Ic.USER; l.startsWith("Maint") -> Ic.WRENCH
         l.startsWith("Garage") -> Ic.CAR; l.startsWith("Setup") -> Ic.CHECK; l.startsWith("Alerts") -> Ic.BELL; l.startsWith("Perf") -> Ic.TIMER
-        l.startsWith("Alternator") -> Ic.BOLT; l.startsWith("Review") -> Ic.NAV
+        l.startsWith("Alternator") -> Ic.BOLT; l.startsWith("OBD Data") -> Ic.DATABASE; l.startsWith("Review") -> Ic.NAV
         l.startsWith("Battery") -> Ic.BATTERY; l.startsWith("HUD") -> Ic.MONITOR; l.startsWith("Parking") -> Ic.PIN
         l.startsWith("Connect") -> Ic.PLUG; l.startsWith("Settings") -> Ic.GEAR; l.startsWith("Pro") -> Ic.BOLT; l.startsWith("About") -> Ic.INFO; l.startsWith("Privacy") -> Ic.SHIELD; l.startsWith("Permissions") -> Ic.SLIDERS; l.startsWith("Home Assistant") -> Ic.HOME; l.startsWith("Documents") -> Ic.DOC
         l.startsWith("Reports") -> Ic.DOC; l.startsWith("Calc") -> Ic.CHART; l.startsWith("Help") -> Ic.INFO

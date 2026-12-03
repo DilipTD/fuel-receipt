@@ -471,4 +471,6 @@ abstract class Page(val a: MainActivity) {
     open fun onShow() {}
     open fun onHide() {}
     open fun refresh() {}
+    /** Sections that hold this page's settings; they stay hidden until the gear at the top right is tapped. */
+    open fun configViews(): List<View> = emptyList()
 }

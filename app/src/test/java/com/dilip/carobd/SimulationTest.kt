@@ -2814,66 +2814,6 @@ class FuelStatsPageTest : SimBase() {
     }
 }
 
-@RunWith(org.robolectric.RobolectricTestRunner::class)
-@Config(sdk = [34])
-@LooperMode(LooperMode.Mode.PAUSED)
-@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
-class OdometerFinderTest : SimBase() {
-    private val pids = setOf(0x01, 0x04, 0x05, 0x0C, 0x0D, 0x0F, 0x10, 0x11, 0x2F, 0x20, 0x40)
-
-    private fun connect(setup: (EmuTransport) -> Unit): EmuTransport? {
-        val v = Db.activeVehicle(); v.fuel = "Petrol"; v.odoKm = 1000.0; Db.saveVehicle(v); ObdManager.reloadVehicle(); OdoSrc.set(v.id, null)
-        lateinit var emu: EmuTransport
-        ObdManager.connect(act) { EmuTransport({ EmuTransport.Car(820.0, 0.0) }, pids).also { setup(it); emu = it } }
-        if (!waitFor(20_000) { ObdManager.state == ObdManager.State.CONNECTED }) { Report.bad("Did not connect to the emulator"); return null }
-        return emu
-    }
-
-    private fun search(target: Double): String {
-        val v = ObdManager.vehicle
-        ObdManager.runDiag("Searching for the odometer") { e -> OdoSrc.find(e, target, v.id) { } }
-        waitFor(240_000) { !ObdManager.busy && ObdManager.diagText != "Searching for the odometer…" }
-        return ObdManager.diagText
-    }
-
-    @Test
-    fun finder() {
-        prep(); launch()
-        Report.head("Odometer finder (ELM327 adapter only, car without the standard odometer)")
-        val v = Db.activeVehicle()
-
-        // 1: whole km, status byte first, cluster module 7B0
-        var emu = connect { it.clusterOdo = 45230.0 } ?: run { Report.flush("Odometer finder"); return }
-        var txt = search(45230.0); var src = OdoSrc.get(v.id)
-        if (src != null && src.header == "7B0" && src.did == 0xF1B2) Report.ok("1 · Cluster 7B0, whole km after a status byte: found ($src)") else Report.bad("1 · result: $txt / $src")
-        if (Math.abs(ObdManager.vehicle.odoKm - 45230.0) < 0.6) Report.ok("1 · Vehicle odometer set to %.1f km".format(ObdManager.vehicle.odoKm)) else Report.bad("1 · vehicle odometer ${ObdManager.vehicle.odoKm}")
-        emu.clusterOdo = 45236.0
-        if (waitFor(40_000) { Math.abs(ObdManager.vehicle.odoKm - 45236.0) < 0.6 }) Report.ok("1 · The odometer follows the car while driving (%.1f km)".format(ObdManager.vehicle.odoKm)) else Report.bad("1 · odometer stayed at ${ObdManager.vehicle.odoKm}")
-        disconnectAndWait()
-
-        // 2: 0.1 km resolution, little-endian, 4 bytes, another unit (7C0), identifier in the 0100-02FF range
-        emu = connect { it.clusterOdo = 78123.4; it.clusterHeader = "7C0"; it.clusterDid = 0x0221
-            it.clusterBytes = { co -> val o = (co * 10).toLong(); listOf((o and 0xFF).toInt(), ((o shr 8) and 0xFF).toInt(), ((o shr 16) and 0xFF).toInt(), ((o shr 24) and 0xFF).toInt()) } } ?: run { Report.flush("Odometer finder"); return }
-        txt = search(78123.0); src = OdoSrc.get(v.id)
-        if (src != null && src.header == "7C0" && src.did == 0x0221) Report.ok("2 · Cluster 7C0, 0.1 km little-endian: found ($src)") else Report.bad("2 · result: $txt / $src")
-        if (Math.abs(ObdManager.vehicle.odoKm - 78123.4) < 0.6) Report.ok("2 · Vehicle odometer set to %.1f km".format(ObdManager.vehicle.odoKm)) else Report.bad("2 · vehicle odometer ${ObdManager.vehicle.odoKm}")
-        disconnectAndWait()
-
-        // 3: standard PID A6 answers although the support list does not show it
-        emu = connect { it.hiddenA6 = true; it.odoKm = 51234.5 } ?: run { Report.flush("Odometer finder"); return }
-        if (Math.abs(ObdManager.vehicle.odoKm - 51234.5) < 0.06) Report.ok("3 · Standard odometer read at connect although not listed as supported (%.1f km)".format(ObdManager.vehicle.odoKm)) else Report.bad("3 · odometer ${ObdManager.vehicle.odoKm}")
-        disconnectAndWait()
-
-        // 4: nothing in the car answers: a clear message, no source saved, manual odometer untouched
-        emu = connect { } ?: run { Report.flush("Odometer finder"); return }
-        txt = search(33333.0); src = OdoSrc.get(v.id)
-        if (src == null && txt.contains("No data value")) Report.ok("4 · No readable odometer: the app says so and saves nothing") else Report.bad("4 · result: $txt / $src")
-        if (Math.abs(ObdManager.vehicle.odoKm - 1000.0) < 0.6) Report.ok("4 · The typed-in odometer is left untouched") else Report.bad("4 · vehicle odometer ${ObdManager.vehicle.odoKm}")
-        disconnectAndWait()
-        Report.flush("Odometer finder")
-    }
-}
-
 
 @RunWith(org.robolectric.RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -3183,7 +3123,6 @@ class TataOdometerTest : SimBase() {
         Report.head("Alternator analysis and standard data")
         val v = Db.activeVehicle(); val oldMake = v.make; val oldModel = v.model; val oldName = v.name
         v.model = ""; v.name = "My car"
-        OdoSrc.set(v.id, null)
         // alternator analysis
         fun ss(vv: Double, rpm: Double, ld: Double = 30.0) = AltLog.S(0L, vv, rpm, ld)
         val good = AltLog.analyze((0 until 20).map { ss(14.2 + (it % 2) * 0.05, if (it < 10) 800.0 else 2200.0) })
@@ -3248,6 +3187,26 @@ class TataOdometerTest : SimBase() {
                 if (t2.contains("Nothing found")) Report.ok("Search shows Nothing found for a bad word") else Report.bad("Search empty state: $t2")
                 d.dismiss()
             } else Report.bad("Search dialog did not open")
+        }
+        run {
+            val la = 22.3000; val lo = 69.6000
+            val id = RoadData.cellId(la, lo)
+            RoadData.setFix(id, 40, "", la, lo)
+            val near = RoadData.segFix(la + 0.0003, lo)      // about 33 m away
+            val far = RoadData.segFix(la + 0.0020, lo)       // about 220 m away
+            if (near == 40 && far == null) Report.ok("A limit set on the map covers about 100 m of road, not the whole road") else Report.bad("Segment limit near=$near far=$far")
+            RoadData.setFix(id, null, "", la, lo)
+            if (RoadData.segFix(la, lo) == null) Report.ok("Removing the segment limit clears it") else Report.bad("Segment limit not removed")
+            act.show("ObdData"); idle(200)
+            val ot = allViews(act.pages["ObdData"]!!.view).filterIsInstance<TextView>().joinToString(" | ") { it.text.toString() }
+            if (ot.contains("Name") && ot.contains("Address") && ot.contains("Value") && ot.contains("Unit") && ot.contains("Adapter voltage")) Report.ok("OBD Data page shows the table: name, address, value, unit") else Report.bad("OBD Data: ${ot.take(300)}")
+            act.show("Road"); idle(300)
+            val cv = act.pages["Road"]!!.configViews()
+            if (act.gearBtn.visibility == View.VISIBLE && cv.isNotEmpty() && cv.all { it.visibility == View.GONE }) Report.ok("Road page hides its settings; the gear is at the top right") else Report.bad("Gear: vis=${act.gearBtn.visibility} cv=${cv.size}")
+            act.toggleConfig(); idle(100)
+            if (cv.all { it.visibility == View.VISIBLE }) Report.ok("Tapping the gear shows the settings") else Report.bad("Gear did not open the settings")
+            act.show("Home"); idle(100)
+            if (act.gearBtn.visibility == View.GONE) Report.ok("Pages without settings have no gear") else Report.bad("Gear on Home")
         }
         Report.flush("Tata odometer")
     }

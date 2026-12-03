@@ -850,6 +850,7 @@ object RoadAssist {
     }
 
     private fun limitOf(w: Way, near: Int, snap: List<Tile>, dir: Int = 0): Lim {
+        RoadData.segFix(lat, lon)?.let { return Lim(it, 100, "Set by you for this 100 m", "you") }
         val fix = RoadData.fix(w.id)
         if (fix != null) return Lim(fix, 100, "Set by you", "you")
         cams()["${w.id}:$dir"]?.let { return Lim(it, 90, "Read from a road sign by the camera", "cam") }

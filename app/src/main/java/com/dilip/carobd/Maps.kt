@@ -140,6 +140,8 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
     class SignPin(val lat: Double, val lon: Double, val kind: String, val value: Int, val label: String)
     private var signs: List<SignPin> = emptyList()
     var onLongPress: ((Double, Double) -> Unit)? = null
+    /** A tap on the map away from any pin. */
+    var onMapTap: ((Double, Double) -> Unit)? = null
     fun showSigns(list: List<SignPin>, fitAll: Boolean = true) {
         signs = list; pins = list.map { Triple(it.lat, it.lon, it.label) }; selPin = -1
         pinsOnly = true; pts = emptyList(); marks = emptyList(); me = null; loaded = true
@@ -241,6 +243,7 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
             if (Math.hypot((x - sx).toDouble(), (y - sy).toDouble()) < 34 * d) { selPin = if (selPin == i) -1 else i; invalidate(); return true }
         }
         if (selPin >= 0) { selPin = -1; invalidate() }
+        onMapTap?.let { cb -> val (la, lo) = latLonAt(x, y); cb(la, lo); return true }
         return false
     }
     /** Where the body of a pin is on screen (test hook). */

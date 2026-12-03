@@ -296,7 +296,6 @@ object ObdManager {
                 }
             }
         } catch (_: Exception) {}
-        OdoSrc.get(vehicle.id)?.let { s -> OdoSrc.read(elm, s)?.let { if (it > 0) { values[0xA6] = it; updateOdometer(it) } } }
         ecuReady = true
         engineOn = true
         CarWidget.update(app)
@@ -425,13 +424,6 @@ object ObdManager {
                 }
                 cycle++
                 AltLog.sample()
-                OdoSrc.get(vehicle.id)?.let { src ->
-                    val tNow = System.currentTimeMillis()
-                    if (tNow - lastOdoRead >= 8000) {
-                        lastOdoRead = tNow
-                        OdoSrc.read(elm, src)?.let { if (it > 0) { values[0xA6] = it; updateOdometer(it) } }
-                    }
-                }
 
                 val now = System.currentTimeMillis()
                 if (rpmOk) lastOk = now
@@ -717,7 +709,6 @@ object ObdManager {
     /* ---------------- reading ---------------- */
 
     @Volatile private var odoSavedAt = 0L
-    @Volatile private var lastOdoRead = 0L
 
     /** The car's own odometer (PID A6) is the truth: follow it while driving and keep it on the vehicle. */
     private fun updateOdometer(km: Double) {

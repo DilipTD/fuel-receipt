@@ -261,14 +261,14 @@ class TripReplayPage(a: MainActivity) : Page(a) {
         val p = pts[index()]
         val la = p.lat ?: return; val lo = p.lon ?: return
         // road id from the trip, else the nearest saved-map road, else a grid cell at this spot (so any place can be set)
-        val wid = if (p.wid != 0L) p.wid else RoadAssist.wayNear(la, lo).takeIf { it != 0L } ?: RoadData.cellId(la, lo)
+        val wid = RoadData.cellId(la, lo)
         val cur = RoadData.effectiveAt(wid, p.lim, p.lat, p.lon)
         val opts = listOf(20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120)
         val items = opts.map { Units.sStr(it.toDouble()) }.toMutableList()
         val mine = RoadData.fix(wid) != null
         if (mine) items.add("Remove my correction")
         android.app.AlertDialog.Builder(a).setTitle("Real speed limit here" + (cur?.let { " (now ${Units.sStr(it.toDouble())})" } ?: "")).setItems(items.toTypedArray()) { _, k ->
-            if (k < opts.size) { RoadData.setFix(wid, opts[k], "", la, lo); ui.toast("Saved – ${Units.sStr(opts[k].toDouble())} on this road") }
+            if (k < opts.size) { RoadData.setFix(wid, opts[k], "", la, lo); ui.toast("Saved – ${Units.sStr(opts[k].toDouble())} for this 100 m") }
             else { RoadData.setFix(wid, null, "", la, lo); ui.toast("Correction removed") }
             RoadAssist.reloadUserData()
             lastPanel = -1; apply()
@@ -403,6 +403,21 @@ class TripReplayPage(a: MainActivity) : Page(a) {
         map = TileMapView(a)
         val evs = Db.events(t.id)
         map.setRoute(pts.map { it.lat!! to it.lon!! }, pts.map { it.speed }, emptyList(), "Dep.", "Arr.")
+        // tap the map: the blue dot (and the whole replay) jumps to the nearest point of the drive
+        map.onMapTap = { la, lo ->
+            if (pts.size > 1) {
+                val cos = Math.cos(Math.toRadians(la))
+                var best = 0; var bd = Double.MAX_VALUE
+                for ((k, p) in pts.withIndex()) {
+                    val dy = ((p.lat ?: continue) - la); val dx = ((p.lon ?: continue) - lo) * cos
+                    val d = dy * dy + dx * dx
+                    if (d < bd) { bd = d; best = k }
+                }
+                playing = false; playBtn.text = "▶"
+                frac = best.toFloat() / (pts.size - 1)
+                apply()
+            }
+        }
         map.setPins(evs.filter { it.lat != null && it.lon != null }.map { Triple(it.lat!!, it.lon!!, Ui.eventName(it.type)) })
         map.setProgress(0f)
 
