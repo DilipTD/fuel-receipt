@@ -192,7 +192,7 @@ object Prefs {
         set(v) = sp.edit().putString("roadRules", v).apply()
     var roadMode: String
         get() = sp.getString("roadMode", "elm") ?: "elm"
-        set(v) = sp.edit().putString("roadMode", v).apply()
+        set(v) = sp.edit().putString("roadMode", v).putBoolean("roadModeElmV1", true).apply()
     var adasDep: Int      // lane departure sensitivity: offset in % of lane width that triggers the warning (20 = sensitive, 40 = relaxed)
         get() = sp.getInt("adasDep", 22)
         set(v) = sp.edit().putInt("adasDep", v.coerceIn(15, 45)).apply()
