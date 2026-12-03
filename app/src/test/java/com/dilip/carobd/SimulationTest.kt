@@ -2064,6 +2064,12 @@ class WebDashboardTest : SimBase() {
         val x = allViews(act.pages["Cloud"]!!.view).filterIsInstance<android.widget.TextView>().joinToString(" | ") { it.text.toString() }
         if (x.contains("Web dashboard") && x.contains("Cluster address") && x.contains("Share link")) Report.ok("Web dashboard page shows setup and share link") else Report.bad("Cloud page: ${x.take(400)}")
         if (x.contains("https://example.com/dashboard.html#h=abc123.s1.eu.hivemq.cloud") && x.contains("&u=carbot") && !x.contains("password=")) Report.ok("Dashboard link carries host, topic and user but no password") else Report.bad("Link: ${x.takeLast(300)}")
+        if (x.contains("Use free public server")) Report.ok("Quick start with the free public server is offered") else Report.bad("No quick start: ${x.take(300)}")
+        allViews(act.pages["Cloud"]!!.view).filterIsInstance<android.widget.TextView>().first { it.text.toString() == "Use free public server" }.performClick(); idle(300)
+        val x2 = allViews(act.pages["Cloud"]!!.view).filterIsInstance<android.widget.TextView>().joinToString(" | ") { it.text.toString() }
+        if (Prefs.mqttHost == "broker.emqx.io" && Prefs.mqttTls && Prefs.mqttBase.startsWith("carobd-") && Prefs.mqttBase.length >= 27) Report.ok("Public server set with a secret random topic") else Report.bad("Settings: ${Prefs.mqttHost} ${Prefs.mqttBase}")
+        if (x2.contains("broker.emqx.io:8084/carobd-")) Report.ok("Pairing code shown for the dashboard") else Report.bad("Pairing: ${x2.take(500)}")
+        Prefs.mqttOn = false; Prefs.mqttBase = "carobd"
         Prefs.mqttHost = ""; Prefs.mqttUser = ""; Prefs.dashUrl = ""
         Report.flush("Web dashboard")
     }

@@ -23,6 +23,9 @@ class CloudPage(a: MainActivity) : Page(a) {
         return Prefs.dashUrl.trim() + "#" + q
     }
 
+    /** host:websocket-port/topic – everything the dashboard needs, no password inside. */
+    private fun pairing() = "${Prefs.mqttHost.trim()}:${Prefs.dashWsPort}/${Mqtt.topicRoot()}"
+
     private fun draw() {
         box.removeAllViews()
         box.addView(ui.section("Web dashboard", Ic.CLOUD))
@@ -32,7 +35,22 @@ class CloudPage(a: MainActivity) : Page(a) {
         box.addView(ui.iconCard(Ic.PLUG, if (ok) Ui.GOOD else if (Prefs.mqttOn) Ui.WARN else Ui.DIM, if (ok) "Sending to the cloud" else st,
             if (Prefs.mqttHost.isBlank()) "Step 1 below" else "${Prefs.mqttHost}:${Prefs.mqttPort} · ${Mqtt.sent} messages sent · tap to refresh", Ui.CARD) { draw() }, ui.lp(8))
 
-        box.addView(ui.section("1 · Cloud broker", Ic.DATABASE))
+        box.addView(ui.section("Quick start · free public server", Ic.PLUG))
+        box.addView(ui.card("No sign-up. Uses the free public broker broker.emqx.io with a secret random topic made for this phone, so nobody can find your data without the pairing code. Public servers are open to everyone, so keep the pairing code private.", 12f), ui.lp(4))
+        box.addView(ui.btn("Use free public server", Ui.GOOD) {
+            Prefs.mqttHost = "broker.emqx.io"; Prefs.mqttPort = 8883; Prefs.mqttTls = true; Prefs.dashWsPort = 8084
+            Prefs.mqttUser = ""; Prefs.mqttPass = ""; Prefs.mqttBase = "carobd-" + Prefs.dashToken; Prefs.mqttOn = true; if (Prefs.mqttSec > 5) Prefs.mqttSec = 5
+            Mqtt.apply(a); ui.toast("Connecting…"); box.postDelayed({ draw() }, 2500)
+        }, ui.lp(6))
+        if (Prefs.mqttHost.isNotBlank()) {
+            val code = pairing()
+            box.addView(ui.card("Pairing code (type or paste it into the dashboard):\n$code", 12.5f), ui.lp(6))
+            box.addView(ui.row(
+                ui.btn("Copy pairing code", Ui.ACC) { (a.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("pairing", code)); ui.toast("Pairing code copied") },
+                ui.btn("Share", Ui.CARD) { a.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "Dr. Vittu OBDII dashboard pairing code:\n$code") }, "Share pairing code")) }
+            ), ui.lp(6))
+        }
+        box.addView(ui.section("Or your own broker", Ic.DATABASE))
         box.addView(ui.card("Create a free broker (HiveMQ Cloud, about 2 minutes): sign up, create a Serverless cluster, then Access Management → add a user and password with Publish and Subscribe. Copy the cluster address (like abc123.s1.eu.hivemq.cloud).", 12f), ui.lp(4))
         val host = ui.edit("abc123.s1.eu.hivemq.cloud", Prefs.mqttHost)
         val user = ui.edit("broker user", Prefs.mqttUser)
@@ -44,7 +62,7 @@ class CloudPage(a: MainActivity) : Page(a) {
         fun save() {
             Prefs.mqttHost = host.text.toString().trim(); Prefs.mqttUser = user.text.toString().trim(); Prefs.mqttPass = pass.text.toString().trim()
             Prefs.dashUrl = dash.text.toString().trim()
-            Prefs.mqttTls = true; Prefs.mqttPort = 8883; Prefs.dashWsPort = 8884; Prefs.mqttOn = Prefs.mqttHost.isNotBlank(); if (Prefs.mqttSec > 5) Prefs.mqttSec = 5
+            Prefs.mqttTls = true; Prefs.mqttPort = 8883; Prefs.dashWsPort = if (Prefs.mqttHost.endsWith("emqx.io")) 8084 else 8884; Prefs.mqttOn = Prefs.mqttHost.isNotBlank(); if (Prefs.mqttSec > 5) Prefs.mqttSec = 5
             Mqtt.apply(a)
         }
         box.addView(ui.row(

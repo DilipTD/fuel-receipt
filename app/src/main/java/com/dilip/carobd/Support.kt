@@ -252,6 +252,12 @@ object Prefs {
         set(v) = sp.edit().putString("mqttDisc", v).apply()
     var dashUrl: String get() = sp.getString("dashUrl", "") ?: ""
         set(v) = sp.edit().putString("dashUrl", v).apply()
+    /** Random secret that makes this install's topics on a public broker impossible to guess. */
+    val dashToken: String get() {
+        var t = sp.getString("dashToken", "") ?: ""
+        if (t.length < 16) { t = java.util.UUID.randomUUID().toString().replace("-", "").take(20); sp.edit().putString("dashToken", t).apply() }
+        return t
+    }
     var dashWsPort: Int get() = sp.getInt("dashWsPort", 8884)
         set(v) = sp.edit().putInt("dashWsPort", v).apply()
     var mqttSec: Int get() = sp.getInt("mqttSec", 5)

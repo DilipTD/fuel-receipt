@@ -32,6 +32,7 @@ button.sec{background:var(--line)}.stale .v{opacity:.35}
 <div class="panel"><h2>🧭 Recent trips</h2><div style="overflow:auto"><table id="trips"><thead><tr><th>Date</th><th>Distance</th><th>Time</th><th>Fuel</th><th>Top speed</th><th>Over limit</th><th>Hard brakes</th></tr></thead><tbody></tbody></table></div></div>
 </main>
 <div id="login"><form id="f"><b>Connect to your car</b>
+<div><label>Pairing code (from the app) – fills the three fields below</label><input id="pc" placeholder="broker.emqx.io:8084/carobd-…/carobd_1"></div>
 <div><label>Broker address</label><input id="h" placeholder="abc123.s1.eu.hivemq.cloud"></div>
 <div><label>WebSocket TLS port</label><input id="p" value="8884"></div>
 <div><label>Topic</label><input id="t" placeholder="carobd/carobd_1"></div>
@@ -51,6 +52,7 @@ function cfg(){const q=new URLSearchParams(location.hash.slice(1));const s=JSON.
  return{h:q.get('h')||s.h||'',p:q.get('p')||s.p||'8884',t:q.get('t')||s.t||'',u:q.get('u')||s.u||'',w:s.w||''}}
 function show(){const c=cfg();$('h').value=c.h;$('p').value=c.p;$('t').value=c.t;$('u').value=c.u;$('w').value=c.w;$('login').style.display='flex'}
 $('cfg').onclick=show;
+$('pc').oninput=()=>{const m=$('pc').value.trim().match(/^([^:\/\s]+):(\d+)\/(.+)$/);if(m){$('h').value=m[1];$('p').value=m[2];$('t').value=m[3]}};
 $('f').onsubmit=e=>{e.preventDefault();localStorage.setItem('dash',JSON.stringify({h:$('h').value.trim(),p:$('p').value.trim(),t:$('t').value.trim(),u:$('u').value.trim(),w:$('w').value}));$('login').style.display='none';go()};
 function setTile(k,v){const t=TILES.find(x=>x[0]==k);if(!t)return;const e=$('k_'+k);if(!e)return;e.style.display='';const n=parseFloat(v);e.querySelector('.v span').textContent=isNaN(n)?v:n.toFixed(t[3])}
 function flag(id,txt,on,bad){let e=$('fl_'+id);if(!e){e=document.createElement('span');e.id='fl_'+id;e.className='chip';$('flags').appendChild(e)}e.textContent=txt;e.className='chip '+(on?(bad?'bad':'on'):'off')}
