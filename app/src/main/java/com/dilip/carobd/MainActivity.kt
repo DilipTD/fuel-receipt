@@ -17,6 +17,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -39,6 +40,7 @@ class MainActivity : Activity() {
     private lateinit var stBox: LinearLayout
     private lateinit var backBtn: android.widget.ImageView
     private lateinit var logo: LogoView
+    lateinit var searchBtn: android.widget.ImageView
     private val navIcons = HashMap<String, IconDrawable>()
     private val navLabels = HashMap<String, TextView>()
     private val titles = mapOf(
@@ -134,6 +136,13 @@ class MainActivity : Activity() {
                 addView(titleBar, LinearLayout.LayoutParams(ui.dp(56), ui.dp(3)).apply { topMargin = ui.dp(3); bottomMargin = ui.dp(2) })
                 addView(subTv)
             }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            searchBtn = ui.iconView(Ic.SEARCH, Ui.WHITE, 20).apply {
+                background = ui.rounded(Ui.CARD, 12)
+                setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8))
+                contentDescription = "Search"
+                setOnClickListener { searchDialog() }
+            }
+            addView(searchBtn, LinearLayout.LayoutParams(ui.dp(38), ui.dp(38)).apply { rightMargin = ui.dp(8) })
             addView(stBox)
         }
         root.addView(header)
@@ -429,6 +438,58 @@ class MainActivity : Activity() {
             if (first) { navInd.x = tx; navInd.y = nav.paddingTop.toFloat() }
             else navInd.animate().x(tx).setDuration(320).setInterpolator(android.view.animation.OvershootInterpolator(1.2f)).start()
         }
+    }
+
+    /** Extra words that lead to a page. */
+    private val searchWords = mapOf(
+        "Maint" to "service oil reminder", "Diag" to "dtc fault code scan error clear", "Live" to "pid sensor data", "Dash" to "gauge dial",
+        "Fuel" to "fill refuel mileage economy", "Trips" to "journey drive history", "Battery" to "voltage charging", "Alternator" to "charging circuit voltage",
+        "Review" to "map speed limit hazard sign correct", "Road" to "speed limit hazard ai assistant gps", "Settings" to "preferences options units language gps",
+        "Backup" to "cloud export restore", "Reports" to "pdf export", "Health" to "score condition", "TataData" to "extended manufacturer", "Perf" to "0-100 acceleration test",
+        "Alerts" to "warning notification", "Garage" to "vehicle tools", "Connect" to "adapter bluetooth wifi elm327", "Perms" to "permission location", "Faq" to "help support"
+    )
+    private val searchHide = setOf("Welcome", "TripDetail", "FuelAdd", "HUD", "Car", "Vision")
+
+    /** Top-right search: type to jump straight to any page. */
+    fun searchDialog() {
+        val box = EditText(this).apply {
+            hint = Lang.t("Search pages and tools"); setSingleLine(true)
+            setTextColor(Ui.WHITE); setHintTextColor(Ui.DIM); setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(10))
+            background = ui.rounded(Ui.CARD, 12)
+        }
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val sv = android.widget.ScrollView(this).apply { addView(list) }
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(ui.dp(16), ui.dp(10), ui.dp(16), ui.dp(6))
+            addView(box); addView(sv, LinearLayout.LayoutParams(Ui.MATCH, ui.dp(320)).apply { topMargin = ui.dp(8) })
+        }
+        val dlg = android.app.AlertDialog.Builder(this).setView(col).create()
+        fun fill(q: String) {
+            list.removeAllViews()
+            val t = q.trim().lowercase()
+            val hits = pages.keys.filter { it !in searchHide && titles.containsKey(it) }.filter { k ->
+                t.isEmpty() || Lang.t(titles[k]!!).lowercase().contains(t) || titles[k]!!.lowercase().contains(t) || (searchWords[k] ?: "").contains(t)
+            }.sortedBy { k -> if (t.isNotEmpty() && Lang.t(titles[k]!!).lowercase().startsWith(t)) 0 else 1 }
+            if (hits.isEmpty()) list.addView(ui.tv(Lang.t("Nothing found"), 14f, Ui.DIM).apply { setPadding(ui.dp(6), ui.dp(14), ui.dp(6), ui.dp(14)) })
+            hits.forEach { k ->
+                val (ic, c) = titleStyle(k)
+                list.addView(LinearLayout(this).apply {
+                    gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(8), ui.dp(11), ui.dp(8), ui.dp(11))
+                    addView(ui.iconView(ic, c, 20), LinearLayout.LayoutParams(ui.dp(26), ui.dp(26)).apply { rightMargin = ui.dp(12) })
+                    addView(ui.tv(Lang.t(titles[k]!!), 15f, Ui.WHITE))
+                    setOnClickListener { dlg.dismiss(); show(k) }
+                })
+            }
+        }
+        box.addTextChangedListener(object : android.text.TextWatcher {
+            override fun afterTextChanged(e: android.text.Editable?) { fill(e?.toString() ?: "") }
+            override fun beforeTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {}
+            override fun onTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {}
+        })
+        fill("")
+        dlg.window?.setBackgroundDrawable(ui.rounded(Ui.BG, 18))
+        dlg.show()
+        box.requestFocus()
     }
 
     fun show(name: String) {

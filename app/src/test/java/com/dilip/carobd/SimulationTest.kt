@@ -3254,6 +3254,21 @@ class TataOdometerTest : SimBase() {
         Prefs.gpsAlways = true
         if (Prefs.gpsKeep) Report.ok("The optional keep-GPS-on switch keeps it on") else Report.bad("gpsAlways ignored")
         Prefs.gpsAlways = oldAlways; Prefs.roadMode = oldMode
+        run {
+            act.searchBtn.performClick(); idle(200)
+            val d = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+            val root = d?.window?.decorView
+            if (d != null && d.isShowing && root != null) {
+                val ed = allViews(root).filterIsInstance<EditText>().firstOrNull()
+                ed?.setText("oil"); idle(200)
+                val txt = allViews(root).filterIsInstance<TextView>().joinToString(" ") { it.text.toString() }
+                if (txt.contains("Maintenance")) Report.ok("Top-right search finds Maintenance for 'oil'") else Report.bad("Search 'oil': $txt")
+                ed?.setText("zzzq"); idle(200)
+                val t2 = allViews(root).filterIsInstance<TextView>().joinToString(" ") { it.text.toString() }
+                if (t2.contains("Nothing found")) Report.ok("Search shows Nothing found for a bad word") else Report.bad("Search empty state: $t2")
+                d.dismiss()
+            } else Report.bad("Search dialog did not open")
+        }
         Report.flush("Tata odometer")
     }
 }
