@@ -3179,6 +3179,10 @@ class TataOdometerTest : SimBase() {
         if (s != null && s.header == "756" && s.did == 0xA001) Report.ok("Selecting Tata gives the built-in odometer source: $s") else Report.bad("Tata source: $s")
         val km = s?.let { OdoSrc.value(intArrayOf(0x00, 0x40, 0x61), it) }
         if (km == 16481.0) Report.ok("Reply 62 A0 01 00 40 61 decodes to 16481 km, as on the dashboard") else Report.bad("Decoded $km")
+        val dv = TataPids.defs.associateBy { it.pid }
+        fun dec(i: Int, vararg b: Int) = dv[0x10000 + i]!!.decode!!(b)
+        if (Math.abs(dec(1, 0x83) - 13.1) < 1e-9 && dec(2, 0x4B) == 75.0 && dec(3, 0x64) == 100.0 && Math.abs(dec(4, 0x59) - 66.75) < 1e-9) Report.ok("Tata readings decode like the scan tool: 13.1 V, 75 % charge, 100 % health, 66.75 % load") else Report.bad("Tata decode wrong")
+        if (Pids.byId[0x10001]?.name?.contains("Tata") == true) Report.ok("Tata readings are in the live list") else Report.bad("Tata readings missing")
         v.make = "Maruti"; Db.saveVehicle(v); ObdManager.reloadVehicle()
         if (OdoSrc.get(v.id) == null) Report.ok("Other makes get no built-in source") else Report.bad("Source for Maruti")
         v.make = oldMake; Db.saveVehicle(v); ObdManager.reloadVehicle()

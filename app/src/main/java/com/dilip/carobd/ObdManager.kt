@@ -276,6 +276,7 @@ object ObdManager {
         elmVersion = elm.version
         protocol = elm.protocol
         supported = elm.supportedPids()
+        if (TataPids.applies(vehicle.make) && elm.isCan) supported = supported + TataPids.ids
         try {
             val found = readVin(elm, deep = false)
             vin = found ?: ""
@@ -321,7 +322,7 @@ object ObdManager {
         Gps.start(app)
         var csv: Writer? = if (Prefs.csvLogging) openCsv() else null
 
-        val slow = supported.filter { !Pids.isBitmap(it) && it !in FAST }.toMutableList()
+        val slow = supported.filter { it < 0x10000 && !Pids.isBitmap(it) && it !in FAST }.toMutableList()
         if (0x01 !in slow) slow.add(0, 0x01)
         if (Prefs.voltMethod == "ECU" && 0x42 in supported && 0x42 !in slow) slow.add(0x42)
         var slowIdx = 0
@@ -385,7 +386,7 @@ object ObdManager {
                         if (charging) analyseCrank()
                         if (slow.size <= 1) {
                             slow.clear()
-                            slow.addAll(supported.filter { !Pids.isBitmap(it) && it !in FAST })
+                            slow.addAll(supported.filter { it < 0x10000 && !Pids.isBitmap(it) && it !in FAST })
                             if (0x01 !in slow) slow.add(0, 0x01)
                             if (Prefs.voltMethod == "ECU" && 0x42 in supported && 0x42 !in slow) slow.add(0x42)
                         }
@@ -423,6 +424,7 @@ object ObdManager {
                     if (preCrank && (values[0x0C] ?: 0.0) > 400) preCrank = false
                 }
                 cycle++
+                if (cycle % 4 == 0 && TataPids.applies(vehicle.make) && elm.isCan) TataPids.readNext(elm)?.let { values[it.first] = it.second }
                 OdoSrc.get(vehicle.id)?.let { src ->
                     val tNow = System.currentTimeMillis()
                     if (tNow - lastOdoRead >= 8000) {

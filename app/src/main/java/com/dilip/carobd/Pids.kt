@@ -120,7 +120,7 @@ object Pids {
         })
     )
 
-    val byId: Map<Int, PidDef> = list.associateBy { it.pid }
+    val byId: Map<Int, PidDef> = (list + TataPids.defs).associateBy { it.pid }
 
     /** PIDs that are support bitmaps rather than data. */
     fun isBitmap(p: Int) = p % 0x20 == 0
