@@ -2054,6 +2054,26 @@ class RoadChainTest : SimBase() {
 @Config(sdk = [34])
 @LooperMode(LooperMode.Mode.PAUSED)
 @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class WebDashboardTest : SimBase() {
+    @Test
+    fun cloudPage() {
+        val app = RuntimeEnvironment.getApplication(); Prefs.init(app)
+        Report.head("Web dashboard page")
+        Prefs.mqttHost = "abc123.s1.eu.hivemq.cloud"; Prefs.mqttUser = "carbot"; Prefs.dashUrl = "https://example.com/dashboard.html"
+        act.show("Cloud"); idle(300)
+        val x = allViews(act.pages["Cloud"]!!.view).filterIsInstance<android.widget.TextView>().joinToString(" | ") { it.text.toString() }
+        if (x.contains("Web dashboard") && x.contains("Cluster address") && x.contains("Share link")) Report.ok("Web dashboard page shows setup and share link") else Report.bad("Cloud page: ${x.take(400)}")
+        if (x.contains("https://example.com/dashboard.html#h=abc123.s1.eu.hivemq.cloud") && x.contains("&u=carbot") && !x.contains("password=")) Report.ok("Dashboard link carries host, topic and user but no password") else Report.bad("Link: ${x.takeLast(300)}")
+        Prefs.mqttHost = ""; Prefs.mqttUser = ""; Prefs.dashUrl = ""
+        Report.flush("Web dashboard")
+    }
+}
+
+
+@RunWith(org.robolectric.RobolectricTestRunner::class)
+@Config(sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 class MoreAlertsTest : SimBase() {
     @Test
     fun more() {
