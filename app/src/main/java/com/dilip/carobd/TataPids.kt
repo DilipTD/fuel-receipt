@@ -9,13 +9,13 @@ object TataPids {
 
     private const val BASE = 0x10000
     val list = listOf(
-        T(BASE + 1, "7E0", 0x1258, "Battery supply voltage (Tata)", "V", 1, 0.1),
-        T(BASE + 2, "7E0", 0x12CE, "Battery state of charge (Tata)", "%", 0, 1.0),
-        T(BASE + 3, "7E0", 0x12D1, "Battery state of health (Tata)", "%", 0, 1.0),
-        T(BASE + 4, "7E0", 0x10C8, "Engine load (Tata)", "%", 2, 0.75),
-        T(BASE + 5, "7E0", 0x1259, "Vehicle speed (Tata)", "km/h", 0, 1.0),
-        T(BASE + 6, "7E0", 0x1263, "Current gear (Tata)", "", 0, 1.0),
-        T(BASE + 7, "756", 0xA00D, "Parking brake (Tata)", "", 0, 1.0) { v -> if (v > 0.5) "Applied" else "Released" }
+        T(BASE + 1, "7E0", 0x1258, "Battery supply voltage (ext.)", "V", 1, 0.1),
+        T(BASE + 2, "7E0", 0x12CE, "Battery state of charge (ext.)", "%", 0, 1.0),
+        T(BASE + 3, "7E0", 0x12D1, "Battery state of health (ext.)", "%", 0, 1.0),
+        T(BASE + 4, "7E0", 0x10C8, "Engine load (ext.)", "%", 2, 0.75),
+        T(BASE + 5, "7E0", 0x1259, "Vehicle speed (ext.)", "km/h", 0, 1.0),
+        T(BASE + 6, "7E0", 0x1263, "Current gear (ext.)", "", 0, 1.0),
+        T(BASE + 7, "756", 0xA00D, "Parking brake (ext.)", "", 0, 1.0) { v -> if (v > 0.5) "Applied" else "Released" }
     )
     val ids: Set<Int> = list.map { it.id }.toSet()
     val defs: List<PidDef> = list.map { t -> PidDef(t.id, t.name, t.unit, t.decimals, { it[0] * t.scale }, t.text?.let { f -> { d: IntArray -> f(d[0] * t.scale) } }) }

@@ -44,7 +44,7 @@ class MainActivity : Activity() {
     private val titles = mapOf(
         "Connect" to "Connect", "Home" to "Home", "Road" to "Road assistant", "Signs" to "ADAS", "Vision" to "Drive vision", "Pro" to "Pro", "Welcome" to "Welcome", "Backup" to "Backup & cloud", "TripReplay" to "Driving replay", "Dash" to "Gauges", "Live" to "Live data", "Trips" to "Trips", "Diag" to "Diagnostics",
         "More" to "My car", "Garage" to "Garage", "Fuel" to "Fuel log", "Maint" to "Maintenance", "Analysis" to "Analysis",
-        "Settings" to "Settings", "Alerts" to "Alert centre", "Review" to "Review", "Alternator" to "Alternator", "TataData" to "Tata data", "Perf" to "Performance", "Battery" to "Battery",
+        "Settings" to "Settings", "Alerts" to "Alert centre", "Review" to "Review", "Alternator" to "Alternator", "TataData" to "Extended data", "Perf" to "Performance", "Battery" to "Battery",
         "About" to "About", "Docs" to "Documents", "Legal" to "Privacy & legal", "Perms" to "Permissions", "Health" to "Car health", "Car" to "Drive mode", "FuelAdd" to "Fill-up", "TripDetail" to "Trip details", "HUD" to "HUD", "Reports" to "Reports", "Faq" to "Help & FAQ", "Calc" to "Calculator", "Reset" to "Service reset"
     )
     /** Icon and accent colour that make each page title recognisable. */

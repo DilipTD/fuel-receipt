@@ -63,15 +63,15 @@ class AlternatorPage(a: MainActivity) : Page(a) {
             val c2 = LineChart(a, 120); c2.set(run.map { it.rpm.toFloat() }.toFloatArray(), "Engine speed", " rpm", Color.parseColor("#4FC3F7")); box.addView(c2, ui.lp(8))
         }
         if (tata) {
-            box.addView(ui.section("Tata smart alternator", Ic.BOLT))
-            box.addView(ui.tv("Setpoint, PWM duty and current are listed on the Tata data page as raw bytes until their scale is confirmed.", 12f, Ui.DIM), ui.lp(4))
-            box.addView(ui.btn("Open Tata data", Ui.CARD) { a.show("TataData") }, ui.lp(6))
+            box.addView(ui.section("Smart alternator", Ic.BOLT))
+            box.addView(ui.tv("Setpoint, PWM duty and current are listed on the Extended data page as raw bytes until their scale is confirmed.", 12f, Ui.DIM), ui.lp(4))
+            box.addView(ui.btn("Open extended data", Ui.CARD) { a.show("TataData") }, ui.lp(6))
         } else box.addView(ui.tv("Uses the battery voltage and engine data every car reports. A smart alternator may lower the voltage on purpose, so judge a steady drive, not one moment.", 12f, Ui.DIM), ui.lp(10))
         box.addView(ui.btn("Clear readings", Ui.CARD) { AltLog.clear(); sig = ""; draw() }, ui.lp(10))
     }
 }
 
-/** Tata-only: every reading from the scan-tool capture. Verified ones are decoded; the others are shown as raw bytes. */
+/** Extended (make-specific): every reading from the scan-tool capture. Verified ones are decoded; the others are shown as raw bytes. */
 class TataDataPage(a: MainActivity) : Page(a) {
     override val parent = "More"
     private lateinit var box: LinearLayout
@@ -89,9 +89,9 @@ class TataDataPage(a: MainActivity) : Page(a) {
         if (s == sig) return
         sig = s
         box.removeAllViews()
-        box.addView(ui.section("Tata data"))
+        box.addView(ui.section("Extended data"))
         if (!tata) {
-            box.addView(ui.iconCard(Ic.INFO, Ui.WARN, "For Tata vehicles only", "Set the vehicle make to Tata in the Garage. Other makes use the standard OBD readings.", Ui.CARD), ui.lp(6))
+            box.addView(ui.iconCard(Ic.INFO, Ui.WARN, "Not available for this vehicle", "These readings exist only for supported makes. Other vehicles use the standard OBD readings, shown on Live data.", Ui.CARD), ui.lp(6))
             return
         }
         if (m.state != ObdManager.State.CONNECTED) box.addView(ui.iconCard(Ic.PLUG, Ui.WARN, "Not connected", "Connect the adapter. The readings come from the engine unit (7E0) and the body unit (756).", Ui.CARD), ui.lp(6))
@@ -99,7 +99,7 @@ class TataDataPage(a: MainActivity) : Page(a) {
         for (t in TataPids.list) {
             val v = m.values[t.id]
             val shown = if (v == null) "no answer" else m.texts[t.id] ?: ("%.${t.decimals}f".format(v) + if (t.unit.isEmpty()) "" else " ${t.unit}")
-            box.addView(ui.iconCard(Ic.CHECK, if (v == null) Ui.DIM else Ui.GOOD, t.name.removeSuffix(" (Tata)"), "$shown   ·   ${t.header} DID %04X".format(t.did), Ui.CARD), ui.lp(6))
+            box.addView(ui.iconCard(Ic.CHECK, if (v == null) Ui.DIM else Ui.GOOD, t.name.removeSuffix(" (ext.)"), "$shown   ·   ${t.header} DID %04X".format(t.did), Ui.CARD), ui.lp(6))
         }
         box.addView(ui.tv("Raw readings (scale not confirmed)", 17f, Ui.WHITE, true), ui.lp(14))
         box.addView(ui.tv("Bytes are shown as the car sends them. Note the dashboard value next to the bytes, and the scale can be worked out and added.", 12f, Ui.DIM), ui.lp(4))

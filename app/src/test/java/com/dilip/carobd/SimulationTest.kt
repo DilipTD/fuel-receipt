@@ -3191,7 +3191,7 @@ class TataOdometerTest : SimBase() {
         val dv = TataPids.defs.associateBy { it.pid }
         fun dec(i: Int, vararg b: Int) = dv[0x10000 + i]!!.decode!!(b)
         if (Math.abs(dec(1, 0x83) - 13.1) < 1e-9 && dec(2, 0x4B) == 75.0 && dec(3, 0x64) == 100.0 && Math.abs(dec(4, 0x59) - 66.75) < 1e-9) Report.ok("Tata readings decode like the scan tool: 13.1 V, 75 % charge, 100 % health, 66.75 % load") else Report.bad("Tata decode wrong")
-        if (Pids.byId[0x10001]?.name?.contains("Tata") == true) Report.ok("Tata readings are in the live list") else Report.bad("Tata readings missing")
+        if (Pids.byId[0x10001]?.name?.contains("ext.") == true) Report.ok("Tata readings are in the live list") else Report.bad("Tata readings missing")
         v.make = "Maruti"; Db.saveVehicle(v); ObdManager.reloadVehicle()
         if (OdoSrc.get(v.id) == null) Report.ok("Other makes get no built-in source") else Report.bad("Source for Maruti")
         // alternator analysis
@@ -3208,15 +3208,15 @@ class TataOdometerTest : SimBase() {
         v.make = "Tata"; Db.saveVehicle(v); ObdManager.reloadVehicle()
         act.show("Alternator"); idle(200)
         fun ptxt(k: String) = allViews(act.pages[k]!!.view).filterIsInstance<android.widget.TextView>().joinToString(" | ") { it.text.toString() }
-        if (ptxt("Alternator").contains("Alternator & charging circuit") && ptxt("Alternator").contains("Tata smart alternator")) Report.ok("Alternator page opens, with the Tata smart-alternator section for Tata") else Report.bad("Alternator page: ${ptxt("Alternator").take(300)}")
+        if (ptxt("Alternator").contains("Alternator & charging circuit") && ptxt("Alternator").contains("Smart alternator")) Report.ok("Alternator page opens, with the smart-alternator section for this make") else Report.bad("Alternator page: ${ptxt("Alternator").take(300)}")
         act.show("TataData"); idle(200)
         val td = ptxt("TataData")
-        if (td.contains("Decoded readings") && td.contains("Raw readings") && td.contains("Alternator setpoint voltage") && td.contains("Odometer")) Report.ok("Tata data page lists decoded and raw readings from the capture") else Report.bad("Tata data: ${td.take(300)}")
+        if (td.contains("Decoded readings") && td.contains("Raw readings") && td.contains("Alternator setpoint voltage") && td.contains("Odometer")) Report.ok("Extended data page lists decoded and raw readings from the capture") else Report.bad("Extended: ${td.take(300)}")
         v.make = "Maruti"; Db.saveVehicle(v); ObdManager.reloadVehicle()
         act.show("TataData"); idle(200)
-        if (ptxt("TataData").contains("For Tata vehicles only")) Report.ok("Tata data page says it is for Tata only on other makes") else Report.bad("Non-Tata: ${ptxt("TataData").take(200)}")
+        if (ptxt("TataData").contains("Not available for this vehicle")) Report.ok("Extended data page says it is not available on other makes") else Report.bad("Non-Tata: ${ptxt("TataData").take(200)}")
         act.show("Alternator"); idle(200)
-        if (!ptxt("Alternator").contains("Tata smart alternator")) Report.ok("Other makes get the standard alternator page without Tata items") else Report.bad("Tata section on non-Tata")
+        if (!ptxt("Alternator").contains("Smart alternator")) Report.ok("Other makes get the standard alternator page without it") else Report.bad("Tata section on non-Tata")
         v.make = oldMake; Db.saveVehicle(v); ObdManager.reloadVehicle()
         // speed source
         fun fix(): android.location.Location = android.location.Location("gps").apply { latitude = 22.3; longitude = 69.8; speed = 10f; time = System.currentTimeMillis(); elapsedRealtimeNanos = android.os.SystemClock.elapsedRealtimeNanos() }
