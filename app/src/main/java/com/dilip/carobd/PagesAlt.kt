@@ -99,13 +99,13 @@ class TataDataPage(a: MainActivity) : Page(a) {
         for (t in TataPids.list) {
             val v = m.values[t.id]
             val shown = if (v == null) "no answer" else m.texts[t.id] ?: ("%.${t.decimals}f".format(v) + if (t.unit.isEmpty()) "" else " ${t.unit}")
-            box.addView(ui.iconCard(Ic.CHECK, if (v == null) Ui.DIM else Ui.GOOD, t.name.removeSuffix(" (ext.)"), "$shown   ·   ${t.header} DID %04X".format(t.did), Ui.CARD), ui.lp(6))
+            box.addView(ui.iconCard(Ic.CHECK, if (v == null) Ui.DIM else Ui.GOOD, t.name.removeSuffix(" (ext.)"), "$shown   ·   ${t.header} DID ${"%04X".format(t.did)}", Ui.CARD), ui.lp(6))
         }
         box.addView(ui.tv("Raw readings (scale not confirmed)", 17f, Ui.WHITE, true), ui.lp(14))
         box.addView(ui.tv("Bytes are shown as the car sends them. Note the dashboard value next to the bytes, and the scale can be worked out and added.", 12f, Ui.DIM), ui.lp(4))
         for (r in TataPids.raw) {
             val hex = TataPids.rawHex[r.did]
-            box.addView(ui.iconCard(Ic.CODE, if (hex == null) Ui.DIM else Ui.WARN, r.name, (hex ?: "no answer yet") + "   ·   ${r.header} DID %04X\n${r.hint}".format(r.did), Ui.CARD), ui.lp(6))
+            box.addView(ui.iconCard(Ic.CODE, if (hex == null) Ui.DIM else Ui.WARN, r.name, (hex ?: "no answer yet") + "   ·   ${r.header} DID ${"%04X".format(r.did)}\n${r.hint}", Ui.CARD), ui.lp(6))
         }
     }
 }
