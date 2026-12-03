@@ -2904,7 +2904,7 @@ class LimitVsActualTest : SimBase() {
         if (x.contains("Road speed limit vs actual") && x.contains("Within the limit") && x.contains("Over by more than 10") && x.contains("No limit data")) Report.ok("Trip details show the limit-vs-actual card with all four bands") else Report.bad("Card missing: ${x.take(700)}")
         val over0 = Regex("Over the limit for ([^|(]+)\\((\\d+) %").find(x)
         if (over0 != null && over0.groupValues[2] == "69") Report.ok("Time over the limit: ${over0.groupValues[1].trim()} = 69 % of the 130 s with a known limit (90 s over)") else Report.bad("Over-limit line: ${over0?.value} / ${x.take(500)}")
-        if (x.contains("Correct ›") && x.contains("Hazards you reported (1)")) Report.ok("Roads to correct and the reported hazard are listed") else Report.bad("No correct/hazard rows: ${x.take(600)}")
+        if (!x.contains("Correct ›") && !x.contains("Wrong limit?") && !x.contains("Hazards you reported")) Report.ok("Trip details no longer list roads to correct or hazards (they live in Review)") else Report.bad("Old list still shown: ${x.take(600)}")
         // your real limit for road 222 is 90: saved in the database and applied to this trip at once
         RoadData.setFix(222L, 90, "Test road", 22.3, 69.8)
         if (Db.limitFixes().any { it.way == 222L && it.limit == 90 }) Report.ok("The corrected limit is stored in the database (road 222 → 90)") else Report.bad("Not in the database: ${Db.limitFixes().size} rows")
@@ -2913,7 +2913,16 @@ class LimitVsActualTest : SimBase() {
         x = txt()
         val over1 = Regex("Over the limit for ([^|(]+)\\((\\d+) %").find(x)
         if (!x.contains("Over by more than 10") && over1 != null && over1.groupValues[2] == "46") Report.ok("After the correction road 222 is within the limit: over only 60 s = 46 %") else Report.bad("After correction: ${over1?.value} / ${x.take(600)}")
-        if (x.contains("set by you")) Report.ok("The corrected road is marked as set by you") else Report.bad("No 'set by you' mark")
+        if (!x.contains("set by you") && !x.contains("Remove all")) Report.ok("Trip details show no correction rows or Remove buttons") else Report.bad("Correction rows on trip details")
+        act.show("Review"); idle(300)
+        val rp = act.pages["Review"] as ReviewPage
+        fun rtxt() = allViews(rp.view).filterIsInstance<android.widget.TextView>().joinToString(" | ") { it.text.toString() }
+        var rx = rtxt()
+        if (rx.contains("Road speed limits") && rx.contains("set by you") && rx.contains("Hazard reports") && rx.contains("Remove all corrections")) Report.ok("Review page lists the corrected limit and the hazard") else Report.bad("Review: ${rx.take(500)}")
+        if (rp.map != null && !rp.map!!.hasRoute() && rp.map!!.pinCount() >= 2) Report.ok("Review map shows ${rp.map!!.pinCount()} pins and no trip route") else Report.bad("Review map: ${rp.map?.pinCount()} route=${rp.map?.hasRoute()}")
+        allViews(rp.view).filterIsInstance<android.widget.TextView>().first { it.text.toString() == "Remove" }.performClick(); idle(200)
+        if (Db.limitFixes().none { it.way == 222L }) Report.ok("Remove on the Review page deletes the correction") else Report.bad("Fix not removed from Review")
+        RoadData.setFix(222L, 90, "Test road", 22.3, 69.8)
         // the road assistant uses the same stored limit
         if (RoadData.effective(222L, 60) == 90 && RoadData.effective(111L, 50) == 50) Report.ok("Stored limits override the recorded ones; other roads keep theirs") else Report.bad("effective() wrong")
         RoadData.setFix(222L, null, "", 0.0, 0.0)

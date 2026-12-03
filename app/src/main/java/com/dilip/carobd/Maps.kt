@@ -129,6 +129,13 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
     private var tilt = false
     private var saveZoom = 15; private var saveCx = 0.0; private var saveCy = 0.0
     fun setPins(p: List<Triple<Double, Double, String>>) { pins = p; invalidate() }
+    private var pinsOnly = false
+    /** Map with just these pins: no route, no position dot, zoomed to show them all. */
+    fun showOnlyPins(p: List<Triple<Double, Double, String>>) {
+        pins = p; pinsOnly = true; pts = emptyList(); marks = emptyList(); me = null; loaded = true; fit(); invalidate()
+    }
+    fun pinCount() = pins.size
+    fun hasRoute() = pts.size >= 2
     fun isTilt() = tilt
 
     /** "3D" view: close zoom that follows the replay car, map turned to its heading and tilted in perspective (no buildings). */
@@ -261,6 +268,16 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
             }
             zoom = z
             cx = (wx(minLon, z) + wx(maxLon, z)) / 2; cy = (wy(minLat, z) + wy(maxLat, z)) / 2
+        } else if (pinsOnly && pins.isNotEmpty()) {
+            val minLat = pins.minOf { it.first }; val maxLat = pins.maxOf { it.first }
+            val minLon = pins.minOf { it.second }; val maxLon = pins.maxOf { it.second }
+            var z = 16
+            while (z > 3) {
+                val w = abs(wx(maxLon, z) - wx(minLon, z)); val h = abs(wy(minLat, z) - wy(maxLat, z))
+                if (w <= width - 120 * d && h <= height - 140 * d) break
+                z--
+            }
+            zoom = z; cx = (wx(minLon, z) + wx(maxLon, z)) / 2; cy = (wy(minLat, z) + wy(maxLat, z)) / 2
         } else if (me != null) {
             zoom = centerZoom; cx = wx(me!!.second, zoom); cy = wy(me!!.first, zoom)
         }
@@ -340,6 +357,7 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
                 fill.color = Color.WHITE; c.drawCircle(x, y, 8 * d, fill); fill.color = Color.parseColor("#2F7BFF"); c.drawCircle(x, y, 5.5f * d, fill)
             }
         }
+        if (pts.size < 2) for ((i, pn) in pins.withIndex()) { val (x, y) = px(pn.first, pn.second); drawPin(c, x, y, pn.third, i == selPin, false) }
         me?.let { (la, lo) ->
             val (x, y) = px(la, lo)
             fill.color = Color.argb(60, 47, 123, 255); c.drawCircle(x, y, 22 * d, fill)

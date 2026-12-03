@@ -106,6 +106,7 @@ class MorePage(a: MainActivity) : Page(a) {
             Triple("Maintenance", Ui.WARN) { a.show("Maint") },
             Triple("Garage", Ui.ACC) { a.show("Garage") },
             Triple(if (alertN > 0) "Alerts ($alertN)" else "Alerts", Ui.PINK) { a.show("Alerts") },
+            Triple("Review map", Ui.GOOD) { a.show("Review") },
             Triple("Performance", Ui.CYAN) { a.show("Perf") },
             Triple("Battery", Ui.GOOD) { a.show("Battery") },
             Triple("HUD", Ui.ACC) { a.show("HUD") },

@@ -448,7 +448,6 @@ class TripDetailPage(a: MainActivity) : Page(a) {
 
         box.addView(speedProfile(track), ui.lp(6))
         box.addView(limitReport(track), ui.lp(6))
-        hazardRows(t)?.let { box.addView(it, ui.lp(6)) }
 
         val spdChart = LineChart(a)
         spdChart.set(track.map { Units.spd(it.speed).toFloat() }.toFloatArray(), "Speed", " " + Units.spdLabel, Color.parseColor("#4FC3F7"))
@@ -580,72 +579,6 @@ class TripDetailPage(a: MainActivity) : Page(a) {
             addView(ui.tv(names[i], 15f, Ui.WHITE), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             addView(ui.tv("${ui.hms(sec[i])} · ${ui.dist(km[i], 1)}", 14f, Ui.WHITE))
         })
-        val worst = segs.entries.filter { it.value.over >= 5 || RoadData.fix(it.key) != null }.sortedByDescending { it.value.over }.take(6)
-        if (worst.isNotEmpty()) {
-            root.addView(ui.tv("Wrong limit? Tap a road and set the real one. It is saved in the database and used from now on, here and in the road assistant.", 12f, Ui.DIM), ui.lp(8))
-            for ((wid, sg) in worst) {
-                val tv = ui.tv("", 14f, Ui.WHITE)
-                val mine = RoadData.fix(wid) != null
-                val row = LinearLayout(a).apply {
-                    gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(0, ui.dp(8), 0, ui.dp(8))
-                    addView(ui.vbox().apply {
-                        addView(tv)
-                        addView(ui.tv("Limit ${Units.sStr(sg.limit.toDouble())}${if (mine) " · set by you" else ""} · over for ${ui.hms(sg.over)}", 12f, if (mine) Ui.GOOD else Ui.DIM))
-                    }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-                    if (mine) addView(ui.tv("Remove", 14f, Ui.BAD, true).apply {
-                        setPadding(ui.dp(10), ui.dp(8), ui.dp(14), ui.dp(8))
-                        setOnClickListener { RoadData.setFix(wid, null, "", sg.lat, sg.lon); RoadAssist.reloadUserData(); ui.toast("Correction removed"); onShow() }
-                    })
-                    addView(ui.tv("Correct ›", 14f, Ui.ACC, true))
-                    setOnClickListener { correctDialog(wid, sg.limit, sg.lat, sg.lon) }
-                }
-                tv.text = "Road segment"
-                if (sg.lat != 0.0) Geo.name(a, sg.lat, sg.lon) { tv.text = "Road near $it" }
-                root.addView(row)
-            }
-            val mineAll = worst.filter { RoadData.fix(it.key) != null }
-            if (mineAll.size >= 2) root.addView(ui.btn("Remove all ${mineAll.size} corrections listed here", Ui.CARD) {
-                AlertDialog.Builder(a).setTitle("Remove ${mineAll.size} corrected limits?").setMessage("The roads go back to the limit from the saved map. Nothing else is deleted.")
-                    .setPositiveButton("Remove") { _, _ -> mineAll.forEach { RoadData.setFix(it.key, null, "", it.value.lat, it.value.lon) }; RoadAssist.reloadUserData(); onShow() }
-                    .setNegativeButton("Cancel", null).show()
-            }, ui.lp(8))
-        }
-        return root
-    }
-
-    private fun correctDialog(wid: Long, current: Int, lat: Double, lon: Double) {
-        val opts = listOf(20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120)
-        val items = opts.map { Units.sStr(it.toDouble()) }.toMutableList()
-        val mine = RoadData.fix(wid) != null
-        if (mine) items.add("Remove my correction")
-        AlertDialog.Builder(a).setTitle("Real speed limit here (now ${Units.sStr(current.toDouble())})").setItems(items.toTypedArray()) { _, k ->
-            if (k < opts.size) { RoadData.setFix(wid, opts[k], "", lat, lon); ui.toast("Saved – ${Units.sStr(opts[k].toDouble())} on this road") }
-            else { RoadData.setFix(wid, null, "", lat, lon); ui.toast("Correction removed") }
-            RoadAssist.reloadUserData()
-            onShow()
-        }.show()
-    }
-
-    /** Hazards you reported during this drive, from the database; tap one to delete it. */
-    private fun hazardRows(t: Trip): View? {
-        val end = if (t.end > 0) t.end else t.start + 3_600_000L
-        val list = RoadData.hazardList().filter { it.t in (t.start - 60_000)..(end + 120_000) }
-        if (list.isEmpty()) return null
-        val root = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; background = ui.rounded(Ui.CARD, 20); setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(10)) }
-        root.addView(ui.tv("Hazards you reported (${list.size})", 18f, Ui.WHITE, true))
-        for (h in list) {
-            val tv = ui.tv("", 12f, Ui.DIM)
-            tv.text = ui.date(h.t, "HH:mm:ss")
-            root.addView(LinearLayout(a).apply {
-                gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(0, ui.dp(8), 0, ui.dp(8))
-                addView(ui.vbox().apply { addView(ui.tv(h.label.ifEmpty { RoadAssist.labelFor(h.kind) }, 15f, Ui.WHITE)); addView(tv) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-                addView(ui.tv("Delete", 14f, Ui.BAD, true))
-                setOnClickListener {
-                    AlertDialog.Builder(a).setTitle("Delete this hazard report?").setPositiveButton("Delete") { _, _ -> RoadData.deleteHazard(h.id); RoadAssist.reloadUserData(); onShow() }.setNegativeButton("Cancel", null).show()
-                }
-            })
-            Geo.name(a, h.lat, h.lon) { tv.text = ui.date(h.t, "HH:mm:ss") + " · " + it }
-        }
         return root
     }
 
