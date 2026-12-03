@@ -101,25 +101,46 @@ object AltUi {
             t.getOrNull(0)?.let { d -> m.values[d.id]?.let { x -> val (l, n) = voltVerdict(x); ps.add(P(Ic.BOLT, "Battery supply voltage", "%.1f V".format(x), l, n)) } ?: noData(Ic.BOLT, "Battery supply voltage") }
             t.getOrNull(1)?.let { d -> m.values[d.id]?.let { x -> ps.add(P(Ic.BATTERY, "Battery state of charge", "%.0f %%".format(x), if (x < 30) 2 else if (x < 60) 1 else 0, if (x < 30) "Very low charge: drive a long way or charge it." else if (x < 60) "Moderate charge; a longer drive will top it up." else "Well charged.")) } ?: noData(Ic.BATTERY, "Battery state of charge") }
             t.getOrNull(2)?.let { d -> m.values[d.id]?.let { x -> ps.add(P(Ic.SHIELD, "Battery state of health", "%.0f %%".format(x), if (x < 60) 2 else if (x < 80) 1 else 0, if (x < 60) "Battery is worn out: plan a replacement." else if (x < 80) "Ageing: capacity is dropping." else "Healthy battery.")) } ?: noData(Ic.SHIELD, "Battery state of health") }
-            for (rw in TataPids.raw.filter { it.did in listOf(0x12D6, 0x12EA, 0x12EE, 0x12DA, 0x12F4) }) {
-                val hx = TataPids.rawHex[rw.did]
-                if (hx == null) noData(Ic.CODE, rw.name)
-                else ps.add(P(Ic.CODE, rw.name, hx, -2, "Raw bytes. They are not turned into a reading until the scale is confirmed. Compare them with the car on and off."))
-            }
         }
         val known = ps.filter { it.lvl >= 0 }
         val worst = known.maxOfOrNull { it.lvl } ?: 0
         val bad = known.count { it.lvl == 2 }; val warn = known.count { it.lvl == 1 }
-        box.addView(ui.iconCard(if (known.isEmpty()) Ic.INFO else if (worst == 0) Ic.CHECK else Ic.WARN, if (known.isEmpty()) Ui.CYAN else lvlColor(worst),
-            if (known.isEmpty()) "No readings yet" else "Verdict: " + when (worst) { 0 -> "all readings normal"; 1 -> "$warn to check"; else -> "$bad problem" + (if (bad > 1) "s" else "") + (if (warn > 0) ", $warn to check" else "") },
-            if (known.isEmpty()) "Connect the adapter and start the engine." else (if (running) "Engine running: judged as a charging test." else "Engine off: judged as a resting battery.") + " ${known.size} of ${ps.size} readings available.", Ui.CARD), ui.lp(6))
-        for (q in ps) {
-            val col = when (q.lvl) { -1 -> Ui.DIM; -2 -> Ui.VIOLET; else -> lvlColor(q.lvl) }
-            val tag = when (q.lvl) { -1 -> "No data"; -2 -> "Raw"; 0 -> "OK"; 1 -> "Check"; else -> "Fault" }
-            box.addView(ui.iconCard(q.ic, col, q.name + " · " + (q.value ?: "--") + " · " + tag, q.note, Ui.CARD), ui.lp(6))
+        val vc = if (known.isEmpty()) Ui.CYAN else lvlColor(worst)
+        box.addView(LinearLayout(a).apply {
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            background = ui.outlined(Color.argb(46, Color.red(vc), Color.green(vc), Color.blue(vc)), vc, 16, 2)
+            setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12))
+            addView(ui.badge(if (known.isEmpty()) Ic.INFO else if (worst == 0) Ic.CHECK else Ic.WARN, vc, 40), LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { rightMargin = ui.dp(12) })
+            addView(LinearLayout(a).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(ui.tv(if (known.isEmpty()) "No readings yet" else when (worst) { 0 -> "All normal"; 1 -> "$warn to check"; else -> "$bad fault" + (if (bad > 1) "s" else "") + (if (warn > 0) " · $warn to check" else "") }, 18f, vc, true))
+                addView(ui.tv(if (known.isEmpty()) "Connect the adapter and start the engine." else (if (running) "Engine running: charging test" else "Engine off: resting battery") + " · ${known.size} readings", 12f, Ui.DIM))
+            }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        }, ui.lp(8))
+        val short = mapOf("Adapter voltage" to "ADAPTER", "Engine unit voltage (42)" to "ECU VOLT", "Engine speed (0C)" to "RPM", "Calculated load (04)" to "LOAD",
+            "Absolute load (43)" to "ABS LOAD", "Coolant (05)" to "COOLANT", "Intake air (0F)" to "INTAKE", "Ambient (46)" to "AMBIENT", "Oil temperature (5C)" to "OIL",
+            "Battery supply voltage" to "SUPPLY", "Battery state of charge" to "CHARGE", "Battery state of health" to "HEALTH")
+        val tiles = known.filter { it.lvl >= 0 }.map { q ->
+            val col = lvlColor(q.lvl)
+            val tag = when (q.lvl) { 0 -> "OK"; 1 -> "CHECK"; else -> "FAULT" }
+            LinearLayout(a).apply {
+                orientation = LinearLayout.VERTICAL
+                background = ui.outlined(Color.argb(40, Color.red(col), Color.green(col), Color.blue(col)), col, 16, 2)
+                setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10))
+                addView(LinearLayout(a).apply {
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    addView(ui.iconView(q.ic, col, 16), LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)).apply { rightMargin = ui.dp(6) })
+                    addView(ui.tv(short[q.name] ?: q.name.uppercase(), 11f, Ui.DIM, true), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                    addView(ui.tv(tag, 10f, col, true))
+                })
+                addView(ui.tv(q.value ?: "--", 22f, Color.WHITE, true), ui.lp(4))
+                addView(ui.tv(q.note, 11f, col), ui.lp(2))
+            }
         }
-        if (tata) box.addView(ui.tv("The smart-alternator values (setpoint, PWM duty, current) are raw bytes until their scale is confirmed. All raw readings are on the Extended data page.", 11.5f, Ui.DIM), ui.lp(4))
-        else box.addView(ui.tv("Uses the battery voltage and engine data every car reports. A smart alternator may lower the voltage on purpose, so judge a steady drive, not one moment.", 11.5f, Ui.DIM), ui.lp(4))
+        tiles.chunked(2).forEach { pair ->
+            box.addView(ui.grid(*(pair + (if (pair.size == 1) listOf<View>(View(a)) else emptyList())).toTypedArray()), ui.lp(8))
+        }
+        box.addView(ui.tv("Uses the battery voltage and engine data every car reports. A smart alternator may lower the voltage on purpose, so judge a steady drive, not one moment.", 11.5f, Ui.DIM), ui.lp(4))
         box.addView(ui.btn("Clear readings", Ui.CARD) { AltLog.clear(); draw(a, ui, box, "", true) }, ui.lp(10))
         return s
     }
