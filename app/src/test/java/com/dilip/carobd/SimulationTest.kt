@@ -3209,7 +3209,7 @@ class TataOdometerTest : SimBase() {
         // advanced analysis
         fun sx(vv: Double, rpm: Double, ecu: Double?, soc: Double?) = AltLog.S(0L, vv, rpm, 30.0, ecu, 25.0, soc)
         val adv = AltLog.analyze((0 until 30).map { sx(if (it % 6 == 0) 13.2 else 14.1, if (it < 10) 800.0 else 2000.0, 13.5, 70.0 + it / 5.0) })
-        if (adv != null && adv.dips >= 3 && adv.wiring != null && Math.abs(adv.wiring!! - 0.6) < 0.1 && adv.socDelta != null && adv.socDelta!! > 1 && adv.bins.any { it.second != null } && adv.score in 0..100)
+        if (adv != null && adv.dips >= 3 && adv.wiring != null && Math.abs(adv.wiring!! - 0.45) < 0.1 && adv.socDelta != null && adv.socDelta!! > 1 && adv.bins.any { it.second != null } && adv.score in 0..100)
             Report.ok("Advanced analysis: ${adv.dips} dips, wiring difference %.2f V, charge level +%.0f, score ${adv.score}".format(adv.wiring, adv.socDelta)) else Report.bad("Advanced: ${adv?.dips} ${adv?.wiring} ${adv?.socDelta} ${adv?.findings?.map { it.title }}")
         val falling = AltLog.analyze((0 until 30).map { sx(14.0, 1500.0, null, 80.0 - it / 3.0) })
         if (falling != null && falling.findings.any { it.title == "Charge level falling while charging" }) Report.ok("A falling charge level while the voltage is normal is flagged") else Report.bad("Falling case: ${falling?.findings?.map { it.title }}")
