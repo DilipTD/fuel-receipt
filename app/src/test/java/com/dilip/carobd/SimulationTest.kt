@@ -3186,6 +3186,15 @@ class TataOdometerTest : SimBase() {
         v.make = "Maruti"; Db.saveVehicle(v); ObdManager.reloadVehicle()
         if (OdoSrc.get(v.id) == null) Report.ok("Other makes get no built-in source") else Report.bad("Source for Maruti")
         v.make = oldMake; Db.saveVehicle(v); ObdManager.reloadVehicle()
+        // speed source
+        fun fix(): android.location.Location = android.location.Location("gps").apply { latitude = 22.3; longitude = 69.8; speed = 10f; time = System.currentTimeMillis(); elapsedRealtimeNanos = android.os.SystemClock.elapsedRealtimeNanos() }
+        val oldSrc = Prefs.speedSource
+        ObdManager.values[0x0D] = 5.0
+        Prefs.speedSource = "car"; ObdManager.onGps(fix())
+        if (ObdManager.values[0x0D] == 5.0) Report.ok("Speed source Car: GPS does not change the speed") else Report.bad("Car source changed: ${ObdManager.values[0x0D]}")
+        Prefs.speedSource = "gps"; ObdManager.onGps(fix())
+        if (Math.abs((ObdManager.values[0x0D] ?: 0.0) - 36.0) < 0.01) Report.ok("Speed source GPS: 10 m/s shows 36 km/h") else Report.bad("GPS source: ${ObdManager.values[0x0D]}")
+        Prefs.speedSource = oldSrc; ObdManager.values.remove(0x0D)
         Report.flush("Tata odometer")
     }
 }

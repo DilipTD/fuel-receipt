@@ -268,6 +268,9 @@ object Prefs {
         set(v) = putD("spdCorr", v)
     var distMethod: String get() = sp.getString("distMethod", "ECU") ?: "ECU"
         set(v) = sp.edit().putString("distMethod", v).apply()
+    /** Where the vehicle speed comes from: "car" (OBD), "gps" or "auto" (car when it reports speed, else GPS). */
+    var speedSource: String get() = sp.getString("speedSource", "car") ?: "car"
+        set(v) = sp.edit().putString("speedSource", v).apply()
     var voltMethod: String get() = sp.getString("voltMethod", "ADAPTER") ?: "ADAPTER"
         set(v) = sp.edit().putString("voltMethod", v).apply()
     var reportFormat: String

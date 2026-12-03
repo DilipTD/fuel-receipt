@@ -97,6 +97,10 @@ class SettingsPage(a: MainActivity) : Page(a) {
 
     private fun corrections() {
         body.addView(ui.section("Corrections", Ic.SLIDERS))
+        body.addView(spinner("Vehicle speed from", listOf("Car (OBD)", "GPS", "Auto (car, else GPS)"), listOf("car", "gps", "auto").indexOf(Prefs.speedSource).coerceAtLeast(0)) {
+            Prefs.speedSource = listOf("car", "gps", "auto")[it]
+        }, ui.lp(8))
+        hint("Car uses the speed the car reports over OBD. GPS uses the phone's GPS speed (works without the adapter). Auto uses the car's speed and falls back to GPS if the car does not report it.")
         body.addView(num("Speed correction (%)", "%.1f".format(java.util.Locale.US, Prefs.speedCorrPct)) { Prefs.speedCorrPct = it.coerceIn(-30.0, 30.0) }, ui.lp(8))
         hint("Scales the ECU speed. Use a positive value if the car shows less than the true (GPS) speed, e.g. with larger tyres.")
         body.addView(spinner("Distance measurement", listOf("ECU speed (vehicle speed PID)", "GPS speed"), if (Prefs.distMethod == "GPS") 1 else 0) {

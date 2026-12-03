@@ -663,6 +663,8 @@ object ObdManager {
     }
 
     fun onGps(l: Location) {
+        val src = Prefs.speedSource
+        if (src == "gps" || (src == "auto" && 0x0D !in supported)) values[0x0D] = l.speed * 3.6
         engine.onGps(l, values[0x0D])
     }
 
@@ -707,7 +709,10 @@ object ObdManager {
             }
             def.decode?.let {
                 var v = it(d)
-                if (p == 0x0D) v *= 1.0 + Prefs.speedCorrPct / 100.0
+                if (p == 0x0D) {
+                    v *= 1.0 + Prefs.speedCorrPct / 100.0
+                    if (Prefs.speedSource == "gps") Gps.fresh()?.let { v = it.speed * 3.6 }
+                }
                 if (p == 0x42 && Prefs.voltMethod == "ECU") recordVolt(v, true)
                 values[p] = v
                 if (p == 0xA6 && v > 0) updateOdometer(v)
