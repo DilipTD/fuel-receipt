@@ -195,6 +195,48 @@ object Mqtt {
         c.publish("$disc/device_tracker/$id/location/config", tr.toString(), true)
     }
 
+    private var extraAt = 0L; private var pidsAt = 0L; private val sigs = HashMap<String, String>()
+    private fun putIfChanged(cl: MqttClient, topic: String, js: String, retain: Boolean) {
+        if (sigs[topic] == js) return
+        sigs[topic] = js; cl.publish(topic, js, retain); sent++
+    }
+
+    /** Every OBD reading the car reports (name, value, unit), for the dashboard's OBD Data table. */
+    private fun pidsJson(): String {
+        val m = ObdManager; val a = JSONArray()
+        if (m.state != ObdManager.State.CONNECTED) return a.toString()
+        m.batteryV?.let { a.put(JSONObject().put("a", "Adapter").put("n", "Adapter voltage").put("v", "%.2f".format(java.util.Locale.US, it)).put("u", "V")) }
+        val sup = m.supported
+        for (d in Pids.list) {
+            if (d.pid >= 0x10000 || Pids.isBitmap(d.pid) || (sup.isNotEmpty() && d.pid !in sup)) continue
+            val v = m.values[d.pid]; val t = m.texts[d.pid]
+            if (v == null && t == null) continue
+            a.put(JSONObject().put("a", "01 %02X".format(d.pid)).put("n", d.name).put("v", if (t != null && v == null) t else "%.${d.decimals}f".format(java.util.Locale.US, v ?: 0.0)).put("u", d.unit))
+        }
+        return a.toString()
+    }
+
+    /** Slower data: health checks, alerts and fuel log. */
+    private fun extras(cl: MqttClient, now: Long) {
+        if (now - extraAt < 60_000 && sigs.containsKey(base() + "/health")) return
+        extraAt = now; val b = base(); val veh = ObdManager.vehicle
+        try {
+            val h = HealthScore.compute(); val items = JSONArray()
+            for (i in h.items) items.put(JSONObject().put("n", i.name).put("s", i.status).put("d", i.detail))
+            putIfChanged(cl, "$b/health", JSONObject().put("score", h.score).put("items", items).toString(), true)
+        } catch (_: Exception) {}
+        try {
+            val al = JSONArray()
+            for (r in Db.alerts(40).filter { it.vehicleId == veh.id }) al.put(JSONObject().put("t", r.t).put("l", r.level).put("title", r.title).put("text", r.text))
+            putIfChanged(cl, "$b/alerts", al.toString(), true)
+        } catch (_: Exception) {}
+        try {
+            val fl = Db.fuelLogs(veh.id).sortedByDescending { it.t }.take(25); val fa = JSONArray()
+            for (f in fl) fa.put(JSONObject().put("t", f.t).put("odo", f.odo).put("qty", f.qty).put("cost", f.cost).put("full", f.full).put("station", f.station))
+            putIfChanged(cl, "$b/fuel", fa.toString(), true)
+        } catch (_: Exception) {}
+    }
+
     private var tripsAt = 0L; private var tripsSig = ""
     /** Retained summary of the car and its last trips, so a web dashboard opened later still shows them. */
     private fun history(cl: MqttClient, now: Long, force: Boolean) {
@@ -206,7 +248,10 @@ object Mqtt {
         for (t in list) arr.put(JSONObject().put("id", t.id).put("start", t.start).put("end", t.end)
             .put("km", Math.round(t.distanceKm * 100) / 100.0).put("fuel", Math.round(t.fuel * 100) / 100.0)
             .put("max", Math.round(t.maxSpeed)).put("idle", Math.round(t.idleS)).put("moving", Math.round(t.movingS))
-            .put("over", t.overspeed).put("brake", t.hardBrake + t.suddenBrake).put("acc", t.rapidAcc))
+            .put("over", t.overspeed).put("brake", t.hardBrake + t.suddenBrake).put("acc", t.rapidAcc)
+            .put("rpm", Math.round(t.maxRpm)).put("cool", Math.round(t.maxCoolant)).put("idleFuel", Math.round(t.idleFuel * 100) / 100.0)
+            .put("corner", t.corner).put("overS", Math.round(t.overspeedS)).put("rev", t.overRev).put("best0100", Math.round(t.best0100 * 10) / 10.0)
+            .put("fs", Math.round(t.fuelStartPct)).put("fe", Math.round(t.fuelEndPct)).put("price", t.fuelPrice))
         val js = arr.toString()
         if (force || js != tripsSig) { cl.publish("$b/trips", js, true); tripsSig = js; sent++ }
         cl.publish("$b/info", JSONObject().put("name", veh.name.ifBlank { "Car" }).put("make", veh.make).put("model", veh.model)
@@ -228,14 +273,15 @@ object Mqtt {
                     status = "Connecting to ${Prefs.mqttHost}…"
                     val n = newClient(); val err = n.connect()
                     if (err != null) { status = "Error: $err – retrying"; sleepMs(backoff); backoff = minOf(backoff * 2, 60_000); continue }
-                    c = n; backoff = 3000; last.clear(); lastT.clear(); discVid = -1; lastLoc = ""
+                    c = n; backoff = 3000; last.clear(); lastT.clear(); discVid = -1; lastLoc = ""; sigs.clear(); tripsSig = ""; extraAt = 0L
                 }
                 val cl: MqttClient = c
                 if (discVid != ObdManager.vehicle.id || resend) {
                     resend = false; discovery(cl); discVid = ObdManager.vehicle.id; cl.publish(base() + "/availability", "online", true)
                 }
                 val now = System.currentTimeMillis(); val b = base()
-                history(cl, now, last.isEmpty())
+                history(cl, now, last.isEmpty()); extras(cl, now)
+                if (now - pidsAt >= 3000) { pidsAt = now; putIfChanged(cl, "$b/pids", pidsJson(), false) }
                 for ((k, v) in snapshot()) {
                     if (last[k] != v || now - (lastT[k] ?: 0L) > 60_000) { cl.publish("$b/$k", v, false); last[k] = v; lastT[k] = now; sent++ }
                 }
