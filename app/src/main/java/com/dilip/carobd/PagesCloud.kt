@@ -40,7 +40,7 @@ class CloudPage(a: MainActivity) : Page(a) {
         box.addView(ui.btn("Use free public server", Ui.GOOD) {
             Prefs.mqttHost = "broker.emqx.io"; Prefs.mqttPort = 8883; Prefs.mqttTls = true; Prefs.dashWsPort = 8084
             Prefs.mqttUser = ""; Prefs.mqttPass = ""; Prefs.mqttBase = "carobd-" + Prefs.dashToken; Prefs.mqttOn = true; if (Prefs.mqttSec > 5) Prefs.mqttSec = 5
-            Mqtt.apply(a); ui.toast("Connecting…"); box.postDelayed({ draw() }, 2500)
+            Mqtt.apply(a); ui.toast("Connecting…"); draw(); box.postDelayed({ draw() }, 2500)
         }, ui.lp(6))
         if (Prefs.mqttHost.isNotBlank()) {
             val code = pairing()
