@@ -181,16 +181,8 @@ class RoadPage(a: MainActivity) : Page(a) {
             } }
         }
         box.addView(sw("Road assistant (works in background)", Prefs.roadAssist) { Prefs.roadAssist = it }, ui.lp(4))
-        val modeNames = listOf("always" to "Always on – works without the ELM327 adapter", "elm" to "Only when the ELM327 adapter is connected")
-        box.addView(ui.iconCard(Ic.PLUG, Ui.CYAN, "Road assistant mode", "Now: ${RoadAssist.modeText()}"), ui.lp(4))
-        box.addView(ui.btn("Mode: " + modeNames.first { it.first == Prefs.roadMode }.second, Ui.CARD) {}.also { bt ->
-            bt.setOnClickListener {
-                android.app.AlertDialog.Builder(a).setTitle("Run the road assistant")
-                    .setSingleChoiceItems(modeNames.map { it.second }.toTypedArray(), modeNames.indexOfFirst { it.first == Prefs.roadMode }) { d, i ->
-                        Prefs.roadMode = modeNames[i].first; bt.text = "Mode: " + modeNames[i].second; d.dismiss(); onShow()
-                    }.setNegativeButton("Close", null).show()
-            }
-        }, ui.lp(4))
+        box.addView(ui.iconCard(Ic.PLUG, Ui.CYAN, "Runs with the ELM327 adapter", "Now: ${RoadAssist.modeText()}. The road assistant and GPS are off while the adapter is not connected."), ui.lp(4))
+        if (Prefs.trafficKey.isNotEmpty()) box.addView(ui.tv("TomTom speed limits: ${TomLimit.status}. Used only for roads with no real limit on the saved map; each answer is stored in the database (up to ${TomLimit.DAILY_CAP} a day).", 11.5f, Ui.DIM), ui.lp(4))
         val srcNames = listOf("map" to "Real limit only: camera signs + limit marked on the map (recommended)", "est" to "Also estimate by road type when none is marked", "signs" to "Camera signs only (German-standard signs)")
         box.addView(ui.btn("Speed limit from: " + srcNames.first { it.first == Prefs.limitSource }.second, Ui.CARD) {}.also { bt ->
             bt.setOnClickListener {

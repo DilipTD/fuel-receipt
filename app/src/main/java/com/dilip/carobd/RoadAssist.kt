@@ -216,7 +216,7 @@ object RoadAssist {
     } catch (_: Exception) { emptyList() }
 
     /** Road assistant runs always (works alone on GPS + offline map) or only while the ELM327 adapter is connected. */
-    fun active(): Boolean = Prefs.roadAssist && Pro.isPro() && (Prefs.roadMode == "always" || ObdManager.state == ObdManager.State.CONNECTED)
+    fun active(): Boolean = Prefs.roadAssist && Pro.isPro() && (Prefs.roadMode == "always" || ObdManager.state == ObdManager.State.CONNECTED)  // "always" is only kept for tests; the app default and the only choice is "elm"
 
     fun modeText(): String = when {
         !Prefs.roadAssist -> "Off"
@@ -761,6 +761,7 @@ object RoadAssist {
             pv.source in setOf("osm", "cam", "you") && sameRoad && now - pv.fetched < 60_000
         val lm = if (keep) Lim(pv!!.limit, min(pv.conf, 80), "Kept from the previous section of the same road (no limit marked on this one)", pv.source) else lim
         info = Info(best.name, best.ref, best.hw, lm.limit, lm.src == "est" || lm.src == "adv", now, lm.src, best.id, lm.conf, lm.basis, best.lanes, best.oneway, best.lit, cand.near >= 14)
+        try { TomLimit.maybe(lat, lon, best.id, lm.limit, lm.src == "est" || lm.src == "adv") } catch (_: Throwable) {}
         if (!busy) status = if (covered(lat, lon, 0.0, true)) "Tracking" else "Tracking (saved map)"
         if (changed || now - aheadT > 1200) { aheadT = now; lookAhead(snap, best, hd) }
     }

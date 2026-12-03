@@ -3125,6 +3125,18 @@ class TomTomKeyMessagesTest : SimBase() {
         val acc = Traffic.parseIncidents(body.replace("\"iconCategory\":9", "\"iconCategory\":0"), la0, lo0, 0.0)
         if (acc != null && acc.kind == "Accident" && acc.severe && acc.distM in 1180..1260) Report.ok("An accident given as a line is read from its first point and flagged severe") else Report.bad("Accident: ${acc?.kind} ${acc?.distM}")
         if (Traffic.parseIncidents(body, la0, lo0, 180.0)?.kind == "Accident") Report.ok("Driving the other way, only the incident now ahead is reported") else Report.bad("Reverse heading: ${Traffic.parseIncidents(body, la0, lo0, 180.0)?.kind}")
+        val snap = """{"projectedPoints":[],"route":[{"type":"Feature","geometry":{"type":"LineString","coordinates":[]},"properties":{"id":"a","speedLimits":{"value":60,"unit":"kmph","type":"Recommended"}}},{"type":"Feature","geometry":{"type":"LineString","coordinates":[]},"properties":{"id":"b","speedLimits":{"value":50,"unit":"kmph","type":"Maximum"}}}]}"""
+        if (TomLimit.parseLimit(snap) == 50) Report.ok("Snap to Roads answer: the Maximum limit (50) is read, the Recommended one is ignored") else Report.bad("Snap limit ${TomLimit.parseLimit(snap)}")
+        if (TomLimit.parseLimit(snap.replace("kmph", "mph").replace("Recommended", "Maximum")) == 97) Report.ok("A limit in mph is converted to km/h (60 mph = 97)") else Report.bad("mph conversion")
+        if (TomLimit.parseLimit("{\"route\":[{\"properties\":{}}]}") == null && TomLimit.parseLimit("not json") == null) Report.ok("No limit / bad answer gives nothing and no crash") else Report.bad("Empty snap answer")
+        val u = TomLimit.url("K", 12.9, 77.5, 12.901, 77.501)
+        if (u.contains("points=77.500000,12.900000;77.501000,12.901000") && u.contains("speedLimits")) Report.ok("Snap to Roads request uses lon,lat pairs and asks for speedLimits") else Report.bad("URL: $u")
+        // fresh install default: only with the adapter
+        val sp0 = org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("car_obd", 0)
+        sp0.edit().remove("roadMode").apply()
+        if (Prefs.roadMode == "elm") Report.ok("Road assistant default is 'only with the ELM327 adapter'") else Report.bad("Default mode ${Prefs.roadMode}")
+        Prefs.roadMode = "elm"; Prefs.roadAssist = true
+        if (!RoadAssist.active()) Report.ok("Road assistant is off while the adapter is not connected") else Report.bad("Road assistant active without adapter")
         Prefs.trafficKey = "abc"; act.show("Road"); idle(300)
         val x = allViews(act.pages["Road"]!!.view).filterIsInstance<android.widget.TextView>().joinToString(" | ") { it.text.toString() }
         if (x.contains("TomTom: ")) Report.ok("Road page shows the TomTom status line once a key is set") else Report.bad("No TomTom status line: ${x.take(300)}")

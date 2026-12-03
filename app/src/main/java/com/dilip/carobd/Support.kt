@@ -24,6 +24,8 @@ object Prefs {
     fun init(ctx: Context) {
         val app = ctx.applicationContext
         if (!::sp.isInitialized || spApp !== app) { sp = app.getSharedPreferences("car_obd", Context.MODE_PRIVATE); spApp = app }
+        // one time: the road assistant now runs only while the ELM327 adapter is connected
+        if (!sp.getBoolean("roadModeElmV1", false)) sp.edit().putString("roadMode", "elm").putBoolean("roadModeElmV1", true).apply()
     }
 
     private fun dbl(k: String, def: Double) = sp.getString(k, null)?.toDoubleOrNull() ?: def
@@ -58,6 +60,8 @@ object Prefs {
     var replaySpeed: Int get() = sp.getInt("replaySpeed", 11); set(v) = sp.edit().putInt("replaySpeed", v).apply()
     var trafficKey: String get() = sp.getString("trafficKey", "") ?: ""
         set(v) = sp.edit().putString("trafficKey", v.trim()).apply()
+    var tomDay: String get() = sp.getString("tomDay", "") ?: ""; set(v) = sp.edit().putString("tomDay", v).apply()
+    var tomCount: Int get() = sp.getInt("tomCount", 0); set(v) = sp.edit().putInt("tomCount", v).apply()
     var alertTraffic: Boolean get() = b("alertTraffic", true)
         set(v) = putB("alertTraffic", v)
     var roadHazards: Boolean get() = b("roadHazards", true)
@@ -187,7 +191,7 @@ object Prefs {
         get() = sp.getString("roadRules", "auto") ?: "auto"
         set(v) = sp.edit().putString("roadRules", v).apply()
     var roadMode: String
-        get() = sp.getString("roadMode", "always") ?: "always"
+        get() = sp.getString("roadMode", "elm") ?: "elm"
         set(v) = sp.edit().putString("roadMode", v).apply()
     var adasDep: Int      // lane departure sensitivity: offset in % of lane width that triggers the warning (20 = sensitive, 40 = relaxed)
         get() = sp.getInt("adasDep", 22)
