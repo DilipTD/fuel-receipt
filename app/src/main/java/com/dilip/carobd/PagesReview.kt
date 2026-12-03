@@ -19,15 +19,19 @@ class ReviewPage(a: MainActivity) : Page(a) {
     private var keepView = false
     /** Index of each listed fix / hazard on the map (fixes first, then hazards). */
     private val fixPin = HashMap<Long, Int>(); private val hazPin = HashMap<Long, Int>()
+    private var showSaved = false
 
     override fun build(): View { box = ui.col(); scroll = ui.scroll(box) as ScrollView; return scroll }
 
     override fun onShow() {
         box.removeAllViews(); fixPin.clear(); hazPin.clear()
-        val all = RoadData.allFixes()
+        val rev = Prefs.reviewedKeys
+        val allFixes = RoadData.allFixes(); val allHaz = RoadData.hazardList()
+        val savedN = allFixes.count { "f${it.way}" in rev } + allHaz.count { "h${it.id}" in rev }
+        val all = if (showSaved) allFixes else allFixes.filter { "f${it.way}" !in rev }
         val groups = all.filter { it.road.startsWith("span:") }.groupBy { it.road }
         val fixes = all.filter { !it.road.startsWith("span:") } + groups.values.map { it.first() }
-        val haz = RoadData.hazardList()
+        val haz = if (showSaved) allHaz else allHaz.filter { "h${it.id}" !in rev }
         box.addView(ui.section("🗺 Review map corrections"))
         val signs = ArrayList<TileMapView.SignPin>()
         for (f in fixes) if (f.lat != 0.0 || f.lon != 0.0) { fixPin[f.way] = signs.size; signs += TileMapView.SignPin(f.lat, f.lon, "limit", f.limit, "Limit ${Units.sStr(f.limit.toDouble())}") }
@@ -40,7 +44,12 @@ class ReviewPage(a: MainActivity) : Page(a) {
         box.addView(m, LinearLayout.LayoutParams(Ui.MATCH, ui.dp(300)))
         box.addView(ui.tv("Long-press the map to drop a pin, then set the speed limit (one pin sets the whole road until it ends) or report a hazard. Tap a row below to find it on the map.", 12f, Ui.DIM), ui.lp(8))
         box.addView(ui.tv("${fixes.size} road limit${if (fixes.size == 1) "" else "s"} · ${haz.size} hazard${if (haz.size == 1) "" else "s"}", 12.5f, Ui.WHITE, true), ui.lp(6))
-        if (fixes.isEmpty() && haz.isEmpty()) box.addView(ui.iconCard(Ic.CHECK, Ui.GOOD, "Nothing to review", "Road limits you correct and hazards you report appear here."), ui.lp(8))
+        if (fixes.isEmpty() && haz.isEmpty()) box.addView(ui.iconCard(Ic.CHECK, Ui.GOOD, "Nothing to review", if (savedN > 0) "All your corrections are saved. They stay in force; use Show saved to see them again." else "Road limits you correct and hazards you report appear here."), ui.lp(8))
+        if (!showSaved && (fixes.isNotEmpty() || haz.isNotEmpty())) box.addView(ui.btn("Save corrections", Ui.GOOD) {
+            Prefs.reviewedKeys = Prefs.reviewedKeys + all.map { "f${it.way}" } + haz.map { "h${it.id}" }
+            RoadAssist.reloadUserData(); ui.toast("Saved – they stay in force and are removed from this list"); onShow()
+        }, ui.lp(8))
+        if (savedN > 0 || showSaved) box.addView(ui.btn(if (showSaved) "Hide saved corrections" else "Show saved ($savedN)", Ui.CARD) { showSaved = !showSaved; onShow() }, ui.lp(6))
 
         if (fixes.isNotEmpty()) {
             box.addView(ui.tv("Road speed limits", 17f, Ui.WHITE, true), ui.lp(10))
@@ -83,7 +92,7 @@ class ReviewPage(a: MainActivity) : Page(a) {
         if (fixes.isNotEmpty() || haz.isNotEmpty()) box.addView(ui.btn("Remove all corrections and hazards", Ui.CARD) {
             AlertDialog.Builder(a).setTitle("Remove everything listed?").setMessage("Roads go back to the saved map limit and all your hazard reports are deleted. This cannot be undone.")
                 .setPositiveButton("Remove all") { _, _ ->
-                    RoadData.allFixes().forEach { RoadData.setFix(it.way, null, "", it.lat, it.lon) }
+                    RoadData.allFixes().forEach { RoadData.setFix(it.way, null, "", it.lat, it.lon) }; Prefs.reviewedKeys = emptySet()
                     RoadData.hazardList().toList().forEach { RoadData.deleteHazard(it.id) }
                     RoadAssist.reloadUserData(); onShow()
                 }.setNegativeButton("Cancel", null).show()

@@ -357,6 +357,10 @@ object Prefs {
     var lastAddr: String
         get() = sp.getString("lastAddr", "") ?: ""
         set(v) = sp.edit().putString("lastAddr", v).apply()
+    /** Corrections and hazards you pressed Save on in the Review page: they stay in force but are no longer listed there ("f<road id>", "h<hazard id>"). */
+    var reviewedKeys: Set<String>
+        get() = (sp.getString("reviewedKeys", "") ?: "").split(",").filter { it.isNotEmpty() }.toSet()
+        set(v) = sp.edit().putString("reviewedKeys", v.joinToString(",")).apply()
     var roadFix: String
         get() = sp.getString("roadFix", "{}") ?: "{}"
         set(v) = sp.edit().putString("roadFix", v).apply()

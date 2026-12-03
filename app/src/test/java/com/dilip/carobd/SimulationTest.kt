@@ -3237,6 +3237,16 @@ class TataOdometerTest : SimBase() {
             if (mid == 60 && RoadData.effectiveAt(0L, null, 22.4000 + 0.0100, 69.7000) == null) Report.ok("A limit set on a straight stretch shows at every point along it, and not beyond the stretch") else Report.bad("Stretch limit mid=$mid")
             RoadData.setSpan(sp, null, "span:1")
             if (RoadData.effectiveAt(0L, null, 22.4000 + 0.0010, 69.7000) == null) Report.ok("Removing the stretch clears it") else Report.bad("Stretch not cleared")
+            RoadData.setFix(9001L, 50, "", 22.5, 69.5)
+            act.show("Review"); idle(200)
+            val rv0 = act.pages["Review"]!!
+            fun rvt() = allViews(rv0.view).filterIsInstance<TextView>().joinToString(" | ") { it.text.toString() }
+            if (rvt().contains("Save corrections") && rvt().contains("Correct")) Report.ok("Review lists the new correction with a Save corrections button") else Report.bad("Review before save: ${rvt().take(300)}")
+            allViews(rv0.view).filterIsInstance<TextView>().first { it.text.toString() == "Save corrections" }.performClick(); idle(200)
+            if (!rvt().contains("Save corrections") && !rvt().contains("Correct |") && rvt().contains("Nothing to review") && RoadData.fix(9001L) == 50) Report.ok("After Save the correction leaves the list but stays in force") else Report.bad("After save: ${rvt().take(300)}")
+            allViews(rv0.view).filterIsInstance<TextView>().first { it.text.toString().startsWith("Show saved") }.performClick(); idle(200)
+            if (rvt().contains("Hide saved corrections") && rvt().contains("Correct")) Report.ok("Show saved brings the saved corrections back to the list") else Report.bad("Show saved: ${rvt().take(300)}")
+            RoadData.setFix(9001L, null, "", 22.5, 69.5); Prefs.reviewedKeys = emptySet()
             act.show("ObdData"); idle(200)
             val ot = allViews(act.pages["ObdData"]!!.view).filterIsInstance<TextView>().joinToString(" | ") { it.text.toString() }
             if (ot.contains("Name") && ot.contains("Address") && ot.contains("Value") && ot.contains("Unit") && ot.contains("Adapter voltage")) Report.ok("OBD Data page shows the table: name, address, value, unit") else Report.bad("OBD Data: ${ot.take(300)}")

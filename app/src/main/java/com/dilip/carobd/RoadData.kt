@@ -45,6 +45,7 @@ object RoadData {
     @Synchronized fun setFix(way: Long, limit: Int?, road: String, lat: Double, lon: Double) {
         if (way == 0L) return
         ensure()
+        try { val k = "f$way"; val r = Prefs.reviewedKeys; if (k in r) Prefs.reviewedKeys = r - k } catch (_: Throwable) {}   // changed again: back in the list to review
         if (limit == null) { Db.deleteLimitFix(way); fixes.remove(way); segPts.remove(way) } else { Db.saveLimitFix(way, limit, road, lat, lon); fixes[way] = limit; if (isSeg(way)) segPts[way] = doubleArrayOf(lat, lon) }
         val o = JSONObject(); for ((k, v) in fixes) o.put(k.toString(), v)
         Prefs.roadFix = o.toString()
