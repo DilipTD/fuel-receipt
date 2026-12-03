@@ -21,13 +21,13 @@ object OdoSrc {
 
     /** Known odometer locations by make. Tata (Nexon): body unit 0x756, data identifier A001, three bytes, whole km (e.g. 00 40 61 = 16481 km). */
     val TATA = Src("756", 0xA001, 0, 3, 1.0, false)
-    fun preset(make: String): Src? = if (make.contains("tata", ignoreCase = true)) TATA else null
+    fun preset(v: Vehicle): Src? = if (TataPids.applies(v)) TATA else null
 
     /** The source saved for the vehicle, else the built-in one for its make (Tata only). */
     fun get(vid: Long): Src? {
         Prefs.odoSource(vid).takeIf { it.isNotEmpty() }?.let { decode(it) }?.let { return it }
         val v = ObdManager.vehicle
-        return if (v.id == vid) preset(v.make) else null
+        return if (v.id == vid) preset(v) else null
     }
     fun set(vid: Long, s: Src?) = Prefs.setOdoSource(vid, s?.encode() ?: "")
 
@@ -72,7 +72,7 @@ object OdoSrc {
                 }
             }
         } catch (_: Exception) {}
-        preset(ObdManager.vehicle.make)?.let { p ->
+        preset(ObdManager.vehicle)?.let { p ->
             progress("Trying the built-in ${ObdManager.vehicle.make} odometer…")
             read(e, p)?.takeIf { it > 0 }?.let { v ->
                 set(vid, p); ObdManager.vehicle.odoKm = v; Db.saveVehicle(ObdManager.vehicle)

@@ -3181,7 +3181,8 @@ class TataOdometerTest : SimBase() {
     fun tata() {
         prep(); launch()
         Report.head("Tata odometer (unit 756, data A001)")
-        val v = Db.activeVehicle(); val oldMake = v.make
+        val v = Db.activeVehicle(); val oldMake = v.make; val oldModel = v.model; val oldName = v.name
+        v.model = ""; v.name = "My car"
         OdoSrc.set(v.id, null)
         v.make = "Tata"; Db.saveVehicle(v); ObdManager.reloadVehicle()
         val s = OdoSrc.get(v.id)
@@ -3213,11 +3214,12 @@ class TataOdometerTest : SimBase() {
         val td = ptxt("TataData")
         if (td.contains("Decoded readings") && td.contains("Raw readings") && td.contains("Alternator setpoint voltage") && td.contains("Odometer")) Report.ok("Extended data page lists decoded and raw readings from the capture") else Report.bad("Extended: ${td.take(300)}")
         v.make = "Maruti"; Db.saveVehicle(v); ObdManager.reloadVehicle()
+        if (TataPids.applies(v) == false) Report.ok("A Maruti is not treated as the supported make") else Report.bad("Maruti treated as supported")
         act.show("TataData"); idle(200)
         if (ptxt("TataData").contains("Not available for this vehicle")) Report.ok("Extended data page says it is not available on other makes") else Report.bad("Non-Tata: ${ptxt("TataData").take(200)}")
         act.show("Alternator"); idle(200)
         if (!ptxt("Alternator").contains("Smart alternator")) Report.ok("Other makes get the standard alternator page without it") else Report.bad("Tata section on non-Tata")
-        v.make = oldMake; Db.saveVehicle(v); ObdManager.reloadVehicle()
+        v.make = oldMake; v.model = oldModel; v.name = oldName; Db.saveVehicle(v); ObdManager.reloadVehicle()
         // speed source
         fun fix(): android.location.Location = android.location.Location("gps").apply { latitude = 22.3; longitude = 69.8; speed = 10f; time = System.currentTimeMillis(); elapsedRealtimeNanos = android.os.SystemClock.elapsedRealtimeNanos() }
         val oldSrc = Prefs.speedSource

@@ -20,6 +20,8 @@ object TataPids {
     val ids: Set<Int> = list.map { it.id }.toSet()
     val defs: List<PidDef> = list.map { t -> PidDef(t.id, t.name, t.unit, t.decimals, { it[0] * t.scale }, t.text?.let { f -> { d: IntArray -> f(d[0] * t.scale) } }) }
     fun applies(make: String) = make.contains("tata", ignoreCase = true)
+    /** The vehicle is a Tata: by make, or by a model / name that says so (older vehicles may have no make saved). */
+    fun applies(v: Vehicle) = listOf(v.make, v.model, v.name).any { it.contains("tata", true) || it.contains("nexon", true) }
 
     /** Readings from the scan-tool capture whose scale is not confirmed yet: shown as raw bytes on the Tata page, read only while that page or the Alternator page is open. */
     class R(val header: String, val did: Int, val name: String, val hint: String)

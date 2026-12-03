@@ -91,7 +91,7 @@ class MorePage(a: MainActivity) : Page(a) {
                 box.addView(ui.grid(*views.toTypedArray()), ui.lp(8))
             }
         }
-        val tataItem: Array<Triple<String, Int, () -> Unit>> = if (TataPids.applies(ObdManager.vehicle.make)) arrayOf(Triple("Extended data", Ui.CYAN) { a.show("TataData") }) else emptyArray()
+        val tataItem: Array<Triple<String, Int, () -> Unit>> = arrayOf(Triple("Extended data", Ui.CYAN) { a.show("TataData") })
         menu("Tools", Ic.GRID,
             Triple("Live data", Ui.ACC) { a.show("Live") },
             Triple("Road assistant", Ui.GOOD) { a.show("Road") },

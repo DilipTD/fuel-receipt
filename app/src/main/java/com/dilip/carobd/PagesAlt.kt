@@ -18,7 +18,7 @@ class AlternatorPage(a: MainActivity) : Page(a) {
 
     private fun draw() {
         val m = ObdManager
-        val tata = TataPids.applies(m.vehicle.make)
+        val tata = TataPids.applies(m.vehicle)
         if (tata) TataPids.wantRaw()
         val all = AltLog.samples()
         val s = "${all.size}|${m.batteryV}|${m.values[0x0C]}|${m.values[0x10001]}|${m.values[0x10002]}|${m.values[0x10003]}"
@@ -83,7 +83,7 @@ class TataDataPage(a: MainActivity) : Page(a) {
 
     private fun draw() {
         val m = ObdManager
-        val tata = TataPids.applies(m.vehicle.make)
+        val tata = TataPids.applies(m.vehicle)
         if (tata) TataPids.wantRaw()
         val s = "${m.vehicle.make}|" + TataPids.list.joinToString { "${m.values[it.id]}" } + TataPids.rawHex.entries.joinToString { "${it.key}${it.value}" }
         if (s == sig) return
