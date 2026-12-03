@@ -177,7 +177,7 @@ class RoadPage(a: MainActivity) : Page(a) {
         box.addView(ui.section("Settings", Ic.SLIDERS))
         fun sw(label: String, v: Boolean, set: (Boolean) -> Unit) = ui.check(label, v).apply {
             setOnCheckedChangeListener { _, on -> set(on); if (label.startsWith("Road assistant")) {
-                if (on) { Gps.start(a); ObdService.start(a) } else if (!Prefs.backgroundWatch && ObdManager.state == ObdManager.State.DISCONNECTED) a.stopService(android.content.Intent(a, ObdService::class.java))
+                if (on) { Gps.startIfAllowed(a); ObdService.start(a) } else if (!Prefs.backgroundWatch && ObdManager.state == ObdManager.State.DISCONNECTED) a.stopService(android.content.Intent(a, ObdService::class.java))
             } }
         }
         box.addView(sw("Road assistant (works in background)", Prefs.roadAssist) { Prefs.roadAssist = it }, ui.lp(4))

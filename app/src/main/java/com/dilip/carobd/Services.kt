@@ -182,6 +182,9 @@ object Gps : LocationListener {
     fun hasPermission(ctx: Context) =
         ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
+    /** Starts GPS only while the adapter is connected, or when you chose to keep it on without the adapter. */
+    fun startIfAllowed(ctx: Context) { if (Prefs.gpsKeep || ObdManager.state == ObdManager.State.CONNECTED) start(ctx) }
+
     fun start(ctx: Context) {
         if (!Prefs.gpsEnabled || !hasPermission(ctx) || running) return
         val m = ctx.getSystemService(LocationManager::class.java) ?: return
@@ -211,7 +214,7 @@ object Gps : LocationListener {
         if (!hasPermission(ctx)) return "Location permission needed – tap to allow"
         val m = ctx.getSystemService(LocationManager::class.java)
         if (m != null && !m.isProviderEnabled(LocationManager.GPS_PROVIDER)) return "Phone location is OFF – turn it on"
-        if (!running) { start(ctx); return "Starting GPS…" }
+        if (!running) { startIfAllowed(ctx); return if (Prefs.gpsKeep || ObdManager.state == ObdManager.State.CONNECTED) "Starting GPS…" else "GPS is used only while the adapter is connected" }
         val l = last
         return if (l == null) "Searching for satellites – go outdoors / wait 1 min" else
             if (RoadAssist.info == null) "GPS ok · loading road data (needs internet)" else "GPS ok"

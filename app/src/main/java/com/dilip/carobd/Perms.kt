@@ -21,7 +21,7 @@ object Perms {
         if (on) {
             if (!locationOk(a)) a.requestPerms()
             try { ObdService.start(a) } catch (_: Exception) {}
-            try { Gps.start(a) } catch (_: Exception) {}
+            try { Gps.startIfAllowed(a) } catch (_: Exception) {}
         } else {
             try { Gps.stop() } catch (_: Exception) {}
             try { a.stopService(Intent(a, ObdService::class.java)) } catch (_: Exception) {}
@@ -82,7 +82,7 @@ class PermissionsPage(a: MainActivity) : Page(a) {
 
         box.addView(ui.section("Location features", Ic.NAV))
         feature("Road assistant", "Speed limit, direction and hazard announcements; uses GPS in the background with a notification.",
-            { Prefs.roadAssist }, { v -> Prefs.roadAssist = v; if (v) { if (!Perms.locationOk(a)) a.requestPerms(); try { ObdService.start(a); Gps.start(a) } catch (_: Exception) {} } else if (!Prefs.backgroundWatch) try { Gps.stop() } catch (_: Exception) {} })
+            { Prefs.roadAssist }, { v -> Prefs.roadAssist = v; if (v) { if (!Perms.locationOk(a)) a.requestPerms(); try { ObdService.start(a); Gps.startIfAllowed(a) } catch (_: Exception) {} } else if (!Prefs.backgroundWatch) try { Gps.stop() } catch (_: Exception) {} })
         feature("Announce speed limits & hazards", "Spoken messages for limit changes, speed breakers, cameras and school zones.",
             { Prefs.roadAnnounce }, { Prefs.roadAnnounce = it })
         feature("Wake word “Hi Vittu” (hands-free)", "Say \"Hi Vittu, report pothole\" or \"Hi Vittu\" then the hazard. Listens in the background while the drive service runs (uses the microphone and some battery; a speech beep may sound on some phones). Needs Pro and the microphone permission.",
