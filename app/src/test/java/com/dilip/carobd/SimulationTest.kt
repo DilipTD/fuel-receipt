@@ -2058,7 +2058,7 @@ class WebDashboardTest : SimBase() {
     @Test
     fun cloudPage() {
         val app = RuntimeEnvironment.getApplication(); Prefs.init(app)
-        Report.head("Web dashboard page")
+        Report.head("Web dashboard page"); launch()
         Prefs.mqttHost = "abc123.s1.eu.hivemq.cloud"; Prefs.mqttUser = "carbot"; Prefs.dashUrl = "https://example.com/dashboard.html"
         act.show("Cloud"); idle(300)
         val x = allViews(act.pages["Cloud"]!!.view).filterIsInstance<android.widget.TextView>().joinToString(" | ") { it.text.toString() }
