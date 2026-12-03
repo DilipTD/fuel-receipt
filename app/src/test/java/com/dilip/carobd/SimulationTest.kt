@@ -3137,6 +3137,15 @@ class TomTomKeyMessagesTest : SimBase() {
         if (Prefs.roadMode == "elm") Report.ok("Road assistant default is 'only with the ELM327 adapter'") else Report.bad("Default mode ${Prefs.roadMode}")
         Prefs.roadMode = "elm"; Prefs.roadAssist = true
         if (!RoadAssist.active()) Report.ok("Road assistant is off while the adapter is not connected") else Report.bad("Road assistant active without adapter")
+        // limits set where the saved map has no road, and alerts shown on the car display
+        val cl = 22.3000; val co = 69.8000
+        RoadData.setFix(RoadData.cellId(cl, co), 40, "", cl, co)
+        if (RoadData.pointFix(cl + 0.0002, co) == 40 && RoadData.effectiveAt(0L, null, cl, co) == 40 && RoadData.pointFix(cl + 0.01, co) == null) Report.ok("A limit set on the map with no road id is found again at that spot (and not 1 km away)") else Report.bad("Point fix: ${RoadData.pointFix(cl + 0.0002, co)}")
+        RoadData.setFix(RoadData.cellId(cl, co), null, "", cl, co)
+        if (RoadData.pointFix(cl, co) == null) Report.ok("Removing a spot limit works") else Report.bad("Spot limit not removed")
+        val rec = AlertRec(1L, System.currentTimeMillis(), AlertCenter.WARN, "test", "Engine overheating", "Stop safely")
+        val acts = AlertCenter.carActions(act, rec)
+        if (acts.size == 2 && AlertCenter.carStyle(rec) is android.app.Notification.MessagingStyle) Report.ok("Alerts are posted as car messages with Reply and Mark as read, so Android Auto reads them aloud") else Report.bad("Car notification: ${acts.size}")
         Prefs.trafficKey = "abc"; act.show("Road"); idle(300)
         val x = allViews(act.pages["Road"]!!.view).filterIsInstance<android.widget.TextView>().joinToString(" | ") { it.text.toString() }
         if (x.contains("TomTom: ")) Report.ok("Road page shows the TomTom status line once a key is set") else Report.bad("No TomTom status line: ${x.take(300)}")

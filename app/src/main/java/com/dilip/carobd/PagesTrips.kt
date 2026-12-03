@@ -544,7 +544,7 @@ class TripDetailPage(a: MainActivity) : Page(a) {
             val dt = ((p.t - track[i - 1].t) / 1000.0).coerceIn(0.0, 5.0)
             val v = p.speed
             if (v < 3.0 || dt <= 0) continue
-            val lim = RoadData.effective(p.wid, p.lim)
+            val lim = RoadData.effectiveAt(p.wid, p.lim, p.lat, p.lon)
             val b = when { lim == null -> 3; v <= lim + margin -> 0; v <= lim + 10 -> 1; else -> 2 }
             sec[b] += dt; km[b] += v * dt / 3600.0
             if (lim != null && p.wid != 0L) {
@@ -592,6 +592,10 @@ class TripDetailPage(a: MainActivity) : Page(a) {
                         addView(tv)
                         addView(ui.tv("Limit ${Units.sStr(sg.limit.toDouble())}${if (mine) " · set by you" else ""} · over for ${ui.hms(sg.over)}", 12f, if (mine) Ui.GOOD else Ui.DIM))
                     }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                    if (mine) addView(ui.tv("Remove", 14f, Ui.BAD, true).apply {
+                        setPadding(ui.dp(10), ui.dp(8), ui.dp(14), ui.dp(8))
+                        setOnClickListener { RoadData.setFix(wid, null, "", sg.lat, sg.lon); RoadAssist.reloadUserData(); ui.toast("Correction removed"); onShow() }
+                    })
                     addView(ui.tv("Correct ›", 14f, Ui.ACC, true))
                     setOnClickListener { correctDialog(wid, sg.limit, sg.lat, sg.lon) }
                 }
@@ -599,6 +603,12 @@ class TripDetailPage(a: MainActivity) : Page(a) {
                 if (sg.lat != 0.0) Geo.name(a, sg.lat, sg.lon) { tv.text = "Road near $it" }
                 root.addView(row)
             }
+            val mineAll = worst.filter { RoadData.fix(it.key) != null }
+            if (mineAll.size >= 2) root.addView(ui.btn("Remove all ${mineAll.size} corrections listed here", Ui.CARD) {
+                AlertDialog.Builder(a).setTitle("Remove ${mineAll.size} corrected limits?").setMessage("The roads go back to the limit from the saved map. Nothing else is deleted.")
+                    .setPositiveButton("Remove") { _, _ -> mineAll.forEach { RoadData.setFix(it.key, null, "", it.value.lat, it.value.lon) }; RoadAssist.reloadUserData(); onShow() }
+                    .setNegativeButton("Cancel", null).show()
+            }, ui.lp(8))
         }
         return root
     }

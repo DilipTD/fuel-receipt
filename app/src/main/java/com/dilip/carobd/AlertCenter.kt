@@ -61,8 +61,10 @@ object AlertCenter {
 
     fun raise(
         ctx: Context, key: String, level: Int, title: String, text: String,
-        cooldownMs: Long = 10 * 60_000L, speak: String? = null, notify: Boolean = level >= WARN
+        cooldownMs: Long = 10 * 60_000L, speak0: String? = null, notify: Boolean = level >= WARN
     ) {
+        // every warning or critical alert is announced by voice (the title is read when no special wording was given)
+        val speak = speak0 ?: if (level >= WARN) title.replace(Regex("[–—]"), ",") else null
         val now = System.currentTimeMillis()
         synchronized(last) {
             if (now - (last[key] ?: 0L) < cooldownMs) return
@@ -199,13 +201,33 @@ object AlertCenter {
         }
         val n = b.setContentTitle("${levelIcon(a.level)} ${a.title}")
             .setContentText(a.text)
-            .setStyle(Notification.BigTextStyle().bigText(a.text + "\n" + ObdManager.vehicle.name))
+            .setStyle(carStyle(a))
             .setSmallIcon(R.drawable.ic_stat)
             .setColor(levelColor(a.level))
             .setSubText(AppInfo.NAME)
             .setContentIntent(pi)
             .setAutoCancel(true)
+            .apply { carActions(ctx, a).forEach { addAction(it) } }
             .build()
         nm.notify(5000 + (abs(a.key.hashCode()) % 900), n)
+    }
+
+    /** Messaging style: Android Auto shows this on the car display and reads it aloud (works for sideloaded apps too). */
+    @Suppress("DEPRECATION")
+    internal fun carStyle(a: AlertRec): Notification.Style =
+        Notification.MessagingStyle(ObdManager.vehicle.name.ifBlank { AppInfo.NAME })
+            .addMessage("${a.title}. ${a.text}", a.t, AppInfo.NAME)
+
+    /** The reply and mark-as-read actions Android Auto needs before it will announce a message. */
+    internal fun carActions(ctx: Context, a: AlertRec): List<Notification.Action> {
+        if (Build.VERSION.SDK_INT < 28) return emptyList()
+        val id = abs(a.key.hashCode()) % 900
+        val mut = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
+        val read = PendingIntent.getBroadcast(ctx, 6000 + id, Intent(ctx, CarAlertReceiver::class.java).setAction("com.dilip.carobd.CAR_READ").putExtra("id", 5000 + id), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val reply = PendingIntent.getBroadcast(ctx, 7000 + id, Intent(ctx, CarAlertReceiver::class.java).setAction("com.dilip.carobd.CAR_REPLY").putExtra("id", 5000 + id), mut or PendingIntent.FLAG_UPDATE_CURRENT)
+        val ri = android.app.RemoteInput.Builder("reply").setLabel("Reply").build()
+        return listOf(
+            Notification.Action.Builder(null, "Mark as read", read).setSemanticAction(Notification.Action.SEMANTIC_ACTION_MARK_AS_READ).setShowsUserInterface(false).build(),
+            Notification.Action.Builder(null, "Reply", reply).addRemoteInput(ri).setSemanticAction(Notification.Action.SEMANTIC_ACTION_REPLY).setShowsUserInterface(false).build())
     }
 }

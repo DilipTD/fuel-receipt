@@ -88,6 +88,10 @@
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <receiver
+            android:name=".CarAlertReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".CarWidget"
             android:exported="false">
             <intent-filter>

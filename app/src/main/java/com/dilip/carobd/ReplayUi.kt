@@ -29,7 +29,7 @@ object ReplaySigs {
         out += ReplaySig("spd", "Standard OBD-II", "Vehicle Speed Sensor", "km/h", 0) { it.speed }
         out += ReplaySig("rpm", "Standard OBD-II", "Engine RPM", "rpm", 0) { it.rpm }
         if (track.any { it.gpsSpeed != null }) out += ReplaySig("gps", "Misc.", "GPS speed", "km/h", 0) { it.gpsSpeed }
-        if (track.any { RoadData.effective(it.wid, it.lim) != null }) out += ReplaySig("lim", "Misc.", "Road speed limit", "km/h", 0) { RoadData.effective(it.wid, it.lim)?.toDouble() }
+        if (track.any { RoadData.effectiveAt(it.wid, it.lim, it.lat, it.lon) != null }) out += ReplaySig("lim", "Misc.", "Road speed limit", "km/h", 0) { RoadData.effectiveAt(it.wid, it.lim, it.lat, it.lon)?.toDouble() }
         val ids = LinkedHashSet<Int>()
         for (p in track) p.pids?.keys?.let { ids.addAll(it) }
         for (id in ids.sorted()) {

@@ -73,4 +73,21 @@ object RoadData {
 
     /** The limit that applies on a recorded point: your correction first, then what was known when it was driven. */
     fun effective(wid: Long, recorded: Int?): Int? = fix(wid) ?: recorded
+
+    /** Like [effective], and for points recorded without a road id also looks for a limit you set at that spot. */
+    fun effectiveAt(wid: Long, recorded: Int?, lat: Double?, lon: Double?): Int? =
+        fix(wid) ?: recorded ?: if (wid == 0L && lat != null && lon != null) pointFix(lat, lon) else null
+
+    /** Id for a limit set on the map where no road id is known: a negative number for the ~30 m grid cell. */
+    fun cellId(lat: Double, lon: Double): Long = -(Math.round(lat * 3600) * 1_000_000L + Math.round(lon * 3600)) - 1
+
+    /** Limit you set at (or right next to) this spot, for places the saved map does not know. */
+    fun pointFix(lat: Double, lon: Double): Int? {
+        ensure()
+        val la = Math.round(lat * 3600); val lo = Math.round(lon * 3600)
+        return synchronized(this) {
+            for (dy in -1..1) for (dx in -1..1) fixes[-((la + dy) * 1_000_000L + (lo + dx)) - 1]?.let { return@synchronized it }
+            null
+        }
+    }
 }
