@@ -4,50 +4,59 @@ import android.app.AlertDialog
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
+import android.widget.ScrollView
 
-/** One place for every map correction: road speed limits you set (also spot and TomTom limits) and hazards you reported. The map shows only these pins, never a trip route. */
+/**
+ * One place for every map correction: road speed limits you set (also spot and TomTom limits) and hazards you reported.
+ * Each is drawn on the map as its road sign (speed-limit disc or warning triangle). The map shows only these signs, never a trip route.
+ * Tap a row to find it on the map; long-press the map to drop a pin and set a limit or report a hazard there.
+ */
 class ReviewPage(a: MainActivity) : Page(a) {
     override val parent = "More"
     private lateinit var box: LinearLayout
+    private lateinit var scroll: ScrollView
     var map: TileMapView? = null; private set
+    private var keepView = false
+    /** Index of each listed fix / hazard on the map (fixes first, then hazards). */
+    private val fixPin = HashMap<Long, Int>(); private val hazPin = HashMap<Long, Int>()
 
-    override fun build(): View { box = ui.col(); return ui.scroll(box) }
+    override fun build(): View { box = ui.col(); scroll = ui.scroll(box) as ScrollView; return scroll }
 
     override fun onShow() {
-        box.removeAllViews()
+        box.removeAllViews(); fixPin.clear(); hazPin.clear()
         val fixes = RoadData.allFixes()
         val haz = RoadData.hazardList()
         box.addView(ui.section("🗺 Review map corrections"))
-        if (fixes.isEmpty() && haz.isEmpty()) {
-            box.addView(ui.iconCard(Ic.CHECK, Ui.GOOD, "Nothing to review", "Road limits you correct and hazards you report appear here."), ui.lp(6))
-            map = null
-            return
-        }
-        val pins = fixes.filter { it.lat != 0.0 || it.lon != 0.0 }.map { Triple(it.lat, it.lon, Units.sStr(it.limit.toDouble())) } +
-            haz.filter { it.lat != 0.0 || it.lon != 0.0 }.map { Triple(it.lat, it.lon, it.label.ifEmpty { RoadAssist.labelFor(it.kind) }) }
-        if (pins.isNotEmpty()) {
-            val m = TileMapView(a)
-            m.showOnlyPins(pins)
-            map = m
-            box.addView(m, LinearLayout.LayoutParams(Ui.MATCH, ui.dp(260)))
-        } else map = null
-        box.addView(ui.tv("${fixes.size} road limit${if (fixes.size == 1) "" else "s"} · ${haz.size} hazard${if (haz.size == 1) "" else "s"}. Tap a row to change it.", 12f, Ui.DIM), ui.lp(8))
+        val signs = ArrayList<TileMapView.SignPin>()
+        for (f in fixes) if (f.lat != 0.0 || f.lon != 0.0) { fixPin[f.way] = signs.size; signs += TileMapView.SignPin(f.lat, f.lon, "limit", f.limit, "Limit ${Units.sStr(f.limit.toDouble())}") }
+        for (h in haz) if (h.lat != 0.0 || h.lon != 0.0) { hazPin[h.id] = signs.size; signs += TileMapView.SignPin(h.lat, h.lon, h.kind, 0, h.label.ifEmpty { RoadAssist.labelFor(h.kind) }) }
+        val m = TileMapView(a)
+        m.onLongPress = { la, lo -> m.setPending(la to lo); place(la, lo, m) }
+        m.showSigns(signs)
+        if (signs.isEmpty()) { val g = Gps.fresh(); if (g != null) m.lookAt(g.latitude, g.longitude, 15) else m.lookAt(22.3, 70.0, 5) }
+        map = m
+        box.addView(m, LinearLayout.LayoutParams(Ui.MATCH, ui.dp(300)))
+        box.addView(ui.tv("Long-press the map to drop a pin, then set the road speed limit or report a hazard there. Tap a row below to find it on the map.", 12f, Ui.DIM), ui.lp(8))
+        box.addView(ui.tv("${fixes.size} road limit${if (fixes.size == 1) "" else "s"} · ${haz.size} hazard${if (haz.size == 1) "" else "s"}", 12.5f, Ui.WHITE, true), ui.lp(6))
+        if (fixes.isEmpty() && haz.isEmpty()) box.addView(ui.iconCard(Ic.CHECK, Ui.GOOD, "Nothing to review", "Road limits you correct and hazards you report appear here."), ui.lp(8))
 
         if (fixes.isNotEmpty()) {
             box.addView(ui.tv("Road speed limits", 17f, Ui.WHITE, true), ui.lp(10))
             for (f in fixes) {
                 val name = ui.tv(if (f.road.isNotEmpty()) f.road else if (f.way < 0) "Spot on the road" else "Road segment", 15f, Ui.WHITE)
-                val sub = ui.tv("Limit ${Units.sStr(f.limit.toDouble())}" + (if (f.road == "TomTom") " · from TomTom" else " · set by you"), 12f, Ui.DIM)
+                val sub = ui.tv("Limit ${Units.sStr(f.limit.toDouble())}" + (if (f.road == "TomTom") " · from TomTom" else " · set by you") + if (f.lat == 0.0 && f.lon == 0.0) " · position unknown" else "", 12f, Ui.DIM)
                 val row = LinearLayout(a).apply {
-                    gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(14), ui.dp(10), ui.dp(10), ui.dp(10)); background = ui.rounded(Ui.CARD, 14)
+                    gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(14), ui.dp(10), ui.dp(6), ui.dp(10)); background = ui.rounded(Ui.CARD, 14)
                     addView(ui.vbox().apply { addView(name); addView(sub) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                    addView(ui.tv("Correct", 14f, Ui.ACC, true).apply { setPadding(ui.dp(10), ui.dp(8), ui.dp(8), ui.dp(8)); setOnClickListener { change(f) } })
                     addView(ui.tv("Remove", 14f, Ui.BAD, true).apply {
-                        setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8))
+                        setPadding(ui.dp(8), ui.dp(8), ui.dp(10), ui.dp(8))
                         setOnClickListener { RoadData.setFix(f.way, null, "", f.lat, f.lon); RoadAssist.reloadUserData(); ui.toast("Correction removed"); onShow() }
                     })
-                    setOnClickListener { change(f) }
+                    setOnClickListener { locate(fixPin[f.way]) }
                 }
                 if (f.lat != 0.0 && f.road.isEmpty()) Geo.name(a, f.lat, f.lon) { name.text = it }
+                else if (f.lat != 0.0) Geo.name(a, f.lat, f.lon) { sub.text = sub.text.toString() + " · " + it }
                 box.addView(row, ui.lp(6))
             }
         }
@@ -56,18 +65,19 @@ class ReviewPage(a: MainActivity) : Page(a) {
             for (h in haz) {
                 val sub = ui.tv(ui.date(h.t, "dd MMM HH:mm"), 12f, Ui.DIM)
                 val row = LinearLayout(a).apply {
-                    gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(14), ui.dp(10), ui.dp(10), ui.dp(10)); background = ui.rounded(Ui.CARD, 14)
+                    gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(14), ui.dp(10), ui.dp(6), ui.dp(10)); background = ui.rounded(Ui.CARD, 14)
                     addView(ui.vbox().apply { addView(ui.tv(h.label.ifEmpty { RoadAssist.labelFor(h.kind) }, 15f, Ui.WHITE)); addView(sub) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
                     addView(ui.tv("Delete", 14f, Ui.BAD, true).apply {
                         setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8))
                         setOnClickListener { RoadData.deleteHazard(h.id); RoadAssist.reloadUserData(); ui.toast("Hazard deleted"); onShow() }
                     })
+                    setOnClickListener { locate(hazPin[h.id]) }
                 }
                 Geo.name(a, h.lat, h.lon) { sub.text = ui.date(h.t, "dd MMM HH:mm") + " · " + it }
                 box.addView(row, ui.lp(6))
             }
         }
-        box.addView(ui.btn("Remove all corrections and hazards", Ui.CARD) {
+        if (fixes.isNotEmpty() || haz.isNotEmpty()) box.addView(ui.btn("Remove all corrections and hazards", Ui.CARD) {
             AlertDialog.Builder(a).setTitle("Remove everything listed?").setMessage("Roads go back to the saved map limit and all your hazard reports are deleted. This cannot be undone.")
                 .setPositiveButton("Remove all") { _, _ ->
                     RoadData.allFixes().forEach { RoadData.setFix(it.way, null, "", it.lat, it.lon) }
@@ -75,6 +85,40 @@ class ReviewPage(a: MainActivity) : Page(a) {
                     RoadAssist.reloadUserData(); onShow()
                 }.setNegativeButton("Cancel", null).show()
         }, ui.lp(14))
+    }
+
+    /** Shows the pin on the map: scrolls back to the map, centres and selects it. */
+    fun locate(i: Int?) {
+        if (i == null) { ui.toast("This one has no position on the map"); return }
+        map?.focusPin(i); scroll.post { scroll.smoothScrollTo(0, 0) }
+    }
+
+    /** Long-press on the map: choose what to put at that spot. */
+    private fun place(la: Double, lo: Double, m: TileMapView) {
+        AlertDialog.Builder(a).setTitle("Pin here").setItems(arrayOf("Set road speed limit here", "Report a hazard here")) { _, k ->
+            if (k == 0) limitDialog(la, lo, m) else hazardDialog(la, lo, m)
+        }.setOnCancelListener { m.setPending(null) }.show()
+    }
+
+    private fun limitDialog(la: Double, lo: Double, m: TileMapView) {
+        val opts = listOf(20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120)
+        AlertDialog.Builder(a).setTitle("Real speed limit at this pin").setItems(opts.map { Units.sStr(it.toDouble()) }.toTypedArray()) { _, k ->
+            setLimitAt(la, lo, opts[k]); ui.toast("Saved – ${Units.sStr(opts[k].toDouble())} here"); onShow()
+        }.setOnCancelListener { m.setPending(null) }.show()
+    }
+
+    private fun hazardDialog(la: Double, lo: Double, m: TileMapView) {
+        val kinds = HazardQuick.kinds
+        AlertDialog.Builder(a).setTitle("Hazard at this pin").setItems(kinds.map { RoadAssist.labelFor(it) }.toTypedArray()) { _, k ->
+            RoadData.addHazard(kinds[k], la, lo, RoadAssist.labelFor(kinds[k])); RoadAssist.reloadUserData(); ui.toast("Hazard saved"); onShow()
+        }.setOnCancelListener { m.setPending(null) }.show()
+    }
+
+    /** Sets the limit for the road at a map position (the saved-map road if one is there, else a spot of about 30 m). */
+    fun setLimitAt(la: Double, lo: Double, limit: Int) {
+        val way = try { RoadAssist.wayNear(la, lo) } catch (_: Exception) { 0L }
+        RoadData.setFix(if (way != 0L) way else RoadData.cellId(la, lo), limit, "", la, lo)
+        RoadAssist.reloadUserData()
     }
 
     private fun change(f: RoadData.FixRow) {

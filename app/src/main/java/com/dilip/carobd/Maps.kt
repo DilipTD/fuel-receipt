@@ -135,6 +135,65 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
         pins = p; pinsOnly = true; pts = emptyList(); marks = emptyList(); me = null; loaded = true; fit(); invalidate()
     }
     fun pinCount() = pins.size
+
+    /** A pin drawn as the road sign it stands for: a speed-limit sign (kind "limit", [value] km/h) or a warning triangle for a hazard. */
+    class SignPin(val lat: Double, val lon: Double, val kind: String, val value: Int, val label: String)
+    private var signs: List<SignPin> = emptyList()
+    var onLongPress: ((Double, Double) -> Unit)? = null
+    fun showSigns(list: List<SignPin>, fitAll: Boolean = true) {
+        signs = list; pins = list.map { Triple(it.lat, it.lon, it.label) }; selPin = -1
+        pinsOnly = true; pts = emptyList(); marks = emptyList(); me = null; loaded = true
+        if (fitAll) fit(); invalidate()
+    }
+    /** Centres the map on pin [i], zooms in and selects it. */
+    fun focusPin(i: Int, z: Int = 17) {
+        val p = pins.getOrNull(i) ?: return
+        zoom = z; vs = 1f; cx = wx(p.second, z); cy = wy(p.first, z); selPin = i; invalidate()
+    }
+    /** Where the map is looking, for placing a pin when nothing else gives a position. */
+    fun lookAt(lat: Double, lon: Double, z: Int) { zoom = z; vs = 1f; cx = wx(lon, z); cy = wy(lat, z); loaded = true; invalidate() }
+    private fun unLon(x: Double, z: Int) = x / (256.0 * (1 shl z)) * 360.0 - 180.0
+    private fun unLat(y: Double, z: Int) = Math.toDegrees(Math.atan(Math.sinh(PI * (1.0 - 2.0 * y / (256.0 * (1 shl z))))))
+    /** Map position under a screen point (test hook as well). */
+    fun latLonAt(x: Float, y: Float): Pair<Double, Double> {
+        val mx = cx + (x - width / 2f) / vs; val my = cy + (y - height / 2f) / vs
+        return unLat(my, zoom) to unLon(mx, zoom)
+    }
+    fun longPressAt(x: Float, y: Float) { val p = latLonAt(x, y); onLongPress?.invoke(p.first, p.second) }
+    private var pendingPin: Pair<Double, Double>? = null
+    fun setPending(p: Pair<Double, Double>?) { pendingPin = p; invalidate() }
+
+    /** Pin drawn as a road sign: speed-limit disc or warning triangle on a post. */
+    private fun drawSign(c: Canvas, x: Float, y: Float, sg: SignPin, showLabel: Boolean) {
+        c.save(); c.scale(1f / vs, 1f / vs, x, y)
+        val r = 17 * d
+        fill.color = Color.argb(70, 0, 0, 0); c.drawOval(RectF(x - r * 0.4f, y - 2.5f * d, x + r * 0.4f, y + 2.5f * d), fill)
+        fill.color = Color.parseColor("#9AA0A6"); c.drawRect(x - 1.5f * d, y - r * 1.2f, x + 1.5f * d, y, fill)
+        val cy0 = y - r * 2.1f
+        val red = Color.parseColor("#E5383B")
+        if (sg.kind == "limit") {
+            fill.color = Color.WHITE; c.drawCircle(x, cy0, r, fill)
+            fill.color = red; c.drawCircle(x, cy0, r, fill); fill.color = Color.WHITE; c.drawCircle(x, cy0, r - 3.6f * d, fill)
+            val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; textSize = r * (if (sg.value >= 100) 0.82f else 1.05f); typeface = Typeface.DEFAULT_BOLD; textAlign = Paint.Align.CENTER }
+            c.drawText(sg.value.toString(), x, cy0 + tp.textSize * 0.35f, tp)
+        } else {
+            val t = Path(); t.moveTo(x, cy0 - r * 1.1f); t.lineTo(x - r * 1.15f, cy0 + r * 0.85f); t.lineTo(x + r * 1.15f, cy0 + r * 0.85f); t.close()
+            fill.color = red; c.drawPath(t, fill)
+            val t2 = Path(); val k = 0.72f
+            t2.moveTo(x, cy0 - r * 1.1f * k + 2.5f * d); t2.lineTo(x - r * 1.15f * k, cy0 + r * 0.85f * k + 2.2f * d); t2.lineTo(x + r * 1.15f * k, cy0 + r * 0.85f * k + 2.2f * d); t2.close()
+            fill.color = Color.WHITE; c.drawPath(t2, fill)
+            val bp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; textSize = r * 1.15f; typeface = Typeface.DEFAULT_BOLD; textAlign = Paint.Align.CENTER }
+            c.drawText("!", x, cy0 + r * 0.62f, bp)
+        }
+        if (showLabel) {
+            val lp = Paint(txt).apply { textSize = 13 * d; typeface = Typeface.DEFAULT_BOLD; color = Color.WHITE }
+            val w2 = lp.measureText(sg.label) + 24 * d; val h2 = 30 * d
+            val top = cy0 - r * 1.2f - 8 * d - h2
+            fill.color = Color.parseColor("#E61B2430"); c.drawRoundRect(RectF(x - w2 / 2, top, x + w2 / 2, top + h2), 10 * d, 10 * d, fill)
+            c.drawText(sg.label, x - lp.measureText(sg.label) / 2, top + h2 * 0.68f, lp)
+        }
+        c.restore()
+    }
     fun hasRoute() = pts.size >= 2
     fun isTilt() = tilt
 
@@ -231,6 +290,7 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
             cx += dx / vs; cy += dy / vs; invalidate(); return true
         }
         override fun onSingleTapUp(e: android.view.MotionEvent): Boolean = tapAt(e.x, e.y)
+        override fun onLongPress(e: android.view.MotionEvent) { if (onLongPress != null) longPressAt(e.x, e.y) }
         override fun onDoubleTap(e: android.view.MotionEvent): Boolean { zoomAt(2f, e.x, e.y); return true }
     })
 
@@ -344,7 +404,7 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
             for ((i, pn) in pins.withIndex()) {
                 val (x, y) = px(pn.first, pn.second)
                 val near = nearK >= 0 && Loc.dist(pts[nearK].first, pts[nearK].second, pn.first, pn.second) * 1000 < 60
-                drawPin(c, x, y, pn.third, i == selPin || near, tiltOn)
+                signs.getOrNull(i)?.let { drawSign(c, x, y, it, i == selPin || near) } ?: drawPin(c, x, y, pn.third, i == selPin || near, tiltOn)
             }
             val (sx, sy) = px(pts.first().first, pts.first().second)
             val (ex, ey) = px(pts.last().first, pts.last().second)
@@ -357,7 +417,8 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
                 fill.color = Color.WHITE; c.drawCircle(x, y, 8 * d, fill); fill.color = Color.parseColor("#2F7BFF"); c.drawCircle(x, y, 5.5f * d, fill)
             }
         }
-        if (pts.size < 2) for ((i, pn) in pins.withIndex()) { val (x, y) = px(pn.first, pn.second); drawPin(c, x, y, pn.third, i == selPin, false) }
+        if (pts.size < 2) for ((i, pn) in pins.withIndex()) { val (x, y) = px(pn.first, pn.second); signs.getOrNull(i)?.let { drawSign(c, x, y, it, i == selPin) } ?: drawPin(c, x, y, pn.third, i == selPin, false) }
+        pendingPin?.let { (la, lo) -> val (x, y) = px(la, lo); fill.color = Color.WHITE; c.drawCircle(x, y, 9 * d, fill); fill.color = Color.parseColor("#2F7BFF"); c.drawCircle(x, y, 6 * d, fill) }
         me?.let { (la, lo) ->
             val (x, y) = px(la, lo)
             fill.color = Color.argb(60, 47, 123, 255); c.drawCircle(x, y, 22 * d, fill)
