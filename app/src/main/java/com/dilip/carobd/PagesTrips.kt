@@ -449,20 +449,6 @@ class TripDetailPage(a: MainActivity) : Page(a) {
         box.addView(speedProfile(track), ui.lp(6))
         box.addView(limitReport(track), ui.lp(6))
 
-        val spdChart = LineChart(a)
-        spdChart.set(track.map { Units.spd(it.speed).toFloat() }.toFloatArray(), "Speed", " " + Units.spdLabel, Color.parseColor("#4FC3F7"))
-        box.addView(spdChart, ui.lp(10))
-        val rpmChart = LineChart(a)
-        rpmChart.set(track.map { it.rpm.toFloat() }.toFloatArray(), "RPM", "", Color.parseColor("#FFB300"))
-        box.addView(rpmChart, ui.lp(8))
-
-        box.addView(ui.section("Driving events (${events.size})"))
-        if (events.isEmpty()) box.addView(ui.tv("No harsh events – smooth drive 👍", 13f, Ui.DIM))
-        for (e in events) {
-            box.addView(ui.iconCard(Ui.eventIcon(e.type), Ui.speedColor3(e.speed), Ui.eventName(e.type),
-                "${ui.date(e.t, "HH:mm:ss")} · ${e.label.substringAfter(e.type).trim()}" + (if (e.lat != null) "\n%.5f, %.5f".format(e.lat, e.lon) else ""), Ui.CARD), ui.lp(4))
-        }
-
         box.addView(ui.section("Export / manage"))
         box.addView(ui.row(
             ui.btn("GPX") { export(t, track, events, "gpx") },
