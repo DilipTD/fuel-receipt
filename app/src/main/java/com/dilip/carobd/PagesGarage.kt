@@ -91,6 +91,7 @@ class MorePage(a: MainActivity) : Page(a) {
                 box.addView(ui.grid(*views.toTypedArray()), ui.lp(8))
             }
         }
+        val tataItem: Array<Triple<String, Int, () -> Unit>> = if (TataPids.applies(ObdManager.vehicle.make)) arrayOf(Triple("Tata data", Ui.CYAN) { a.show("TataData") }) else emptyArray()
         menu("Tools", Ic.GRID,
             Triple("Live data", Ui.ACC) { a.show("Live") },
             Triple("Road assistant", Ui.GOOD) { a.show("Road") },
@@ -109,6 +110,8 @@ class MorePage(a: MainActivity) : Page(a) {
             Triple("Review map", Ui.GOOD) { a.show("Review") },
             Triple("Performance", Ui.CYAN) { a.show("Perf") },
             Triple("Battery", Ui.GOOD) { a.show("Battery") },
+            Triple("Alternator", Ui.ORANGE) { a.show("Alternator") },
+            *tataItem,
             Triple("HUD", Ui.ACC) { a.show("HUD") },
             Triple("Parking", Ui.ORANGE) { openParking() },
             Triple("Connect", Ui.GOOD) { a.show("Connect") },
@@ -130,6 +133,7 @@ class MorePage(a: MainActivity) : Page(a) {
         l.startsWith("Live") -> Ic.CHART; l.startsWith("ADAS") -> Ic.SCAN; l.startsWith("Road") -> Ic.NAV; l.startsWith("Backup") -> Ic.DATABASE; l.startsWith("Diag") -> Ic.PULSE; l.startsWith("Drive") -> Ic.GAUGE
         l.startsWith("Car health") -> Ic.SHIELD; l.startsWith("Driving") -> Ic.USER; l.startsWith("Maint") -> Ic.WRENCH
         l.startsWith("Garage") -> Ic.CAR; l.startsWith("Setup") -> Ic.CHECK; l.startsWith("Alerts") -> Ic.BELL; l.startsWith("Perf") -> Ic.TIMER
+        l.startsWith("Alternator") -> Ic.BOLT; l.startsWith("Tata") -> Ic.CODE; l.startsWith("Review") -> Ic.NAV
         l.startsWith("Battery") -> Ic.BATTERY; l.startsWith("HUD") -> Ic.MONITOR; l.startsWith("Parking") -> Ic.PIN
         l.startsWith("Connect") -> Ic.PLUG; l.startsWith("Settings") -> Ic.GEAR; l.startsWith("Pro") -> Ic.BOLT; l.startsWith("About") -> Ic.INFO; l.startsWith("Privacy") -> Ic.SHIELD; l.startsWith("Permissions") -> Ic.SLIDERS; l.startsWith("Home Assistant") -> Ic.HOME; l.startsWith("Documents") -> Ic.DOC
         l.startsWith("Reports") -> Ic.DOC; l.startsWith("Calc") -> Ic.CHART; l.startsWith("Help") -> Ic.INFO

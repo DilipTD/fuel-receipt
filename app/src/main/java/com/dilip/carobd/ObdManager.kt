@@ -424,6 +424,7 @@ object ObdManager {
                     if (preCrank && (values[0x0C] ?: 0.0) > 400) preCrank = false
                 }
                 cycle++
+                AltLog.sample()
                 if (cycle % 4 == 0 && TataPids.applies(vehicle.make) && elm.isCan) TataPids.readNext(elm)?.let { values[it.first] = it.second }
                 OdoSrc.get(vehicle.id)?.let { src ->
                     val tNow = System.currentTimeMillis()
