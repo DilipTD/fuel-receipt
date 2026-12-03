@@ -3219,7 +3219,7 @@ class TataOdometerTest : SimBase() {
         if (bt.contains("Alternator & charging circuit") && bt.contains("Charging PIDs") && (bt.contains("All normal") || bt.contains("No readings yet")) && bt.contains("AI battery analysis")) Report.ok("Battery page now has the alternator analysis and the charging PIDs under the battery analysis") else Report.bad("Battery page: PIDs=${bt.contains("Charging PIDs")} verdict=${bt.contains("Verdict")} adapter=${bt.contains("Adapter voltage")} ai=${bt.contains("AI battery analysis")} tail=${bt.substringAfter("Alternator & charging", "none").take(900)}")
         act.show("Alternator"); idle(200)
         fun ptxt(k: String) = allViews(act.pages[k]!!.view).filterIsInstance<android.widget.TextView>().joinToString(" | ") { it.text.toString() }
-        if (ptxt("Alternator").contains("Alternator & charging circuit") && ptxt("Alternator").contains("Smart alternator")) Report.ok("Alternator page opens, with the smart-alternator section for this make") else Report.bad("Alternator page: ${ptxt("Alternator").take(300)}")
+        if (ptxt("Alternator").contains("Alternator & charging circuit") && ptxt("Alternator").contains("Charging PIDs") && !ptxt("Alternator").contains("Raw")) Report.ok("Alternator page opens with the charging tiles and no raw data") else Report.bad("Alternator page: ${ptxt("Alternator").take(300)}")
         act.show("TataData"); idle(200)
         val td = ptxt("TataData")
         if (td.contains("Decoded readings") && td.contains("Raw readings") && td.contains("Alternator setpoint voltage") && td.contains("Odometer")) Report.ok("Extended data page lists decoded and raw readings from the capture") else Report.bad("Extended: ${td.take(300)}")
