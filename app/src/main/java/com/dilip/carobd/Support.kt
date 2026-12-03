@@ -274,8 +274,8 @@ object Prefs {
         set(v) = sp.edit().putString("theme", v).apply()
     var speedCorrPct: Double get() = dbl("spdCorr", 0.0)
         set(v) = putD("spdCorr", v)
-    var distMethod: String get() = sp.getString("distMethod", "ECU") ?: "ECU"
-        set(v) = sp.edit().putString("distMethod", v).apply()
+    /** Trip distance follows the "Vehicle speed from" setting. */
+    val distMethod: String get() = if (speedSource == "gps") "GPS" else "ECU"
     /** Where the vehicle speed comes from: "car" (OBD), "gps" or "auto" (car when it reports speed, else GPS). */
     var speedSource: String get() = sp.getString("speedSource", "car") ?: "car"
         set(v) = sp.edit().putString("speedSource", v).apply()

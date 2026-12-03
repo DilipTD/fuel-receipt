@@ -212,7 +212,7 @@ class SimulationTest : SimBase() {
         disconnectAndWait()
 
         Report.head("3. Live drive with emulated ELM327 car (petrol, CAN)")
-        Prefs.distMethod = "ECU"; Prefs.voltMethod = "ADAPTER"; Prefs.speedCorrPct = 0.0
+        Prefs.speedSource = "car"; Prefs.voltMethod = "ADAPTER"; Prefs.speedCorrPct = 0.0
         val v = Db.activeVehicle(); v.fuel = "Petrol"; v.speedLimit = 90; v.rpmLimit = 6000; Db.saveVehicle(v); ObdManager.reloadVehicle()
         val tripsBefore = Db.trips(v.id).size
         lateinit var emu: EmuTransport

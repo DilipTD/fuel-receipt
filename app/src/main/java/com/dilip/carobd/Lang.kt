@@ -42,7 +42,7 @@ object Lang {
         "Fuel volume" to "ईंधन मात्रा", "FAQ" to "सामान्य प्रश्न", "Help & FAQ" to "मदद और सामान्य प्रश्न", "Calculator" to "कैलकुलेटर",
         "Trip cost" to "यात्रा खर्च", "Consumption" to "खपत", "Required fuel" to "ज़रूरी ईंधन", "All" to "सभी", "General" to "सामान्य",
         "Function" to "फ़ंक्शन", "Troubleshooting" to "समस्या निवारण", "Data & privacy" to "डेटा और गोपनीयता",
-        "Speed correction" to "गति सुधार", "Distance measurement" to "दूरी मापन", "Battery voltage measurement" to "बैटरी वोल्टेज मापन",
+        "Speed correction" to "गति सुधार", "Battery voltage measurement" to "बैटरी वोल्टेज मापन",
         "Fuel efficiency correction" to "ईंधन दक्षता सुधार", "Calculate" to "गणना करें", "Result" to "परिणाम", "Total cost" to "कुल खर्च",
         "Fuel price" to "ईंधन मूल्य", "Fuel needed" to "ईंधन चाहिए", "Cancel" to "रद्द करें", "Delete" to "हटाएँ", "Save" to "सहेजें",
         "Edit" to "संपादित करें", "Add" to "जोड़ें", "Share" to "साझा करें", "Search" to "खोजें", "Events on this drive" to "इस ड्राइव की घटनाएँ",
