@@ -19,15 +19,10 @@ object OdoSrc {
         Src(p[0], p[1].toInt(16), p[2].toInt(), p[3].toInt(), p[4].toDouble(), p[5] == "1")
     } catch (_: Exception) { null }
 
-    /** Known odometer locations by make. Tata (Nexon): body unit 0x756, data identifier A001, three bytes, whole km (e.g. 00 40 61 = 16481 km). */
-    val TATA = Src("756", 0xA001, 0, 3, 1.0, false)
-    fun preset(v: Vehicle): Src? = if (TataPids.applies(v)) TATA else null
-
-    /** The source saved for the vehicle, else the built-in one for its make (Tata only). */
+    /** The source saved for the vehicle. */
     fun get(vid: Long): Src? {
         Prefs.odoSource(vid).takeIf { it.isNotEmpty() }?.let { decode(it) }?.let { return it }
-        val v = ObdManager.vehicle
-        return if (v.id == vid) preset(v) else null
+        return null
     }
     fun set(vid: Long, s: Src?) = Prefs.setOdoSource(vid, s?.encode() ?: "")
 
@@ -72,13 +67,6 @@ object OdoSrc {
                 }
             }
         } catch (_: Exception) {}
-        preset(ObdManager.vehicle)?.let { p ->
-            progress("Trying the built-in ${ObdManager.vehicle.make} odometer…")
-            read(e, p)?.takeIf { it > 0 }?.let { v ->
-                set(vid, p); ObdManager.vehicle.odoKm = v; Db.saveVehicle(ObdManager.vehicle)
-                return "Found the ${ObdManager.vehicle.make} odometer: $p = %.0f km. It is read live from now on.".format(v)
-            }
-        }
         if (!e.isCan) return "The standard odometer is not reported and this connection is not CAN, so no other control unit can be searched."
         val found = ArrayList<Pair<Src, Double>>()
         var alive = 0

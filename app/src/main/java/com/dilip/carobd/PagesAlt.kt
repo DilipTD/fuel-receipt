@@ -11,10 +11,8 @@ object AltUi {
     /** Rebuilds [box]; returns quickly when nothing changed since [sig]. Returns the new signature. */
     fun draw(a: MainActivity, ui: Ui, box: LinearLayout, oldSig: String, force: Boolean = false): String {
         val m = ObdManager
-        val tata = TataPids.applies(m.vehicle)
-        if (tata) TataPids.wantRaw()
         val all = AltLog.samples()
-        val s = "${all.size}|${m.batteryV}|${m.values[0x0C]}|${m.values[0x42]}|${m.values[0x10001]}|${m.values[0x10002]}|${m.values[0x10003]}|" + TataPids.rawHex.entries.joinToString { "${it.key}${it.value}" }
+        val s = "${all.size}|${m.batteryV}|${m.values[0x0C]}|${m.values[0x42]}|"
         if (!force && s == oldSig) return oldSig
         box.removeAllViews()
         box.addView(ui.section("⚡ Alternator & charging circuit"))
@@ -24,12 +22,6 @@ object AltUi {
         val (t2, v2) = ui.stat(Ic.ENGINE, "Engine", Ui.CYAN); v2.text = m.values[0x0C]?.let { "%.0f rpm".format(it) } ?: "--"
         val (t3, v3) = ui.stat(Ic.GAUGE, "Engine load", Ui.ORANGE); v3.text = m.values[0x04]?.let { "%.0f %%".format(it) } ?: "--"
         box.addView(ui.row(t1, t2, t3), ui.lp(6))
-        if (tata) {
-            val (t4, v4) = ui.stat(Ic.BATTERY, "Battery SOC", Ui.GOOD); v4.text = m.values[0x10002]?.let { "%.0f %%".format(it) } ?: "--"
-            val (t5, v5) = ui.stat(Ic.SHIELD, "Battery SOH", Ui.GOOD); v5.text = m.values[0x10003]?.let { "%.0f %%".format(it) } ?: "--"
-            val (t6, v6) = ui.stat(Ic.BOLT, "Supply (ECU)", Ui.WARN); v6.text = m.values[0x10001]?.let { "%.1f V".format(it) } ?: "--"
-            box.addView(ui.row(t4, t5, t6), ui.lp(6))
-        }
         val r = AltLog.analyze()
         if (r == null) {
             box.addView(ui.iconCard(Ic.INFO, Ui.CYAN, if (running) "Collecting data" else "Start the engine",
@@ -96,12 +88,6 @@ object AltUi {
         m.values[0x0F]?.let { x -> ps.add(P(Ic.WIND, "Intake air (0F)", "%.0f °C".format(x), if (x > 60) 1 else 0, if (x > 60) "Hot intake air; heat soak in the engine bay." else "Normal.")) }
         m.values[0x46]?.let { x -> ps.add(P(Ic.SUN, "Ambient (46)", "%.0f °C".format(x), 0, "Used to judge the expected charging voltage.")) }
         m.values[0x5C]?.let { x -> ps.add(P(Ic.DROP, "Oil temperature (5C)", "%.0f °C".format(x), if (x > 130) 2 else if (x > 115) 1 else 0, if (x > 130) "Oil too hot." else if (x > 115) "Oil running hot." else "Normal.")) }
-        if (tata) {
-            val t = TataPids.list
-            t.getOrNull(0)?.let { d -> m.values[d.id]?.let { x -> val (l, n) = voltVerdict(x); ps.add(P(Ic.BOLT, "Battery supply voltage", "%.1f V".format(x), l, n)) } ?: noData(Ic.BOLT, "Battery supply voltage") }
-            t.getOrNull(1)?.let { d -> m.values[d.id]?.let { x -> ps.add(P(Ic.BATTERY, "Battery state of charge", "%.0f %%".format(x), if (x < 30) 2 else if (x < 60) 1 else 0, if (x < 30) "Very low charge: drive a long way or charge it." else if (x < 60) "Moderate charge; a longer drive will top it up." else "Well charged.")) } ?: noData(Ic.BATTERY, "Battery state of charge") }
-            t.getOrNull(2)?.let { d -> m.values[d.id]?.let { x -> ps.add(P(Ic.SHIELD, "Battery state of health", "%.0f %%".format(x), if (x < 60) 2 else if (x < 80) 1 else 0, if (x < 60) "Battery is worn out: plan a replacement." else if (x < 80) "Ageing: capacity is dropping." else "Healthy battery.")) } ?: noData(Ic.SHIELD, "Battery state of health") }
-        }
         val known = ps.filter { it.lvl >= 0 }
         val worst = known.maxOfOrNull { it.lvl } ?: 0
         val bad = known.count { it.lvl == 2 }; val warn = known.count { it.lvl == 1 }
@@ -118,8 +104,7 @@ object AltUi {
             }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         }, ui.lp(8))
         val short = mapOf("Adapter voltage" to "ADAPTER", "Engine unit voltage (42)" to "ECU VOLT", "Engine speed (0C)" to "RPM", "Calculated load (04)" to "LOAD",
-            "Absolute load (43)" to "ABS LOAD", "Coolant (05)" to "COOLANT", "Intake air (0F)" to "INTAKE", "Ambient (46)" to "AMBIENT", "Oil temperature (5C)" to "OIL",
-            "Battery supply voltage" to "SUPPLY", "Battery state of charge" to "CHARGE", "Battery state of health" to "HEALTH")
+            "Absolute load (43)" to "ABS LOAD", "Coolant (05)" to "COOLANT", "Intake air (0F)" to "INTAKE", "Ambient (46)" to "AMBIENT", "Oil temperature (5C)" to "OIL")
         val tiles = known.filter { it.lvl >= 0 }.map { q ->
             val col = lvlColor(q.lvl)
             val tag = when (q.lvl) { 0 -> "OK"; 1 -> "CHECK"; else -> "FAULT" }
@@ -153,43 +138,4 @@ class AlternatorPage(a: MainActivity) : Page(a) {
     override fun build(): View { box = ui.col(); return ui.scroll(box) }
     override fun onShow() { sig = AltUi.draw(a, ui, box, "", true) }
     override fun refresh() { sig = AltUi.draw(a, ui, box, sig) }
-}
-
-/** Extended (make-specific): every reading from the scan-tool capture. Verified ones are decoded; the others are shown as raw bytes. */
-class TataDataPage(a: MainActivity) : Page(a) {
-    override val parent = "More"
-    private lateinit var box: LinearLayout
-    private var sig = ""
-
-    override fun build(): View { box = ui.col(); return ui.scroll(box) }
-    override fun onShow() { sig = ""; draw() }
-    override fun refresh() { draw() }
-
-    private fun draw() {
-        val m = ObdManager
-        val tata = TataPids.applies(m.vehicle)
-        if (tata) TataPids.wantRaw()
-        val s = "${m.vehicle.make}|" + TataPids.list.joinToString { "${m.values[it.id]}" } + TataPids.rawHex.entries.joinToString { "${it.key}${it.value}" }
-        if (s == sig) return
-        sig = s
-        box.removeAllViews()
-        box.addView(ui.section("Extended data"))
-        if (!tata) {
-            box.addView(ui.iconCard(Ic.INFO, Ui.WARN, "Not available for this vehicle", "These readings exist only for supported makes. Other vehicles use the standard OBD readings, shown on Live data.", Ui.CARD), ui.lp(6))
-            return
-        }
-        if (m.state != ObdManager.State.CONNECTED) box.addView(ui.iconCard(Ic.PLUG, Ui.WARN, "Not connected", "Connect the adapter. The readings come from the engine unit (7E0) and the body unit (756).", Ui.CARD), ui.lp(6))
-        box.addView(ui.tv("Decoded readings", 17f, Ui.WHITE, true), ui.lp(10))
-        for (t in TataPids.list) {
-            val v = m.values[t.id]
-            val shown = if (v == null) "no answer" else m.texts[t.id] ?: ("%.${t.decimals}f".format(v) + if (t.unit.isEmpty()) "" else " ${t.unit}")
-            box.addView(ui.iconCard(Ic.CHECK, if (v == null) Ui.DIM else Ui.GOOD, t.name.removeSuffix(" (ext.)"), "$shown   ·   ${t.header} DID ${"%04X".format(t.did)}", Ui.CARD), ui.lp(6))
-        }
-        box.addView(ui.tv("Raw readings (scale not confirmed)", 17f, Ui.WHITE, true), ui.lp(14))
-        box.addView(ui.tv("Bytes are shown as the car sends them. Note the dashboard value next to the bytes, and the scale can be worked out and added.", 12f, Ui.DIM), ui.lp(4))
-        for (r in TataPids.raw) {
-            val hex = TataPids.rawHex[r.did]
-            box.addView(ui.iconCard(Ic.CODE, if (hex == null) Ui.DIM else Ui.WARN, r.name, (hex ?: "no answer yet") + "   ·   ${r.header} DID ${"%04X".format(r.did)}\n${r.hint}", Ui.CARD), ui.lp(6))
-        }
-    }
 }

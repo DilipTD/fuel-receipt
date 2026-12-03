@@ -46,7 +46,7 @@ class MainActivity : Activity() {
     private val titles = mapOf(
         "Connect" to "Connect", "Home" to "Home", "Road" to "Road assistant", "Signs" to "ADAS", "Vision" to "Drive vision", "Pro" to "Pro", "Welcome" to "Welcome", "Backup" to "Backup & cloud", "TripReplay" to "Driving replay", "Dash" to "Gauges", "Live" to "Live data", "Trips" to "Trips", "Diag" to "Diagnostics",
         "More" to "My car", "Garage" to "Garage", "Fuel" to "Fuel log", "Maint" to "Maintenance", "Analysis" to "Analysis",
-        "Settings" to "Settings", "Alerts" to "Alert centre", "Review" to "Review", "Alternator" to "Alternator", "TataData" to "Extended data", "Perf" to "Performance", "Battery" to "Battery",
+        "Settings" to "Settings", "Alerts" to "Alert centre", "Review" to "Review", "Alternator" to "Alternator", "Perf" to "Performance", "Battery" to "Battery",
         "About" to "About", "Docs" to "Documents", "Legal" to "Privacy & legal", "Perms" to "Permissions", "Health" to "Car health", "Car" to "Drive mode", "FuelAdd" to "Fill-up", "TripDetail" to "Trip details", "HUD" to "HUD", "Reports" to "Reports", "Faq" to "Help & FAQ", "Calc" to "Calculator", "Reset" to "Service reset"
     )
     /** Icon and accent colour that make each page title recognisable. */
@@ -56,7 +56,7 @@ class MainActivity : Activity() {
         "Pro" -> Ic.BOLT to Color.parseColor("#FFB300"); "Backup" -> Ic.CLOUD to Ui.VIOLET; "TripReplay" -> Ic.ROUTE to Ui.CYAN; "Dash" -> Ic.GAUGE to Ui.CYAN
         "More" -> Ic.CAR to Ui.CYAN; "Garage" -> Ic.CAR to Color.parseColor("#FF8A3D"); "Fuel", "FuelAdd" -> Ic.FUEL to Color.parseColor("#FFB300")
         "Maint" -> Ic.WRENCH to Color.parseColor("#FF8A3D"); "Analysis" -> Ic.CHART to Ui.VIOLET; "Settings" -> Ic.GEAR to Color.parseColor("#9AA7B5")
-        "Review" -> Ic.NAV to Color.parseColor("#2FB67A"); "Alternator" -> Ic.BOLT to Color.parseColor("#FF8A3D"); "TataData" -> Ic.CODE to Ui.CYAN; "Alerts" -> Ic.BELL to Color.parseColor("#E5484D"); "Perf" -> Ic.TIMER to Color.parseColor("#FF8A3D"); "Battery" -> Ic.BATTERY to Color.parseColor("#2FB67A")
+        "Review" -> Ic.NAV to Color.parseColor("#2FB67A"); "Alternator" -> Ic.BOLT to Color.parseColor("#FF8A3D"); "Alerts" -> Ic.BELL to Color.parseColor("#E5484D"); "Perf" -> Ic.TIMER to Color.parseColor("#FF8A3D"); "Battery" -> Ic.BATTERY to Color.parseColor("#2FB67A")
         "About" -> Ic.INFO to Ui.CYAN; "Docs" -> Ic.DOC to Ui.VIOLET; "Legal" -> Ic.SHIELD to Ui.VIOLET; "Perms" -> Ic.SHIELD to Color.parseColor("#2FB67A")
         "Health" -> Ic.PULSE to Color.parseColor("#2FB67A"); "Car" -> Ic.CAR to Ui.CYAN; "TripDetail" -> Ic.ROUTE to Ui.CYAN; "HUD" -> Ic.GAUGE to Ui.CYAN
         else -> Ic.GRID to Ui.CYAN
@@ -232,7 +232,6 @@ class MainActivity : Activity() {
         pages["Alerts"] = AlertsPage(this)
         pages["Review"] = ReviewPage(this)
         pages["Alternator"] = AlternatorPage(this)
-        pages["TataData"] = TataDataPage(this)
         pages["Perf"] = PerformancePage(this)
         pages["Battery"] = BatteryPage(this)
         pages["About"] = AboutPage(this)
@@ -445,7 +444,7 @@ class MainActivity : Activity() {
         "Maint" to "service oil reminder", "Diag" to "dtc fault code scan error clear", "Live" to "pid sensor data", "Dash" to "gauge dial",
         "Fuel" to "fill refuel mileage economy", "Trips" to "journey drive history", "Battery" to "voltage charging", "Alternator" to "charging circuit voltage",
         "Review" to "map speed limit hazard sign correct", "Road" to "speed limit hazard ai assistant gps", "Settings" to "preferences options units language gps",
-        "Backup" to "cloud export restore", "Reports" to "pdf export", "Health" to "score condition", "TataData" to "extended manufacturer", "Perf" to "0-100 acceleration test",
+        "Backup" to "cloud export restore", "Reports" to "pdf export", "Health" to "score condition", "Perf" to "0-100 acceleration test",
         "Alerts" to "warning notification", "Garage" to "vehicle tools", "Connect" to "adapter bluetooth wifi elm327", "Perms" to "permission location", "Faq" to "help support"
     )
     private val searchHide = setOf("Welcome", "TripDetail", "FuelAdd", "HUD", "Car", "Vision")

@@ -277,7 +277,6 @@ object ObdManager {
         elmVersion = elm.version
         protocol = elm.protocol
         supported = elm.supportedPids()
-        if (TataPids.applies(vehicle) && elm.isCan) supported = supported + TataPids.ids
         try {
             val found = readVin(elm, deep = false)
             vin = found ?: ""
@@ -426,7 +425,6 @@ object ObdManager {
                 }
                 cycle++
                 AltLog.sample()
-                if (cycle % 4 == 0 && TataPids.applies(vehicle) && elm.isCan) TataPids.readNext(elm)?.let { values[it.first] = it.second }
                 OdoSrc.get(vehicle.id)?.let { src ->
                     val tNow = System.currentTimeMillis()
                     if (tNow - lastOdoRead >= 8000) {
