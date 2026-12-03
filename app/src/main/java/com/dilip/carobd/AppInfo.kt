@@ -15,8 +15,8 @@ import android.view.View
 /** App identity, version and developer credit (shown on splash, About, reports, notifications). */
 object AppInfo {
     const val NAME = "Dr. Vittu OBDII Pro"
-    const val VERSION = "5.29.0"
-    const val VERSION_CODE = 130
+    const val VERSION = "5.30.0"
+    const val VERSION_CODE = 131
     const val BUILD_DATE = "27 Nov 2026"
     const val DEVELOPER = "Dilip Kumar TD"
     /** Support e-mail shown in the privacy policy (fill in before publishing). */

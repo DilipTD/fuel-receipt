@@ -1,6 +1,6 @@
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
 }
 
 android {
@@ -11,8 +11,8 @@ android {
         applicationId = "com.dilip.carobd"
         minSdk = 24
         targetSdk = 36
-        versionCode = 130
-        versionName = "5.29.0"
+        versionCode = 131
+        versionName = "5.30.0"
         // Google Play build: gradle bundleRelease -Pgated=true locks the Pro features; the sideload APK stays unlocked
         buildConfigField("boolean", "GATED", (project.findProperty("gated")?.toString() ?: "false"))
     }
@@ -68,11 +68,11 @@ android {
 
 dependencies {
     // Android Auto (Car App Library) – the only external library
-    implementation("androidx.car.app:app:1.4.0")
+    implementation(libs.androidx.car.app)
     // Google Play Billing (Pro unlock: lifetime + yearly)
-    implementation("com.android.billingclient:billing:7.1.1")
+    implementation(libs.play.billing)
     // simulation tests (run on CI): Robolectric runs the real app on the JVM against an emulated ELM327 car
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.12.2")
-    testImplementation("androidx.car.app:app-testing:1.4.0")
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.car.app.testing)
 }

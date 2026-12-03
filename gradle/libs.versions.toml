@@ -1,0 +1,18 @@
+[versions]
+agp = "8.13.0"
+kotlin = "2.0.21"
+carApp = "1.4.0"
+billing = "7.1.1"
+junit = "4.13.2"
+robolectric = "4.12.2"
+
+[libraries]
+androidx-car-app = { module = "androidx.car.app:app", version.ref = "carApp" }
+androidx-car-app-testing = { module = "androidx.car.app:app-testing", version.ref = "carApp" }
+play-billing = { module = "com.android.billingclient:billing", version.ref = "billing" }
+junit = { module = "junit:junit", version.ref = "junit" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
