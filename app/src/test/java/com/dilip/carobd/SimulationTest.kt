@@ -66,7 +66,7 @@ abstract class SimBase {
         Prefs.consentVersion = LegalText.VERSION
         Prefs.autoConnect = false
         PdfBuilder.testCanvas = { android.graphics.Canvas(android.graphics.Bitmap.createBitmap(595, 842, android.graphics.Bitmap.Config.ARGB_8888)) }
-        Prefs.roadAssist = false
+        Prefs.roadAssist = false; Prefs.roadMode = "always"   // tests drive the road assistant without an adapter unless a test says otherwise
         Prefs.limitSource = "est"   // the older road tests check the estimates; the sign and direction tests set their own mode
         Thread.setDefaultUncaughtExceptionHandler { t, e -> synchronized(workerErrors) { workerErrors += e }; Report.bad("Uncaught on thread ${t.name}", e) }
     }
