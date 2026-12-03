@@ -250,6 +250,10 @@ object Prefs {
         set(v) = sp.edit().putString("mqttBase", v).apply()
     var mqttDisc: String get() = sp.getString("mqttDisc", "homeassistant") ?: "homeassistant"
         set(v) = sp.edit().putString("mqttDisc", v).apply()
+    var dashUrl: String get() = sp.getString("dashUrl", "") ?: ""
+        set(v) = sp.edit().putString("dashUrl", v).apply()
+    var dashWsPort: Int get() = sp.getInt("dashWsPort", 8884)
+        set(v) = sp.edit().putInt("dashWsPort", v).apply()
     var mqttSec: Int get() = sp.getInt("mqttSec", 5)
         set(v) = sp.edit().putInt("mqttSec", v).apply()
     var tripFilter: Int get() = sp.getInt("tripFilter", 0)

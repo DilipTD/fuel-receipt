@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dr. Vittu OBDII – Live dashboard</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#0d1117;--card:#161c26;--line:#232c3b;--txt:#e8edf5;--dim:#8a96a8;--acc:#2f7bff;--good:#2ebd85;--warn:#ffb300;--bad:#e5383b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:18px;margin:0;flex:1}.chip{padding:4px 10px;border-radius:99px;font-size:12px;background:var(--card);border:1px solid var(--line)}
+.on{color:var(--good)}.off{color:var(--dim)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.tile .l{font-size:12px;color:var(--dim)}.tile .v{font-size:28px;font-weight:700;margin-top:4px}.tile .u{font-size:13px;color:var(--dim);font-weight:400;margin-left:3px}
+.big{grid-column:span 2}.big .v{font-size:44px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h2{font-size:15px;margin:0 0 10px}
+#map{height:340px;border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{padding:7px 6px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{color:var(--dim);font-weight:500}
+.flags{display:flex;gap:8px;flex-wrap:wrap}
+#login{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:9999}
+#login form{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(380px,92vw);display:grid;gap:10px}
+input{background:#0d1117;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:10px;font-size:15px;width:100%}
+label{font-size:12px;color:var(--dim)}button{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-size:15px;cursor:pointer}
+button.sec{background:var(--line)}.stale .v{opacity:.35}
+</style></head><body>
+<header><h1 id="title">🚗 Dr. Vittu OBDII</h1><span class="chip" id="conn">Not connected</span><span class="chip" id="car">Car offline</span><span class="chip" id="age"></span><button class="sec" id="cfg">⚙</button></header>
+<main>
+<div class="flags" id="flags"></div>
+<div class="grid" id="tiles"></div>
+<div class="panel"><h2>📍 Position</h2><div id="map"></div></div>
+<div class="panel"><h2>🧭 Recent trips</h2><div style="overflow:auto"><table id="trips"><thead><tr><th>Date</th><th>Distance</th><th>Time</th><th>Fuel</th><th>Top speed</th><th>Over limit</th><th>Hard brakes</th></tr></thead><tbody></tbody></table></div></div>
+</main>
+<div id="login"><form id="f"><b>Connect to your car</b>
+<div><label>Broker address</label><input id="h" placeholder="abc123.s1.eu.hivemq.cloud"></div>
+<div><label>WebSocket TLS port</label><input id="p" value="8884"></div>
+<div><label>Topic</label><input id="t" placeholder="carobd/carobd_1"></div>
+<div><label>User</label><input id="u" autocomplete="username"></div>
+<div><label>Password (stored only in this browser)</label><input id="w" type="password" autocomplete="current-password"></div>
+<button>Connect</button></form></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const TILES=[['speed','Speed','km/h',0,1],['rpm','Engine speed','rpm',0,1],['coolant','Coolant','°C',0],['battery_voltage','Battery','V',2],['fuel_level','Fuel level','%',0],['range','Range','km',0],
+['economy','Economy','km/L',1],['fuel_rate','Fuel rate','L/h',2],['throttle','Throttle','%',0],['load','Engine load','%',0],['intake_temp','Intake air','°C',0],['ambient_temp','Ambient','°C',0],
+['road_limit','Road limit','km/h',0],['trip_distance','Trip distance','km',2],['trip_economy','Trip economy','km/L',1],['trip_score','Driving score','',0],['health_score','Car health','',0],['odometer','Odometer','km',1],['dtc_count','Fault codes','',0]];
+const val={};let lastMsg=0,client=null,map,marker,trail,pts=[];
+$('tiles').innerHTML=TILES.map(t=>`<div class="tile${t[4]?' big':''}" id="k_${t[0]}" style="display:none"><div class="l">${t[1]}</div><div class="v"><span>–</span><span class="u">${t[2]}</span></div></div>`).join('');
+function cfg(){const q=new URLSearchParams(location.hash.slice(1));const s=JSON.parse(localStorage.getItem('dash')||'{}');
+ return{h:q.get('h')||s.h||'',p:q.get('p')||s.p||'8884',t:q.get('t')||s.t||'',u:q.get('u')||s.u||'',w:s.w||''}}
+function show(){const c=cfg();$('h').value=c.h;$('p').value=c.p;$('t').value=c.t;$('u').value=c.u;$('w').value=c.w;$('login').style.display='flex'}
+$('cfg').onclick=show;
+$('f').onsubmit=e=>{e.preventDefault();localStorage.setItem('dash',JSON.stringify({h:$('h').value.trim(),p:$('p').value.trim(),t:$('t').value.trim(),u:$('u').value.trim(),w:$('w').value}));$('login').style.display='none';go()};
+function setTile(k,v){const t=TILES.find(x=>x[0]==k);if(!t)return;const e=$('k_'+k);if(!e)return;e.style.display='';const n=parseFloat(v);e.querySelector('.v span').textContent=isNaN(n)?v:n.toFixed(t[3])}
+function flag(id,txt,on,bad){let e=$('fl_'+id);if(!e){e=document.createElement('span');e.id='fl_'+id;e.className='chip';$('flags').appendChild(e)}e.textContent=txt;e.className='chip '+(on?(bad?'bad':'on'):'off')}
+function onMsg(topic,buf){lastMsg=Date.now();const base=cfg().t;const k=topic.slice(base.length+1);const s=buf.toString();
+ if(k=='availability'){$('car').textContent=s=='online'?'Car online':'Car offline';$('car').className='chip '+(s=='online'?'on':'off');return}
+ if(k=='info'){try{const i=JSON.parse(s);$('title').textContent='🚗 '+i.name+(i.model?' · '+i.model:'')}catch(e){}return}
+ if(k=='trips'){try{drawTrips(JSON.parse(s))}catch(e){}return}
+ if(k=='location'){try{const l=JSON.parse(s);const ll=[l.latitude,l.longitude];pts.push(ll);if(pts.length>600)pts.shift();marker.setLatLng(ll);trail.setLatLngs(pts);map.setView(ll,Math.max(map.getZoom(),15))}catch(e){}return}
+ if(k=='connected')return flag('c',s=='ON'?'Adapter connected':'Adapter not connected',s=='ON');
+ if(k=='engine')return flag('e',s=='ON'?'Engine running':'Engine off',s=='ON');
+ if(k=='mil')return flag('m',s=='ON'?'Check-engine lamp ON':'Check-engine OK',s=='ON',true);
+ if(k=='overspeed')return flag('o',s=='ON'?'Over speed':'Within limit',s=='ON',true);
+ val[k]=s;setTile(k,s)}
+function drawTrips(a){const f=n=>n.toFixed(1);$('trips').tBodies[0].innerHTML=a.map(t=>{const d=new Date(t.start);const m=Math.round((t.end>0?t.end-t.start:0)/60000);
+ return`<tr><td>${d.toLocaleDateString([], {day:'2-digit',month:'short'})} ${d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</td><td>${f(t.km)} km</td><td>${m} min</td><td>${t.fuel.toFixed(2)} L</td><td>${t.max} km/h</td><td>${t.over}</td><td>${t.brake}</td></tr>`}).join('')||'<tr><td colspan=7>No trips yet</td></tr>'}
+function go(){const c=cfg();if(!c.h||!c.t){show();return}if(client)client.end(true);
+ $('conn').textContent='Connecting…';$('conn').className='chip warn';
+ client=mqtt.connect(`wss://${c.h}:${c.p}/mqtt`,{username:c.u,password:c.w,clientId:'web-'+Math.random().toString(16).slice(2,10),reconnectPeriod:4000,connectTimeout:10000});
+ client.on('connect',()=>{$('conn').textContent='Cloud connected';$('conn').className='chip on';client.subscribe(c.t+'/#')});
+ client.on('reconnect',()=>{$('conn').textContent='Reconnecting…';$('conn').className='chip warn'});
+ client.on('error',e=>{$('conn').textContent='Error: '+e.message;$('conn').className='chip bad';if(/auth|Not authorized|Bad user/i.test(e.message))show()});
+ client.on('message',onMsg)}
+setInterval(()=>{if(!lastMsg)return;const s=Math.round((Date.now()-lastMsg)/1000);$('age').textContent=s<5?'live':s+' s ago';document.getElementById('tiles').className='grid'+(s>20?' stale':'')},1000);
+map=L.map('map').setView([20,78],4);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+marker=L.circleMarker([20,78],{radius:9,color:'#fff',weight:3,fillColor:'#2f7bff',fillOpacity:1}).addTo(map);trail=L.polyline([],{color:'#2f7bff',weight:4}).addTo(map);
+go();
+</script></body></html>

@@ -124,6 +124,8 @@ object Mqtt {
         Ent("binary_sensor", "overspeed", "Over speed", null, "problem")
     )
 
+    /** Topic root the web dashboard subscribes to. */
+    fun topicRoot() = base()
     fun deviceId() = "carobd_${ObdManager.vehicle.id}"
     private fun base() = Prefs.mqttBase.trim().trim('/').ifEmpty { "carobd" } + "/" + deviceId()
 
@@ -193,6 +195,24 @@ object Mqtt {
         c.publish("$disc/device_tracker/$id/location/config", tr.toString(), true)
     }
 
+    private var tripsAt = 0L; private var tripsSig = ""
+    /** Retained summary of the car and its last trips, so a web dashboard opened later still shows them. */
+    private fun history(cl: MqttClient, now: Long, force: Boolean) {
+        if (!force && now - tripsAt < 120_000) return
+        tripsAt = now
+        val b = base(); val veh = ObdManager.vehicle
+        val list = try { Db.trips(veh.id, 0, 20) } catch (_: Exception) { emptyList() }
+        val arr = JSONArray()
+        for (t in list) arr.put(JSONObject().put("id", t.id).put("start", t.start).put("end", t.end)
+            .put("km", Math.round(t.distanceKm * 100) / 100.0).put("fuel", Math.round(t.fuel * 100) / 100.0)
+            .put("max", Math.round(t.maxSpeed)).put("idle", Math.round(t.idleS)).put("moving", Math.round(t.movingS))
+            .put("over", t.overspeed).put("brake", t.hardBrake + t.suddenBrake).put("acc", t.rapidAcc))
+        val js = arr.toString()
+        if (force || js != tripsSig) { cl.publish("$b/trips", js, true); tripsSig = js; sent++ }
+        cl.publish("$b/info", JSONObject().put("name", veh.name.ifBlank { "Car" }).put("make", veh.make).put("model", veh.model)
+            .put("app", AppInfo.VERSION).put("t", now).toString(), true)
+    }
+
     private fun loop() {
         var c: MqttClient? = null; var backoff = 3000L; var discVid = -1L
         val last = HashMap<String, String>(); val lastT = HashMap<String, Long>(); var lastLoc = ""; var lastLocT = 0L
@@ -215,6 +235,7 @@ object Mqtt {
                     resend = false; discovery(cl); discVid = ObdManager.vehicle.id; cl.publish(base() + "/availability", "online", true)
                 }
                 val now = System.currentTimeMillis(); val b = base()
+                history(cl, now, last.isEmpty())
                 for ((k, v) in snapshot()) {
                     if (last[k] != v || now - (lastT[k] ?: 0L) > 60_000) { cl.publish("$b/$k", v, false); last[k] = v; lastT[k] = now; sent++ }
                 }
