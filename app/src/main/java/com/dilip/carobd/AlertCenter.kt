@@ -227,7 +227,7 @@ object AlertCenter {
         val reply = PendingIntent.getBroadcast(ctx, 7000 + id, Intent(ctx, CarAlertReceiver::class.java).setAction("com.dilip.carobd.CAR_REPLY").putExtra("id", 5000 + id), mut or PendingIntent.FLAG_UPDATE_CURRENT)
         val ri = android.app.RemoteInput.Builder("reply").setLabel("Reply").build()
         return listOf(
-            Notification.Action.Builder(null, "Mark as read", read).setSemanticAction(Notification.Action.SEMANTIC_ACTION_MARK_AS_READ).setShowsUserInterface(false).build(),
-            Notification.Action.Builder(null, "Reply", reply).addRemoteInput(ri).setSemanticAction(Notification.Action.SEMANTIC_ACTION_REPLY).setShowsUserInterface(false).build())
+            Notification.Action.Builder(null, "Mark as read", read).setSemanticAction(Notification.Action.SEMANTIC_ACTION_MARK_AS_READ).build(),
+            Notification.Action.Builder(null, "Reply", reply).addRemoteInput(ri).setSemanticAction(Notification.Action.SEMANTIC_ACTION_REPLY).build())
     }
 }
