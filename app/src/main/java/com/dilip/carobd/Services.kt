@@ -530,12 +530,12 @@ class ObdService : Service() {
                 return START_NOT_STICKY
             }
         }
-        if (Prefs.roadAssist) Gps.start(this)
+        if (Prefs.gpsKeep) Gps.start(this)
         if (intent?.action == ACTION_HAZARD) intent.getStringExtra("kind")?.let { k -> try { HazardQuick.save(k) } catch (_: Throwable) {} }
         Mqtt.ensureStarted(applicationContext)
         inst = this
         applyWake()
-        if ((Prefs.backgroundWatch || Prefs.roadAssist) && watcher == null) {
+        if ((Prefs.backgroundWatch || Prefs.gpsKeep) && watcher == null) {
             watcher = Thread({
                 try { Thread.sleep(3000) } catch (_: InterruptedException) { return@Thread }
                 var misses = 0
@@ -555,7 +555,7 @@ class ObdService : Service() {
                 }
             }, "obd-watch").apply { isDaemon = true; start() }
         }
-        return if (Prefs.backgroundWatch || Prefs.roadAssist || Prefs.wakeWord) START_STICKY else START_NOT_STICKY
+        return if (Prefs.backgroundWatch || Prefs.gpsKeep || Prefs.wakeWord) START_STICKY else START_NOT_STICKY
     }
 
     override fun onDestroy() {

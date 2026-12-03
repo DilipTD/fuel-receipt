@@ -252,9 +252,10 @@ object ObdManager {
         } finally {
             stopTrip()
             if (odoFromEcu) try { Db.saveVehicle(vehicle) } catch (_: Exception) {}
-            if (!Prefs.roadAssist) Gps.stop()
-            if (!Prefs.roadAssist && (!Prefs.backgroundWatch || userDisconnected)) try { app.stopService(Intent(app, ObdService::class.java)) } catch (_: Exception) {}
-            else if (!Prefs.roadAssist) ObdService.update(app, AppInfo.NAME, "Waiting for the car – will connect automatically")
+            if (!Prefs.gpsKeep) Gps.stop()
+            if (!Prefs.gpsKeep && (!Prefs.backgroundWatch || userDisconnected)) try { app.stopService(Intent(app, ObdService::class.java)) } catch (_: Exception) {}
+            else if (!Prefs.gpsKeep) ObdService.update(app, AppInfo.NAME, "Waiting for the car – will connect automatically")
+            else if (Prefs.gpsAlways && !Prefs.roadAssist) ObdService.update(app, AppInfo.NAME, "GPS on · waiting for the adapter")
             if (!status.startsWith("Error")) status = "Disconnected"
             jobs.clear(); pendingDiag.set(0)
             busy = false
@@ -360,7 +361,7 @@ object ObdManager {
                     var samples = 0
                     var charging = false
                     if (slowPark) {
-                        if (gpsOn && !Prefs.roadAssist) { Gps.stop(); gpsOn = false }
+                        if (gpsOn && !Prefs.gpsKeep) { Gps.stop(); gpsOn = false }
                         elm.batteryVoltage()?.let { bv -> samples = 1; recordVolt(bv); if (bv > 13.1) charging = true }
                         if (!charging) sleepCheck(if (eco) 15_000 else 8_000, breakOnJob = true)
                     } else {
@@ -663,7 +664,38 @@ object ObdManager {
                 e.label, "Driving event during trip on ${vehicle.name}.", 0L, notify = Prefs.notifyDrivingEvents)
     }
 
+    // ---- trips from GPS alone, when the adapter is not connected ----
+    private var gpsMoveN = 0
+    private var gpsStillSince = 0L
+    private var gpsTripOn = false
+    private var gpsTrackAt = 0L
+    /** True while a trip is being recorded from GPS only. */
+    val gpsOnlyTrip: Boolean get() = gpsTripOn
+
+    private fun gpsDrive(l: Location) {
+        if (!Prefs.gpsTrips) { if (gpsTripOn) { gpsTripOn = false; stopTrip() }; return }
+        if (state == State.CONNECTED && engineOn) { gpsTripOn = false; gpsMoveN = 0; return }   // the adapter records this drive
+        if (!l.hasSpeed() || l.accuracy > 30f) return
+        val kmh = l.speed * 3.6; val now = System.currentTimeMillis()
+        if (engine.current == null) {
+            gpsMoveN = if (kmh >= 8) gpsMoveN + 1 else 0
+            if (gpsMoveN >= 4) { startTrip(); gpsTripOn = engine.current != null; gpsStillSince = 0L; gpsTrackAt = 0L; log("Trip started from GPS (adapter not connected)") }
+            return
+        }
+        if (!gpsTripOn) return
+        engine.update(kmh, null, null, null)
+        if (now - gpsTrackAt >= 1000) {
+            gpsTrackAt = now
+            try { Db.insertTrack(engine.current!!.id, TrackPoint(now, l.latitude, l.longitude, kmh, 0.0, kmh, HashMap(), null, 0L)) } catch (_: Exception) {}
+        }
+        if (kmh < 2) {
+            if (gpsStillSince == 0L) gpsStillSince = now
+            else if (now - gpsStillSince > 180_000L) { gpsTripOn = false; gpsMoveN = 0; stopTrip(); log("GPS trip saved") }
+        } else gpsStillSince = 0L
+    }
+
     fun onGps(l: Location) {
+        try { gpsDrive(l) } catch (_: Exception) {}
         val src = Prefs.speedSource
         if (src == "gps" || (src == "auto" && 0x0D !in supported)) values[0x0D] = l.speed * 3.6
         engine.onGps(l, values[0x0D])

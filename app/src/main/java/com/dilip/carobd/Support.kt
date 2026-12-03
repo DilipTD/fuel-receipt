@@ -37,6 +37,14 @@ object Prefs {
         set(v) = sp.edit().putInt("consentV", v).apply()
 
     // v3.9 – road assistant & backup
+    /** Keep the GPS (and the background service) running even when the adapter is disconnected or out of reach. */
+    var gpsAlways: Boolean get() = b("gpsAlways", true)
+        set(v) = sp.edit().putBoolean("gpsAlways", v).apply()
+    /** Record a trip from GPS alone (moving 8 km/h or more) when the adapter is not connected. */
+    var gpsTrips: Boolean get() = b("gpsTrips", true)
+        set(v) = sp.edit().putBoolean("gpsTrips", v).apply()
+    /** GPS must stay on. */
+    val gpsKeep: Boolean get() = gpsAlways || roadAssist
     var roadAssist: Boolean get() = b("roadAssist", true)
         set(v) = putB("roadAssist", v)
     var roadAnnounce: Boolean get() = b("roadAnnounce", true)

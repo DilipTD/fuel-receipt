@@ -3239,6 +3239,16 @@ class TataOdometerTest : SimBase() {
         Prefs.speedSource = "gps"; ObdManager.onGps(fix())
         if (Math.abs((ObdManager.values[0x0D] ?: 0.0) - 36.0) < 0.01) Report.ok("Speed source GPS: 10 m/s shows 36 km/h") else Report.bad("GPS source: ${ObdManager.values[0x0D]}")
         Prefs.speedSource = oldSrc; ObdManager.values.remove(0x0D)
+        // GPS-only trip when the adapter is not connected
+        val oldMerge = Prefs.tripMergeMin; Prefs.tripMergeMin = 0; Prefs.gpsTrips = true
+        val tripsBefore = Db.trips(v.id, 0, 50).size
+        repeat(5) { ObdManager.onGps(fix()) }
+        if (ObdManager.gpsOnlyTrip) Report.ok("Moving at 36 km/h with no adapter starts a trip from GPS") else Report.bad("No GPS trip started")
+        Prefs.gpsTrips = false; ObdManager.onGps(fix())
+        if (!ObdManager.gpsOnlyTrip) Report.ok("Switching GPS trips off ends the GPS trip") else Report.bad("GPS trip still on")
+        Db.trips(v.id, 0, 50).drop(tripsBefore).forEach { Db.deleteTrip(it.id) }
+        Prefs.tripMergeMin = oldMerge; Prefs.gpsTrips = true
+        if (Prefs.gpsAlways && Prefs.gpsKeep) Report.ok("GPS stays on by default even without the adapter") else Report.bad("gpsKeep off")
         Report.flush("Tata odometer")
     }
 }

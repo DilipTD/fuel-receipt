@@ -253,8 +253,8 @@ class MainActivity : Activity() {
         if (!inSetup) { if (Legal.needsConsent(this)) Legal.consent(this) { requestPermsOnce() } else requestPermsOnce() }
         Maint.schedule(this)
         Mqtt.ensureStarted(applicationContext)
-        if (Prefs.backgroundWatch || Prefs.roadAssist || Prefs.wakeWord) ObdService.start(this)
-        if (Prefs.roadAssist) Gps.start(this)
+        if (Prefs.backgroundWatch || Prefs.gpsKeep || Prefs.wakeWord) ObdService.start(this)
+        if (Prefs.gpsKeep) Gps.start(this)
         Thread { try { Backup.auto(applicationContext) } catch (_: Exception) {} }.start()
         if (Prefs.autoConnect && ObdManager.state == ObdManager.State.DISCONNECTED) {
             handler.postDelayed({ (pages["Connect"] as ConnectPage).autoConnect() }, 1500)
@@ -318,7 +318,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (Prefs.roadAssist) try { Gps.start(this) } catch (_: Exception) {}
+        if (Prefs.gpsKeep) try { Gps.start(this) } catch (_: Exception) {}
         if (Prefs.wakeWord) { try { ObdService.start(this) } catch (_: Exception) {}; try { WakeWord.start(this) } catch (_: Throwable) {} }
         ObdManager.appVisible = true
         ObdManager.livePage = current in LIVE_PAGES
@@ -406,8 +406,8 @@ class MainActivity : Activity() {
         (pages["Connect"] as? ConnectPage)?.refreshDevices()
         (pages["Perms"] as? PermissionsPage)?.onShow()
         (pages["Welcome"] as? WelcomePage)?.onPermsResult()
-        if (Prefs.backgroundWatch || Prefs.roadAssist || Prefs.wakeWord) ObdService.start(this)
-        if (Prefs.roadAssist) try { Gps.start(this) } catch (_: Exception) {}
+        if (Prefs.backgroundWatch || Prefs.gpsKeep || Prefs.wakeWord) ObdService.start(this)
+        if (Prefs.gpsKeep) try { Gps.start(this) } catch (_: Exception) {}
         try { WakeWord.start(this) } catch (_: Throwable) {}
     }
 
