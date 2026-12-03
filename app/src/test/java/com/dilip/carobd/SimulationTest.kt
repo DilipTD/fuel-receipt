@@ -3181,9 +3181,7 @@ class TataOdometerTest : SimBase() {
         act.show("Battery"); idle(200)
         val bt = allViews(act.pages["Battery"]!!.view).filterIsInstance<android.widget.TextView>().joinToString(" | ") { it.text.toString() }
         if (bt.contains("Alternator & charging circuit") && bt.contains("Charging PIDs") && (bt.contains("All normal") || bt.contains("No readings yet")) && bt.contains("AI battery analysis")) Report.ok("Battery page now has the alternator analysis and the charging PIDs under the battery analysis") else Report.bad("Battery page: PIDs=${bt.contains("Charging PIDs")} verdict=${bt.contains("Verdict")} adapter=${bt.contains("Adapter voltage")} ai=${bt.contains("AI battery analysis")} tail=${bt.substringAfter("Alternator & charging", "none").take(900)}")
-        act.show("Alternator"); idle(200)
-        fun ptxt(k: String) = allViews(act.pages[k]!!.view).filterIsInstance<android.widget.TextView>().joinToString(" | ") { it.text.toString() }
-        if (ptxt("Alternator").contains("Alternator & charging circuit") && ptxt("Alternator").contains("Charging PIDs") && !ptxt("Alternator").contains("Raw")) Report.ok("Alternator page opens with the charging tiles and no raw data") else Report.bad("Alternator page: ${ptxt("Alternator").take(300)}")
+        if (act.pages["Alternator"] == null && !bt.contains("Raw")) Report.ok("Battery and alternator are one page now (no separate Alternator page, no raw data)") else Report.bad("Alternator page still exists or raw data shown")
         v.make = oldMake; v.model = oldModel; v.name = oldName; Db.saveVehicle(v); ObdManager.reloadVehicle()
         // speed source
         fun fix(): android.location.Location = android.location.Location("gps").apply { latitude = 22.3; longitude = 69.8; speed = 10f; time = System.currentTimeMillis(); elapsedRealtimeNanos = android.os.SystemClock.elapsedRealtimeNanos() }

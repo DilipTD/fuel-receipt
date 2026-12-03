@@ -130,12 +130,3 @@ object AltUi {
         return s
     }
 }
-
-class AlternatorPage(a: MainActivity) : Page(a) {
-    override val parent = "More"
-    private lateinit var box: LinearLayout
-    private var sig = ""
-    override fun build(): View { box = ui.col(); return ui.scroll(box) }
-    override fun onShow() { sig = AltUi.draw(a, ui, box, "", true) }
-    override fun refresh() { sig = AltUi.draw(a, ui, box, sig) }
-}
