@@ -24,7 +24,9 @@ class ReviewPage(a: MainActivity) : Page(a) {
 
     override fun onShow() {
         box.removeAllViews(); fixPin.clear(); hazPin.clear()
-        val fixes = RoadData.allFixes()
+        val all = RoadData.allFixes()
+        val groups = all.filter { it.road.startsWith("span:") }.groupBy { it.road }
+        val fixes = all.filter { !it.road.startsWith("span:") } + groups.values.map { it.first() }
         val haz = RoadData.hazardList()
         box.addView(ui.section("🗺 Review map corrections"))
         val signs = ArrayList<TileMapView.SignPin>()
@@ -43,15 +45,16 @@ class ReviewPage(a: MainActivity) : Page(a) {
         if (fixes.isNotEmpty()) {
             box.addView(ui.tv("Road speed limits", 17f, Ui.WHITE, true), ui.lp(10))
             for (f in fixes) {
-                val name = ui.tv(if (f.road.isNotEmpty()) f.road else if (f.way < 0) "Spot on the road" else "Road segment", 15f, Ui.WHITE)
+                val grp = groups[f.road]
+                val name = ui.tv(if (grp != null) "Stretch of road" else if (f.road.isNotEmpty()) f.road else if (f.way < 0) "Spot on the road" else "Road segment", 15f, Ui.WHITE)
                 val sub = ui.tv("Limit ${Units.sStr(f.limit.toDouble())}" + (if (f.road == "TomTom") " · from TomTom" else " · set by you") + if (f.lat == 0.0 && f.lon == 0.0) " · position unknown" else "", 12f, Ui.DIM)
                 val row = LinearLayout(a).apply {
                     gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(14), ui.dp(10), ui.dp(6), ui.dp(10)); background = ui.rounded(Ui.CARD, 14)
                     addView(ui.vbox().apply { addView(name); addView(sub) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-                    addView(ui.tv("Correct", 14f, Ui.ACC, true).apply { setPadding(ui.dp(10), ui.dp(8), ui.dp(8), ui.dp(8)); setOnClickListener { change(f) } })
+                    addView(ui.tv("Correct", 14f, Ui.ACC, true).apply { setPadding(ui.dp(10), ui.dp(8), ui.dp(8), ui.dp(8)); setOnClickListener { change(f, grp) } })
                     addView(ui.tv("Remove", 14f, Ui.BAD, true).apply {
                         setPadding(ui.dp(8), ui.dp(8), ui.dp(10), ui.dp(8))
-                        setOnClickListener { RoadData.setFix(f.way, null, "", f.lat, f.lon); RoadAssist.reloadUserData(); ui.toast("Correction removed"); onShow() }
+                        setOnClickListener { (grp ?: listOf(f)).forEach { g -> RoadData.setFix(g.way, null, "", g.lat, g.lon) }; RoadAssist.reloadUserData(); ui.toast("Correction removed"); onShow() }
                     })
                     setOnClickListener { locate(fixPin[f.way]) }
                 }
@@ -122,11 +125,11 @@ class ReviewPage(a: MainActivity) : Page(a) {
         return way != 0L
     }
 
-    private fun change(f: RoadData.FixRow) {
+    private fun change(f: RoadData.FixRow, grp: List<RoadData.FixRow>?) {
         val opts = listOf(20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120)
         AlertDialog.Builder(a).setTitle("Real speed limit (now ${Units.sStr(f.limit.toDouble())})")
             .setItems(opts.map { Units.sStr(it.toDouble()) }.toTypedArray()) { _, k ->
-                RoadData.setFix(f.way, opts[k], f.road, f.lat, f.lon); RoadAssist.reloadUserData(); ui.toast("Saved"); onShow()
+                (grp ?: listOf(f)).forEach { g -> RoadData.setFix(g.way, opts[k], g.road, g.lat, g.lon) }; RoadAssist.reloadUserData(); ui.toast("Saved"); onShow()
             }.show()
     }
 }

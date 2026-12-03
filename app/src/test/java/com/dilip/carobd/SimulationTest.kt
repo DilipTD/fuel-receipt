@@ -3231,6 +3231,12 @@ class TataOdometerTest : SimBase() {
             if (near == 40 && far == null) Report.ok("A limit set on the map covers about 100 m of road, not the whole road") else Report.bad("Segment limit near=$near far=$far")
             RoadData.setFix(id, null, "", la, lo)
             if (RoadData.segFix(la, lo) == null) Report.ok("Removing the segment limit clears it") else Report.bad("Segment limit not removed")
+            val sp = (0..4).map { 22.4000 + it * 0.0007 to 69.7000 }     // a straight stretch, about 78 m between points
+            RoadData.setSpan(sp, 60, "span:1")
+            val mid = RoadData.effectiveAt(0L, null, 22.4000 + 0.0010, 69.7000)
+            if (mid == 60 && RoadData.effectiveAt(0L, null, 22.4000 + 0.0100, 69.7000) == null) Report.ok("A limit set on a straight stretch shows at every point along it, and not beyond the stretch") else Report.bad("Stretch limit mid=$mid")
+            RoadData.setSpan(sp, null, "span:1")
+            if (RoadData.effectiveAt(0L, null, 22.4000 + 0.0010, 69.7000) == null) Report.ok("Removing the stretch clears it") else Report.bad("Stretch not cleared")
             act.show("ObdData"); idle(200)
             val ot = allViews(act.pages["ObdData"]!!.view).filterIsInstance<TextView>().joinToString(" | ") { it.text.toString() }
             if (ot.contains("Name") && ot.contains("Address") && ot.contains("Value") && ot.contains("Unit") && ot.contains("Adapter voltage")) Report.ok("OBD Data page shows the table: name, address, value, unit") else Report.bad("OBD Data: ${ot.take(300)}")

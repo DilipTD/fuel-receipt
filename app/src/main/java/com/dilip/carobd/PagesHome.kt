@@ -255,21 +255,54 @@ class TripReplayPage(a: MainActivity) : Page(a) {
     override fun build(): View { box = ui.col(); return ui.scroll(box) }
 
     /** Tap on the sign: pick the real limit of the road at this replay position; saved in the database for every trip. */
+    /** The part of the drive that is one road: continuous points on the same heading, back and forward from point [i]. */
+    private fun stretch(i: Int): List<TrackPoint> {
+        fun brg(p: TrackPoint, q: TrackPoint): Double {
+            val dy = (q.lat!! - p.lat!!); val dx = (q.lon!! - p.lon!!) * Math.cos(Math.toRadians(p.lat))
+            return Math.toDegrees(Math.atan2(dx, dy))
+        }
+        fun diff(x: Double, y: Double) = Math.abs(((x - y + 540.0) % 360.0) - 180.0)
+        fun ok(p: TrackPoint, q: TrackPoint) = p.lat != null && p.lon != null && q.lat != null && q.lon != null &&
+            Loc.dist(p.lat, p.lon, q.lat, q.lon) * 1000 < 400 && Math.abs(q.t - p.t) < 90_000
+        var ref: Double? = null
+        for (k in listOf(i + 1, i - 1)) if (k in pts.indices && ok(pts[i], pts[k]) && Loc.dist(pts[i].lat!!, pts[i].lon!!, pts[k].lat!!, pts[k].lon!!) * 1000 > 3) { ref = if (k > i) brg(pts[i], pts[k]) else brg(pts[k], pts[i]); break }
+        val out = ArrayList<TrackPoint>(); out += pts[i]
+        for (dir in intArrayOf(1, -1)) {
+            var k = i + dir
+            while (k in pts.indices && ok(pts[k - dir], pts[k])) {
+                val d = Loc.dist(pts[k - dir].lat!!, pts[k - dir].lon!!, pts[k].lat!!, pts[k].lon!!) * 1000
+                if (d > 3 && ref != null) { val b = if (dir > 0) brg(pts[k - 1], pts[k]) else brg(pts[k], pts[k + 1]); if (diff(b, ref) > 35) break }
+                out += pts[k]; k += dir
+            }
+        }
+        return out
+    }
+
     private fun correctLimit() {
         if (pts.isEmpty()) return
         playing = false; playBtn.text = "▶"
-        val p = pts[index()]
+        val i = index()
+        val p = pts[i]
         val la = p.lat ?: return; val lo = p.lon ?: return
-        // road id from the trip, else the nearest saved-map road, else a grid cell at this spot (so any place can be set)
-        val wid = if (p.wid != 0L) p.wid else RoadAssist.wayNear(la, lo).takeIf { it != 0L } ?: RoadData.cellId(la, lo)
-        val cur = RoadData.effectiveAt(wid, p.lim, p.lat, p.lon)
+        // one road, one limit: the saved-map road (and its continuation) if known, plus every point of this straight stretch of the drive
+        val way = if (p.wid != 0L) p.wid else RoadAssist.wayNear(la, lo, 90.0)
+        val span = stretch(i).map { it.lat!! to it.lon!! }
+        val cur = RoadData.effectiveAt(way, p.lim, p.lat, p.lon)
         val opts = listOf(20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120)
         val items = opts.map { Units.sStr(it.toDouble()) }.toMutableList()
-        val mine = RoadData.fix(wid) != null
+        val mine = (way != 0L && RoadData.fix(way) != null) || RoadData.segFix(la, lo) != null
         if (mine) items.add("Remove my correction")
         android.app.AlertDialog.Builder(a).setTitle("Real speed limit here" + (cur?.let { " (now ${Units.sStr(it.toDouble())})" } ?: "")).setItems(items.toTypedArray()) { _, k ->
-            if (k < opts.size) { RoadData.setFix(wid, opts[k], "", la, lo); ui.toast("Saved – ${Units.sStr(opts[k].toDouble())} on this road") }
-            else { RoadData.setFix(wid, null, "", la, lo); ui.toast("Correction removed") }
+            val tag = "span:" + System.currentTimeMillis()
+            if (k < opts.size) {
+                if (way != 0L) RoadData.setFix(way, opts[k], "", la, lo)
+                RoadData.setSpan(span, opts[k], tag)
+                ui.toast("Saved – ${Units.sStr(opts[k].toDouble())} for this whole road")
+            } else {
+                if (way != 0L) RoadData.setFix(way, null, "", la, lo)
+                RoadData.setSpan(span, null, tag)
+                ui.toast("Correction removed")
+            }
             RoadAssist.reloadUserData()
             lastPanel = -1; apply()
         }.show()

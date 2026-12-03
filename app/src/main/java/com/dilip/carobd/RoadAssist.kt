@@ -314,6 +314,14 @@ object RoadAssist {
 
     private val chainCache = HashMap<Long, Int>()
 
+    /** The limit you set for the road that saved-map section [id] belongs to, else null. */
+    fun chainFixById(id: Long): Int? {
+        RoadData.fix(id)?.let { return it }
+        val snap = synchronized(tiles) { loadTiles(); tiles.toList() }
+        for (t in snap) for (o in t.ways) if (o.id == id) return chainFix(o, snap)
+        return null
+    }
+
     /** The road [w] belongs to: every section with the same ref (else name) and class that joins end to end, as far as the road goes. */
     private fun roadChain(w: Way, snap: List<Tile>): List<Way> {
         val byRef = w.ref.isNotBlank()
@@ -885,6 +893,7 @@ object RoadAssist {
         val fix = RoadData.fix(w.id)
         if (fix != null) return Lim(fix, 100, "Set by you", "you")
         chainFix(w, snap)?.let { return Lim(it, 97, "Set by you for this road (it continues until the road ends)", "you") }
+        RoadData.segFix(lat, lon)?.let { return Lim(it, 96, "Set by you for this stretch of road", "you") }
         cams()["${w.id}:$dir"]?.let { return Lim(it, 90, "Read from a road sign by the camera", "cam") }
         val mode = Prefs.limitSource
         if (mode == "signs") {

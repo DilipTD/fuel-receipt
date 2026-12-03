@@ -77,7 +77,7 @@ object RoadData {
 
     /** Like [effective], and for points recorded without a road id also looks for a limit you set at that spot. */
     fun effectiveAt(wid: Long, recorded: Int?, lat: Double?, lon: Double?): Int? =
-        (if (lat != null && lon != null) segFix(lat, lon) else null) ?: fix(wid) ?: recorded ?: if (wid == 0L && lat != null && lon != null) pointFix(lat, lon) else null
+        (if (lat != null && lon != null) segFix(lat, lon) else null) ?: fix(wid) ?: (if (wid > 0L) RoadAssist.chainFixById(wid) else null) ?: recorded ?: if (wid == 0L && lat != null && lon != null) pointFix(lat, lon) else null
 
     private const val SEG_BASE = 10_000_000_000_000L
     private const val STEP = 0.0009   // about 100 m
@@ -88,13 +88,13 @@ object RoadData {
     /** Id for a limit you set for one 100 m stretch of road at this spot. */
     fun cellId(lat: Double, lon: Double): Long { val (la, ds) = cells(lat); return segId(la, Math.round(lon / ds)) }
 
-    /** The limit you set for the 100 m stretch the position is on (within about 55 m of the spot you set), else null. */
+    /** The limit you set for the stretch of road the position is on (within about 110 m of a spot you set), else null. */
     fun segFix(lat: Double, lon: Double): Int? {
         ensure()
         val (la, ds) = cells(lat); val lo = Math.round(lon / ds)
         val cosL = Math.cos(Math.toRadians(lat))
         return synchronized(this) {
-            var best: Int? = null; var bd = 55.0
+            var best: Int? = null; var bd = 110.0
             for (dy in -1L..1L) for (dx in -1L..1L) {
                 val id = segId(la + dy, lo + dx)
                 val v = fixes[id] ?: continue; val p = segPts[id] ?: continue
@@ -104,6 +104,12 @@ object RoadData {
             }
             best
         }
+    }
+
+    /** Sets (or with null clears) a limit on every 100 m cell the given points pass through: one setting for a whole stretch of road. */
+    fun setSpan(points: List<Pair<Double, Double>>, limit: Int?, tag: String) {
+        val done = HashSet<Long>()
+        for ((la, lo) in points) { val id = cellId(la, lo); if (done.add(id)) setFix(id, limit, tag, la, lo) }
     }
 
     /** Limit you set at (or right next to) this spot, for places the saved map does not know. */
