@@ -3104,7 +3104,7 @@ class TomTomKeyMessagesTest : SimBase() {
         val rec = AlertRec(1L, System.currentTimeMillis(), AlertCenter.WARN, "test", "Engine overheating", "Stop safely")
         val acts = AlertCenter.carActions(act, rec)
         if (acts.size == 2 && AlertCenter.carStyle(rec) is android.app.Notification.MessagingStyle) Report.ok("Alerts are posted as car messages with Reply and Mark as read, so Android Auto reads them aloud") else Report.bad("Car notification: ${acts.size}")
-        Prefs.trafficKey = "abc"; act.show("Road"); idle(300)
+        Prefs.trafficKey = "abc"; act.show("Road"); idle(300); act.toggleConfig(); idle(100)
         val x = allViews(act.pages["Road"]!!.view).filterIsInstance<android.widget.TextView>().joinToString(" | ") { it.text.toString() }
         if (x.contains("TomTom: ")) Report.ok("Road page shows the TomTom status line once a key is set") else Report.bad("No TomTom status line: ${x.take(300)}")
         Prefs.trafficKey = ""

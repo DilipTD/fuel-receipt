@@ -261,14 +261,14 @@ class TripReplayPage(a: MainActivity) : Page(a) {
         val p = pts[index()]
         val la = p.lat ?: return; val lo = p.lon ?: return
         // road id from the trip, else the nearest saved-map road, else a grid cell at this spot (so any place can be set)
-        val wid = RoadData.cellId(la, lo)
+        val wid = if (p.wid != 0L) p.wid else RoadAssist.wayNear(la, lo).takeIf { it != 0L } ?: RoadData.cellId(la, lo)
         val cur = RoadData.effectiveAt(wid, p.lim, p.lat, p.lon)
         val opts = listOf(20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120)
         val items = opts.map { Units.sStr(it.toDouble()) }.toMutableList()
         val mine = RoadData.fix(wid) != null
         if (mine) items.add("Remove my correction")
         android.app.AlertDialog.Builder(a).setTitle("Real speed limit here" + (cur?.let { " (now ${Units.sStr(it.toDouble())})" } ?: "")).setItems(items.toTypedArray()) { _, k ->
-            if (k < opts.size) { RoadData.setFix(wid, opts[k], "", la, lo); ui.toast("Saved – ${Units.sStr(opts[k].toDouble())} for this 100 m") }
+            if (k < opts.size) { RoadData.setFix(wid, opts[k], "", la, lo); ui.toast("Saved – ${Units.sStr(opts[k].toDouble())} on this road") }
             else { RoadData.setFix(wid, null, "", la, lo); ui.toast("Correction removed") }
             RoadAssist.reloadUserData()
             lastPanel = -1; apply()
