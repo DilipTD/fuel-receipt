@@ -304,8 +304,14 @@ class TripReplayPage(a: MainActivity) : Page(a) {
                 ui.toast("Correction removed")
             }
             RoadAssist.reloadUserData()
-            lastPanel = -1; apply()
+            refreshLimits(); lastPanel = -1; apply()
         }.show()
+    }
+
+    /** Gives the map the speed limit at every point of the drive (grey where none is set). */
+    private fun refreshLimits() {
+        if (!::map.isInitialized || pts.isEmpty()) return
+        map.setLimits(pts.map { RoadData.effectiveAt(it.wid, it.lim, it.lat, it.lon)?.takeIf { v -> v > 0 } })
     }
 
     private fun index() = (frac * (pts.size - 1)).toInt().coerceIn(0, pts.size - 1)
@@ -453,6 +459,7 @@ class TripReplayPage(a: MainActivity) : Page(a) {
         }
         map.setPins(evs.filter { it.lat != null && it.lon != null }.map { Triple(it.lat!!, it.lon!!, Ui.eventName(it.type)) })
         map.setProgress(0f)
+        refreshLimits()
 
         // map with the player on top of it
         timeTv = ui.tv("", 15f, Color.WHITE, true)
@@ -502,6 +509,7 @@ class TripReplayPage(a: MainActivity) : Page(a) {
         chipRow = LinearLayout(a)
         panel.addView(android.widget.HorizontalScrollView(a).apply { isHorizontalScrollBarEnabled = false; addView(chipRow) }, ui.lp(10))
         graph = ReplayGraph(a)
+        graph.onSeek = { i -> if (pts.size > 1) { playing = false; playBtn.text = "▶"; frac = i.toFloat() / (pts.size - 1); apply() } }
         content = ui.col()
         panel.addView(content, ui.lp(6))
         box.addView(panel, ui.lp(10))

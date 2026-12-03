@@ -89,6 +89,7 @@ class ReviewPage(a: MainActivity) : Page(a) {
                 box.addView(row, ui.lp(6))
             }
         }
+        addNoLimitList()
         if (fixes.isNotEmpty() || haz.isNotEmpty()) box.addView(ui.btn("Remove all corrections and hazards", Ui.CARD) {
             AlertDialog.Builder(a).setTitle("Remove everything listed?").setMessage("Roads go back to the saved map limit and all your hazard reports are deleted. This cannot be undone.")
                 .setPositiveButton("Remove all") { _, _ ->
@@ -97,6 +98,50 @@ class ReviewPage(a: MainActivity) : Page(a) {
                     RoadAssist.reloadUserData(); onShow()
                 }.setNegativeButton("Cancel", null).show()
         }, ui.lp(14))
+    }
+
+    private class NoLim(val lat: Double, val lon: Double, var n: Int, val t: Long)
+    private var noLimToken = 0
+
+    /** Roads you drove (recent trips) that have no speed limit set; tap a row to find the spot on the map. */
+    private fun addNoLimitList() {
+        box.addView(ui.tv("No speed limit set", 17f, Ui.WHITE, true), ui.lp(14))
+        val holder = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+        val status = ui.tv("Checking recent trips…", 12.5f, Ui.DIM)
+        holder.addView(status); box.addView(holder, ui.lp(6))
+        val token = ++noLimToken
+        Thread {
+            val out = LinkedHashMap<Long, NoLim>()
+            try {
+                for (t in Db.trips(Db.activeVehicle().id, 0, 20)) {
+                    for (p in Db.track(t.id)) {
+                        val la = p.lat ?: continue; val lo = p.lon ?: continue
+                        if (p.speed <= 5) continue
+                        if (RoadData.effectiveAt(p.wid, p.lim, la, lo)?.let { it > 0 } == true) continue
+                        val k = RoadData.cellId(la, lo)
+                        val e = out[k]; if (e == null) { if (out.size < 60) out[k] = NoLim(la, lo, 1, t.start) } else e.n++
+                    }
+                }
+            } catch (_: Exception) {}
+            val rows = out.values.sortedByDescending { it.n }
+            a.runOnUiThread {
+                if (token != noLimToken || holder.parent == null) return@runOnUiThread
+                holder.removeAllViews()
+                if (rows.isEmpty()) { holder.addView(ui.iconCard(Ic.CHECK, Ui.GOOD, "No gaps", "Every road in your recent trips has a speed limit."), ui.lp(2)); return@runOnUiThread }
+                holder.addView(ui.tv("${rows.size} road spot${if (rows.size == 1) "" else "s"} without a limit. Tap one to see it on the map.", 12f, Ui.DIM))
+                for (r in rows) {
+                    val name = ui.tv("No speed limit set", 15f, Ui.WHITE)
+                    val sub = ui.tv("${r.n} s driven here · " + ui.date(r.t, "dd MMM"), 12f, Ui.DIM)
+                    val row = LinearLayout(a).apply {
+                        setPadding(ui.dp(14), ui.dp(10), ui.dp(10), ui.dp(10)); background = ui.rounded(Ui.CARD, 14)
+                        addView(name); addView(sub); orientation = LinearLayout.VERTICAL
+                        setOnClickListener { map?.let { m -> m.lookAt(r.lat, r.lon, 17); m.setPending(r.lat to r.lon) }; scroll.post { scroll.smoothScrollTo(0, 0) } }
+                    }
+                    Geo.name(a, r.lat, r.lon) { name.text = "No limit · $it" }
+                    holder.addView(row, ui.lp(6))
+                }
+            }
+        }.start()
     }
 
     /** Shows the pin on the map: scrolls back to the map, centres and selects it. */

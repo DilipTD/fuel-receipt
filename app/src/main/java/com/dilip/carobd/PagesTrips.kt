@@ -456,11 +456,6 @@ class TripDetailPage(a: MainActivity) : Page(a) {
             ui.btn("CSV") { export(t, track, events, "csv") },
             ui.btn("Excel") { export(t, track, events, "xlsx") }
         ), ui.lp())
-        box.addView(ui.btn("Delete trip", Ui.BAD) {
-            AlertDialog.Builder(a).setTitle("Delete this trip?")
-                .setPositiveButton("Delete") { _, _ -> Db.deleteTrip(t.id); a.show("Trips") }
-                .setNegativeButton("Cancel", null).show()
-        }, ui.lp(10))
     }
 
 

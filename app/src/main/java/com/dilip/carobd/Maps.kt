@@ -60,6 +60,7 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
     private val d = ctx.resources.displayMetrics.density
     private var pts: List<Pair<Double, Double>> = emptyList()
     private var spd: List<Double>? = null
+    private var lims: List<Int?>? = null
     private var marks: List<Triple<Double, Double, Int>> = emptyList()
     private var depLabel: String? = null
     private var arrLabel: String? = null
@@ -99,6 +100,9 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
         pts = points; spd = speeds; marks = markers; depLabel = dep; arrLabel = arr
         loaded = true; fit(); invalidate()
     }
+
+    /** Speed limit known at each route point (null = none set): the line is grey where there is none, green within the limit, orange or red above it. */
+    fun setLimits(l: List<Int?>?) { lims = l; invalidate() }
 
     fun setPlace(lat: Double, lon: Double, zoom: Int = 15) {
         me = lat to lon; centerZoom = zoom; pts = emptyList(); loaded = true; fit(); invalidate()
@@ -397,7 +401,12 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
             val sp = spd
             for (k in 1 until xy.size) {
                 val v = if (sp != null && idx[k] < sp.size) sp[idx[k]] else -1.0
-                seg.color = if (v >= 0) speedColor(v) else Color.parseColor("#2F7BFF")
+                val lm = lims
+                seg.color = if (lm != null) {
+                    val lim = lm.getOrNull(idx[k])
+                    if (lim == null || lim <= 0) Color.parseColor("#8A94A0")
+                    else if (v < 0 || v <= lim + 2) Color.parseColor("#2EBD85") else if (v <= lim + 10) Color.parseColor("#FFB300") else Color.parseColor("#E5383B")
+                } else if (v >= 0) speedColor(v) else Color.parseColor("#2F7BFF")
                 if (progress >= 0 && idx[k] > progress * (pts.size - 1)) seg.alpha = 90 else seg.alpha = 255
                 c.drawLine(xy[k - 1].first, xy[k - 1].second, xy[k].first, xy[k].second, seg)
             }
@@ -416,8 +425,10 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
             if (progress >= 0) {
                 val k = (progress * (pts.size - 1)).roundToInt().coerceIn(0, pts.size - 1)
                 val (x, y) = px(pts[k].first, pts[k].second)
-                fill.color = Color.argb(70, 47, 123, 255); c.drawCircle(x, y, 16 * d, fill)
-                fill.color = Color.WHITE; c.drawCircle(x, y, 8 * d, fill); fill.color = Color.parseColor("#2F7BFF"); c.drawCircle(x, y, 5.5f * d, fill)
+                val k0 = (k - 2).coerceAtLeast(0); val k1 = (k + 3).coerceAtMost(pts.size - 1)
+                val (x0, y0) = px(pts[k0].first, pts[k0].second); val (x1, y1) = px(pts[k1].first, pts[k1].second)
+                val ang = if (Math.hypot((x1 - x0).toDouble(), (y1 - y0).toDouble()) < 2 * d) carAng else Math.toDegrees(Math.atan2((y1 - y0).toDouble(), (x1 - x0).toDouble())).toFloat().also { carAng = it }
+                drawCar(c, x, y, ang)
             }
         }
         if (pts.size < 2) for ((i, pn) in pins.withIndex()) { val (x, y) = px(pn.first, pn.second); signs.getOrNull(i)?.let { drawSign(c, x, y, it, i == selPin) } ?: drawPin(c, x, y, pn.third, i == selPin, false) }
@@ -430,6 +441,21 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
         c.restore()
         if (tiltOn) c.restore()
         if (!compact) c.drawText("© OpenStreetMap", width - attr.measureText("© OpenStreetMap") - 6 * d, height - 5 * d, attr)
+    }
+
+    private var carAng = -90f
+    /** A small car seen from above, nose pointing along the direction of travel. */
+    private fun drawCar(c: Canvas, x: Float, y: Float, ang: Float) {
+        c.save(); c.translate(x, y); c.rotate(ang)
+        fill.color = Color.argb(60, 47, 123, 255); c.drawCircle(0f, 0f, 22 * d, fill)
+        fill.color = Color.argb(90, 0, 0, 0); c.drawRoundRect(RectF(-14 * d, -7.5f * d, 14 * d, 9 * d), 6 * d, 6 * d, fill)
+        fill.color = Color.WHITE; c.drawRoundRect(RectF(-14 * d, -8 * d, 14 * d, 8 * d), 6 * d, 6 * d, fill)
+        fill.color = Color.parseColor("#2F7BFF"); c.drawRoundRect(RectF(-12.5f * d, -6.5f * d, 12.5f * d, 6.5f * d), 5 * d, 5 * d, fill)
+        fill.color = Color.parseColor("#BFD9FF")
+        val ws = Path(); ws.moveTo(3 * d, -5 * d); ws.lineTo(7.5f * d, -4 * d); ws.lineTo(7.5f * d, 4 * d); ws.lineTo(3 * d, 5 * d); ws.close(); c.drawPath(ws, fill)
+        val rs = Path(); rs.moveTo(-6 * d, -4.5f * d); rs.lineTo(-9 * d, -3.5f * d); rs.lineTo(-9 * d, 3.5f * d); rs.lineTo(-6 * d, 4.5f * d); rs.close(); c.drawPath(rs, fill)
+        fill.color = Color.parseColor("#FFE066"); c.drawCircle(12 * d, -4 * d, 1.6f * d, fill); c.drawCircle(12 * d, 4 * d, 1.6f * d, fill)
+        c.restore()
     }
 
     private fun dot(c: Canvas, x: Float, y: Float, col: Int) {

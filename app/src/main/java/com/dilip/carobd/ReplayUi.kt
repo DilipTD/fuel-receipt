@@ -75,6 +75,25 @@ class ReplayGraph(ctx: Context) : View(ctx) {
     private val dotP = Paint(Paint.ANTI_ALIAS_FLAG)
     private val cur = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#88FFFFFF"); strokeWidth = 1.2f * d; pathEffect = DashPathEffect(floatArrayOf(4 * d, 4 * d), 0f) }
     var window = 120   // samples shown (one per second)
+    /** Dragging along the graph moves the replay: called with the sample to jump to. */
+    var onSeek: ((Int) -> Unit)? = null
+    private var downX = 0f; private var downCursor = 0; private var lastN = 0
+
+    override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
+        if (onSeek == null || lines.isEmpty()) return super.onTouchEvent(e)
+        val pw = (width - 56 * d).coerceAtLeast(1f)
+        when (e.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> { downX = e.x; downCursor = cursor; parent?.requestDisallowInterceptTouchEvent(true); return true }
+            android.view.MotionEvent.ACTION_MOVE -> {
+                val n = lines.maxOf { it.values.size }
+                val i = (downCursor - Math.round((e.x - downX) / pw * window)).coerceIn(0, max(0, n - 1))
+                if (i != cursor) onSeek?.invoke(i)
+                return true
+            }
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> { parent?.requestDisallowInterceptTouchEvent(false); return true }
+        }
+        return true
+    }
 
     fun set(l: List<Line>, cursor: Int, focus: Int, imperial: Boolean) { lines = l; this.cursor = cursor; this.focus = focus.coerceIn(0, max(0, l.size - 1)); this.imperial = imperial; invalidate() }
     fun focusIndex() = focus
