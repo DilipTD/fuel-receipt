@@ -126,6 +126,7 @@ struct TripDetailView: View {
     @State private var points: [TrackPoint] = []
     @State private var confirm = false
     @State private var limits: [Int?]? = nil
+    @State private var pdf: PDFItem?
 
     var body: some View {
         let events = TripEvents.analyze(points, limit: Double(store.vehicle.speedAlert))
@@ -195,6 +196,9 @@ struct TripDetailView: View {
                         }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                     }
                 }
+                Button {
+                    if let u = TripReport.pdf(trip: trip, points: points, events: events, score: score, vehicle: store.vehicle) { pdf = PDFItem(url: u) }
+                } label: { Label("PDF drive report", systemImage: "doc.richtext.fill").font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 12).background(Theme.violet).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12)) }
                 HStack(spacing: 10) {
                     if let u = store.csv(for: trip) { ShareLink(item: u) { Label("Export CSV", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity).padding(.vertical, 10).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 12)) } }
                     Button(role: .destructive) { confirm = true } label: { Label("Delete", systemImage: "trash").frame(maxWidth: .infinity).padding(.vertical, 10).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 12)) }
@@ -205,6 +209,7 @@ struct TripDetailView: View {
         .navigationTitle("Trip details")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { points = store.track(trip.id) }
+        .sheet(item: $pdf) { ShareSheet(items: [$0.url]) }
         .task { let p = store.track(trip.id); limits = await RoadAssist.shared.limits(for: p) }
         .confirmationDialog("Delete this drive?", isPresented: $confirm, titleVisibility: .visible) {
             Button("Delete drive", role: .destructive) { store.delete(trip: trip); dismiss() }

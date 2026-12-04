@@ -27,6 +27,8 @@ struct DrVittuOBDApp: App {
 }
 
 struct RootView: View {
+    @AppStorage("setupDone") private var setupDone = false
+    @EnvironmentObject var store: Store
     var body: some View {
         TabView {
             NavigationStack { HomeView() }.tabItem { Label("Home", systemImage: "house.fill") }
@@ -35,5 +37,6 @@ struct RootView: View {
             NavigationStack { MoreView() }.tabItem { Label("More", systemImage: "square.grid.2x2.fill") }
         }
         .tint(Theme.acc)
+        .fullScreenCover(isPresented: Binding(get: { !setupDone && store.trips.isEmpty && store.fuel.isEmpty }, set: { _ in })) { SetupView() }
     }
 }

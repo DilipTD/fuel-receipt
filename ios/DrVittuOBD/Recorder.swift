@@ -51,6 +51,7 @@ final class Recorder: ObservableObject {
 
     private func endTrip() {
         active = false
+        if let l = lastLocation { UserDefaults.standard.set([l.coordinate.latitude, l.coordinate.longitude, Date().timeIntervalSince1970], forKey: "parkSpot") }
         let end = Date()
         defer { points = []; liveKm = 0 }
         guard km >= 0.3, points.count >= 2 else { return }

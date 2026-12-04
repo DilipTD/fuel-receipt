@@ -1,5 +1,6 @@
 import SwiftUI
 import MapKit
+import CoreLocation
 
 /// Android-style stat tile: small coloured icon + label, big value.
 struct StatTile: View {
@@ -203,8 +204,11 @@ struct HomeView: View {
     }
 
     private func parking() {
-        guard let l = rec.loc.last else { return }
-        let item = MKMapItem(placemark: MKPlacemark(coordinate: l.coordinate))
+        var c: CLLocationCoordinate2D?
+        if let p = UserDefaults.standard.array(forKey: "parkSpot") as? [Double], p.count == 3 { c = CLLocationCoordinate2D(latitude: p[0], longitude: p[1]) }
+        else if let l = rec.loc.last { c = l.coordinate }
+        guard let c else { return }
+        let item = MKMapItem(placemark: MKPlacemark(coordinate: c))
         item.name = "Parked car"
         item.openInMaps()
     }
