@@ -266,7 +266,9 @@ struct PerformanceView: View {
 @MainActor
 final class GMeter: ObservableObject {
     private let mm = CMMotionManager()
-    @Published var x = 0.0, y = 0.0, peak = 0.0
+    @Published var x = 0.0
+    @Published var y = 0.0
+    @Published var peak = 0.0
     func start() {
         guard mm.isDeviceMotionAvailable else { return }
         mm.deviceMotionUpdateInterval = 1.0 / 20

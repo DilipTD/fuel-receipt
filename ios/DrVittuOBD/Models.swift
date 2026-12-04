@@ -165,12 +165,12 @@ final class Store: ObservableObject {
     }
 
     /// Folder of the active vehicle (the first vehicle uses the Documents root).
-    static var dir: URL { Garage.dir(Garage.activeId) }
+    nonisolated static var dir: URL { Garage.dir(Garage.activeId) }
 
-    static func saveRoot<T: Encodable>(_ name: String, _ v: T) {
+    nonisolated static func saveRoot<T: Encodable>(_ name: String, _ v: T) {
         if let d = try? JSONEncoder().encode(v) { try? d.write(to: Garage.root.appendingPathComponent(name + ".json"), options: .atomic) }
     }
-    static func loadRoot<T: Decodable>(_ name: String) -> T? {
+    nonisolated static func loadRoot<T: Decodable>(_ name: String) -> T? {
         guard let d = try? Data(contentsOf: Garage.root.appendingPathComponent(name + ".json")) else { return nil }
         return try? JSONDecoder().decode(T.self, from: d)
     }
@@ -187,11 +187,11 @@ final class Store: ObservableObject {
         Units.miles = v.miles
     }
 
-    static func save<T: Encodable>(_ name: String, _ v: T) {
+    nonisolated static func save<T: Encodable>(_ name: String, _ v: T) {
         if let d = try? JSONEncoder().encode(v) { try? d.write(to: dir.appendingPathComponent(name + ".json"), options: .atomic) }
     }
 
-    static func load<T: Decodable>(_ name: String) -> T? {
+    nonisolated static func load<T: Decodable>(_ name: String) -> T? {
         guard let d = try? Data(contentsOf: dir.appendingPathComponent(name + ".json")) else { return nil }
         return try? JSONDecoder().decode(T.self, from: d)
     }

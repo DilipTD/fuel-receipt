@@ -19,7 +19,7 @@ enum Garage {
         try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
         return d
     }
-    static func list() -> [GarageCar] {
+    @MainActor static func list() -> [GarageCar] {
         if let d = try? Data(contentsOf: root.appendingPathComponent("garage.json")), let l = try? JSONDecoder().decode([GarageCar].self, from: d), !l.isEmpty { return l }
         return [GarageCar(id: "main", name: Store.shared.vehicle.name)]
     }
