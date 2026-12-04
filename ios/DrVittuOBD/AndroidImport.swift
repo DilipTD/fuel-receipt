@@ -101,7 +101,9 @@ enum AndroidImport {
         var res = Result()
         let store = Store.shared
         var cars = Garage.list()
-        let activeEmpty = store.trips.isEmpty && store.fuel.isEmpty && store.records.isEmpty
+        // earlier imports of the same backup created extra garage vehicles: remove them, they are imported again below
+        for c in cars where c.detail == "Imported from Android" && c.id != Garage.activeId { try? FileManager.default.removeItem(at: Garage.dir(c.id)) }
+        cars.removeAll { $0.detail == "Imported from Android" && $0.id != Garage.activeId }
         for (vi, vr) in rows(db, "SELECT id, data FROM vehicles ORDER BY id").enumerated() {
             let vid = int(vr["id"]), o = json(vr["data"])
             var v = Vehicle()
@@ -145,7 +147,7 @@ enum AndroidImport {
                      expiry: int($0["expiry"]) > 0 ? date($0["expiry"]) : nil, photo: str($0["file"]).isEmpty ? nil : (str($0["file"]) as NSString).lastPathComponent, note: str($0["note"]))
             }
 
-            if vi == 0 && (activeEmpty || v.name.lowercased() == store.vehicle.name.lowercased()) {
+            if vi == 0 {   // the first Android vehicle always goes into the vehicle open on the iPhone (merged, no duplicates)
                 store.vehicle = v
                 for (id, pts) in tracks where pts.count > 1 { Store.save("track_" + id.uuidString, pts) }
                 func merge<T>(_ old: [T], _ new: [T], _ key: (T) -> String) -> [T] { let k = Set(old.map(key)); return old + new.filter { !k.contains(key($0)) } }
@@ -153,8 +155,9 @@ enum AndroidImport {
                 store.fuel = merge(store.fuel, fuel) { "\($0.date.timeIntervalSince1970)-\($0.litres)" }
                 store.records = merge(store.records, recs) { "\($0.name)-\($0.date.timeIntervalSince1970)" }
                 store.dtcLog = merge(store.dtcLog, codes) { "\($0.code)-\($0.date.timeIntervalSince1970)" }
-                store.maint = maint.isEmpty ? store.maint : maint
-                Docs.save(docs)
+                if !maint.isEmpty { store.maint = maint }
+                var allDocs = Docs.load(); let dk = Set(allDocs.map { $0.kind + $0.number })
+                allDocs += docs.filter { !dk.contains($0.kind + $0.number) }; Docs.save(allDocs)
                 if let i = cars.firstIndex(where: { $0.id == Garage.activeId }) { cars[i].name = v.name }
             } else {
                 let id = String(UUID().uuidString.prefix(8)), dir = Garage.dir(id)
