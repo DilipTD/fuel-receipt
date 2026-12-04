@@ -2056,6 +2056,16 @@ class RoadChainTest : SimBase() {
 @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 class WebDashboardTest : SimBase() {
     @Test
+    fun speedAverage() {
+        Report.head("Speed moving average")
+        val r = listOf(10.0, 20.0, 30.0).mapIndexed { i, v -> SpeedAvg.add(i * 1000L, v, 3) }
+        if (Math.abs(r[2] - 20.0) < 0.01) Report.ok("3 s moving average of 10, 20, 30 is 20") else Report.bad("Average gave $r")
+        if (SpeedAvg.add(4000L, 0.0, 3) == 0.0) Report.ok("A stop shows 0 at once") else Report.bad("Ghost speed after stop")
+        if (SpeedAvg.add(5000L, 50.0, 0) == 50.0) Report.ok("Off passes the raw speed") else Report.bad("Off changed the speed")
+        Report.flush("Speed moving average")
+    }
+
+    @Test
     fun cloudPage() {
         val app = RuntimeEnvironment.getApplication(); Prefs.init(app)
         Report.head("Web dashboard page"); launch()

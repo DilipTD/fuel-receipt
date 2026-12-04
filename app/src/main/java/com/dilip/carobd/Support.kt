@@ -287,6 +287,9 @@ object Prefs {
     /** Trip distance follows the "Vehicle speed from" setting. */
     val distMethod: String get() = if (speedSource == "gps") "GPS" else "ECU"
     /** Where the vehicle speed comes from: "car" (OBD), "gps" or "auto" (car when it reports speed, else GPS). */
+    /** Moving-average window for the vehicle speed, in seconds (0 = off, raw speed). */
+    var speedAvgSec: Int get() = sp.getInt("speedAvgSec", 0)
+        set(v) = sp.edit().putInt("speedAvgSec", v.coerceIn(0, 30)).apply()
     var speedSource: String get() = sp.getString("speedSource", "car") ?: "car"
         set(v) = sp.edit().putString("speedSource", v).apply()
     var voltMethod: String get() = sp.getString("voltMethod", "ADAPTER") ?: "ADAPTER"
@@ -443,5 +446,19 @@ object Exporter {
         } catch (_: Exception) {
             null
         }
+    }
+}
+
+
+/** Moving average of the vehicle speed over the last few seconds (window set in Settings > Corrections). */
+object SpeedAvg {
+    private val buf = ArrayDeque<Pair<Long, Double>>()
+
+    @Synchronized fun add(tMs: Long, v: Double, windowSec: Int = Prefs.speedAvgSec): Double {
+        if (windowSec <= 0) { buf.clear(); return v }
+        if (v < 1.0) { buf.clear(); return v }          // a stop shows as 0 straight away, no ghost speed
+        buf.addLast(tMs to v)
+        while (buf.isNotEmpty() && tMs - buf.first().first > windowSec * 1000L) buf.removeFirst()
+        return buf.sumOf { it.second } / buf.size
     }
 }

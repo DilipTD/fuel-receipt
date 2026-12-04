@@ -101,6 +101,11 @@ class SettingsPage(a: MainActivity) : Page(a) {
             Prefs.speedSource = listOf("car", "gps", "auto")[it]
         }, ui.lp(8))
         hint("Car uses the speed the car reports over OBD. GPS uses the phone's GPS speed (works without the adapter). Auto uses the car's speed and falls back to GPS if the car does not report it. Trip distance follows this choice (GPS needs location permission and uses the car's speed when there is no fix).")
+        val avgOpts = listOf(0, 2, 3, 5, 10)
+        body.addView(spinner("Speed smoothing (moving average)", listOf("Off (raw speed)", "2 seconds", "3 seconds", "5 seconds", "10 seconds"), avgOpts.indexOf(Prefs.speedAvgSec).let { if (it < 0) 0 else it }) {
+            Prefs.speedAvgSec = avgOpts[it]
+        }, ui.lp(8))
+        hint("Averages the vehicle speed over the last few seconds so the gauge and numbers do not jump. A longer window is smoother but reacts later. Stopping always shows 0 straight away. Trip data uses the same speed.")
         body.addView(num("Speed correction (%)", "%.1f".format(java.util.Locale.US, Prefs.speedCorrPct)) { Prefs.speedCorrPct = it.coerceIn(-30.0, 30.0) }, ui.lp(8))
         hint("Scales the ECU speed. Use a positive value if the car shows less than the true (GPS) speed, e.g. with larger tyres.")
         body.addView(spinner("Battery voltage measurement", listOf("Adapter (OBD socket, ATRV)", "ECU (PID 0x42)"), if (Prefs.voltMethod == "ECU") 1 else 0) {
