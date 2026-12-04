@@ -6,7 +6,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.0.0"
+    MARKETING_VERSION: "1.1.0"
     CURRENT_PROJECT_VERSION: "1"
     TARGETED_DEVICE_FAMILY: "1"
 targets:
@@ -19,12 +19,15 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.dilip.carobd.ios
         INFOPLIST_FILE: DrVittuOBD/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        DEVELOPMENT_TEAM: "${DRVITTU_TEAM}"
+        CODE_SIGN_STYLE: Automatic
     info:
       path: DrVittuOBD/Info.plist
       properties:
         CFBundleDisplayName: Dr. Vittu OBD
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIRequiresFullScreen: true
         UIBackgroundModes: [location, bluetooth-central]
         NSBluetoothAlwaysUsageDescription: Connects to your OBD-II Bluetooth LE adapter to read live car data.
         NSMicrophoneUsageDescription: Listens for voice commands such as "report pothole".
