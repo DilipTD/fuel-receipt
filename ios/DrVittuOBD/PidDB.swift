@@ -29,6 +29,8 @@ enum Pids {
         PidInfo(id: 0x0E, name: "Ignition advance", unit: "°", icon: "bolt", decimals: 1) { a($0).map { $0 / 2 - 64 } },
         PidInfo(id: 0x5C, name: "Oil temperature", unit: "°C", icon: "drop.degreesign", decimals: 0) { a($0).map { $0 - 40 } },
         PidInfo(id: 0x46, name: "Ambient temperature", unit: "°C", icon: "cloud.sun", decimals: 0) { a($0).map { $0 - 40 } },
+        PidInfo(id: 0x3C, name: "Catalyst temperature", unit: "°C", icon: "thermometer.high", decimals: 0) { ab($0).map { $0 / 10 - 40 } },
+        PidInfo(id: 0x14, name: "O2 sensor B1S1", unit: "V", icon: "waveform.path", decimals: 2) { a($0).map { $0 / 200 } },
         PidInfo(id: 0x33, name: "Barometric pressure", unit: "kPa", icon: "gauge", decimals: 0) { a($0) },
     ]
 

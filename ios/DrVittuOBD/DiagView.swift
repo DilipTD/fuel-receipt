@@ -1,76 +1,203 @@
 import SwiftUI
 
+struct ShareSheet: UIViewControllerRepresentable {
+    let items: [Any]
+    func makeUIViewController(context: Context) -> UIActivityViewController { UIActivityViewController(activityItems: items, applicationActivities: nil) }
+    func updateUIViewController(_ c: UIActivityViewController, context: Context) {}
+}
+
+struct PDFItem: Identifiable { let id = UUID(); let url: URL }
+
 struct DiagView: View {
     @EnvironmentObject var obd: OBDManager
+    @EnvironmentObject var store: Store
     @State private var message = ""
     @State private var confirmClear = false
+    @State private var open: Set<String> = []
+    @State private var pdf: PDFItem?
+    @State private var showCode = false
+    @State private var codeText = ""
+    @State private var showHistory = false
+    @State private var showFreeze = false
+
+    private func run(_ ids: [String]) { Task { await obd.runSuite(ids, store: store) } }
 
     var body: some View {
+        let res = obd.suite
+        let (verdict, vs) = DiagSuite.verdict(res)
         ScrollView {
-            VStack(spacing: 12) {
+            VStack(spacing: 10) {
                 if !obd.connected {
-                    CardBox { Label("Connect to the adapter first (Home › Connect).", systemImage: "exclamationmark.triangle.fill").foregroundColor(Theme.warn).font(.system(size: 14)) }
-                }
-                CardBox {
-                    HStack {
-                        Image(systemName: "wrench.and.screwdriver.fill").font(.system(size: 26)).foregroundColor(obd.milOn ? Theme.bad : Theme.good)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Check-engine lamp: " + (obd.lastScan == nil ? "not read yet" : obd.milOn ? "ON" : "off")).font(.system(size: 16, weight: .bold)).foregroundColor(.white)
-                            Text(obd.lastScan.map { "Last scan " + $0.text("HH:mm:ss") } ?? "Tap Scan to read the fault codes").font(.system(size: 12)).foregroundColor(Theme.dim)
-                        }
+                    HStack(spacing: 12) {
+                        IconBadge(icon: "exclamationmark.triangle.fill", color: Theme.warn, size: 40)
+                        Text("Connect to the adapter first (Home › tap the car card).").font(.system(size: 13)).foregroundColor(.white)
                         Spacer()
-                        if obd.busy { ProgressView() }
-                    }
-                    HStack(spacing: 10) {
-                        Button { Task { await obd.scanCodes() } } label: { action("Scan codes", "magnifyingglass", Theme.acc) }.disabled(!obd.connected || obd.busy)
-                        Button { confirmClear = true } label: { action("Clear codes", "trash", Theme.bad) }.disabled(!obd.connected || obd.busy)
-                    }
-                    if !message.isEmpty { Text(message).font(.system(size: 13)).foregroundColor(Theme.warn) }
+                    }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
+                Button { run(DiagSuite.tests.map { $0.id }) } label: { big("Full AI scan · all tests", "sparkles", Theme.violet) }.disabled(!obd.connected || obd.busy)
+                Button { makePdf() } label: { big("Generate full report (PDF)", "doc.richtext", Theme.card) }
+                if !obd.suiteProgress.isEmpty {
+                    HStack { ProgressView().tint(Theme.acc); Text(obd.suiteProgress).font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.acc); Spacer() }
+                }
+                Text("Best result: engine warm and idling, car stationary.").font(.system(size: 11.5)).foregroundColor(Theme.dim).frame(maxWidth: .infinity, alignment: .leading)
+
+                if !res.isEmpty { summary(res, verdict, vs) }
+
+                SectionTitle(text: "Run a single test", icon: "viewfinder")
+                let cols = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+                LazyVGrid(columns: cols, spacing: 10) {
+                    ForEach(DiagSuite.tests) { t in
+                        Button { run([t.id]) } label: { TileLabel(icon: t.icon, title: t.name, color: t.color) }.buttonStyle(.plain).disabled(!obd.connected || obd.busy)
+                    }
+                }
+
+                if !res.isEmpty {
+                    SectionTitle(text: "Test results", icon: "chart.bar.fill")
+                    ForEach(res) { t in result(t) }
+                }
+
+                SectionTitle(text: "More tools", icon: "wrench.and.screwdriver.fill")
+                HStack(spacing: 10) {
+                    Button { showCode = true } label: { small("Analyze a code", Theme.card) }
+                    Button { showHistory = true } label: { small("Code history", Theme.card) }
+                }
+                HStack(spacing: 10) {
+                    Button { Task { await obd.readFreezeFrame(); showFreeze = true } } label: { small("Freeze frame", Theme.acc) }.disabled(!obd.connected || obd.busy)
+                    NavigationLink { HealthView() } label: { small("Health analysis", Theme.good) }
+                }
+                HStack(spacing: 10) {
+                    Button { Task { await obd.scanCodes() } } label: { small("Read DTCs", Theme.acc) }.disabled(!obd.connected || obd.busy)
+                    Button { confirmClear = true } label: { small("Clear DTCs", Theme.bad) }.disabled(!obd.connected || obd.busy)
+                }
+                if !message.isEmpty { Text(message).font(.system(size: 13)).foregroundColor(Theme.warn).frame(maxWidth: .infinity, alignment: .leading) }
 
                 if obd.lastScan != nil {
-                    SectionTitle(text: "Stored codes", icon: "exclamationmark.octagon")
-                    if obd.dtcs.isEmpty { CardBox { Label("No stored fault codes", systemImage: "checkmark.circle.fill").foregroundColor(Theme.good) } }
-                    ForEach(obd.dtcs, id: \.self) { c in code(c, Theme.bad) }
-                    if !obd.pending.isEmpty {
-                        SectionTitle(text: "Pending codes", icon: "clock.badge.exclamationmark")
-                        ForEach(obd.pending, id: \.self) { c in code(c, Theme.warn) }
-                    }
+                    SectionTitle(text: "Fault codes", icon: "exclamationmark.octagon.fill")
+                    if obd.dtcs.isEmpty && obd.pending.isEmpty { row("checkmark.circle.fill", Theme.good, "No stored fault codes", "Scanned " + (obd.lastScan?.text("HH:mm:ss") ?? "")) }
+                    ForEach(obd.dtcs, id: \.self) { c in row("exclamationmark.octagon.fill", Theme.bad, c, DtcDb.describe(c)) }
+                    ForEach(obd.pending, id: \.self) { c in row("clock.badge.exclamationmark", Theme.warn, "Pending " + c, DtcDb.describe(c)) }
                 }
-
                 if !obd.vin.isEmpty {
                     CardBox {
                         Text("VIN").font(.system(size: 12)).foregroundColor(Theme.dim)
                         Text(obd.vin).font(.system(size: 16, weight: .bold, design: .monospaced)).foregroundColor(.white).textSelection(.enabled)
                     }
                 }
-                NavigationLink { HealthView() } label: {
-                    CardBox { HStack { Label("Car health analysis", systemImage: "checkmark.shield.fill").foregroundColor(.white); Spacer(); Image(systemName: "chevron.right").foregroundColor(Theme.dim) } }
-                }
             }.padding(16)
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Diagnose")
+        .navigationTitle("Diagnose").navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Clear all fault codes and switch off the check-engine lamp?", isPresented: $confirmClear, titleVisibility: .visible) {
             Button("Clear codes", role: .destructive) {
                 Task { let ok = await obd.clearCodes(); message = ok ? "Codes cleared. If the fault is still there they will return." : "The car did not confirm – try again with the ignition on." }
             }
         }
+        .sheet(item: $pdf) { ShareSheet(items: [$0.url]) }
+        .alert("Analyze a code", isPresented: $showCode) {
+            TextField("e.g. P0420", text: $codeText).textInputAutocapitalization(.characters)
+            Button("Look up") { let c = codeText.trimmingCharacters(in: .whitespaces).uppercased(); message = c.isEmpty ? "" : "\(c): " + DtcDb.describe(c) }
+            Button("Cancel", role: .cancel) {}
+        }
+        .sheet(isPresented: $showHistory) { history }
+        .sheet(isPresented: $showFreeze) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Freeze frame").font(.system(size: 20, weight: .bold)).foregroundColor(.white)
+                ForEach(obd.freeze, id: \.self) { Text($0).font(.system(size: 14)).foregroundColor(.white) }
+                Spacer()
+            }.padding(20).frame(maxWidth: .infinity, alignment: .leading).background(Theme.bg.ignoresSafeArea()).presentationDetents([.medium])
+        }
     }
 
-    private func action(_ t: String, _ icon: String, _ c: Color) -> some View {
-        Label(t, systemImage: icon).font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 10)
-            .background(c).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
+    private var history: some View {
+        let g = Dictionary(grouping: store.dtcLog, by: { $0.code })
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Code history").font(.system(size: 20, weight: .bold)).foregroundColor(.white)
+                if g.isEmpty { Text("No fault codes have been recorded yet.").font(.system(size: 14)).foregroundColor(Theme.dim) }
+                ForEach(g.keys.sorted(), id: \.self) { c in
+                    row("exclamationmark.triangle.fill", Theme.warn, c + " · seen \(g[c]!.count)×", DtcDb.describe(c) + " · last " + (g[c]!.map { $0.date }.max()?.text("dd MMM yyyy") ?? ""))
+                }
+            }.padding(20).frame(maxWidth: .infinity, alignment: .leading)
+        }.background(Theme.bg.ignoresSafeArea()).presentationDetents([.medium, .large])
     }
 
-    private func code(_ c: String, _ col: Color) -> some View {
-        CardBox {
-            HStack(alignment: .top) {
-                Text(c).font(.system(size: 18, weight: .bold, design: .monospaced)).foregroundColor(col)
-                Text(DtcDb.describe(c)).font(.system(size: 14)).foregroundColor(.white)
+    private func makePdf() {
+        let res = obd.suite.isEmpty ? [TestResult(id: "none", name: "No tests run yet", icon: "info.circle", status: -1, lines: ["Run the full AI scan first for a complete report."])] : obd.suite
+        let t = DiagSuite.text(res, obd, store, obd.suiteTime)
+        if let u = DiagSuite.pdf(t, name: "Diagnosis_\(Date().text("yyyyMMdd_HHmm")).pdf") { pdf = PDFItem(url: u) }
+    }
+
+    private func big(_ t: String, _ icon: String, _ c: Color) -> some View {
+        Label(t, systemImage: icon).font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 14)
+            .background(c).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 14))
+    }
+    private func small(_ t: String, _ c: Color) -> some View {
+        Text(t).font(.system(size: 14, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 12).background(c).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+    private func row(_ icon: String, _ c: Color, _ t: String, _ d: String) -> some View {
+        HStack(spacing: 12) {
+            IconBadge(icon: icon, color: c, size: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(t).font(.system(size: 15, weight: .bold)).foregroundColor(.white)
+                Text(d).font(.system(size: 12)).foregroundColor(Theme.dim)
+            }
+            Spacer()
+        }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    private func summary(_ res: [TestResult], _ verdict: String, _ vs: Int) -> some View {
+        let c = DiagSuite.statusColor(vs)
+        let acts = DiagSuite.actions(res)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                Pill(text: "AI", color: Theme.violet)
+                Text(verdict).font(.system(size: 17, weight: .bold)).foregroundColor(c)
                 Spacer()
             }
+            Text("\(res.filter { $0.status >= 0 }.count) of \(res.count) tests ran · \(res.filter { $0.status == 0 }.count) OK · \(res.filter { $0.status == 1 }.count) attention · \(res.filter { $0.status == 2 }.count) problem · " + (obd.suiteTime?.text("dd MMM HH:mm") ?? ""))
+                .font(.system(size: 11.5)).foregroundColor(Theme.dim)
+            if !acts.isEmpty {
+                Text("What to do").font(.system(size: 13, weight: .bold)).foregroundColor(.white).padding(.top, 6)
+                ForEach(Array(acts.enumerated()), id: \.offset) { i, a in
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 8) { Pill(text: a.sev >= 2 ? "NOW" : "SOON", color: a.sev >= 2 ? Theme.bad : Theme.warn); Text("\(i + 1). \(a.title)").font(.system(size: 13, weight: .bold)).foregroundColor(.white) }
+                        Text("Solution: " + a.fix).font(.system(size: 12.5)).foregroundColor(Color(white: 0.84))
+                    }.padding(.top, 4)
+                }
+            }
+            HStack(spacing: 10) {
+                ShareLink(item: DiagSuite.text(res, obd, store, obd.suiteTime)) { small("Share report", Theme.violet) }
+                Button { makePdf() } label: { small("Save PDF", Theme.card) }
+            }.padding(.top, 8)
+            Text("On-device rules on live ECU data. A guide – confirm with tests before replacing parts.").font(.system(size: 11)).foregroundColor(Theme.dim)
         }
+        .padding(14).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(c.opacity(0.5), lineWidth: 1))
+    }
+
+    private func result(_ t: TestResult) -> some View {
+        let c = DiagSuite.statusColor(t.status)
+        let expanded = open.contains(t.id) || t.status >= 1
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 12) {
+                IconBadge(icon: t.icon, color: c, size: 40)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(t.name).font(.system(size: 15, weight: .bold)).foregroundColor(.white)
+                    Text(t.status == 2 ? "Problem" : t.status == 1 ? "Needs attention" : t.status == 0 ? "OK" : "No data").font(.system(size: 12, weight: .semibold)).foregroundColor(c)
+                }
+                Spacer()
+                Image(systemName: expanded ? "chevron.up" : "chevron.down").foregroundColor(Theme.dim)
+            }
+            if expanded {
+                ForEach(t.lines, id: \.self) { Text($0).font(.system(size: 12)).foregroundColor(Theme.dim) }
+                ForEach(t.findings) { f in
+                    Text((f.sev >= 2 ? "🔴 " : f.sev == 1 ? "🟠 " : "ℹ️ ") + f.title).font(.system(size: 13, weight: .bold)).foregroundColor(.white).padding(.top, 4)
+                    if !f.fix.isEmpty && f.sev >= 1 { Text(f.fix).font(.system(size: 12)).foregroundColor(Theme.dim) }
+                }
+            }
+        }
+        .padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .onTapGesture { if open.contains(t.id) { open.remove(t.id) } else { open.insert(t.id) } }
     }
 }
 

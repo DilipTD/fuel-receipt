@@ -16,9 +16,13 @@ final class OBDManager: ObservableObject {
     @Published var busy = false
     @Published var lastScan: Date?
     @Published var adapterName = ""
+    @Published var suite: [TestResult] = []
+    @Published var suiteTime: Date?
+    @Published var suiteProgress = ""
+    @Published var freeze: [String] = []
 
     let ble = BLEManager()
-    private var link: ELMLink?
+    var link: ELMLink?
     private var transport: Transport?
     private var pollTask: Task<Void, Never>?
 
@@ -96,7 +100,7 @@ final class OBDManager: ObservableObject {
 
     private func pollLoop(_ l: ELMLink) async {
         let fast: [UInt8] = [0x0D, 0x0C]
-        let slow: [UInt8] = [0x05, 0x04, 0x11, 0x2F, 0x42, 0x10, 0x0F, 0x0B, 0x06, 0x07, 0x5C, 0x0E, 0x46, 0x33].filter { supported.contains($0) }
+        let slow: [UInt8] = [0x05, 0x04, 0x11, 0x2F, 0x42, 0x10, 0x0F, 0x0B, 0x06, 0x07, 0x5C, 0x0E, 0x46, 0x33, 0x3C, 0x14].filter { supported.contains($0) }
         var i = 0
         var fails = 0
         var round = 0
@@ -125,6 +129,7 @@ final class OBDManager: ObservableObject {
         pending = await l.dtcs(mode: "07")
         if let m = await l.milStatus() { milOn = m.0 }
         lastScan = Date()
+        Store.shared.logCodes(dtcs + pending)
     }
 
     func clearCodes() async -> Bool {
@@ -135,5 +140,38 @@ final class OBDManager: ObservableObject {
         let ok = await l.clearCodes()
         if ok { dtcs = []; pending = []; milOn = false }
         return ok
+    }
+
+    // MARK: AI diagnosis suite
+
+    func runSuite(_ ids: [String], store: Store) async {
+        guard let l = link, !busy, connected else { return }
+        busy = true
+        defer { busy = false; suiteProgress = "" }
+        try? await Task.sleep(nanoseconds: 700_000_000)
+        for id in ids {
+            suiteProgress = "Running: " + (DiagSuite.tests.first { $0.id == id }?.name ?? id) + "…"
+            let r = await DiagSuite.run(id, l, self, store)
+            if let i = suite.firstIndex(where: { $0.id == id }) { suite[i] = r } else { suite.append(r) }
+        }
+        suite.sort { a, b in (DiagSuite.tests.firstIndex { $0.id == a.id } ?? 0) < (DiagSuite.tests.firstIndex { $0.id == b.id } ?? 0) }
+        suiteTime = Date()
+    }
+
+    func readFreezeFrame() async {
+        guard let l = link, !busy else { return }
+        busy = true
+        defer { busy = false }
+        try? await Task.sleep(nanoseconds: 600_000_000)
+        var out: [String] = []
+        for p in [UInt8(0x0C), 0x0D, 0x05, 0x04, 0x11, 0x06, 0x07, 0x0B, 0x0F] {
+            let r = await l.send(String(format: "02%02X00", p), timeout: 2)
+            let key = String(format: "42%02X00", p)
+            for line in r.replacingOccurrences(of: " ", with: "").uppercased().components(separatedBy: CharacterSet(charactersIn: "\r\n>")) where line.hasPrefix(key) {
+                let b = ELMLink.bytes(String(line.dropFirst(6)))
+                if let v = Pids.decode(p, b), let info = Pids.byId[p] { out.append(String(format: "%@: %.\(info.decimals)f %@", info.name, v, info.unit)) }
+            }
+        }
+        freeze = out.isEmpty ? ["No freeze-frame data stored (it exists only after a fault code was set)."] : out
     }
 }

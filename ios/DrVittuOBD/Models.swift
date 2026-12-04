@@ -40,6 +40,12 @@ struct Trip: Codable, Identifiable {
     var kmpl: Double? { fuelL > 0.05 ? distanceKm / fuelL : nil }
 }
 
+struct DtcSeen: Codable, Identifiable {
+    var id = UUID()
+    var code: String
+    var date: Date
+}
+
 struct FuelLog: Codable, Identifiable {
     var id = UUID()
     var date: Date
@@ -58,12 +64,14 @@ final class Store: ObservableObject {
     @Published var vehicle: Vehicle { didSet { Store.save("vehicle", vehicle); Units.miles = vehicle.miles } }
     @Published var trips: [Trip] { didSet { Store.save("trips", trips) } }
     @Published var fuel: [FuelLog] { didSet { Store.save("fuel", fuel) } }
+    @Published var dtcLog: [DtcSeen] { didSet { Store.save("dtclog", dtcLog) } }
 
     private init() {
         let v: Vehicle = Store.load("vehicle") ?? Vehicle()
         vehicle = v
         trips = Store.load("trips") ?? []
         fuel = Store.load("fuel") ?? []
+        dtcLog = Store.load("dtclog") ?? []
         Units.miles = v.miles
     }
 
@@ -76,6 +84,13 @@ final class Store: ObservableObject {
     static func load<T: Decodable>(_ name: String) -> T? {
         guard let d = try? Data(contentsOf: dir.appendingPathComponent(name + ".json")) else { return nil }
         return try? JSONDecoder().decode(T.self, from: d)
+    }
+
+    /// Remember when each fault code was seen (one entry per code per day).
+    func logCodes(_ codes: [String]) {
+        let day = Date().text("yyyy-MM-dd")
+        for c in codes where !dtcLog.contains(where: { $0.code == c && $0.date.text("yyyy-MM-dd") == day }) { dtcLog.insert(DtcSeen(code: c, date: Date()), at: 0) }
+        if dtcLog.count > 300 { dtcLog = Array(dtcLog.prefix(300)) }
     }
 
     func track(_ id: UUID) -> [TrackPoint] { Store.load("track_" + id.uuidString) ?? [] }
