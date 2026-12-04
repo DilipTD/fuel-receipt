@@ -18,7 +18,7 @@ enum Pids {
         PidInfo(id: 0x0C, name: "Engine speed", unit: "rpm", icon: "gauge.with.dots.needle.67percent", decimals: 0) { ab($0).map { $0 / 4 } },
         PidInfo(id: 0x05, name: "Coolant temperature", unit: "°C", icon: "thermometer.medium", decimals: 0) { a($0).map { $0 - 40 } },
         PidInfo(id: 0x04, name: "Engine load", unit: "%", icon: "gearshape.2", decimals: 0) { a($0).map { $0 * 100 / 255 } },
-        PidInfo(id: 0x11, name: "Throttle position", unit: "%", icon: "pedal.accelerator", decimals: 0) { a($0).map { $0 * 100 / 255 } },
+        PidInfo(id: 0x11, name: "Throttle position", unit: "%", icon: "arrow.up.forward.circle", decimals: 0) { a($0).map { $0 * 100 / 255 } },
         PidInfo(id: 0x2F, name: "Fuel level", unit: "%", icon: "fuelpump", decimals: 0) { a($0).map { $0 * 100 / 255 } },
         PidInfo(id: 0x42, name: "Control module voltage", unit: "V", icon: "bolt.car", decimals: 1) { ab($0).map { $0 / 1000 } },
         PidInfo(id: 0x10, name: "Air flow (MAF)", unit: "g/s", icon: "wind", decimals: 1) { ab($0).map { $0 / 100 } },
@@ -29,7 +29,7 @@ enum Pids {
         PidInfo(id: 0x0E, name: "Ignition advance", unit: "°", icon: "bolt", decimals: 1) { a($0).map { $0 / 2 - 64 } },
         PidInfo(id: 0x5C, name: "Oil temperature", unit: "°C", icon: "drop.degreesign", decimals: 0) { a($0).map { $0 - 40 } },
         PidInfo(id: 0x46, name: "Ambient temperature", unit: "°C", icon: "cloud.sun", decimals: 0) { a($0).map { $0 - 40 } },
-        PidInfo(id: 0x33, name: "Barometric pressure", unit: "kPa", icon: "barometer", decimals: 0) { a($0) },
+        PidInfo(id: 0x33, name: "Barometric pressure", unit: "kPa", icon: "gauge", decimals: 0) { a($0) },
     ]
 
     static let byId: [UInt8: PidInfo] = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })

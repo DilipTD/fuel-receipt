@@ -42,7 +42,7 @@ struct HomeView: View {
 
                 HStack(spacing: 12) {
                     stat("Fuel", obd.fuelLevel.map { String(format: "%.0f %%", $0) } ?? "--", "fuelpump.fill", Theme.orange)
-                    stat("Range", obd.rangeKm(store: store).map { Units.distText($0, 0) } ?? "--", "road.lanes", Theme.cyan)
+                    stat("Range", obd.rangeKm(store: store).map { Units.distText($0, 0) } ?? "--", "arrow.triangle.swap", Theme.cyan)
                     stat("Battery", obd.connected ? (obd.batteryV.map { String(format: "%.1f V", $0) } ?? "--") : "--", "battery.100", Theme.good)
                 }
 

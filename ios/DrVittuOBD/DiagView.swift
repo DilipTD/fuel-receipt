@@ -13,7 +13,7 @@ struct DiagView: View {
                 }
                 CardBox {
                     HStack {
-                        Image(systemName: "engine.combustion").font(.system(size: 26)).foregroundColor(obd.milOn ? Theme.bad : Theme.good)
+                        Image(systemName: "wrench.and.screwdriver.fill").font(.system(size: 26)).foregroundColor(obd.milOn ? Theme.bad : Theme.good)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Check-engine lamp: " + (obd.lastScan == nil ? "not read yet" : obd.milOn ? "ON" : "off")).font(.system(size: 16, weight: .bold)).foregroundColor(.white)
                             Text(obd.lastScan.map { "Last scan " + $0.text("HH:mm:ss") } ?? "Tap Scan to read the fault codes").font(.system(size: 12)).foregroundColor(Theme.dim)
