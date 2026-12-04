@@ -21,7 +21,7 @@ struct DrVittuOBDApp: App {
                 .environmentObject(rec)
                 .environmentObject(store)
                 .preferredColorScheme(.dark)
-                .onAppear { rec.begin() }
+                .onAppear { rec.begin(); MqttBridge.shared.attach(obd: obd, store: store, rec: rec) }
         }
     }
 }

@@ -93,6 +93,7 @@ struct SettingsView: View {
                 TextField("Address", text: $store.vehicle.wifiHost).autocorrectionDisabled().keyboardType(.numbersAndPunctuation)
                 Stepper("Port: \(store.vehicle.wifiPort)", value: $store.vehicle.wifiPort, in: 1...65535)
             }
+            MqttSettingsSection()
             Section {
                 Button("Create backup") { makeBackup() }
                 Button("Restore from backup") { restoring = true }

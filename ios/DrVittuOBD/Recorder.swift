@@ -22,6 +22,7 @@ final class Recorder: ObservableObject {
     private var idleS = 0.0
     private(set) var movingS = 0.0
     private var lastFix: CLLocation?
+    private(set) var lastLocation: CLLocation?
     private var lastT = Date()
     private var stillSince: Date?
     private var lastAlert = Date.distantPast
@@ -63,6 +64,7 @@ final class Recorder: ObservableObject {
         var speed = l.speed >= 0 ? l.speed * 3.6 : 0
         if obd.connected, let s = obd.speed { speed = s }
         liveSpeed = speed
+        lastLocation = l
         RoadAssist.shared.onLocation(l, speedKmh: speed)
         if !active && speed > store.vehicle.autoStartKmh { startTrip() }
         guard active else { return }
