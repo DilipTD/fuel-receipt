@@ -30,6 +30,7 @@ targets:
         UIRequiresFullScreen: true
         UIBackgroundModes: [location, bluetooth-central, external-accessory]
         NSBluetoothAlwaysUsageDescription: Connects to your OBD-II Bluetooth LE adapter to read live car data.
+        NSPhotoLibraryUsageDescription: Attach photos of receipts, documents and your car.
         NSMicrophoneUsageDescription: Listens for voice commands such as "report pothole".
         NSSpeechRecognitionUsageDescription: Understands voice commands such as "report pothole" or "speed report".
         NSCameraUsageDescription: Reads road signs and traffic lights for driver warnings, and takes photos of fuel receipts and road hazards.
