@@ -204,6 +204,8 @@ struct DiagView: View {
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(c.opacity(0.5), lineWidth: 1))
     }
 
+    private func sevMark(_ s: Int) -> String { s >= 2 ? "🔴 " : (s == 1 ? "🟠 " : "ℹ️ ") }
+
     private func result(_ t: TestResult) -> some View {
         let c = DiagSuite.statusColor(t.status)
         let expanded = open.contains(t.id) || t.status >= 1
@@ -220,7 +222,7 @@ struct DiagView: View {
             if expanded {
                 ForEach(t.lines, id: \.self) { Text($0).font(.system(size: 12)).foregroundColor(Theme.dim) }
                 ForEach(t.findings) { f in
-                    Text((f.sev >= 2 ? "🔴 " : f.sev == 1 ? "🟠 " : "ℹ️ ") + f.title).font(.system(size: 13, weight: .bold)).foregroundColor(.white).padding(.top, 4)
+                    Text(sevMark(f.sev) + f.title).font(.system(size: 13, weight: .bold)).foregroundColor(.white).padding(.top, 4)
                     if !f.fix.isEmpty && f.sev >= 1 { Text(f.fix).font(.system(size: 12)).foregroundColor(Theme.dim) }
                 }
             }

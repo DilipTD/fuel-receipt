@@ -21,6 +21,12 @@ struct DriveModeView: View {
         }.aspectRatio(1, contentMode: .fit)
     }
 
+    private var scoreText: String { rec.liveScore.map { String($0) } ?? "--" }
+    private var scoreColor: Color {
+        let s: Int = rec.liveScore ?? 100
+        return s >= 80 ? Theme.good : (s >= 55 ? Theme.warn : Theme.bad)
+    }
+
     private func block(_ icon: String, _ cap: String, _ val: String, _ col: Color) -> some View {
         HStack(spacing: 6) {
             Image(systemName: icon).font(.system(size: 15)).foregroundColor(col).frame(width: 18)
@@ -92,7 +98,7 @@ struct DriveModeView: View {
                 block("battery.100", "12 V", obd.connected ? (obd.batteryV.map { String(format: "%.1f V", $0) } ?? "--") : "--", Theme.warn)
                 block("gearshape.2", "Engine load", v[0x04].map { String(format: "%.0f %%", $0) } ?? "--", Theme.violet)
                 block("wind", "Intake air", v[0x0F].map { String(format: "%.0f %@", Units.temp($0), Units.tempLabel) } ?? "--", Theme.violet)
-                block("person.fill", "Drive score", rec.liveScore.map { "\($0)" } ?? "--", (rec.liveScore ?? 100) >= 80 ? Theme.good : (rec.liveScore ?? 100) >= 55 ? Theme.warn : Theme.bad)
+                block("person.fill", "Drive score", scoreText, scoreColor)
             }
         }
         .padding(12)

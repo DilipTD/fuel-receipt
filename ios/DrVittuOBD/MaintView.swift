@@ -13,6 +13,22 @@ struct MaintView: View {
     private func money(_ v: Double) -> String { store.vehicle.currency + String(format: "%.0f", v) }
     private func num(_ s: String) -> Double? { Double(s.replacingOccurrences(of: ",", with: ".")) }
 
+    private func historyTitle(_ recs: [MaintRecord]) -> String {
+        let total: Double = recs.reduce(0) { $0 + $1.cost }
+        return "Service history · total " + money(total)
+    }
+
+    private func recordLine(_ r: MaintRecord) -> String {
+        let head: String = [r.date.text("dd MMM yyyy"), Units.distText(r.odo, 0), money(r.cost)].joined(separator: " · ")
+        return r.note.isEmpty ? head : head + "\n" + r.note
+    }
+
+    private func lastLine(_ d: DueInfo, _ interval: String) -> String {
+        let when: String = d.item.lastDate.text("dd MMM yy")
+        let km: String = Units.distText(d.item.lastKm, 0)
+        return "\(interval) · last \(when) @ \(km)"
+    }
+
     var body: some View {
         let due = store.dueList()
         ScrollView {
@@ -40,7 +56,7 @@ struct MaintView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(d.item.name).font(.system(size: 15, weight: .bold)).foregroundColor(.white)
                             Text(d.text).font(.system(size: 12.5, weight: .semibold)).foregroundColor(d.overdue ? .white : d.soon ? Theme.warn : Theme.good)
-                            Text(interval + " · last " + d.item.lastDate.text("dd MMM yy") + " @ " + Units.distText(d.item.lastKm, 0)).font(.system(size: 11.5)).foregroundColor(d.overdue ? Color.white.opacity(0.85) : Theme.dim)
+                            Text(lastLine(d, interval)).font(.system(size: 11.5)).foregroundColor(d.overdue ? Color.white.opacity(0.85) : Theme.dim)
                         }
                         Spacer()
                     }
@@ -64,7 +80,7 @@ struct MaintView: View {
                 }
 
                 let recs = store.records.sorted { $0.date > $1.date }
-                SectionTitle(text: "Service history · total " + money(recs.reduce(0) { $0 + $1.cost }), icon: "clock.arrow.circlepath")
+                SectionTitle(text: historyTitle(recs), icon: "clock.arrow.circlepath")
                 if recs.isEmpty { Text("No service records yet.").font(.system(size: 13)).foregroundColor(Theme.dim).frame(maxWidth: .infinity, alignment: .leading) }
                 ForEach(recs) { r in
                     let (ic, col) = Maint.icon(r.name)
@@ -72,7 +88,7 @@ struct MaintView: View {
                         IconBadge(icon: ic, color: col, size: 40)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(r.name).font(.system(size: 15, weight: .bold)).foregroundColor(.white)
-                            Text(r.date.text("dd MMM yyyy") + " · " + Units.distText(r.odo, 0) + " · " + money(r.cost) + (r.note.isEmpty ? "" : "\n" + r.note)).font(.system(size: 12)).foregroundColor(Theme.dim)
+                            Text(recordLine(r)).font(.system(size: 12)).foregroundColor(Theme.dim)
                         }
                         Spacer()
                     }

@@ -221,7 +221,7 @@ struct DriveVisionView: View {
                     HStack(alignment: .bottom) {
                         VStack(alignment: .leading, spacing: 0) {
                             Text(String(format: "%.0f", Units.speed(speed))).font(.system(size: 64, weight: .heavy, design: .rounded)).foregroundColor(over ? Theme.bad : .white)
-                            Text(Units.speedLabel + (eng.sign != nil ? " · sign read by camera" : limit != nil ? " · map limit" : "")).font(.system(size: 12)).foregroundColor(.white.opacity(0.8))
+                            Text(speedCaption(limit)).font(.system(size: 12)).foregroundColor(.white.opacity(0.8))
                         }
                         Spacer()
                         VoiceButton(compact: true)
@@ -255,6 +255,12 @@ struct DriveVisionView: View {
             let centre = eng.people.contains { $0.midX > 0.3 && $0.midX < 0.7 && $0.height > 0.25 }
             if n > 0, centre, speed > 15, Date().timeIntervalSince(lastWarn) > 6 { lastWarn = Date(); road.say("Person ahead") }
         }
+    }
+
+    private func speedCaption(_ limit: Int?) -> String {
+        if eng.sign != nil { return Units.speedLabel + " · sign read by camera" }
+        if limit != nil { return Units.speedLabel + " · map limit" }
+        return Units.speedLabel
     }
 
     /// Normalized image rect → view rect for an aspect-fill camera preview.

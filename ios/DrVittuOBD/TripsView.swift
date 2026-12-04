@@ -8,6 +8,13 @@ struct TripRow: View {
     @State private var pts: [TrackPoint] = []
     @State private var lim: [Int?]? = nil
 
+    private func econLine(_ t: Trip) -> String {
+        let e: String = t.kmpl.map { String(format: "%.1f km/L", $0) } ?? "–"
+        if t.fuelL <= 0 { return e }
+        let cost: String = store.vehicle.currency + String(format: "%.0f", t.fuelL * store.vehicle.fuelPrice)
+        return e + " · " + cost
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if pts.count > 1 {
@@ -23,7 +30,7 @@ struct TripRow: View {
             HStack {
                 Label("Top " + String(format: "%.0f %@", Units.speed(t.maxSpeed), Units.speedLabel), systemImage: "flag").font(.system(size: 13)).foregroundColor(Theme.dim)
                 Spacer()
-                Text((t.kmpl.map { String(format: "%.1f km/L", $0) } ?? "–") + (t.fuelL > 0 ? " · " + store.vehicle.currency + String(format: "%.0f", t.fuelL * store.vehicle.fuelPrice) : ""))
+                Text(econLine(t))
                     .font(.system(size: 12.5)).foregroundColor(Theme.dim)
             }
         }

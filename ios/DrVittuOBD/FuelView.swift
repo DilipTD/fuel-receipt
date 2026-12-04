@@ -141,7 +141,7 @@ struct FuelView: View {
                 HStack {
                     Text(f.log.date.text("MMMM yyyy")).font(.system(size: 16, weight: .bold)).foregroundColor(.white)
                     Spacer()
-                    Text("\(money(g.reduce(0) { $0 + $1.log.cost })) · " + String(format: "%.1f L · ", g.reduce(0) { $0 + $1.log.litres }) + "\(g.count) fill-up\(g.count == 1 ? "" : "s")")
+                    Text(monthLine(g))
                         .font(.system(size: 12)).foregroundColor(Theme.dim)
                 }.padding(.top, 10)
             }
@@ -193,6 +193,13 @@ struct FuelView: View {
         let app = store.trips.filter { $0.start >= pf.date && $0.start < l.date }.reduce(0) { $0 + $1.fuelL }
         guard app > 0.5, real > 0 else { return nil }
         return (app, real, min(3, max(0.3, real / app * store.vehicle.fuelCorr)))
+    }
+
+    private func monthLine(_ g: [FillInfo]) -> String {
+        let cost: Double = g.reduce(0) { $0 + $1.log.cost }
+        let lit: Double = g.reduce(0) { $0 + $1.log.litres }
+        let n = g.count
+        return money(cost) + " · " + String(format: "%.1f L", lit) + " · \(n) fill-up" + (n == 1 ? "" : "s")
     }
 
     @ViewBuilder private func stats(_ info: [FillInfo]) -> some View {
