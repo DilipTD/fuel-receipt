@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import Speech
 import AVFoundation
 
@@ -58,6 +59,78 @@ final class VoiceCmd: ObservableObject {
     }
 
     func toggle() { listening ? finish() : start() }
+
+    // MARK: hands-free "Hi Vittu" (only while Drive mode / Drive vision is on screen)
+    @Published var wakeOn = false
+    private var wakeTask: SFSpeechRecognitionTask?
+    private var wakeReq: SFSpeechAudioBufferRecognitionRequest?
+    private let wakeEngine = AVAudioEngine()
+    private var wakeTimer: Timer?
+    private var awaiting = false
+    static let wakeWords = ["hi vittu", "hey vittu", "hi vitu", "hey vitu", "hi vitta", "high vittu", "hi with you", "hi bittu", "hey bittu"]
+
+    func startWake() {
+        guard UserDefaults.standard.bool(forKey: "wakeWord"), !wakeOn else { return }
+        SFSpeechRecognizer.requestAuthorization { st in
+            Task { @MainActor in
+                guard st == .authorized else { return }
+                AVAudioSession.sharedInstance().requestRecordPermission { ok in Task { @MainActor in if ok { self.wakeOn = true; self.wakeRound() } } }
+            }
+        }
+    }
+
+    func stopWake() {
+        wakeOn = false; wakeTimer?.invalidate()
+        wakeEngine.stop(); wakeEngine.inputNode.removeTap(onBus: 0)
+        wakeReq?.endAudio(); wakeTask?.cancel(); wakeReq = nil; wakeTask = nil
+    }
+
+    private func wakeRound() {
+        guard wakeOn, !listening, let rec = SFSpeechRecognizer(), rec.isAvailable else { return }
+        do {
+            let s = AVAudioSession.sharedInstance()
+            try s.setCategory(.playAndRecord, mode: .measurement, options: [.duckOthers, .defaultToSpeaker, .mixWithOthers])
+            try s.setActive(true)
+            let r = SFSpeechAudioBufferRecognitionRequest(); r.shouldReportPartialResults = true
+            if rec.supportsOnDeviceRecognition { r.requiresOnDeviceRecognition = true }
+            wakeReq = r
+            let input = wakeEngine.inputNode
+            input.removeTap(onBus: 0)
+            input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { [weak r] b, _ in r?.append(b) }
+            wakeEngine.prepare(); try wakeEngine.start()
+            wakeTask = rec.recognitionTask(with: r) { [weak self] res, err in
+                Task { @MainActor in
+                    guard let self, self.wakeOn else { return }
+                    if let t = res?.bestTranscription.formattedString.lowercased() { self.onWakeText(t, final: res?.isFinal ?? false) }
+                    if err != nil { self.restartWake() }
+                }
+            }
+            wakeTimer?.invalidate()
+            wakeTimer = Timer.scheduledTimer(withTimeInterval: 50, repeats: false) { _ in Task { @MainActor in VoiceCmd.shared.restartWake() } }
+        } catch { wakeOn = false }
+    }
+
+    private func restartWake() {
+        wakeEngine.stop(); wakeEngine.inputNode.removeTap(onBus: 0)
+        wakeReq?.endAudio(); wakeTask?.cancel(); wakeReq = nil; wakeTask = nil
+        if wakeOn { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.wakeRound() } }
+    }
+
+    private func onWakeText(_ t: String, final: Bool) {
+        guard let w = VoiceCmd.wakeWords.first(where: { t.contains($0) }), let r = t.range(of: w, options: .backwards) else { return }
+        let rest = String(t[r.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+        if rest.split(separator: " ").count >= 1 && (final || rest.count > 6) {
+            restartWake()
+            heard = rest; done(handle(rest))
+        } else if !awaiting {
+            awaiting = true
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+                guard let self else { return }
+                self.awaiting = false
+            }
+        }
+    }
 
     func start() {
         guard !listening else { return }

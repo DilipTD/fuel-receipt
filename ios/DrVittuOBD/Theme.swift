@@ -35,7 +35,7 @@ struct TileLabel: View {
     var body: some View {
         VStack(spacing: 8) {
             Image(systemName: icon).font(.system(size: 24, weight: .semibold)).foregroundColor(color)
-            Text(title).font(.system(size: 13, weight: .semibold)).foregroundColor(.white)
+            Text(LocalizedStringKey(title)).font(.system(size: 13, weight: .semibold)).foregroundColor(.white)
                 .lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, minHeight: 92)
@@ -51,7 +51,7 @@ struct SectionTitle: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: icon).foregroundColor(Theme.acc)
-            Text(text).font(.system(size: 18, weight: .bold)).foregroundColor(.white)
+            Text(LocalizedStringKey(text)).font(.system(size: 18, weight: .bold)).foregroundColor(.white)
             Spacer()
         }.padding(.top, 8)
     }

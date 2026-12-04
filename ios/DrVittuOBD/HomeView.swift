@@ -12,7 +12,7 @@ struct StatTile: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Image(systemName: icon).font(.system(size: 12, weight: .semibold)).foregroundColor(color)
-                Text(label).font(.system(size: 12)).foregroundColor(Theme.dim).lineLimit(1)
+                Text(LocalizedStringKey(label)).font(.system(size: 12)).foregroundColor(Theme.dim).lineLimit(1)
             }
             Text(value).font(.system(size: 18, weight: .bold)).foregroundColor(.white).lineLimit(1).minimumScaleFactor(0.65)
         }
@@ -213,6 +213,7 @@ struct ConnectView: View {
     @Environment(\.dismiss) var dismiss
     @State private var mode = 0
     @State private var host = ""
+    @State private var classic: [ExternalAccessoryRef] = []
     @State private var port = ""
 
     var body: some View {
@@ -220,15 +221,29 @@ struct ConnectView: View {
             Form {
                 Picker("Adapter type", selection: $mode) {
                     Text("Bluetooth LE").tag(0)
+                    Text("Classic BT").tag(2)
                     Text("WiFi").tag(1)
                 }.pickerStyle(.segmented)
+
+                if mode == 2 {
+                    Section {
+                        Button("Pair a classic Bluetooth adapter") { ClassicBTTransport.showPicker { _ in classic = ClassicBTTransport.accessories().map { ExternalAccessoryRef(acc: $0) } } }
+                        Button("Refresh") { classic = ClassicBTTransport.accessories().map { ExternalAccessoryRef(acc: $0) } }
+                    } footer: {
+                        Text("iOS allows classic Bluetooth only for MFi (Made for iPhone) adapters, for example OBDLink MX+ / LX / MX+ and some Kiwi models. Ordinary classic ELM327 clones never appear on an iPhone – no app can use them; use a Bluetooth LE or WiFi adapter instead.")
+                    }
+                    Section("Classic adapters connected") {
+                        if classic.isEmpty { Text("None. Pair the adapter in iPhone Settings → Bluetooth (or with the button above), then tap Refresh.").foregroundColor(.secondary) }
+                        ForEach(classic) { a in Button { obd.connectClassic(a); dismiss() } label: { Text(a.name) } }
+                    }
+                }
 
                 if mode == 0 {
                     Section {
                         Text(obd.ble.btState).font(.footnote)
                         Button(obd.ble.scanning ? "Scanning…" : "Scan for adapters") { obd.ble.startScan() }
                     } footer: {
-                        Text("iPhones can only use Bluetooth LE adapters (for example vLinker BLE, Veepeak OBDCheck BLE, Carista, OBDLink CX). Classic Bluetooth ELM327 clones do not appear on iOS – use a BLE or WiFi adapter.")
+                        Text("iPhones can only use Bluetooth LE adapters (for example vLinker BLE, Veepeak OBDCheck BLE, Carista, OBDLink CX). Classic Bluetooth clones do not appear on iOS – use the Classic BT tab only for MFi adapters.")
                     }
                     Section("Adapters nearby") {
                         if obd.ble.found.isEmpty { Text("Plug the adapter in, switch the ignition on, then scan.").foregroundColor(.secondary) }
@@ -243,7 +258,7 @@ struct ConnectView: View {
                     if let id = obd.ble.lastId {
                         Section { Button("Reconnect to the last adapter") { obd.connectBLE(id: id, name: "last adapter"); dismiss() } }
                     }
-                } else {
+                } else if mode == 1 {
                     Section {
                         TextField("Adapter address", text: $host).keyboardType(.numbersAndPunctuation).autocorrectionDisabled()
                         TextField("Port", text: $port).keyboardType(.numberPad)
@@ -260,7 +275,7 @@ struct ConnectView: View {
             .navigationTitle("Connect")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
             .onAppear { host = store.vehicle.wifiHost; port = String(store.vehicle.wifiPort); if mode == 0 { obd.ble.startScan() } }
-            .onChange(of: mode) { m in if m == 0 { obd.ble.startScan() } }
+            .onChange(of: mode) { m in if m == 0 { obd.ble.startScan() }; if m == 2 { classic = ClassicBTTransport.accessories().map { ExternalAccessoryRef(acc: $0) } } }
         }
     }
 }

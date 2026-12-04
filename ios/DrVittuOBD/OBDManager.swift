@@ -25,6 +25,8 @@ final class OBDManager: ObservableObject {
     @Published var monitorRaw: [UInt8]?
     /// Recent running voltages (for the battery / charging analysis).
     var battHist: [Double] = []
+    /// (volts, rpm, load %) while the engine runs, for the charging-circuit analysis.
+    var altSamples: [(Double, Double, Double)] = []
     private var restV: [Double] = []
     private var lastRpm = 0.0
     /// Performance timing: poll only vehicle speed, as fast as the adapter allows.
@@ -45,6 +47,14 @@ final class OBDManager: ObservableObject {
     func rangeKm(store: Store) -> Double? {
         guard let f = fuelLevel, let e = store.avgEconomy() else { return nil }
         return f / 100 * store.vehicle.tankL * e
+    }
+
+    /// Classic Bluetooth (MFi adapters only, through External Accessory).
+    func connectClassic(_ acc: ExternalAccessoryRef) {
+        guard state == .disconnected else { return }
+        state = .connecting; status = "Connecting to \(acc.name)…"; adapterName = acc.name
+        let t = ClassicBTTransport()
+        if t.open(acc.acc) { begin(t) } else { fail("\(acc.name) did not open an OBD session. Only MFi (Made for iPhone) classic-Bluetooth adapters can be used.") }
     }
 
     func connectWiFi(host: String, port: Int) {
@@ -127,7 +137,10 @@ final class OBDManager: ObservableObject {
             if round % 40 == 2, !busy {
                 for p in [UInt8(0x30), 0x31, 0x4E, 0x21] where supported.contains(p) { if let b = await l.pid(p), b.count >= 1 { values[p] = b.count >= 2 && p != 0x30 ? Double(Int(b[0]) * 256 + Int(b[1])) : Double(b[0]) } }
             }
-            if let bv = values[0x42], (values[0x0C] ?? 0) > 450 { battHist.append(bv); if battHist.count > 600 { battHist.removeFirst(battHist.count - 600) } }
+            if let bv = values[0x42], (values[0x0C] ?? 0) > 450 {
+                battHist.append(bv); if battHist.count > 600 { battHist.removeFirst(battHist.count - 600) }
+                altSamples.append((bv, values[0x0C] ?? 0, values[0x04] ?? 0)); if altSamples.count > 900 { altSamples.removeFirst(altSamples.count - 900) }
+            }
             // engine off: watch the adapter voltage closely so the start (crank) dip can be recorded
             let rpmNow = values[0x0C] ?? 0
             if rpmNow < 100, !busy, let v = await l.batteryVolts() {

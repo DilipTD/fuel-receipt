@@ -104,7 +104,7 @@ struct DriveModeView: View {
         .padding(12)
         .background(Color(red: 0.024, green: 0.035, blue: 0.05).ignoresSafeArea())
         .navigationBarHidden(true)
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = true; VoiceCmd.shared.startWake() }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false; VoiceCmd.shared.stopWake() }
     }
 }

@@ -174,3 +174,78 @@ struct BatteryView: View {
 
     private func scoreColor(_ s: Int) -> Color { s >= 75 ? Theme.good : (s >= 50 ? Theme.warn : Theme.bad) }
 }
+
+// MARK: - Alternator & charging circuit
+
+enum ChargingAi {
+    struct Result { let n: Int; let avg: Double; let minV: Double; let maxV: Double; let sd: Double; let idle: Double?; let revved: Double?; let heavy: Double?; let findings: [BatteryAi.Finding]; let score: Int }
+
+    static func analyze(_ s: [(Double, Double, Double)]) -> Result? {
+        guard s.count >= 20 else { return nil }
+        let v = s.map { $0.0 }
+        let avg = v.reduce(0, +) / Double(v.count)
+        let sd = (v.map { ($0 - avg) * ($0 - avg) }.reduce(0, +) / Double(v.count)).squareRoot()
+        func mean(_ a: [Double]) -> Double? { a.count >= 5 ? a.reduce(0, +) / Double(a.count) : nil }
+        let idle = mean(s.filter { $0.1 < 1100 }.map { $0.0 })
+        let rev = mean(s.filter { $0.1 >= 1800 }.map { $0.0 })
+        let heavy = mean(s.filter { $0.2 >= 60 }.map { $0.0 })
+        var f: [BatteryAi.Finding] = []
+        if avg < 13.2 { f.append(.init(icon: "exclamationmark.triangle.fill", title: "Low charging voltage", text: String(format: "Average %.2f V while running. Check the alternator, drive belt tension and the battery/earth connections.", avg), level: 2)) }
+        else if avg > 15.0 { f.append(.init(icon: "exclamationmark.triangle.fill", title: "Over-charging", text: String(format: "Average %.2f V – the voltage regulator may be faulty. This shortens battery life.", avg), level: 2)) }
+        else { f.append(.init(icon: "checkmark.circle.fill", title: "Charging voltage OK", text: String(format: "Average %.2f V (13.2–15.0 V is normal; smart alternators vary it on purpose).", avg), level: 0)) }
+        if let i = idle, let r = rev {
+            if r - i > 0.6 { f.append(.init(icon: "speedometer", title: "Voltage rises with rpm", text: String(format: "%.2f V at idle vs %.2f V revved – a weak alternator or slipping belt struggles at idle.", i, r), level: 1)) }
+            else { f.append(.init(icon: "speedometer", title: "Steady across engine speed", text: String(format: "Idle %.2f V, revved %.2f V.", i, r), level: 0)) }
+        }
+        if let h = heavy, h < avg - 0.4 { f.append(.init(icon: "bolt.slash.fill", title: "Drops under load", text: String(format: "%.2f V at high load vs %.2f V average – check the belt and wiring.", h, avg), level: 1)) }
+        if sd > 0.35 { f.append(.init(icon: "waveform.path", title: "Unsteady voltage", text: String(format: "Ripple ±%.2f V – possible worn brushes, a bad diode or a loose connection.", sd), level: 1)) }
+        var score = 100
+        for x in f { score -= x.level == 2 ? 35 : x.level == 1 ? 12 : 0 }
+        return Result(n: s.count, avg: avg, minV: v.min() ?? avg, maxV: v.max() ?? avg, sd: sd, idle: idle, revved: rev, heavy: heavy, findings: f, score: max(0, score))
+    }
+}
+
+struct ChargingView: View {
+    @EnvironmentObject var obd: OBDManager
+    @State private var tick = 0
+    var body: some View {
+        let r = ChargingAi.analyze(obd.altSamples)
+        ScrollView {
+            VStack(spacing: 10) {
+                HStack(spacing: 10) {
+                    StatTile(icon: "battery.100", label: "Voltage now", value: obd.batteryV.map { String(format: "%.2f V", $0) } ?? "--", color: Theme.warn)
+                    StatTile(icon: "gauge.with.dots.needle.67percent", label: "Engine", value: obd.values[0x0C].map { String(format: "%.0f rpm", $0) } ?? "--", color: Theme.cyan)
+                    StatTile(icon: "gauge.with.needle", label: "Load", value: obd.values[0x04].map { String(format: "%.0f %%", $0) } ?? "--", color: Theme.orange)
+                }
+                if let r {
+                    CardBox {
+                        Text("Charging score \(r.score) / 100").font(.system(size: 18, weight: .bold)).foregroundColor(.white)
+                        Text("Based on \(r.n) readings with the engine running.").font(.system(size: 12)).foregroundColor(Theme.dim)
+                    }
+                    HStack(spacing: 10) {
+                        StatTile(icon: "bolt.fill", label: "Average", value: String(format: "%.2f V", r.avg), color: Theme.good)
+                        StatTile(icon: "arrow.up.and.down", label: "Range", value: String(format: "%.1f–%.1f", r.minV, r.maxV), color: Theme.orange)
+                        StatTile(icon: "waveform.path", label: "Ripple ±", value: String(format: "%.2f V", r.sd), color: Theme.violet)
+                    }
+                    HStack(spacing: 10) {
+                        StatTile(icon: "timer", label: "At idle", value: r.idle.map { String(format: "%.2f V", $0) } ?? "--", color: Theme.cyan)
+                        StatTile(icon: "speedometer", label: "Revved", value: r.revved.map { String(format: "%.2f V", $0) } ?? "--", color: Theme.cyan)
+                        StatTile(icon: "scalemass.fill", label: "Heavy load", value: r.heavy.map { String(format: "%.2f V", $0) } ?? "--", color: Theme.orange)
+                    }
+                    ForEach(r.findings) { f in
+                        HStack(alignment: .top, spacing: 12) {
+                            IconBadge(icon: f.icon, color: f.level == 2 ? Theme.bad : f.level == 1 ? Theme.warn : Theme.good, size: 38)
+                            VStack(alignment: .leading, spacing: 3) { Text(f.title).font(.system(size: 14, weight: .bold)).foregroundColor(.white); Text(f.text).font(.system(size: 12)).foregroundColor(Theme.dim) }
+                            Spacer()
+                        }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
+                } else {
+                    CardBox { Text("Collecting data. Needs about a minute with the engine running: idle first, then rev gently to 2000 rpm and switch on the headlights and fan for the best check.").font(.system(size: 13)).foregroundColor(Theme.dim) }
+                }
+            }.padding(16)
+        }
+        .background(Theme.bg.ignoresSafeArea())
+        .navigationTitle("Alternator & charging").navigationBarTitleDisplayMode(.inline)
+        .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in tick += 1 }
+    }
+}

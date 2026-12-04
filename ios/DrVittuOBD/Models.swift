@@ -232,6 +232,22 @@ final class Store: ObservableObject {
         trips.removeAll { $0.id == trip.id }
     }
 
+    /// After a new full-tank fill-up, compares the litres really put in with what the app measured on the drives since
+    /// the previous full tank and updates the fuel correction factor (on by default, like the Android app).
+    func autoCalibrate() {
+        guard UserDefaults.standard.object(forKey: "autoCal") as? Bool ?? true else { return }
+        let fulls = fuel.filter { $0.full }.sorted { $0.date < $1.date }
+        guard fulls.count >= 2 else { return }
+        let last = fulls[fulls.count - 1], prev = fulls[fulls.count - 2]
+        let real = fuel.filter { $0.date > prev.date && $0.date <= last.date }.reduce(0) { $0 + $1.litres }
+        let app = trips.filter { $0.start >= prev.date && $0.start < last.date }.reduce(0) { $0 + $1.fuelL }
+        guard app > 2, real > 2 else { return }
+        let f = min(3, max(0.3, real / app * vehicle.fuelCorr))
+        // move gently towards the new value so one odd fill-up does not swing it
+        let nv = vehicle.fuelCorr * 0.5 + f * 0.5
+        vehicle.fuelCorr = (nv * 1000).rounded() / 1000
+    }
+
     /// Distance and litres between consecutive full tanks give the real economy.
     func fuelEconomy() -> Double? {
         let full = fuel.filter { $0.full }.sorted { $0.odo < $1.odo }

@@ -100,6 +100,8 @@ final class VisionEngine: NSObject, ObservableObject, AVCaptureVideoDataOutputSa
 
         // speed-limit sign: a number from the allowed set with a red ring around it
         var found: (Int, CGRect)?
+        let allWords = (text.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+        if !allWords.isEmpty { DispatchQueue.main.async { SignLib.onWords(allWords) } }
         for obs in text.results ?? [] {
             guard let cand = obs.topCandidates(1).first else { continue }
             let digits = cand.string.filter { $0.isNumber }
@@ -244,8 +246,8 @@ struct DriveVisionView: View {
         }
         .background(Color.black)
         .navigationBarHidden(true)
-        .onAppear { eng.start(); UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear { eng.stop(); UIApplication.shared.isIdleTimerDisabled = false }
+        .onAppear { VoiceCmd.shared.startWake(); eng.start(); UIApplication.shared.isIdleTimerDisabled = true }
+        .onDisappear { VoiceCmd.shared.stopWake(); eng.stop(); UIApplication.shared.isIdleTimerDisabled = false }
         .onChange(of: eng.light) { l in
             if prevLight == "red" && l == "green" && speed < 5 { road.say("Green light, go") }
             if l == "red" && speed > 30 && Date().timeIntervalSince(lastWarn) > 8 { lastWarn = Date(); road.say("Red light ahead") }

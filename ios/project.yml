@@ -28,7 +28,7 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIRequiresFullScreen: true
-        UIBackgroundModes: [location, bluetooth-central]
+        UIBackgroundModes: [location, bluetooth-central, external-accessory]
         NSBluetoothAlwaysUsageDescription: Connects to your OBD-II Bluetooth LE adapter to read live car data.
         NSMicrophoneUsageDescription: Listens for voice commands such as "report pothole".
         NSSpeechRecognitionUsageDescription: Understands voice commands such as "report pothole" or "speed report".
@@ -37,3 +37,5 @@ targets:
         NSLocationAlwaysAndWhenInUseUsageDescription: Keeps recording your drive while the screen is off.
         NSLocalNetworkUsageDescription: Connects to a WiFi OBD-II adapter on your car.
         ITSAppUsesNonExemptEncryption: false
+        CFBundleLocalizations: [en, hi]
+        UISupportedExternalAccessoryProtocols: [com.obdlink, com.scantool.obdlink, com.kiwi.obd, com.plxdevices.kiwi, com.innova.obd, com.bluedriver.obd, com.foxwell.obd, com.vgate.obd]

@@ -98,6 +98,7 @@ struct RoadView: View {
                     Spacer()
                 }.padding(14).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
 
+                TrafficCard()
                 SectionTitle(text: "Ahead", icon: "exclamationmark.triangle.fill")
                 if road.ahead.isEmpty {
                     row("checkmark.circle.fill", Theme.good, "Road is clear", "No speed breakers, cameras or crossings in the next 700 m")

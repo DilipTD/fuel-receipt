@@ -394,6 +394,8 @@ final class RoadAssist: ObservableObject {
             }
         } else { info = nil; if !fetching { status = covered(lat, lon, margin: 0) ? "No road found here" : status } }
         updateAhead()
+        DriveLog.add(lat: lat, lon: lon, speed: speedKmh, info: info, limit: effectiveLimit)
+        Traffic.shared.onLocation(lat: lat, lon: lon, heading: heading, speed: speedKmh)
     }
 
     private func updateAhead() {

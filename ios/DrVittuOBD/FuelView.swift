@@ -381,6 +381,7 @@ struct FuelAddView: View {
                     else if let e = editing { f.lat = e.lat; f.lon = e.lon }
                     if let e = editing, let i = store.fuel.firstIndex(where: { $0.id == e.id }) { f.id = e.id; store.fuel[i] = f }
                     else { store.fuel.append(f) }
+                    if full { store.autoCalibrate() }
                     dismiss()
                 }
                 if let e = editing { Button("Delete", role: .destructive) { store.fuel.removeAll { $0.id == e.id }; dismiss() } }

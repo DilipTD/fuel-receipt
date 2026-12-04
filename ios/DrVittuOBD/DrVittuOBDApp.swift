@@ -21,6 +21,7 @@ struct DrVittuOBDApp: App {
                 .environmentObject(rec)
                 .environmentObject(store)
                 .preferredColorScheme(.dark)
+                .modifier(LightAppearance())
                 .onAppear { rec.begin(); MqttBridge.shared.attach(obd: obd, store: store, rec: rec); Notify.ask(); Notify.refreshReminders(store) }
         }
     }
@@ -38,5 +39,14 @@ struct RootView: View {
         }
         .tint(Theme.acc)
         .fullScreenCover(isPresented: Binding(get: { !setupDone && store.trips.isEmpty && store.fuel.isEmpty }, set: { _ in })) { SetupView() }
+    }
+}
+
+
+/// Light appearance: hue-preserving colour inversion of the dark design (same approach as the Android app).
+struct LightAppearance: ViewModifier {
+    @AppStorage("lightTheme") private var light = false
+    func body(content: Content) -> some View {
+        if light { content.colorInvert().hueRotation(.degrees(180)) } else { content }
     }
 }

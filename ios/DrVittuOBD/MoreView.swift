@@ -30,6 +30,10 @@ struct MoreView: View {
                     ("gauge.open.with.lines.needle.33percent", "Smart gauges", Theme.cyan, AnyView(SmartGaugesView())),
                     ("flag.checkered", "Performance", Theme.pink, AnyView(PerformanceView())),
                     ("bell.badge.fill", "Alerts", Theme.bad, AnyView(AlertsView())))
+                row3(
+                    ("bolt.car.fill", "Alternator", Theme.warn, AnyView(ChargingView())),
+                    ("list.bullet.rectangle", "Drive log", Theme.acc, AnyView(DriveLogView())),
+                    ("signpost.right.and.left.fill", "Taught signs", Theme.cyan, AnyView(SignLibView())))
                 SectionTitle(text: "Garage & tools", icon: "car.2.fill")
                 row3(
                     ("car.2.fill", "Garage", Theme.acc, AnyView(GarageView())),
@@ -79,6 +83,9 @@ struct SettingsView: View {
     @State private var restoring = false
     @State private var clearing = false
     @State private var note = ""
+    @State private var autoCal = UserDefaults.standard.object(forKey: "autoCal") as? Bool ?? true
+    @AppStorage("lightTheme") private var light = false
+    @AppStorage("wakeWord") private var wake = false
 
     var body: some View {
         Form {
@@ -89,6 +96,10 @@ struct SettingsView: View {
                 field("Engine size (litres)", $disp) { store.vehicle.dispL = $0 }
                 Toggle("Diesel engine", isOn: $store.vehicle.diesel)
             }
+            Section {
+                Toggle("Light appearance", isOn: $light)
+                Toggle("Hands-free “Hi Vittu” in Drive mode", isOn: $wake)
+            } header: { Text("Appearance & voice") } footer: { Text("Language follows the iPhone setting (Settings → Dr. Vittu OBD → Language): English or Hindi. “Hi Vittu” listens only while Drive mode or Drive vision is open on screen – iOS does not allow always-on listening.") }
             Section("Units") {
                 Toggle("Miles, °F instead of km, °C", isOn: $store.vehicle.miles)
                 field("Fuel price per litre", $price) { store.vehicle.fuelPrice = $0 }
@@ -96,6 +107,7 @@ struct SettingsView: View {
             }
             Section {
                 field("Fuel correction ×", $corr) { if $0 > 0.3 && $0 < 3 { store.vehicle.fuelCorr = $0 } }
+                Toggle("Learn it automatically from full-tank fill-ups", isOn: $autoCal).onChange(of: autoCal) { UserDefaults.standard.set($0, forKey: "autoCal") }
             } header: { Text("Corrections") } footer: { Text("Multiplies the fuel the app estimates, so trip economy matches the pump. 1.00 = no correction.") }
             Section("Alert limits") {
                 Stepper("Speed alert: \(Int(Units.speed(Double(store.vehicle.speedAlert)))) \(Units.speedLabel)", value: $store.vehicle.speedAlert, in: 40...250, step: 5)
