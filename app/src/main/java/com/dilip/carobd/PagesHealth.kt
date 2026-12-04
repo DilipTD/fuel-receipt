@@ -149,12 +149,13 @@ class CarHealthView(ctx: Context) : View(ctx) {
     private val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#C8D3DE"); textSize = ctx.px(11f) }
     private val sub = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#7F8D9B"); textSize = ctx.px(10f) }
     private val rect = RectF()
+    private var xray: android.graphics.Bitmap? = null
 
     fun set(i: List<HealthScore.Item>, s: Int) { items = i; score = s; invalidate() }
 
     override fun onMeasure(w: Int, h: Int) {
         val wd = MeasureSpec.getSize(w)
-        setMeasuredDimension(wd, (wd * 1.3f).toInt())
+        setMeasuredDimension(wd, (wd * 1.55f).toInt())
     }
 
     private fun col(s: Int) = when (s) {
@@ -169,108 +170,24 @@ class CarHealthView(ctx: Context) : View(ctx) {
         rect.set(0f, 0f, w, h); c.drawRoundRect(rect, context.px(20f), context.px(20f), body); body.shader = null
 
         val cx = w / 2f
-        val cw = w * 0.31f           // half-width of the SUV body
+        val cw = w * 0.33f           // half-width of the car in the X-ray picture
         val top = h * 0.06f; val bot = h * 0.94f
         val H = bot - top
         fun y(f: Float) = top + H * f
         fun px(v: Float) = context.px(v)
-        // ground shadow
-        body.color = Color.argb(70, 0, 0, 0)
-        rect.set(cx - cw * 1.25f, y(0.02f), cx + cw * 1.25f, y(1.0f) + px(6f)); c.drawRoundRect(rect, px(30f), px(30f), body)
-        // tyres (big SUV tyres with tread lines) – drawn first so the body overlaps the inner half
-        for (wy in listOf(y(0.17f), y(0.80f))) for (side in listOf(-1, 1)) {
-            val wx = cx + side * (cw + px(1f))
-            body.color = Color.parseColor("#06090C")
-            rect.set(wx - px(10f), wy - px(30f), wx + px(10f), wy + px(30f)); c.drawRoundRect(rect, px(7f), px(7f), body)
-            line.color = Color.parseColor("#2A3541"); line.strokeWidth = px(1f)
-            var ty = wy - px(26f)
-            while (ty < wy + px(27f)) { c.drawLine(wx - px(8f), ty, wx + px(8f), ty + px(3f), line); ty += px(6f) }
-        }
-        // body shell – boxy SUV: short overhangs, flat sides, upright tail
-        val p = Path()
-        p.moveTo(cx - cw * 0.78f, y(0.015f))
-        p.quadTo(cx, y(-0.008f), cx + cw * 0.78f, y(0.015f))
-        p.cubicTo(cx + cw * 0.98f, y(0.03f), cx + cw * 1.0f, y(0.07f), cx + cw, y(0.13f))
-        p.lineTo(cx + cw, y(0.90f))
-        p.cubicTo(cx + cw, y(0.96f), cx + cw * 0.95f, y(0.985f), cx + cw * 0.80f, y(0.99f))
-        p.lineTo(cx - cw * 0.80f, y(0.99f))
-        p.cubicTo(cx - cw * 0.95f, y(0.985f), cx - cw, y(0.96f), cx - cw, y(0.90f))
-        p.lineTo(cx - cw, y(0.13f))
-        p.cubicTo(cx - cw * 1.0f, y(0.07f), cx - cw * 0.98f, y(0.03f), cx - cw * 0.78f, y(0.015f))
-        p.close()
-        body.shader = LinearGradient(cx - cw, 0f, cx + cw, 0f,
-            intArrayOf(Color.parseColor("#22344A"), Color.parseColor("#3F5B79"), Color.parseColor("#22344A")), null, Shader.TileMode.CLAMP)
-        c.drawPath(p, body); body.shader = null
-        line.color = Color.parseColor("#6B8CAB"); line.strokeWidth = px(1.8f); c.drawPath(p, line)
-        // wheel-arch cut-outs
-        body.color = Color.parseColor("#0C131A")
-        for (wy in listOf(y(0.17f), y(0.80f))) for (side in listOf(-1, 1)) {
-            val ax = cx + side * cw
-            rect.set(ax - px(if (side < 0) -1f else 14f), wy - px(28f), ax + px(if (side < 0) -14f else 1f), wy + px(28f))
-            c.drawRoundRect(rect, px(9f), px(9f), body)
-        }
-        // bonnet: centre crease + power bulge + grille slot
-        body.color = Color.parseColor("#2E4660")
-        rect.set(cx - cw * 0.80f, y(0.045f), cx + cw * 0.80f, y(0.28f)); c.drawRoundRect(rect, px(12f), px(12f), body)
-        line.color = Color.parseColor("#5B7B99"); line.strokeWidth = px(1f)
-        c.drawRoundRect(rect, px(12f), px(12f), line)
-        c.drawLine(cx - cw * 0.22f, y(0.06f), cx - cw * 0.30f, y(0.27f), line)
-        c.drawLine(cx + cw * 0.22f, y(0.06f), cx + cw * 0.30f, y(0.27f), line)
-        body.color = Color.parseColor("#0B1117")
-        rect.set(cx - cw * 0.40f, y(0.012f), cx + cw * 0.40f, y(0.03f)); c.drawRoundRect(rect, px(4f), px(4f), body)
-        // head-lights (LED strips) and tail-lights
-        body.color = Color.parseColor("#E8F6FF")
-        for (side in listOf(-1, 1)) {
-            val hx = cx + side * cw * 0.66f
-            rect.set(hx - cw * 0.20f, y(0.018f), hx + cw * 0.20f, y(0.040f)); c.drawRoundRect(rect, px(4f), px(4f), body)
-        }
-        body.color = Color.parseColor("#E5354A")
-        for (side in listOf(-1, 1)) {
-            val tx = cx + side * cw * 0.72f
-            rect.set(tx - cw * 0.17f, y(0.955f), tx + cw * 0.17f, y(0.985f)); c.drawRoundRect(rect, px(4f), px(4f), body)
-        }
-        // windscreen
-        body.color = Color.parseColor("#0D1722")
-        val ws = Path().apply {
-            moveTo(cx - cw * 0.82f, y(0.40f)); lineTo(cx - cw * 0.68f, y(0.285f))
-            lineTo(cx + cw * 0.68f, y(0.285f)); lineTo(cx + cw * 0.82f, y(0.40f)); close()
-        }
-        c.drawPath(ws, body)
-        body.color = Color.argb(40, 120, 200, 255)
-        c.drawLine(cx - cw * 0.40f, y(0.30f), cx - cw * 0.55f, y(0.385f), line.apply { color = Color.argb(60, 160, 220, 255) })
-        // roof (long, flat) with roof rails and sunroof
-        rect.set(cx - cw * 0.84f, y(0.40f), cx + cw * 0.84f, y(0.74f))
-        body.color = Color.parseColor("#34506C"); c.drawRoundRect(rect, px(10f), px(10f), body)
-        line.color = Color.parseColor("#7FA3C4"); line.strokeWidth = px(1f); c.drawRoundRect(rect, px(10f), px(10f), line)
-        // roof rails (silver) + cross bars
-        line.color = Color.parseColor("#B8C7D6"); line.strokeWidth = px(3f)
-        c.drawLine(cx - cw * 0.76f, y(0.43f), cx - cw * 0.76f, y(0.71f), line)
-        c.drawLine(cx + cw * 0.76f, y(0.43f), cx + cw * 0.76f, y(0.71f), line)
-        line.strokeWidth = px(1.6f)
-        c.drawLine(cx - cw * 0.76f, y(0.47f), cx + cw * 0.76f, y(0.47f), line)
-        c.drawLine(cx - cw * 0.76f, y(0.67f), cx + cw * 0.76f, y(0.67f), line)
-        // rear glass + tailgate
-        body.color = Color.parseColor("#0D1722")
-        val rg = Path().apply {
-            moveTo(cx - cw * 0.82f, y(0.74f)); lineTo(cx + cw * 0.82f, y(0.74f))
-            lineTo(cx + cw * 0.70f, y(0.83f)); lineTo(cx - cw * 0.70f, y(0.83f)); close()
-        }
-        c.drawPath(rg, body)
-        body.color = Color.parseColor("#2B4259")
-        rect.set(cx - cw * 0.80f, y(0.845f), cx + cw * 0.80f, y(0.945f)); c.drawRoundRect(rect, px(8f), px(8f), body)
-        line.color = Color.parseColor("#5B7B99"); line.strokeWidth = px(1f); c.drawRoundRect(rect, px(8f), px(8f), line)
-        // door lines
-        line.color = Color.argb(110, 12, 19, 26); line.strokeWidth = px(1f)
-        c.drawLine(cx - cw, y(0.40f), cx - cw * 0.84f, y(0.40f), line); c.drawLine(cx + cw * 0.84f, y(0.40f), cx + cw, y(0.40f), line)
-        c.drawLine(cx - cw, y(0.58f), cx - cw * 0.84f, y(0.58f), line); c.drawLine(cx + cw * 0.84f, y(0.58f), cx + cw, y(0.58f), line)
-        c.drawLine(cx - cw, y(0.74f), cx - cw * 0.84f, y(0.74f), line); c.drawLine(cx + cw * 0.84f, y(0.74f), cx + cw, y(0.74f), line)
-        // side mirrors
-        body.color = Color.parseColor("#2E4660")
-        for (side in listOf(-1, 1)) {
-            val mx = cx + side * (cw + px(7f))
-            rect.set(mx - px(8f), y(0.335f), mx + px(8f), y(0.375f)); c.drawRoundRect(rect, px(5f), px(5f), body)
-            line.color = Color.parseColor("#6B8CAB"); c.drawRoundRect(rect, px(5f), px(5f), line)
-        }
+        // X-ray top view picture (clipped to the rounded card)
+        val bmp = xray ?: BitmapFactory.decodeResource(context.resources, R.drawable.car_xray).also { xray = it }
+        c.save()
+        val clip = Path().apply { addRoundRect(0f, 0f, w, h, context.px(20f), context.px(20f), Path.Direction.CW) }
+        c.clipPath(clip)
+        val sc0 = max(w / bmp.width, h / bmp.height)
+        val dw = bmp.width * sc0; val dh = bmp.height * sc0
+        rect.set((w - dw) / 2f, (h - dh) / 2f, (w + dw) / 2f, (h + dh) / 2f)
+        c.drawBitmap(bmp, null, rect, null)
+        body.color = Color.argb(60, 0, 0, 0); rect.set(0f, 0f, w, h); c.drawRect(rect, body)
+        c.restore()
+        line.color = Color.argb(90, 61, 220, 151); line.strokeWidth = px(1f)
+        rect.set(0f, 0f, w, h); c.drawRoundRect(rect, px(20f), px(20f), line)
         // roof area used for the health ring
         rect.set(cx - cw * 0.66f, y(0.49f), cx + cw * 0.66f, y(0.65f))
 
@@ -278,6 +195,7 @@ class CarHealthView(ctx: Context) : View(ctx) {
         val sc = if (items.any { it.status >= 0 }) score else -1
         val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = context.px(7f); strokeCap = Paint.Cap.ROUND }
         val rr = cw * 0.36f; val ry = (rect.top + rect.bottom) / 2f
+        dot.color = Color.argb(150, 6, 14, 12); c.drawCircle(cx, ry, rr + context.px(10f), dot)
         ring.color = Color.parseColor("#1B2B3B"); c.drawCircle(cx, ry, rr, ring)
         if (sc >= 0) {
             ring.color = if (sc >= 80) col(0) else if (sc >= 55) col(1) else col(2)
