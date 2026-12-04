@@ -1,4 +1,5 @@
 import SwiftUI
+import PhotosUI
 import Charts
 import UniformTypeIdentifiers
 
@@ -172,6 +173,7 @@ struct FuelView: View {
                 Label(f.sinceKm > 0 && l.cost > 0 ? String(format: "%@%.3f/%@", store.vehicle.currency, l.cost / Units.dist(f.sinceKm), Units.distLabel) : "--", systemImage: "banknote").font(.system(size: 15)).foregroundColor(Theme.dim)
             }
             if !l.station.isEmpty { Label(l.station, systemImage: "mappin.and.ellipse").font(.system(size: 14)).foregroundColor(.white) }
+            if l.receipt != nil { Label("Receipt attached", systemImage: "paperclip").font(.system(size: 12)).foregroundColor(Theme.dim) }
         }
         .padding(14).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .onTapGesture { edit = l }
@@ -282,6 +284,10 @@ struct FuelAddView: View {
     @State private var cost = ""
     @State private var full = true
     @State private var station = ""
+    @State private var pick: PhotosPickerItem?
+    @State private var receipt: UIImage?
+    @State private var receiptName: String?
+    @State private var camera = false
 
     private func num(_ s: String) -> Double? { Double(s.replacingOccurrences(of: ",", with: ".")) }
 
@@ -298,12 +304,24 @@ struct FuelAddView: View {
                 Toggle("Tank filled full", isOn: $full)
             }
             Section("Station") { TextField("Station (optional)", text: $station) }
+            Section("Receipt") {
+                if let r = receipt { Image(uiImage: r).resizable().scaledToFit().frame(maxHeight: 220).clipShape(RoundedRectangle(cornerRadius: 10)) }
+                HStack {
+                    Button { camera = true } label: { Label("Camera", systemImage: "camera.fill") }.buttonStyle(.borderless)
+                    Spacer()
+                    PhotosPicker(selection: $pick, matching: .images) { Label("Photo library", systemImage: "photo.fill") }.buttonStyle(.borderless)
+                }
+                if receipt != nil { Button("Remove receipt", role: .destructive) { receipt = nil; receiptName = nil } }
+            }
             Section {
                 Button(editing == nil ? "Save fill-up" : "Save changes") {
                     guard let l = num(litres), l > 0 else { return }
                     let o = num(odo) ?? Units.dist(store.vehicle.odoKm)
                     let c = num(cost) ?? (l * store.vehicle.fuelPrice)
                     var f = FuelLog(date: date, odo: Units.miles ? o / 0.621371 : o, litres: l, cost: c, full: full, station: station)
+                    if let r = receipt { f.receipt = receiptName ?? Receipts.save(r) }
+                    if editing == nil, let loc = Recorder.lastShared { f.lat = loc.coordinate.latitude; f.lon = loc.coordinate.longitude }
+                    else if let e = editing { f.lat = e.lat; f.lon = e.lon }
                     if let e = editing, let i = store.fuel.firstIndex(where: { $0.id == e.id }) { f.id = e.id; store.fuel[i] = f }
                     else { store.fuel.append(f) }
                     dismiss()
@@ -311,12 +329,58 @@ struct FuelAddView: View {
                 if let e = editing { Button("Delete", role: .destructive) { store.fuel.removeAll { $0.id == e.id }; dismiss() } }
             }
         }
+        .onChange(of: pick) { it in
+            Task { if let d = try? await it?.loadTransferable(type: Data.self), let img = UIImage(data: d) { receipt = img; receiptName = nil } }
+        }
+        .sheet(isPresented: $camera) { CameraPicker { img in receipt = img; receiptName = nil } }
         .navigationTitle(editing == nil ? "Add fill-up" : "Edit fill-up")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             if let e = editing {
                 date = e.date; odo = String(format: "%.0f", Units.dist(e.odo)); litres = String(e.litres); cost = String(e.cost); full = e.full; station = e.station
+                if let n = e.receipt { receiptName = n; receipt = Receipts.load(n) }
             } else { odo = String(format: "%.0f", Units.dist(store.vehicle.odoKm)) }
         }
+    }
+}
+
+
+/// Receipt photos stored as JPEG files in Documents/receipts.
+enum Receipts {
+    static var dir: URL {
+        let d = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("receipts")
+        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        return d
+    }
+    static func save(_ img: UIImage) -> String? {
+        let scale = min(1, 1600 / max(img.size.width, img.size.height))
+        let size = CGSize(width: img.size.width * scale, height: img.size.height * scale)
+        let small = UIGraphicsImageRenderer(size: size).image { _ in img.draw(in: CGRect(origin: .zero, size: size)) }
+        let name = UUID().uuidString + ".jpg"
+        guard let d = small.jpegData(compressionQuality: 0.7), (try? d.write(to: dir.appendingPathComponent(name))) != nil else { return nil }
+        return name
+    }
+    static func load(_ name: String) -> UIImage? { UIImage(contentsOfFile: dir.appendingPathComponent(name).path) }
+}
+
+struct CameraPicker: UIViewControllerRepresentable {
+    let done: (UIImage) -> Void
+    @Environment(\.dismiss) var dismiss
+    func makeCoordinator() -> C { C(self) }
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let p = UIImagePickerController()
+        p.sourceType = UIImagePickerController.isSourceTypeAvailable(.camera) ? .camera : .photoLibrary
+        p.delegate = context.coordinator
+        return p
+    }
+    func updateUIViewController(_ vc: UIImagePickerController, context: Context) {}
+    final class C: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        let parent: CameraPicker
+        init(_ p: CameraPicker) { parent = p }
+        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+            if let img = info[.originalImage] as? UIImage { parent.done(img) }
+            parent.dismiss()
+        }
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { parent.dismiss() }
     }
 }

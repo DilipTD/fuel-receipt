@@ -22,7 +22,8 @@ final class Recorder: ObservableObject {
     private var idleS = 0.0
     private(set) var movingS = 0.0
     private var lastFix: CLLocation?
-    private(set) var lastLocation: CLLocation?
+    private(set) var lastLocation: CLLocation? { didSet { Recorder.lastShared = lastLocation } }
+    static var lastShared: CLLocation?
     private var lastT = Date()
     private var stillSince: Date?
     private var lastAlert = Date.distantPast

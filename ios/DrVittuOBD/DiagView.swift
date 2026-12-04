@@ -19,6 +19,7 @@ struct DiagView: View {
     @State private var codeText = ""
     @State private var showHistory = false
     @State private var showFreeze = false
+    @State private var lookup: String?
 
     private func run(_ ids: [String]) { Task { await obd.runSuite(ids, store: store) } }
 
@@ -74,8 +75,8 @@ struct DiagView: View {
                 if obd.lastScan != nil {
                     SectionTitle(text: "Fault codes", icon: "exclamationmark.octagon.fill")
                     if obd.dtcs.isEmpty && obd.pending.isEmpty { row("checkmark.circle.fill", Theme.good, "No stored fault codes", "Scanned " + (obd.lastScan?.text("HH:mm:ss") ?? "")) }
-                    ForEach(obd.dtcs, id: \.self) { c in row("exclamationmark.octagon.fill", Theme.bad, c, DtcDb.describe(c)) }
-                    ForEach(obd.pending, id: \.self) { c in row("clock.badge.exclamationmark", Theme.warn, "Pending " + c, DtcDb.describe(c)) }
+                    ForEach(obd.dtcs, id: \.self) { c in NavigationLink { CodeDetailView(code: c) } label: { row("exclamationmark.octagon.fill", Theme.bad, c, DtcDb.describe(c)) }.buttonStyle(.plain) }
+                    ForEach(obd.pending, id: \.self) { c in NavigationLink { CodeDetailView(code: c) } label: { row("clock.badge.exclamationmark", Theme.warn, "Pending " + c, DtcDb.describe(c)) }.buttonStyle(.plain) }
                 }
                 if !obd.vin.isEmpty {
                     CardBox {
@@ -95,10 +96,11 @@ struct DiagView: View {
         .sheet(item: $pdf) { ShareSheet(items: [$0.url]) }
         .alert("Analyze a code", isPresented: $showCode) {
             TextField("e.g. P0420", text: $codeText).textInputAutocapitalization(.characters)
-            Button("Look up") { let c = codeText.trimmingCharacters(in: .whitespaces).uppercased(); message = c.isEmpty ? "" : "\(c): " + DtcDb.describe(c) }
+            Button("Analyze") { let c = codeText.trimmingCharacters(in: .whitespaces).uppercased(); if c.count == 5 { lookup = c } else { message = "Enter a 5-character code like P0420." } }
             Button("Cancel", role: .cancel) {}
         }
         .sheet(isPresented: $showHistory) { history }
+        .navigationDestination(isPresented: Binding(get: { lookup != nil }, set: { if !$0 { lookup = nil } })) { CodeDetailView(code: lookup ?? "P0000") }
         .sheet(isPresented: $showFreeze) {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Freeze frame").font(.system(size: 20, weight: .bold)).foregroundColor(.white)

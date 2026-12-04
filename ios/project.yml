@@ -27,6 +27,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIBackgroundModes: [location, bluetooth-central]
         NSBluetoothAlwaysUsageDescription: Connects to your OBD-II Bluetooth LE adapter to read live car data.
+        NSCameraUsageDescription: Takes a photo of your fuel receipt.
         NSLocationWhenInUseUsageDescription: Records the route, distance and speed of your drives.
         NSLocationAlwaysAndWhenInUseUsageDescription: Keeps recording your drive while the screen is off.
         NSLocalNetworkUsageDescription: Connects to a WiFi OBD-II adapter on your car.
