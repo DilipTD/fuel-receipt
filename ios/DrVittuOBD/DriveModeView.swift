@@ -92,7 +92,7 @@ struct DriveModeView: View {
                 block("battery.100", "12 V", obd.connected ? (obd.batteryV.map { String(format: "%.1f V", $0) } ?? "--") : "--", Theme.warn)
                 block("gearshape.2", "Engine load", v[0x04].map { String(format: "%.0f %%", $0) } ?? "--", Theme.violet)
                 block("wind", "Intake air", v[0x0F].map { String(format: "%.0f %@", Units.temp($0), Units.tempLabel) } ?? "--", Theme.violet)
-                block("person.fill", "Drive score", "--", Theme.good)
+                block("person.fill", "Drive score", rec.liveScore.map { "\($0)" } ?? "--", (rec.liveScore ?? 100) >= 80 ? Theme.good : (rec.liveScore ?? 100) >= 55 ? Theme.warn : Theme.bad)
             }
         }
         .padding(12)

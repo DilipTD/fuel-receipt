@@ -12,6 +12,8 @@ struct RWay: Codable {
     var limit: Int          // marked limit, 0 = none
     var oneway: Bool
     var pts: [Double]       // lat, lon, lat, lon …
+    var hgv: Int? = nil     // marked limit for heavy goods vehicles
+    var bus: Int? = nil     // marked limit for buses
 }
 
 struct RHaz: Codable, Identifiable, Hashable {
@@ -21,6 +23,7 @@ struct RHaz: Codable, Identifiable, Hashable {
     var lon: Double
     var label: String
     var mine: Bool = false
+    var photo: String? = nil
 }
 
 struct RTile: Codable {
@@ -157,10 +160,30 @@ enum RoadGeo {
         case "tertiary": return 60; case "unclassified": return 50; case "residential": return 30; case "living_street": return 7; default: return 30 }
     }
 
+    /// "Car", "Truck" or "Bus" (from Settings).
+    static var vclass: String { UserDefaults.standard.string(forKey: "vclass") ?? "Car" }
+
+    /// Cap for heavy vehicles by road type (India: trucks 60/80, buses 80; elsewhere 80/100).
+    static func heavyCap(_ hw: String, _ la: Double, _ lo: Double) -> Int? {
+        let cls = vclass; if cls == "Car" { return nil }
+        let india = la > 6 && la < 36 && lo > 68 && lo < 98
+        let dual = hw.hasPrefix("motorway") || hw.hasPrefix("trunk")
+        if cls == "Truck" { return india ? (dual ? 80 : 60) : 80 }
+        return india ? 80 : (dual ? 100 : 80)
+    }
+
     static func limit(_ w: RWay, _ la: Double, _ lo: Double, fixes: [Int64: Int]) -> (Int, Bool, String) {
         if let f = fixes[w.id] { return (f, false, "Set by you") }
-        if w.limit > 0 { return (w.limit, false, "Marked on the map (OpenStreetMap)") }
-        return (estimate(w.hw, la, lo), true, "Estimated from the road type – no limit is marked on the map")
+        let cls = vclass
+        if cls == "Truck", let h = w.hgv { return (h, false, "Marked on the map for trucks (OpenStreetMap)") }
+        if cls == "Bus", let b = w.bus ?? w.hgv { return (b, false, w.bus != nil ? "Marked on the map for buses (OpenStreetMap)" : "Marked on the map for heavy vehicles (OpenStreetMap)") }
+        let cap = heavyCap(w.hw, la, lo)
+        if w.limit > 0 {
+            if let c = cap, w.limit > c { return (c, false, "Marked \(w.limit) km/h for cars; capped for \(cls.lowercased())s") }
+            return (w.limit, false, "Marked on the map (OpenStreetMap)")
+        }
+        let e = estimate(w.hw, la, lo)
+        return (cap.map { min($0, e) } ?? e, true, "Estimated from the road type – no limit is marked on the map")
     }
 }
 
@@ -217,7 +240,8 @@ enum RoadNet {
                 for p in g { pts.append(p["lat"] ?? 0); pts.append(p["lon"] ?? 0) }
                 let ow = ["yes", "1", "true"].contains(tags["oneway"] ?? "") || tags["junction"] == "roundabout"
                 var l = lim(tags["maxspeed"]); if l == 0 { l = lim(tags["maxspeed:forward"]) }
-                ways.append(RWay(id: id, name: tags["name"] ?? "", ref: tags["ref"] ?? "", hw: tags["highway"] ?? "", limit: l, oneway: ow, pts: pts))
+                let lh = lim(tags["maxspeed:hgv"] ?? tags["maxspeed:hgv:forward"]), lb = lim(tags["maxspeed:bus"] ?? tags["maxspeed:bus:forward"])
+                ways.append(RWay(id: id, name: tags["name"] ?? "", ref: tags["ref"] ?? "", hw: tags["highway"] ?? "", limit: l, oneway: ow, pts: pts, hgv: lh > 0 ? lh : nil, bus: lb > 0 ? lb : nil))
             } else if let la2 = e["lat"] as? Double, let lo2 = e["lon"] as? Double {
                 var kind = "", label = ""
                 let tc = tags["traffic_calming"] ?? ""
@@ -283,13 +307,39 @@ final class RoadAssist: ObservableObject {
         lastMatch = .distantPast
     }
 
-    func report(_ kind: String, _ label: String) {
+    func report(_ kind: String, _ label: String, photo: String? = nil) {
         guard lat != 0 else { return }
-        mine.append(RHaz(id: "m\(Int(Date().timeIntervalSince1970))", kind: kind, lat: lat, lon: lon, label: label, mine: true))
+        mine.append(RHaz(id: "m\(Int(Date().timeIntervalSince1970))", kind: kind, lat: lat, lon: lon, label: label, mine: true, photo: photo))
         Store.save("roadhaz", mine)
     }
 
+    /// Limit read from a sign by the camera (kept for about 2 km / 5 minutes, like Android).
+    @Published var signLimit: Int?
+    private var signAt = Date.distantPast
+    private var signLa = 0.0, signLo = 0.0
+    func setSignLimit(_ v: Int) {
+        if signLimit != v { say("Speed limit \(v)") }
+        signLimit = v; signAt = Date(); signLa = lat; signLo = lon
+    }
+    /// Limit in force now: a recent camera sign wins over the map.
+    var effectiveLimit: Int? {
+        if let s = signLimit, Date().timeIntervalSince(signAt) < 300, lat == 0 || RoadGeo.meters(signLa, signLo, lat, lon) < 2000 { return s }
+        return info?.limit
+    }
+
     func deleteMine(_ id: String) { mine.removeAll { $0.id == id }; Store.save("roadhaz", mine) }
+
+    /// Offline maps: export the downloaded road tiles to a file, or import them on another phone.
+    func exportMaps() -> URL? {
+        let u = FileManager.default.temporaryDirectory.appendingPathComponent("DrVittu_roads_\(Date().text("yyyyMMdd")).json")
+        guard let d = try? JSONEncoder().encode(tiles), (try? d.write(to: u)) != nil else { return nil }
+        return u
+    }
+    func importMaps(_ d: Data) -> Int {
+        guard let t = try? JSONDecoder().decode([RTile].self, from: d) else { return -1 }
+        for x in t { add(x) }
+        return t.count
+    }
 
     func clearMaps() { tiles = []; tileCount = 0; Store.save("roadtiles", tiles); info = nil }
 
@@ -333,9 +383,10 @@ final class RoadAssist: ObservableObject {
             let (lim, est, basis) = RoadGeo.limit(w, lat, lon, fixes: fixes)
             info = RoadInfo(wayId: w.id, road: w.name, ref: w.ref, hw: w.hw, limit: lim, estimated: est, basis: basis)
             status = "Road matched"
-            if speedKmh > Double(lim) * 1.05 + 2 {
+            let useLim = effectiveLimit ?? lim
+            if speedKmh > Double(useLim) * 1.05 + 2 {
                 overSec += dt
-                if now.timeIntervalSince(lastOver) > 25 { lastOver = now; alerts += 1; say("Speed limit \(lim)") }
+                if now.timeIntervalSince(lastOver) > 25 { lastOver = now; alerts += 1; say("Speed limit \(useLim)") }
             }
         } else { info = nil; if !fetching { status = covered(lat, lon, margin: 0) ? "No road found here" : status } }
         updateAhead()

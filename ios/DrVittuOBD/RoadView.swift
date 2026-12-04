@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Round speed-limit sign (red ring, white face).
 struct LimitSign: View {
@@ -28,6 +29,10 @@ struct RoadView: View {
     @State private var fixSheet = false
     @State private var fixValue = 50
     @State private var confirmClear = false
+    @AppStorage("vclass") private var vclass = "Car"
+    @State private var shareMaps: PDFItem?
+    @State private var importing = false
+    @State private var mapNote = ""
 
     private let kinds: [(String, String, String, Color)] = [
         ("bump", "Speed breaker", "arrow.up.right.and.arrow.down.left", Theme.warn),
@@ -53,7 +58,7 @@ struct RoadView: View {
 
     var body: some View {
         let spd = rec.liveSpeed > 0 ? rec.liveSpeed : (obd.speed ?? road.speed)
-        let lim = road.info?.limit
+        let lim = road.effectiveLimit
         let over = lim != nil && spd > Double(lim!) * 1.05 + 2
         ScrollView {
             VStack(spacing: 10) {
@@ -102,6 +107,16 @@ struct RoadView: View {
                     row(ic, c, a.haz.label, String(format: "%.0f m", a.dist) + (a.haz.mine ? " · reported by you" : ""))
                 }
 
+                NavigationLink { DriveVisionView() } label: {
+                    HStack(spacing: 12) {
+                        IconBadge(icon: "camera.viewfinder", color: Theme.cyan, size: 44)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Drive vision (camera)").font(.system(size: 15, weight: .bold)).foregroundColor(.white)
+                            Text("Reads speed-limit signs, traffic lights and people ahead; hazard photos").font(.system(size: 12)).foregroundColor(Theme.dim)
+                        }
+                        Spacer(); Image(systemName: "chevron.right").foregroundColor(Theme.dim)
+                    }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                }.buttonStyle(.plain)
                 SectionTitle(text: "Report a hazard here", icon: "megaphone.fill")
                 VoiceButton()
                 let cols = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
@@ -139,10 +154,16 @@ struct RoadView: View {
                     Toggle("Spoken alerts", isOn: Binding(get: { road.voice }, set: { road.voice = $0 })).padding(12)
                     Divider().background(Color.white.opacity(0.1))
                     Toggle("Sharp curve warnings", isOn: Binding(get: { road.curvesOn }, set: { road.curvesOn = $0 })).padding(12)
+                    Divider().background(Color.white.opacity(0.1))
+                    Picker("Vehicle type", selection: $vclass) { Text("Car").tag("Car"); Text("Truck").tag("Truck"); Text("Bus").tag("Bus") }.pickerStyle(.segmented).padding(12)
                 }.background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous)).foregroundColor(.white).tint(Theme.acc)
                 HStack(spacing: 10) {
                     Button { road.downloadHere() } label: { small(road.fetching ? "Downloading…" : "Download this area", Theme.acc) }.disabled(road.fetching)
                     Button { confirmClear = true } label: { small("Clear road data", Theme.card) }
+                }
+                HStack(spacing: 10) {
+                    Button { if let u = road.exportMaps() { shareMaps = PDFItem(url: u) } } label: { small("Export offline maps", Theme.card) }.disabled(road.tileCount == 0)
+                    Button { importing = true } label: { small("Import offline maps", Theme.card) }
                 }
                 Text(road.status + ". Speed limits and warnings come from OpenStreetMap, so they can be missing or old – always follow the signs on the road.")
                     .font(.system(size: 11)).foregroundColor(Theme.dim).frame(maxWidth: .infinity, alignment: .leading)
@@ -150,6 +171,14 @@ struct RoadView: View {
         }
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle("Road assistant").navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $shareMaps) { ShareSheet(items: [$0.url]) }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { r in
+            guard case .success(let u) = r else { return }
+            let ok = u.startAccessingSecurityScopedResource(); defer { if ok { u.stopAccessingSecurityScopedResource() } }
+            let n = (try? Data(contentsOf: u)).map { road.importMaps($0) } ?? -1
+            mapNote = n < 0 ? "That file is not a road-data export." : "Imported \(n) map areas."
+            road.say(mapNote)
+        }
         .confirmationDialog("Delete the downloaded road data?", isPresented: $confirmClear, titleVisibility: .visible) { Button("Delete", role: .destructive) { road.clearMaps() } }
         .sheet(isPresented: $fixSheet) {
             VStack(spacing: 16) {

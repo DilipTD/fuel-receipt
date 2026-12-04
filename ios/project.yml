@@ -29,7 +29,7 @@ targets:
         NSBluetoothAlwaysUsageDescription: Connects to your OBD-II Bluetooth LE adapter to read live car data.
         NSMicrophoneUsageDescription: Listens for voice commands such as "report pothole".
         NSSpeechRecognitionUsageDescription: Understands voice commands such as "report pothole" or "speed report".
-        NSCameraUsageDescription: Takes a photo of your fuel receipt.
+        NSCameraUsageDescription: Reads road signs and traffic lights for driver warnings, and takes photos of fuel receipts and road hazards.
         NSLocationWhenInUseUsageDescription: Records the route, distance and speed of your drives.
         NSLocationAlwaysAndWhenInUseUsageDescription: Keeps recording your drive while the screen is off.
         NSLocalNetworkUsageDescription: Connects to a WiFi OBD-II adapter on your car.

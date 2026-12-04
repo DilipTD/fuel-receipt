@@ -184,12 +184,34 @@ struct FuelView: View {
     }
 
     // MARK: stats
+    /// Pump litres between the last two full tanks vs. what the app estimated for the drives in between.
+    private func calibration(_ info: [FillInfo]) -> (app: Double, real: Double, factor: Double)? {
+        guard let i = info.firstIndex(where: { $0.econ != nil }) else { return nil }
+        let l = info[i].log
+        guard let pf = info.dropFirst(i + 1).first(where: { $0.log.full })?.log else { return nil }
+        let real = info.map { $0.log }.filter { $0.date > pf.date && $0.date <= l.date }.reduce(0) { $0 + $1.litres }
+        let app = store.trips.filter { $0.start >= pf.date && $0.start < l.date }.reduce(0) { $0 + $1.fuelL }
+        guard app > 0.5, real > 0 else { return nil }
+        return (app, real, min(3, max(0.3, real / app * store.vehicle.fuelCorr)))
+    }
+
     @ViewBuilder private func stats(_ info: [FillInfo]) -> some View {
         let econ = info.compactMap { $0.econ }
         let litres = info.reduce(0) { $0 + $1.log.litres }, spent = info.reduce(0) { $0 + $1.log.cost }
         let km = info.reduce(0) { $0 + $1.sinceKm }
         let withKm = info.filter { $0.sinceKm > 0 && $0.log.cost > 0 }
         let costKm = withKm.reduce(0) { $0 + $1.log.cost } / max(withKm.reduce(0) { $0 + $1.sinceKm }, 1)
+        if let cal = calibration(info) {
+            SectionTitle(text: "Calibration", icon: "slider.horizontal.3")
+            CardBox {
+                HStack { Text("App measured").foregroundColor(Theme.dim); Spacer(); Text(String(format: "%.2f L", cal.app)).bold().foregroundColor(.white) }
+                HStack { Text("Real (pump)").foregroundColor(Theme.dim); Spacer(); Text(String(format: "%.2f L", cal.real)).bold().foregroundColor(.white) }
+                HStack { Text("Suggested ×").foregroundColor(Theme.dim); Spacer(); Text(String(format: "%.3f", cal.factor)).bold().foregroundColor(Theme.good) }
+                Button { store.vehicle.fuelCorr = cal.factor; note = "Calibration applied." } label: {
+                    Text("Apply calibration").bold().frame(maxWidth: .infinity).padding(.vertical, 10).background(Theme.acc).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
+                }
+            }.font(.system(size: 14))
+        }
         HStack(spacing: 10) {
             StatTile(icon: "creditcard.fill", label: "Total spent", value: money(spent), color: Theme.orange)
             StatTile(icon: "drop.fill", label: "Total fuel", value: String(format: "%.0f L", litres), color: Theme.cyan)

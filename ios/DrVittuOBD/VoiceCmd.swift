@@ -47,7 +47,7 @@ final class VoiceCmd: ObservableObject {
         }
         if askSpeed {
             let sp = Int(Units.speed(road.speed).rounded())
-            if let l = road.info?.limit {
+            if let l = road.effectiveLimit {
                 let over = road.speed > Double(l) + 5
                 return "Speed \(sp). Limit \(Int(Units.speed(Double(l)).rounded()))" + (over ? ". You are over the limit" : "")
             }

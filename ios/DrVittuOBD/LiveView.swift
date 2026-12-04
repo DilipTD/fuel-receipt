@@ -76,8 +76,15 @@ struct LiveView: View {
     @State private var sel: UInt8 = 0x0C
     @State private var hist: [UInt8: [Double]] = [:]
     @State private var info: PidInfo?
+    @AppStorage("pinnedPids") private var pinnedRaw = ""
+    private var pinned: [UInt8] { pinnedRaw.split(separator: ",").compactMap { UInt8($0, radix: 16) } }
+    private func togglePin(_ id: UInt8) {
+        var p = pinned
+        if let i = p.firstIndex(of: id) { p.remove(at: i) } else { p.append(id) }
+        pinnedRaw = p.map { String(format: "%02X", $0) }.joined(separator: ",")
+    }
 
-    private let cats = ["Issues", "All", "Engine", "Fuel", "Air", "Temp", "Electrical"]
+    private let cats = ["Issues", "Pinned", "All", "Engine", "Fuel", "Air", "Temp", "Electrical"]
 
     private func category(_ p: UInt8) -> String {
         switch p {
@@ -104,8 +111,11 @@ struct LiveView: View {
     }
 
     private var shown: [PidInfo] {
+        let pins = pinned
+        func pinFirst(_ l: [PidInfo]) -> [PidInfo] { l.filter { pins.contains($0.id) }.sorted { (pins.firstIndex(of: $0.id) ?? 0) < (pins.firstIndex(of: $1.id) ?? 0) } + l.filter { !pins.contains($0.id) } }
         switch cat {
-        case "All": return pidList
+        case "Pinned": return pidList.filter { pins.contains($0.id) }
+        case "All": return pinFirst(pidList)
         case "Issues": return issues().map { $0.0 }
         default: return pidList.filter { category($0.id) == cat }
         }
@@ -207,6 +217,7 @@ struct LiveView: View {
             HStack(spacing: 4) {
                 Text(p.name).font(.system(size: 11.5)).foregroundColor(Theme.dim).lineLimit(1)
                 Spacer(minLength: 2)
+                Image(systemName: pinned.contains(p.id) ? "pin.fill" : "pin").font(.system(size: 12)).foregroundColor(pinned.contains(p.id) ? Theme.warn : Theme.dim).onTapGesture { togglePin(p.id) }
                 Image(systemName: "info.circle").font(.system(size: 13)).foregroundColor(Theme.dim).onTapGesture { info = p }
             }
             HStack(alignment: .lastTextBaseline, spacing: 4) {

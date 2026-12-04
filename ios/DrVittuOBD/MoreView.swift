@@ -148,7 +148,7 @@ struct AboutView: View {
             VStack(alignment: .leading, spacing: 12) {
                 CardBox {
                     Text("Dr. Vittu OBDII Pro for iPhone").font(.system(size: 20, weight: .bold)).foregroundColor(.white)
-                    Text("Version 1.0 · by Dilip Kumar TD").font(.system(size: 13)).foregroundColor(Theme.dim)
+                    Text("Version 1.1 · by Dilip Kumar TD").font(.system(size: 13)).foregroundColor(Theme.dim)
                 }
                 CardBox {
                     Text("Adapters").font(.system(size: 15, weight: .bold)).foregroundColor(.white)

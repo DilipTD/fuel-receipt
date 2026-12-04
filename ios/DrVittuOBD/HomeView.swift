@@ -166,6 +166,7 @@ struct HomeView: View {
                 HStack(spacing: 10) {
                     NavigationLink { RoadView() } label: { TileLabel(icon: "signpost.right.fill", title: "Road assistant", color: Theme.good) }
                     NavigationLink { RoadView() } label: { TileLabel(icon: "exclamationmark.triangle.fill", title: "Report hazard", color: Theme.warn) }
+                    NavigationLink { DriveVisionView() } label: { TileLabel(icon: "camera.viewfinder", title: "Drive vision", color: Theme.cyan) }
                 }.buttonStyle(.plain)
 
                 Text("Dr. Vittu OBDII Pro\nSoftware developed by Dilip Kumar TD").font(.system(size: 12)).foregroundColor(Theme.dim)

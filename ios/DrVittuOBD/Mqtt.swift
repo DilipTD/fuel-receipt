@@ -131,6 +131,7 @@ enum MqttPrefs {
     static var pass: String { get { d.string(forKey: "mqttPass") ?? "" } set { d.set(newValue, forKey: "mqttPass") } }
     static var base: String { get { d.string(forKey: "mqttBase") ?? "carobd" } set { d.set(newValue, forKey: "mqttBase") } }
     static var sec: Int { get { d.object(forKey: "mqttSec") as? Int ?? 5 } set { d.set(newValue, forKey: "mqttSec") } }
+    static var haDisc: Bool { get { d.object(forKey: "mqttHaDisc") as? Bool ?? true } set { d.set(newValue, forKey: "mqttHaDisc") } }
     static var remoteV: Int64 { get { Int64(d.string(forKey: "mqttRemoteV") ?? "0") ?? 0 } set { d.set(String(newValue), forKey: "mqttRemoteV") } }
 }
 
@@ -247,8 +248,87 @@ final class MqttBridge: ObservableObject {
         return js(["score": CarHealth.score(it), "items": it.map { ["n": $0.name, "s": $0.status, "d": $0.detail] as [String: Any] }] as [String: Any])
     }
 
+    private static let ents: [HAEnt] = [
+        HAEnt("sensor", "speed", "Speed", "km/h", "speed", "mdi:speedometer", "measurement", false, true),
+        HAEnt("sensor", "rpm", "Engine speed", "rpm", nil, "mdi:engine", "measurement", false, true),
+        HAEnt("sensor", "coolant", "Coolant temperature", "°C", "temperature", nil, "measurement", false, true),
+        HAEnt("sensor", "intake_temp", "Intake air temperature", "°C", "temperature", nil, "measurement", false, true),
+        HAEnt("sensor", "ambient_temp", "Ambient temperature", "°C", "temperature", nil, "measurement", false, true),
+        HAEnt("sensor", "throttle", "Throttle", "%", nil, "mdi:car-cruise-control", "measurement", false, true),
+        HAEnt("sensor", "load", "Engine load", "%", nil, "mdi:engine-outline", "measurement", false, true),
+        HAEnt("sensor", "fuel_level", "Fuel level", "%", nil, "mdi:gas-station", "measurement", false, true),
+        HAEnt("sensor", "battery_voltage", "Battery voltage", "V", "voltage", nil, "measurement", false, true),
+        HAEnt("sensor", "range", "Range", "km", "distance", "mdi:map-marker-distance", "measurement", false, true),
+        HAEnt("sensor", "trip_distance", "Trip distance", "km", "distance", "mdi:road-variant", "measurement", false, false),
+        HAEnt("sensor", "economy", "Instant economy", "km/L", nil, "mdi:leaf", "measurement", false, true),
+        HAEnt("sensor", "trip_economy", "Trip economy", "km/L", nil, "mdi:leaf", "measurement", false, false),
+        HAEnt("sensor", "fuel_rate", "Fuel rate", "L/h", nil, "mdi:gas-station-outline", "measurement", false, true),
+        HAEnt("sensor", "odometer", "Odometer", "km", "distance", "mdi:counter", "total_increasing", false, false),
+        HAEnt("sensor", "trip_score", "Driving score", nil, nil, "mdi:steering", "measurement", false, false),
+        HAEnt("sensor", "health_score", "Car health score", nil, nil, "mdi:car-wrench", "measurement", true, false),
+        HAEnt("sensor", "dtc_count", "Fault codes", nil, nil, "mdi:alert-circle-outline", "measurement", true, false),
+        HAEnt("sensor", "road_limit", "Road speed limit", "km/h", nil, "mdi:speed-limit", "measurement", false, true),
+        HAEnt("binary_sensor", "engine", "Engine running", nil, "running", nil, nil, false, true),
+        HAEnt("binary_sensor", "connected", "OBD adapter connected", nil, "connectivity", nil, nil, true, true),
+        HAEnt("binary_sensor", "mil", "Check-engine lamp", nil, "problem", nil, nil, true, true),
+        HAEnt("binary_sensor", "overspeed", "Over speed", nil, "problem", nil, nil, false, true),
+    ]
+
+    /// Free public brokers are shared by everyone: no Home Assistant discovery there.
+    static var isPublicBroker: Bool { ["broker.emqx.io", "broker.hivemq.com", "test.mosquitto.org", "mqtt.eclipseprojects.io"].contains(MqttPrefs.host.trimmingCharacters(in: .whitespaces).lowercased()) }
+
+    /// Home Assistant MQTT discovery, so the car shows up as a device with sensors.
+    private func discovery(_ c: MqttConn) async throws {
+        if MqttBridge.isPublicBroker || !MqttPrefs.haDisc { return }
+        let id = deviceId, b = root, disc = "homeassistant"
+        let dev: [String: Any] = ["identifiers": [id], "name": store?.vehicle.name ?? "Car", "manufacturer": "Dr. Vittu OBDII Pro", "model": "OBD-II vehicle", "sw_version": "iOS 1.0"]
+        for e in MqttBridge.ents {
+            var o: [String: Any] = ["name": e.name, "unique_id": "\(id)_\(e.key)", "object_id": "\(id)_\(e.key)", "has_entity_name": true,
+                                    "state_topic": "\(b)/\(e.key)", "availability_topic": "\(b)/availability", "device": dev]
+            if e.kind == "binary_sensor" { o["payload_on"] = "ON"; o["payload_off"] = "OFF" }
+            if let u = e.unit { o["unit_of_measurement"] = u }; if let x = e.dc { o["device_class"] = x }; if let x = e.icon { o["icon"] = x }; if let x = e.sc { o["state_class"] = x }
+            if e.diag { o["entity_category"] = "diagnostic" }
+            if e.kind == "sensor" && e.expire { o["expire_after"] = 180 }
+            try await c.publish("\(disc)/\(e.kind)/\(id)/\(e.key)/config", js(o), retain: true)
+        }
+        try await c.publish("\(disc)/device_tracker/\(id)/location/config", js(["name": "Location", "unique_id": "\(id)_location", "object_id": "\(id)_location", "has_entity_name": true,
+            "json_attributes_topic": "\(b)/location", "availability_topic": "\(b)/availability", "source_type": "gps", "icon": "mdi:car", "device": dev] as [String: Any]), retain: true)
+    }
+
+    /// One summary per day for the last year (dashboard database tab).
+    private func dailyJson() -> String {
+        guard let store else { return "[]" }
+        var days: [String: [Double]] = [:]
+        let from = Date().addingTimeInterval(-365 * 86400)
+        for t in store.trips where t.start > from {
+            let k = t.start.text("yyyy-MM-dd")
+            var a = days[k] ?? Array(repeating: 0, count: 6)
+            a[0] += 1; a[1] += t.distanceKm; a[2] += t.fuelL; a[3] += t.fuelL * store.vehicle.fuelPrice; a[4] = max(a[4], t.maxSpeed); a[5] += t.idleS / 60
+            days[k] = a
+        }
+        func r2(_ x: Double) -> Double { (x * 100).rounded() / 100 }
+        return js(days.keys.sorted().map { k -> [String: Any] in let a = days[k]!; return ["d": k, "n": Int(a[0]), "km": r2(a[1]), "fuel": r2(a[2]), "cost": r2(a[3]), "max": Int(a[4].rounded()), "idle": Int(a[5].rounded())] })
+    }
+
+    /// Every OBD reading (name, value, unit) for the dashboard's OBD data table.
+    private func pidsJson() -> String {
+        guard let obd, obd.connected else { return "[]" }
+        return js(Pids.all.compactMap { p -> [String: Any]? in
+            guard let v = obd.values[p.id] else { return nil }
+            return ["a": String(format: "01 %02X", p.id), "n": p.name, "v": String(format: "%.\(p.decimals)f", v), "u": p.unit]
+        })
+    }
+
+    /// Fault codes seen recently, as the dashboard's alert list.
+    private func alertsJson() -> String {
+        guard let store else { return "[]" }
+        return js(store.dtcLog.prefix(120).map { ["t": ms($0.date), "l": 2, "title": "Fault code \($0.code)", "text": DtcDb.describe($0.code)] as [String: Any] })
+    }
+
     private func extras(_ c: MqttConn) async throws {
         let b = root
+        try await putIfChanged(c, b + "/daily", dailyJson(), retain: true)
+        try await putIfChanged(c, b + "/alerts", alertsJson(), retain: true)
         try await putIfChanged(c, b + "/trips", tripsJson(), retain: true)
         try await putIfChanged(c, b + "/settings", settingsJson(), retain: true)
         try await putIfChanged(c, b + "/maint", maintJson(), retain: true)
@@ -297,7 +377,7 @@ final class MqttBridge: ObservableObject {
     private func loop() async {
         var conn: MqttConn?; var backoff: UInt64 = 3
         var last: [String: String] = [:]; var lastT: [String: Date] = [:]
-        var lastLoc = ""; var lastLocT = Date.distantPast; var extraAt = Date.distantPast
+        var lastLoc = ""; var lastLocT = Date.distantPast; var extraAt = Date.distantPast; var pidsAt = Date.distantPast
         while !Task.isCancelled {
             let on = MqttPrefs.on && !MqttPrefs.host.trimmingCharacters(in: .whitespaces).isEmpty
             if reconnect || !on {
@@ -312,6 +392,7 @@ final class MqttBridge: ObservableObject {
                     do { try await c.open() } catch { throw MqttErr.msg(error.localizedDescription) }
                     if let e = await c.connect(clientId: clientId(), user: MqttPrefs.user, pass: MqttPrefs.pass, will: root + "/availability") { c.close(); throw MqttErr.msg(e) }
                     try await c.subscribe(root + "/set")
+                    try await discovery(c)
                     try await c.publish(root + "/availability", "online", retain: true)
                     conn = c; backoff = 3; last = [:]; lastT = [:]; sigs = [:]; lastLoc = ""; extraAt = .distantPast
                 }
@@ -319,6 +400,7 @@ final class MqttBridge: ObservableObject {
                 if c.closed { throw MqttErr.msg("Connection lost") }
                 let now = Date()
                 if now.timeIntervalSince(extraAt) > 30 { extraAt = now; try await extras(c) }
+                if now.timeIntervalSince(pidsAt) >= 3 { pidsAt = now; try await putIfChanged(c, root + "/pids", pidsJson(), retain: false) }
                 for (k, v) in snapshot() where last[k] != v || now.timeIntervalSince(lastT[k] ?? .distantPast) > 60 {
                     try await c.publish(root + "/" + k, v); last[k] = v; lastT[k] = now; sent += 1
                 }
@@ -357,6 +439,7 @@ struct MqttSettingsSection: View {
     @State private var pass = MqttPrefs.pass
     @State private var base = MqttPrefs.base
     @State private var sec = MqttPrefs.sec
+    @State private var ha = MqttPrefs.haDisc
     @State private var result = ""
 
     var body: some View {
@@ -369,6 +452,7 @@ struct MqttSettingsSection: View {
             SecureField("Password", text: $pass).onSubmit { save() }
             TextField("Topic prefix", text: $base).textInputAutocapitalization(.never).autocorrectionDisabled().onSubmit { save() }
             Stepper("Update every \(sec) s", value: $sec, in: 1...60).onChange(of: sec) { _ in save() }
+            Toggle("Home Assistant discovery", isOn: $ha).onChange(of: ha) { _ in save() }
             HStack { Text("Topic"); Spacer(); Text(m.root).font(.system(size: 12)).foregroundColor(.secondary).textSelection(.enabled) }
             HStack { Text("Status"); Spacer(); Text(m.status).font(.system(size: 13)).foregroundColor(.secondary).multilineTextAlignment(.trailing) }
             Button("Save & test connection") { save(); m.test { r in Task { @MainActor in result = r } } }
@@ -378,7 +462,14 @@ struct MqttSettingsSection: View {
 
     private func save() {
         MqttPrefs.on = on; MqttPrefs.host = host; MqttPrefs.port = Int(port) ?? 1883; MqttPrefs.tls = tls
-        MqttPrefs.user = user; MqttPrefs.pass = pass; MqttPrefs.base = base; MqttPrefs.sec = sec
+        MqttPrefs.user = user; MqttPrefs.pass = pass; MqttPrefs.base = base; MqttPrefs.sec = sec; MqttPrefs.haDisc = ha
         m.apply()
+    }
+}
+
+struct HAEnt {
+    let kind: String, key: String, name: String, unit: String?, dc: String?, icon: String?, sc: String?, diag: Bool, expire: Bool
+    init(_ kind: String, _ key: String, _ name: String, _ unit: String?, _ dc: String?, _ icon: String?, _ sc: String?, _ diag: Bool, _ expire: Bool) {
+        self.kind = kind; self.key = key; self.name = name; self.unit = unit; self.dc = dc; self.icon = icon; self.sc = sc; self.diag = diag; self.expire = expire
     }
 }

@@ -8,6 +8,8 @@ final class Recorder: ObservableObject {
     @Published var active = false
     @Published var liveKm = 0.0
     @Published var liveSpeed = 0.0
+    @Published var liveScore: Int?
+    private var scoreAt = Date.distantPast
 
     let loc = LocationService()
     private let obd: OBDManager
@@ -54,7 +56,7 @@ final class Recorder: ObservableObject {
         active = false
         if let l = lastLocation { UserDefaults.standard.set([l.coordinate.latitude, l.coordinate.longitude, Date().timeIntervalSince1970], forKey: "parkSpot") }
         let end = Date()
-        defer { points = []; liveKm = 0 }
+        defer { points = []; liveKm = 0; liveScore = nil }
         guard km >= 0.3, points.count >= 2 else { return }
         let t = Trip(start: start, end: end, distanceKm: km, fuelL: fuelL, maxSpeed: maxSpeed, idleS: idleS, movingS: movingS, odoStart: odoStart,
                      score: TripEvents.score(TripEvents.analyze(points, limit: Double(store.vehicle.speedAlert)), km: km))
@@ -85,6 +87,10 @@ final class Recorder: ObservableObject {
             points.append(TrackPoint(t: l.timestamp.timeIntervalSince1970, lat: l.coordinate.latitude, lon: l.coordinate.longitude, speed: speed, rpm: obd.values[0x0C] ?? 0))
         }
         liveKm = km
+        if now.timeIntervalSince(scoreAt) > 10, km > 0.2 {
+            scoreAt = now
+            liveScore = TripEvents.score(TripEvents.analyze(points, limit: Double(store.vehicle.speedAlert)), km: km)
+        }
         if speed > Double(store.vehicle.speedAlert), now.timeIntervalSince(lastAlert) > 6 {
             lastAlert = now
             UINotificationFeedbackGenerator().notificationOccurred(.warning)
