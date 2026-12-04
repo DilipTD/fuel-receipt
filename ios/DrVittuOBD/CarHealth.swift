@@ -23,8 +23,8 @@ enum CarHealth {
         func t(_ c: Double) -> String { Units.miles ? String(format: "%.0f °F", c * 1.8 + 32) : String(format: "%.0f °C", c) }
         var o: [HealthItem] = []
         if let c = v[0x05] {
-            o.append(c >= 115 ? HealthItem(name: "Cooling", icon: "thermometer.high", status: 2, detail: t(c) + " – overheating")
-                   : c >= 106 ? HealthItem(name: "Cooling", icon: "thermometer.high", status: 1, detail: t(c) + " – running hot")
+            o.append(c >= store.vehicle.coolantMax + 9 ? HealthItem(name: "Cooling", icon: "thermometer.high", status: 2, detail: t(c) + " – overheating")
+                   : c >= store.vehicle.coolantMax ? HealthItem(name: "Cooling", icon: "thermometer.high", status: 1, detail: t(c) + " – running hot")
                    : HealthItem(name: "Cooling", icon: "thermometer.medium", status: 0, detail: t(c)))
         } else { o.append(HealthItem(name: "Cooling", icon: "thermometer.medium", status: -1, detail: "No live data")) }
         if let b = v[0x42] {
@@ -38,7 +38,7 @@ enum CarHealth {
         } else { o.append(HealthItem(name: "Battery", icon: "battery.100", status: -1, detail: "No live data")) }
         if let f = v[0x2F] {
             let s = String(format: "%.0f %%", f)
-            o.append(f <= 10 ? HealthItem(name: "Fuel", icon: "fuelpump.fill", status: 2, detail: s + " – refuel now")
+            o.append(f <= store.vehicle.lowFuelPct ? HealthItem(name: "Fuel", icon: "fuelpump.fill", status: 2, detail: s + " – refuel now")
                    : f <= 25 ? HealthItem(name: "Fuel", icon: "fuelpump.fill", status: 1, detail: s + " – getting low")
                    : HealthItem(name: "Fuel", icon: "fuelpump.fill", status: 0, detail: s))
         } else { o.append(HealthItem(name: "Fuel", icon: "fuelpump.fill", status: -1, detail: "No live data")) }
@@ -51,7 +51,12 @@ enum CarHealth {
         else if obd.milOn { o.append(HealthItem(name: "Fault codes", icon: "exclamationmark.triangle.fill", status: 2, detail: "Check-engine light on · \(obd.dtcs.count) code(s)")) }
         else if !obd.dtcs.isEmpty { o.append(HealthItem(name: "Fault codes", icon: "exclamationmark.triangle.fill", status: 1, detail: "\(obd.dtcs.count) stored code(s)")) }
         else { o.append(HealthItem(name: "Fault codes", icon: "exclamationmark.triangle.fill", status: 0, detail: "No active codes")) }
-        o.append(HealthItem(name: "Service", icon: "wrench.and.screwdriver.fill", status: -1, detail: "No schedule yet"))
+        let due = store.dueList()
+        let over = due.filter { $0.overdue }.count, soon = due.filter { $0.soon }.count
+        o.append(due.isEmpty ? HealthItem(name: "Service", icon: "wrench.and.screwdriver.fill", status: -1, detail: "No schedule yet")
+               : over > 0 ? HealthItem(name: "Service", icon: "wrench.and.screwdriver.fill", status: 2, detail: "\(over) overdue")
+               : soon > 0 ? HealthItem(name: "Service", icon: "wrench.and.screwdriver.fill", status: 1, detail: "\(soon) due soon")
+               : HealthItem(name: "Service", icon: "wrench.and.screwdriver.fill", status: 0, detail: "All up to date"))
         if let a = v[0x0F] {
             o.append(a > 65 ? HealthItem(name: "Intake air", icon: "wind", status: 1, detail: t(a) + " – heat soak")
                    : HealthItem(name: "Intake air", icon: "wind", status: 0, detail: t(a)))

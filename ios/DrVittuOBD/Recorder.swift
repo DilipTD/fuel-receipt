@@ -63,7 +63,7 @@ final class Recorder: ObservableObject {
         var speed = l.speed >= 0 ? l.speed * 3.6 : 0
         if obd.connected, let s = obd.speed { speed = s }
         liveSpeed = speed
-        if !active && speed > 8 { startTrip() }
+        if !active && speed > store.vehicle.autoStartKmh { startTrip() }
         guard active else { return }
         let now = Date()
         let dt = min(10, max(0, now.timeIntervalSince(lastT)))
@@ -75,7 +75,7 @@ final class Recorder: ObservableObject {
         lastFix = l
         if speed > 2 { movingS += dt; stillSince = nil } else { idleS += dt; if stillSince == nil { stillSince = now } }
         maxSpeed = max(maxSpeed, speed)
-        if let r = FuelMath.rateLph(obd.values, store.vehicle) { fuelL += r * dt / 3600 }
+        if let r = FuelMath.rateLph(obd.values, store.vehicle) { fuelL += r * dt / 3600 * store.vehicle.fuelCorr }
         if points.isEmpty || l.timestamp.timeIntervalSince1970 - (points.last?.t ?? 0) >= 1 {
             points.append(TrackPoint(t: l.timestamp.timeIntervalSince1970, lat: l.coordinate.latitude, lon: l.coordinate.longitude, speed: speed, rpm: obd.values[0x0C] ?? 0))
         }
@@ -88,7 +88,7 @@ final class Recorder: ObservableObject {
 
     private func tick() {
         guard active else { return }
-        if let s = stillSince, Date().timeIntervalSince(s) > 180 { endTrip() }
-        else if stillSince == nil, Date().timeIntervalSince(lastT) > 180 { endTrip() }
+        if let s = stillSince, Date().timeIntervalSince(s) > store.vehicle.autoEndMin * 60 { endTrip() }
+        else if stillSince == nil, Date().timeIntervalSince(lastT) > store.vehicle.autoEndMin * 60 { endTrip() }
     }
 }

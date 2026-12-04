@@ -1,36 +1,50 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct MoreView: View {
     @EnvironmentObject var obd: OBDManager
+    @EnvironmentObject var store: Store
 
     var body: some View {
         ScrollView {
             VStack(spacing: 10) {
-                link("Diagnose", "waveform.path.ecg", Theme.pink, "Fault codes, VIN, clear codes") { DiagView() }
-                link("Car health", "checkmark.shield.fill", Theme.good, "Score and findings from live data") { HealthView() }
-                link("Settings", "gearshape.fill", Theme.violet, "Vehicle, units, adapter, alerts") { SettingsView() }
-                link("About", "info.circle.fill", Theme.cyan, "Version and tips") { AboutView() }
+                SectionTitle(text: "Car", icon: "car.fill")
+                row3(
+                    ("chart.xyaxis.line", "Live data", Theme.acc, AnyView(LiveView())),
+                    ("gauge.with.dots.needle.67percent", "Drive mode", Theme.cyan, AnyView(DriveModeView())),
+                    ("waveform.path.ecg", "Diagnose", Theme.pink, AnyView(DiagView())))
+                row3(
+                    ("shield.fill", "Car health", Theme.good, AnyView(HealthView())),
+                    ("wrench.and.screwdriver.fill", "Service", Theme.warn, AnyView(MaintView())),
+                    ("fuelpump.fill", "Fill-ups", Theme.orange, AnyView(FuelView())))
+                SectionTitle(text: "App", icon: "gearshape.fill")
+                row3(
+                    ("point.topleft.down.curvedto.point.bottomright.up", "Drives", Theme.cyan, AnyView(TripsView())),
+                    ("gearshape.fill", "Settings", Theme.violet, AnyView(SettingsView())),
+                    ("info.circle.fill", "About", Theme.acc, AnyView(AboutView())))
+                Text("Dr. Vittu OBDII Pro\nSoftware developed by Dilip Kumar TD").font(.system(size: 12)).foregroundColor(Theme.dim)
+                    .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 14)
             }.padding(16)
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("More")
+        .navigationTitle("More").navigationBarTitleDisplayMode(.inline)
     }
 
-    private func link<D: View>(_ t: String, _ icon: String, _ c: Color, _ sub: String, @ViewBuilder _ dest: @escaping () -> D) -> some View {
-        NavigationLink(destination: dest()) {
-            CardBox {
-                HStack(spacing: 14) {
-                    Image(systemName: icon).font(.system(size: 22)).foregroundColor(c).frame(width: 34)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(t).font(.system(size: 16, weight: .semibold)).foregroundColor(.white)
-                        Text(sub).font(.system(size: 12)).foregroundColor(Theme.dim)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.right").foregroundColor(Theme.dim)
-                }
+    private func row3(_ a: (String, String, Color, AnyView), _ b: (String, String, Color, AnyView), _ c: (String, String, Color, AnyView)) -> some View {
+        HStack(spacing: 10) {
+            ForEach([a, b, c], id: \.1) { t in
+                NavigationLink { t.3 } label: { TileLabel(icon: t.0, title: t.1, color: t.2) }
             }
         }
     }
+}
+
+struct Backup: Codable {
+    var vehicle: Vehicle
+    var trips: [Trip]
+    var fuel: [FuelLog]
+    var maint: [MaintItem]
+    var records: [MaintRecord]
 }
 
 struct SettingsView: View {
@@ -39,6 +53,11 @@ struct SettingsView: View {
     @State private var price = ""
     @State private var disp = ""
     @State private var odo = ""
+    @State private var corr = ""
+    @State private var share: PDFItem?
+    @State private var restoring = false
+    @State private var clearing = false
+    @State private var note = ""
 
     var body: some View {
         Form {
@@ -47,24 +66,65 @@ struct SettingsView: View {
                 field("Odometer (\(Units.distLabel))", $odo) { store.vehicle.odoKm = (Units.miles ? $0 / 0.621371 : $0) }
                 field("Tank size (litres)", $tank) { store.vehicle.tankL = $0 }
                 field("Engine size (litres)", $disp) { store.vehicle.dispL = $0 }
-                field("Fuel price per litre", $price) { store.vehicle.fuelPrice = $0 }
-                TextField("Currency symbol", text: $store.vehicle.currency)
                 Toggle("Diesel engine", isOn: $store.vehicle.diesel)
             }
-            Section("Units and alerts") {
-                Toggle("Miles instead of kilometres", isOn: $store.vehicle.miles)
-                Stepper("Speed alert: \(store.vehicle.speedAlert) km/h", value: $store.vehicle.speedAlert, in: 40...250, step: 5)
+            Section("Units") {
+                Toggle("Miles, °F instead of km, °C", isOn: $store.vehicle.miles)
+                field("Fuel price per litre", $price) { store.vehicle.fuelPrice = $0 }
+                TextField("Currency symbol", text: $store.vehicle.currency)
             }
-            Section("WiFi adapter") {
+            Section {
+                field("Fuel correction ×", $corr) { if $0 > 0.3 && $0 < 3 { store.vehicle.fuelCorr = $0 } }
+            } header: { Text("Corrections") } footer: { Text("Multiplies the fuel the app estimates, so trip economy matches the pump. 1.00 = no correction.") }
+            Section("Alert limits") {
+                Stepper("Speed alert: \(Int(Units.speed(Double(store.vehicle.speedAlert)))) \(Units.speedLabel)", value: $store.vehicle.speedAlert, in: 40...250, step: 5)
+                Stepper("Coolant warning: \(Int(Units.temp(store.vehicle.coolantMax))) \(Units.tempLabel)", value: $store.vehicle.coolantMax, in: 90...125, step: 1)
+                Stepper("Low fuel: \(Int(store.vehicle.lowFuelPct)) %", value: $store.vehicle.lowFuelPct, in: 5...30, step: 1)
+            }
+            Section("Automatic trip logging") {
+                Stepper("Start above \(Int(Units.speed(store.vehicle.autoStartKmh))) \(Units.speedLabel)", value: $store.vehicle.autoStartKmh, in: 3...30, step: 1)
+                Stepper("End after \(Int(store.vehicle.autoEndMin)) min standing still", value: $store.vehicle.autoEndMin, in: 1...15, step: 1)
+            }
+            Section("WiFi adapter address") {
                 TextField("Address", text: $store.vehicle.wifiHost).autocorrectionDisabled().keyboardType(.numbersAndPunctuation)
                 Stepper("Port: \(store.vehicle.wifiPort)", value: $store.vehicle.wifiPort, in: 1...65535)
             }
+            Section {
+                Button("Create backup") { makeBackup() }
+                Button("Restore from backup") { restoring = true }
+                if !note.isEmpty { Text(note).font(.footnote).foregroundColor(.secondary) }
+            } header: { Text("Backup & restore") } footer: { Text("The backup holds your vehicle, drives, fill-ups and service records (not the GPS tracks).") }
+            Section("Clear") {
+                Button("Delete all drives, fill-ups and service data", role: .destructive) { clearing = true }
+            }
         }
-        .navigationTitle("Settings")
+        .scrollContentBackground(.hidden).background(Theme.bg.ignoresSafeArea())
+        .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
         .onAppear {
             tank = String(format: "%g", store.vehicle.tankL); price = String(format: "%g", store.vehicle.fuelPrice)
             disp = String(format: "%g", store.vehicle.dispL); odo = String(format: "%.0f", Units.dist(store.vehicle.odoKm))
+            corr = String(format: "%.2f", store.vehicle.fuelCorr)
         }
+        .sheet(item: $share) { ShareSheet(items: [$0.url]) }
+        .fileImporter(isPresented: $restoring, allowedContentTypes: [.json]) { r in
+            guard case .success(let u) = r else { return }
+            let ok = u.startAccessingSecurityScopedResource(); defer { if ok { u.stopAccessingSecurityScopedResource() } }
+            let dec = JSONDecoder(); dec.dateDecodingStrategy = .iso8601
+            if let d = try? Data(contentsOf: u), let b = try? dec.decode(Backup.self, from: d) {
+                store.vehicle = b.vehicle; store.trips = b.trips; store.fuel = b.fuel; store.maint = b.maint; store.records = b.records
+                note = "Backup restored."
+            } else { note = "That file is not a valid backup." }
+        }
+        .confirmationDialog("Delete all drives, fill-ups and service data? This cannot be undone.", isPresented: $clearing, titleVisibility: .visible) {
+            Button("Delete everything", role: .destructive) { store.trips = []; store.fuel = []; store.maint = []; store.records = []; store.dtcLog = []; note = "Data cleared." }
+        }
+    }
+
+    private func makeBackup() {
+        let enc = JSONEncoder(); enc.dateEncodingStrategy = .iso8601; enc.outputFormatting = .prettyPrinted
+        let b = Backup(vehicle: store.vehicle, trips: store.trips, fuel: store.fuel, maint: store.maint, records: store.records)
+        let u = FileManager.default.temporaryDirectory.appendingPathComponent("DrVittuOBD_backup_\(Date().text("yyyyMMdd_HHmm")).json")
+        if let d = try? enc.encode(b), (try? d.write(to: u)) != nil { share = PDFItem(url: u) }
     }
 
     private func field(_ title: String, _ text: Binding<String>, _ apply: @escaping (Double) -> Void) -> some View {
@@ -91,11 +151,11 @@ struct AboutView: View {
                 }
                 CardBox {
                     Text("Drive recording").font(.system(size: 15, weight: .bold)).foregroundColor(.white)
-                    Text("Allow location access (choose \"Always\" to keep recording with the screen off). Drives start automatically above 8 km/h and end after 3 minutes standing still.").font(.system(size: 13)).foregroundColor(Theme.dim)
+                    Text("Allow location access (choose \"Always\" to keep recording with the screen off). Drives start automatically above the start speed in Settings and end after the set time standing still.").font(.system(size: 13)).foregroundColor(Theme.dim)
                 }
             }.padding(16)
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("About")
+        .navigationTitle("About").navigationBarTitleDisplayMode(.inline)
     }
 }

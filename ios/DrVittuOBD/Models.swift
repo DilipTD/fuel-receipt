@@ -13,6 +13,88 @@ struct Vehicle: Codable {
     var miles = false
     var wifiHost = "192.168.0.10"
     var wifiPort = 35000
+    var coolantMax = 106.0
+    var lowFuelPct = 10.0
+    var fuelCorr = 1.0
+    var autoStartKmh = 8.0
+    var autoEndMin = 3.0
+
+    init() {}
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        func get<T: Decodable>(_ k: K, _ def: T) -> T { (try? c.decodeIfPresent(T.self, forKey: k)) ?? def }
+        name = get(.name, name); tankL = get(.tankL, tankL); fuelPrice = get(.fuelPrice, fuelPrice); dispL = get(.dispL, dispL)
+        diesel = get(.diesel, diesel); speedAlert = get(.speedAlert, speedAlert); odoKm = get(.odoKm, odoKm); currency = get(.currency, currency)
+        miles = get(.miles, miles); wifiHost = get(.wifiHost, wifiHost); wifiPort = get(.wifiPort, wifiPort)
+        coolantMax = get(.coolantMax, coolantMax); lowFuelPct = get(.lowFuelPct, lowFuelPct); fuelCorr = get(.fuelCorr, fuelCorr)
+        autoStartKmh = get(.autoStartKmh, autoStartKmh); autoEndMin = get(.autoEndMin, autoEndMin)
+    }
+    enum K: String, CodingKey { case name, tankL, fuelPrice, dispL, diesel, speedAlert, odoKm, currency, miles, wifiHost, wifiPort, coolantMax, lowFuelPct, fuelCorr, autoStartKmh, autoEndMin }
+}
+
+struct MaintItem: Codable, Identifiable {
+    var id = UUID()
+    var name: String
+    var intervalKm: Double
+    var intervalDays: Int
+    var lastKm: Double
+    var lastDate: Date
+}
+
+struct MaintRecord: Codable, Identifiable {
+    var id = UUID()
+    var name: String
+    var date: Date
+    var odo: Double
+    var cost: Double
+    var note: String
+}
+
+struct DueInfo: Identifiable {
+    var id: UUID { item.id }
+    let item: MaintItem
+    let kmLeft: Double?
+    let daysLeft: Int?
+    var overdue: Bool { (kmLeft ?? 1) <= 0 || (daysLeft ?? 1) <= 0 }
+    var soon: Bool { !overdue && ((kmLeft.map { $0 <= max(500, item.intervalKm * 0.1) } ?? false) || (daysLeft.map { $0 <= 30 } ?? false)) }
+    var text: String {
+        if overdue {
+            if let k = kmLeft, k <= 0 { return "Overdue by " + Units.distText(-k, 0) }
+            if let d = daysLeft, d <= 0 { return "Overdue by \(-d) days" }
+        }
+        var p: [String] = []
+        if let k = kmLeft { p.append(Units.distText(k, 0) + " left") }
+        if let d = daysLeft { p.append("\(d) days left") }
+        return p.joined(separator: " · ")
+    }
+}
+
+enum Maint {
+    static let defaults: [(String, Double, Int)] = [
+        ("Engine oil & oil filter", 10000, 365), ("Air filter", 20000, 730), ("Cabin / AC filter", 15000, 365),
+        ("Spark plugs (petrol/CNG)", 30000, 1095), ("Fuel filter", 40000, 1460), ("Coolant replacement", 40000, 1095),
+        ("Brake fluid", 40000, 730), ("Brake pads inspection", 10000, 365), ("Transmission / gearbox oil", 40000, 1460),
+        ("Tyre rotation & balancing", 10000, 180), ("Wheel alignment", 10000, 365), ("Battery health check", 0, 180),
+        ("Wiper blades", 0, 365), ("Drive belt inspection", 40000, 1095), ("Insurance renewal", 0, 365),
+        ("Emission (PUC) certificate", 0, 180), ("General service", 10000, 365)
+    ]
+
+    static func icon(_ name: String) -> (String, Color) {
+        let n = name.lowercased()
+        if n.contains("oil") && !n.contains("gear") && !n.contains("transmission") { return ("drop.fill", Theme.orange) }
+        if n.contains("air filter") || n.contains("cabin") { return ("wind", Theme.cyan) }
+        if n.contains("spark") { return ("bolt.fill", Theme.warn) }
+        if n.contains("fuel") { return ("fuelpump.fill", Theme.orange) }
+        if n.contains("coolant") { return ("thermometer.medium", Theme.cyan) }
+        if n.contains("brake") { return ("exclamationmark.octagon.fill", Theme.bad) }
+        if n.contains("gear") || n.contains("transmission") { return ("gearshape.2.fill", Theme.violet) }
+        if n.contains("tyre") || n.contains("wheel") { return ("circle.dashed", Theme.acc) }
+        if n.contains("battery") { return ("battery.100", Theme.good) }
+        if n.contains("insurance") { return ("doc.text.fill", Theme.violet) }
+        if n.contains("emission") || n.contains("puc") { return ("leaf.fill", Theme.good) }
+        if n.contains("belt") { return ("link", Theme.pink) }
+        return ("wrench.and.screwdriver.fill", Theme.acc)
+    }
 }
 
 struct TrackPoint: Codable {
@@ -64,6 +146,8 @@ final class Store: ObservableObject {
     @Published var vehicle: Vehicle { didSet { Store.save("vehicle", vehicle); Units.miles = vehicle.miles } }
     @Published var trips: [Trip] { didSet { Store.save("trips", trips) } }
     @Published var fuel: [FuelLog] { didSet { Store.save("fuel", fuel) } }
+    @Published var maint: [MaintItem] { didSet { Store.save("maint", maint) } }
+    @Published var records: [MaintRecord] { didSet { Store.save("records", records) } }
     @Published var dtcLog: [DtcSeen] { didSet { Store.save("dtclog", dtcLog) } }
 
     private init() {
@@ -72,6 +156,8 @@ final class Store: ObservableObject {
         trips = Store.load("trips") ?? []
         fuel = Store.load("fuel") ?? []
         dtcLog = Store.load("dtclog") ?? []
+        maint = Store.load("maint") ?? []
+        records = Store.load("records") ?? []
         Units.miles = v.miles
     }
 
@@ -91,6 +177,22 @@ final class Store: ObservableObject {
         let day = Date().text("yyyy-MM-dd")
         for c in codes where !dtcLog.contains(where: { $0.code == c && $0.date.text("yyyy-MM-dd") == day }) { dtcLog.insert(DtcSeen(code: c, date: Date()), at: 0) }
         if dtcLog.count > 300 { dtcLog = Array(dtcLog.prefix(300)) }
+    }
+
+    func loadDefaultService() {
+        maint = Maint.defaults.map { MaintItem(name: $0.0, intervalKm: $0.1, intervalDays: $0.2, lastKm: vehicle.odoKm, lastDate: Date()) }
+    }
+
+    func dueList() -> [DueInfo] {
+        let odo = vehicle.odoKm
+        return maint.map { it in
+            let k: Double? = it.intervalKm > 0 ? it.lastKm + it.intervalKm - odo : nil
+            let d: Int? = it.intervalDays > 0 ? Calendar.current.dateComponents([.day], from: Date(), to: Calendar.current.date(byAdding: .day, value: it.intervalDays, to: it.lastDate) ?? Date()).day : nil
+            return DueInfo(item: it, kmLeft: k, daysLeft: d)
+        }.sorted { a, b in
+            func r(_ x: DueInfo) -> Double { min(x.kmLeft.map { $0 / max(x.item.intervalKm, 1) } ?? 9, x.daysLeft.map { Double($0) / Double(max(x.item.intervalDays, 1)) } ?? 9) }
+            return r(a) < r(b)
+        }
     }
 
     func track(_ id: UUID) -> [TrackPoint] { Store.load("track_" + id.uuidString) ?? [] }

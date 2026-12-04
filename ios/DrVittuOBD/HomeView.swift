@@ -47,6 +47,12 @@ struct HomeView: View {
         return store.trips.filter { c.isDate($0.start, equalTo: Date(), toGranularity: .month) }
     }
 
+    private func nextService() -> String {
+        guard let d = store.dueList().first else { return "--" }
+        if let k = d.kmLeft { return Units.distText(k, 0) }
+        return d.daysLeft.map { "\($0) d" } ?? "--"
+    }
+
     private func money(_ v: Double) -> String { store.vehicle.currency + String(format: "%.0f", v) }
 
     var body: some View {
@@ -118,7 +124,7 @@ struct HomeView: View {
                     StatTile(icon: "arrow.triangle.swap", label: "Range", value: obd.rangeKm(store: store).map { Units.distText($0, 0) } ?? "--", color: Theme.cyan)
                 }
                 HStack(spacing: 10) {
-                    StatTile(icon: "wrench.and.screwdriver.fill", label: "Next service", value: "--", color: Theme.warn)
+                    NavigationLink { MaintView() } label: { StatTile(icon: "wrench.and.screwdriver.fill", label: "Next service", value: nextService(), color: Theme.warn) }
                     StatTile(icon: "bell.fill", label: "Alerts · 7d", value: String(obd.dtcs.count), color: Theme.pink)
                     StatTile(icon: "battery.100", label: "Battery", value: obd.connected ? (obd.batteryV.map { String(format: "%.1f V", $0) } ?? "--") : "--", color: Theme.acc)
                 }
