@@ -35,6 +35,8 @@ object DiagSuite {
         T("o2", "O2 & catalyst", Ic.PULSE, "Oxygen sensors, catalyst check"),
         T("batt", "Battery & charging", Ic.BATTERY, "12 V level, alternator"),
         T("idle", "Idle quality", Ic.GAUGE, "Rough idle, misfire feel"),
+        T("stab", "Live stability analysis", Ic.CHART, "10-second statistics: trims, airflow, voltage"),
+        T("trend", "History & trends", Ic.DATABASE, "Economy, heat, repeat faults, service"),
         T("info", "Vehicle info", Ic.INFO, "VIN, ECU, adapter, PIDs")
     )
 
@@ -55,7 +57,7 @@ object DiagSuite {
             val r = try {
                 when (id) {
                     "codes" -> codes(e); "ready" -> ready(e); "fuel" -> fuel(e); "cool" -> cool(e)
-                    "air" -> air(e); "o2" -> o2(e); "batt" -> batt(e); "idle" -> idle(e); else -> info(e)
+                    "air" -> air(e); "o2" -> o2(e); "batt" -> batt(e); "idle" -> idle(e); "stab" -> stab(e); "trend" -> trend(); else -> info(e)
                 }
             } catch (ex: Exception) {
                 TestResult(t.id, t.name, t.ic).apply { summary = "Test failed: ${ex.message}" }
@@ -285,6 +287,85 @@ object DiagSuite {
             if (mean > 1100) r.note(Finding(1, "High idle speed (${mean.toInt()} rpm) when warm", "A leak or sticking throttle holds the idle up.", "Check intake leaks, throttle body, and coolant-temperature sensor."))
         }
         r.summary = if (r.findings.isEmpty()) "Smooth (${mean.toInt()} rpm)" else r.findings.first().title
+        return r
+    }
+
+    private class St(val n: Double, val mean: Double, val sd: Double, val min: Double, val max: Double)
+    private fun stat(l: List<Double>): St? {
+        if (l.size < 5) return null
+        val m = l.average(); return St(l.size.toDouble(), m, sqrt(l.sumOf { (it - m) * (it - m) } / l.size), l.min(), l.max())
+    }
+
+    /** Samples key sensors for about ten seconds and judges how steady they are, plus airflow against engine size. */
+    private fun stab(e: Elm327): TestResult {
+        val r = mk("stab")
+        val ids = listOf(0x0C to "Engine speed (rpm)", 0x04 to "Engine load (%)", 0x06 to "Short fuel trim (%)", 0x07 to "Long fuel trim (%)",
+            0x0B to "Intake pressure (kPa)", 0x10 to "Airflow (g/s)", 0x11 to "Throttle (%)", 0x42 to "System voltage (V)", 0x0E to "Ignition advance (°)")
+        val data = HashMap<Int, ArrayList<Double>>()
+        repeat(14) { for ((pid, _) in ids) sample(e, pid)?.let { v -> data.getOrPut(pid) { ArrayList() }.add(v) }; Thread.sleep(150) }
+        val st = HashMap<Int, St>()
+        for ((pid, name) in ids) stat(data[pid] ?: continue)?.let { x ->
+            st[pid] = x
+            r.lines.add("%s: avg %.1f · ±%.2f · min %.1f · max %.1f".format(Locale.US, name, x.mean, x.sd, x.min, x.max))
+        }
+        val rpm = st[0x0C]
+        if (rpm == null || rpm.mean < 300) { r.summary = if (rpm == null) "No live data" else "Engine off – start it for this analysis"; r.lines.clear(); return r }
+        r.ran()
+        val idle = rpm.mean < 1300 && (st[0x11]?.mean ?: 0.0) < 20
+        st[0x06]?.let { if (it.sd > 6.0) r.note(Finding(1, "Fuel trim keeps swinging (±${"%.1f".format(Locale.US, it.sd)} %)", "A closed-loop that hunts up and down points to a vacuum or exhaust leak, a tired O2 sensor or injector imbalance.",
+            "Smoke-test the intake, check the exhaust before the sensor, test the front O2 sensor.")) }
+        val ltft = st[0x07]
+        if (ltft != null && abs(ltft.mean) > 15) r.note(Finding(1, "Long-term fuel trim ${"%+.0f".format(Locale.US, ltft.mean)} %", "The ECU has been correcting heavily for some time.", "Treat it like the fuel-trim test: check leaks, MAF, fuel pressure."))
+        st[0x42]?.let { if (it.sd > 0.35) r.note(Finding(1, "Unsteady system voltage (±${"%.2f".format(Locale.US, it.sd)} V)", "Charging voltage moves too much while the engine runs.", "Test the alternator regulator, battery terminals and earth straps.")) }
+        st[0x42]?.let { if (rpm.mean > 1000 && it.mean < 13.2) r.note(Finding(2, "Charging low (${"%.1f".format(Locale.US, it.mean)} V running)", "The alternator is not holding the system above 13.2 V.", "Test the alternator and belt; load-test the battery.")) }
+        if (rpm.sd > 90 && idle) r.note(Finding(1, "Engine speed unsteady (±${rpm.sd.toInt()} rpm)", "Repeated dips at idle can be a misfire, a leak or a sticky throttle.", "Run the Idle quality test; check plugs, coils and the throttle body."))
+        val maf = st[0x10]
+        val veh = ObdManager.vehicle
+        if (maf != null && idle && !veh.isEv && veh.dispL > 0.3) {
+            val exp = veh.dispL * rpm.mean / 120.0 * 1.2 * veh.ve.coerceIn(0.5, 1.0)
+            if (exp > 0.5) {
+                val dev = (maf.mean - exp) / exp * 100.0
+                r.lines.add("Airflow check: measured %.1f g/s vs about %.1f g/s expected at idle (%+.0f %%)".format(Locale.US, maf.mean, exp, dev))
+                if (dev < -35) r.note(Finding(1, "Airflow lower than expected (${"%.0f".format(Locale.US, dev)} %)", "The MAF reads low for this engine size – dirty or failing sensor, or an intake restriction.", "Clean the MAF with sensor cleaner, check the air filter and intake pipe."))
+                if (dev > 60) r.note(Finding(1, "Airflow higher than expected (+${"%.0f".format(Locale.US, dev)} %)", "Idle airflow is far above the estimate – a leak after the meter or a sticking throttle.", "Check the intake hoses, throttle body and idle control."))
+            }
+        }
+        r.summary = if (r.findings.isEmpty()) "Steady (${st.size} sensors, ${rpm.n.toInt()} samples each)" else r.findings.maxByOrNull { it.sev }!!.title
+        return r
+    }
+
+    /** Looks at recorded trips, fault history and the service plan; works without the car connected. */
+    private fun trend(): TestResult {
+        val r = mk("trend"); val v = ObdManager.vehicle
+        val trips = try { Db.trips(v.id, System.currentTimeMillis() - 120L * 86_400_000L, 400).filter { it.distanceKm > 1 && it.end > 0 }.sortedBy { it.start } } catch (_: Exception) { emptyList() }
+        if (trips.size < 3) { r.summary = "Needs at least 3 recorded trips"; return r }
+        r.ran()
+        r.lines.add("Based on ${trips.size} trips · %.0f km in the last 120 days".format(Locale.US, trips.sumOf { it.distanceKm }))
+        fun eco(l: List<Trip>): Double? { val f = l.sumOf { it.fuel }; return if (f > 0) l.sumOf { it.distanceKm } / f else null }
+        if (trips.size >= 8) {
+            val h = trips.size / 2; val old = eco(trips.take(h)); val new = eco(trips.drop(h))
+            if (old != null && new != null) {
+                val ch = (new - old) / old * 100.0
+                r.lines.add("Economy: %.1f → %.1f km/L (%+.0f %%) between the older and newer half".format(Locale.US, old, new, ch))
+                if (ch < -12) r.note(Finding(1, "Fuel economy has dropped ${"%.0f".format(Locale.US, -ch)} %", "The newer trips use clearly more fuel per km than the older ones.", "Check tyre pressure, air filter and spark plugs; look for dragging brakes; compare with your driving style."))
+            }
+        }
+        val hot = trips.takeLast(15).count { it.maxCoolant >= 106 }
+        r.lines.add("Trips with coolant 106 °C or more (last 15): $hot")
+        if (hot >= 2) r.note(Finding(2, "Repeated high coolant temperature ($hot of the last 15 trips)", "The engine ran hot more than once – not a one-off.", "Check coolant level, fan operation, thermostat and radiator before the next long drive.", stop = hot >= 4))
+        val mv = trips.sumOf { it.movingS }; val iv = trips.sumOf { it.idleS }
+        if (mv + iv > 0) {
+            val share = iv / (mv + iv) * 100.0
+            r.lines.add("Idle share of engine time: %.0f %%".format(Locale.US, share))
+            if (share > 35) r.note(Finding(1, "Engine idles ${"%.0f".format(Locale.US, share)} % of the time", "Long idling wastes fuel and builds up deposits.", "Switch off during long waits; combine short trips."))
+        }
+        val short = trips.takeLast(20).count { it.distanceKm < 4 }
+        if (short >= 10) r.note(Finding(1, "Mostly short trips ($short of the last 20 under 4 km)", "The engine rarely reaches full temperature, which increases wear and moisture in the oil.", "Take a 20-30 min highway drive now and then; change oil on the earlier interval."))
+        val rec = try { Db.dtcHistory(v.id).groupBy { it.code }.filter { it.value.size >= 3 } } catch (_: Exception) { emptyMap() }
+        for ((code, l) in rec.entries.take(3)) r.note(Finding(1, "Fault $code has returned ${l.size} times", DtcDb.describe(code), "A repeating code means the cause is still there. Fix the cause; clearing the code only hides it."))
+        val due = try { Maint.dueList(v).filter { it.overdue } } catch (_: Exception) { emptyList() }
+        if (due.isNotEmpty()) r.note(Finding(1, "${due.size} service item(s) overdue", due.take(4).joinToString(", ") { it.item.name }, "Book the service – overdue items raise wear and breakdown risk."))
+        r.summary = if (r.findings.isEmpty()) "No worrying trends in ${trips.size} trips" else r.findings.maxByOrNull { it.sev }!!.title
         return r
     }
 

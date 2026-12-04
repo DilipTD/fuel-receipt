@@ -163,23 +163,38 @@ object Reports {
     }
 
     fun diagnosis(ctx: Context): String? {
-        if (DiagSuite.results.isEmpty()) return null
+        val v = ObdManager.vehicle
         val s = DiagSuite.summarize()
-        val b = PdfBuilder("AI Diagnostic Report", vehLine() + "  ·  " + d(if (DiagSuite.time > 0) DiagSuite.time else System.currentTimeMillis()))
+        val b = PdfBuilder("Vehicle Diagnostic Report", vehLine() + "  ·  " + d(if (DiagSuite.time > 0) DiagSuite.time else System.currentTimeMillis()))
+        b.heading("Vehicle")
+        b.kv("Vehicle", v.title); if (v.regNo.isNotBlank()) b.kv("Registration", v.regNo)
+        b.kv("Odometer", dist(v.odoKm, 0)); b.kv("Adapter", if (ObdManager.state == ObdManager.State.CONNECTED) "Connected · ${ObdManager.deviceName}" else "Not connected")
+        try { b.kv("Health score", "${HealthScore.compute().score} / 100") } catch (_: Exception) {}
         b.heading("Verdict")
-        b.text(s.verdict); b.text(s.headline)
+        if (DiagSuite.results.isEmpty()) b.text("No AI scan has been run yet. The sections below use stored data; run a Full AI scan for live tests.")
+        else { b.text(s.verdict); b.text(s.headline) }
         if (s.actions.isNotEmpty()) {
             b.heading("What to do")
             s.actions.forEachIndexed { i, a -> b.text("${i + 1}. ${if (a.first >= 2) "NOW" else "SOON"} – ${a.second}\n    Solution: ${a.third}") }
         }
         if (s.links.isNotEmpty()) { b.heading("How the findings connect"); s.links.forEach { b.text("• $it") } }
-        b.heading("Test results")
-        b.table(listOf("Test", "Result", "Summary"), DiagSuite.results.map { t ->
-            listOf(t.name, when (t.status) { 2 -> "Problem"; 1 -> "Attention"; 0 -> "OK"; else -> "N/A" }, t.summary)
-        }, listOf(1.2f, 0.8f, 2.6f))
-        for (t in DiagSuite.results) if (t.lines.isNotEmpty()) { b.heading(t.name); t.lines.forEach { b.text(it) } }
+        if (DiagSuite.results.isNotEmpty()) {
+            b.heading("Test results")
+            b.table(listOf("Test", "Result", "Summary"), DiagSuite.results.map { t ->
+                listOf(t.name, when (t.status) { 2 -> "Problem"; 1 -> "Attention"; 0 -> "OK"; else -> "N/A" }, t.summary)
+            }, listOf(1.2f, 0.8f, 2.6f))
+            for (t in DiagSuite.results) if (t.lines.isNotEmpty()) { b.heading(t.name); t.lines.forEach { b.text(it) } }
+        }
+        try {
+            val dh = Db.dtcHistory(v.id).take(15)
+            if (dh.isNotEmpty()) { b.heading("Fault code history"); b.table(listOf("Date", "Code", "Meaning"), dh.map { listOf(d(it.t), it.code, DtcDb.describe(it.code).take(70)) }, listOf(1f, 0.7f, 3f)) }
+        } catch (_: Exception) {}
+        try {
+            val due = Maint.dueList(v).filter { it.overdue || it.soon }
+            if (due.isNotEmpty()) { b.heading("Service due"); b.table(listOf("Item", "Status"), due.map { listOf(it.item.name, it.text) }, listOf(2f, 2f)) }
+        } catch (_: Exception) {}
         b.text("On-device expert rules and statistics on live ECU data. A guide – confirm with tests before replacing parts.")
-        return b.save(ctx, nm("ai_diagnosis", "pdf"))
+        return b.save(ctx, nm("diagnosis", "pdf"))
     }
 
     fun liveData(ctx: Context): String? {
@@ -416,7 +431,7 @@ class ReportsPage(a: MainActivity) : Page(a) {
     override fun onShow() {
         box.removeAllViews()
         val rs = listOf(
-            R(Ic.PULSE, "AI Diagnostic Report", "Latest full scan: verdict, problems and solutions (run it in Diagnosis first).") { val p = Reports.diagnosis(a); if (p == null) ui.toast("Run a Full AI scan in Diagnosis first") else done(p) },
+            R(Ic.PULSE, "AI Diagnostic Report", "Latest full scan: verdict, problems and solutions (run it in Diagnosis first).") { val p = Reports.diagnosis(a); if (p == null) ui.toast("Could not save the report") else done(p) },
             R(Ic.CAR, "Seller's Report", "Full vehicle history, ideal for selling your car.") { done(Reports.seller(a)) },
             R(Ic.SLIDERS, "Custom Report", "Choose dates, categories and the level of detail.") { customDialog() },
             R(Ic.CHART, "Cost of Ownership", "Total cost, depreciation and cost efficiency.") { costDialog() },

@@ -137,6 +137,6 @@ class SmartCarView(ctx: Context) : View(ctx) {
             edge.color = statusColor(s); edge.strokeWidth = d; c.drawRoundRect(RectF(lx, ly, lx + lw, ly + 18 * d), 9 * d, 9 * d, edge)
             txt.color = statusColor(s); c.drawText(name, lx + lw / 2, ly + 13 * d, txt)
         }
-        postInvalidateOnAnimation()
+        postInvalidateDelayed(33)   // 30 fps is plenty and halves the drawing work
     }
 }

@@ -149,7 +149,7 @@ class CarHealthView(ctx: Context) : View(ctx) {
     private val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#C8D3DE"); textSize = ctx.px(11f) }
     private val sub = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#7F8D9B"); textSize = ctx.px(10f) }
     private val rect = RectF()
-    private var xray: android.graphics.Bitmap? = null
+    private var xray: Bitmap? = null
 
     fun set(i: List<HealthScore.Item>, s: Int) { items = i; score = s; invalidate() }
 
@@ -176,7 +176,10 @@ class CarHealthView(ctx: Context) : View(ctx) {
         fun y(f: Float) = top + H * f
         fun px(v: Float) = context.px(v)
         // X-ray top view picture (clipped to the rounded card)
-        val bmp = xray ?: BitmapFactory.decodeResource(context.resources, R.drawable.car_xray).also { xray = it }
+        val bmp = xray?.takeIf { it.width >= (w * 0.9f).toInt() } ?: run {
+            val raw = BitmapFactory.decodeResource(context.resources, R.drawable.car_xray)
+            val tw = max(1, minOf(raw.width, w.toInt())); (if (tw < raw.width) Bitmap.createScaledBitmap(raw, tw, (raw.height * tw / raw.width), true) else raw).also { xray = it }
+        }
         c.save()
         val clip = Path().apply { addRoundRect(0f, 0f, w, h, context.px(20f), context.px(20f), Path.Direction.CW) }
         c.clipPath(clip)
@@ -236,7 +239,7 @@ class CarHealthView(ctx: Context) : View(ctx) {
         place("Service", -0.55f, 0.55f, true)
         place("Driving", 0.55f, 0.66f, false)
 
-        if (items.any { it.status >= 1 }) postInvalidateOnAnimation()
+        if (items.any { it.status >= 1 }) postInvalidateDelayed(50)
     }
 }
 
@@ -248,9 +251,13 @@ class HealthPage(a: MainActivity) : Page(a) {
 
     override fun build(): View { box = ui.col(); return ui.scroll(box) }
 
+    private var lastSig = ""
+    private fun sig(r: HealthScore.Result) = r.score.toString() + r.items.joinToString("|") { "${it.name}:${it.status}:${it.detail}" }
+
     override fun onShow() {
         box.removeAllViews()
         val r = HealthScore.compute()
+        lastSig = sig(r)
         box.addView(ui.section("Car health", Ic.SHIELD))
         val cv = CarHealthView(a); cv.set(r.items, r.score)
         box.addView(cv, ui.lp(6))
@@ -279,7 +286,10 @@ class HealthPage(a: MainActivity) : Page(a) {
     private var lastBuild = 0L
     override fun refresh() {
         val now = System.currentTimeMillis()
-        if (ObdManager.state == ObdManager.State.CONNECTED && now - lastBuild > 3000) { lastBuild = now; onShow() }
+        if (ObdManager.state == ObdManager.State.CONNECTED && now - lastBuild > 3000) {
+            lastBuild = now
+            if (sig(HealthScore.compute()) != lastSig) onShow()   // rebuilding the page every few seconds is wasteful and resets the scroll
+        }
     }
 }
 

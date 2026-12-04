@@ -223,6 +223,7 @@ object Mqtt {
         c.publish("$disc/device_tracker/$id/location/config", tr.toString(), true)
     }
 
+    private var dailyAt = 0L
     private var extraAt = 0L; private var pidsAt = 0L; private val sigs = HashMap<String, String>()
     private fun putIfChanged(cl: MqttClient, topic: String, js: String, retain: Boolean) {
         if (sigs[topic] == js) return
@@ -258,7 +259,7 @@ object Mqtt {
             for (r in Db.alerts(120).filter { it.vehicleId == veh.id }) al.put(JSONObject().put("t", r.t).put("l", r.level).put("title", r.title).put("text", r.text))
             putIfChanged(cl, "$b/alerts", al.toString(), true)
         } catch (_: Exception) {}
-        try { putIfChanged(cl, "$b/daily", dailyJson(veh.id), true) } catch (_: Exception) {}
+        if (now - dailyAt > 600_000 || !sigs.containsKey("$b/daily")) { dailyAt = now; try { putIfChanged(cl, "$b/daily", dailyJson(veh.id), true) } catch (_: Exception) {} }   // a year of trips: rebuild only every 10 min
         putIfChanged(cl, "$b/config", configJson(), true)
         putIfChanged(cl, "$b/settings", settingsJson(), true)
         try { putIfChanged(cl, "$b/maint", maintJson(), true) } catch (_: Exception) {}

@@ -22,13 +22,17 @@ class DiagPage(a: MainActivity) : Page(a) {
     override fun build(): View {
         val c = ui.col()
         c.addView(ui.btn("Full AI scan · all tests", Ui.VIOLET) { runSuite(DiagSuite.tests.map { it.id }) }, ui.lp(10))
+        c.addView(ui.btn("Generate full report (PDF)", Ui.CARD) {
+            val p = Reports.diagnosis(a)
+            ui.toast(if (p == null) "Could not save – check storage permission" else "Saved to $p")
+        }, ui.lp(8))
         progTv = ui.tv("", 13f, Ui.ACC, true).apply { visibility = View.GONE }
         c.addView(progTv, ui.lp(6))
         c.addView(ui.tv("Best result: engine warm and idling, car stationary.", 11.5f, Ui.DIM), ui.lp(4))
         sumBox = ui.vbox()
         c.addView(sumBox, ui.lp(10))
         c.addView(ui.section("Run a single test", Ic.SCAN))
-        val cols = listOf(Ui.WARN, Ui.GOOD, Ui.ORANGE, Ui.CYAN, Ui.ACC, Ui.VIOLET, Ui.GOOD, Ui.PINK, Ui.ACC)
+        val cols = listOf(Ui.WARN, Ui.GOOD, Ui.ORANGE, Ui.CYAN, Ui.ACC, Ui.VIOLET, Ui.GOOD, Ui.PINK, Ui.ORANGE, Ui.CYAN, Ui.ACC, Ui.VIOLET)
         DiagSuite.tests.chunked(3).forEachIndexed { ri, row ->
             val views = row.mapIndexed { i, t -> ui.menuTile(t.ic, t.name, cols[ri * 3 + i]) { runSuite(listOf(t.id)) } }.toMutableList<View>()
             while (views.size < 3) views.add(View(a))

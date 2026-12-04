@@ -244,6 +244,6 @@ class ClusterView(ctx: Context) : View(ctx) {
             t.color = if (limitEstimated) Color.parseColor("#55606E") else Color.BLACK; t.textSize = sr * (if (l >= 100) 0.8f else 1.0f)
             c.drawText("$l", sx, sy + t.textSize * 0.35f, t)
         }
-        postInvalidateOnAnimation()
+        postInvalidateDelayed(33)   // 30 fps is plenty and halves the drawing work
     }
 }

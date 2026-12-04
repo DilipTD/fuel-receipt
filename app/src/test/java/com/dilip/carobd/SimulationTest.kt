@@ -281,6 +281,10 @@ class SimulationTest : SimBase() {
         if (sm.verdict.isNotBlank() && DiagSuite.toText().contains("VERDICT")) Report.ok("AI summary: ${sm.verdict}; ${sm.actions.size} action(s), ${sm.links.size} link(s)") else Report.bad("AI summary empty")
         monkey("Diag", 20)
         if (Reports.diagnosis(act) != null) Report.ok("AI diagnostic PDF created") else Report.bad("AI diagnostic PDF not created")
+        run {
+            val st = DiagSuite.results.firstOrNull { it.id == "stab" }; val tr = DiagSuite.results.firstOrNull { it.id == "trend" }
+            if (st != null && tr != null) Report.ok("Advanced tests ran: stability '${st.summary}', trends '${tr.summary}'") else Report.bad("Advanced tests missing: stab=${st != null} trend=${tr != null}")
+        }
         for (k in listOf("Dash", "Health", "Live", "Car", "HUD", "Battery", "Perf")) monkey(k, 25)
 
         Report.head("4b. Corrections while cruising at 50 km/h")
