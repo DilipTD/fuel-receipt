@@ -199,14 +199,10 @@ struct DriveVisionView: View {
             ZStack {
                 CameraPreview(session: eng.session).ignoresSafeArea()
                 // boxes (aspect-fill mapping)
-                let s = max(geo.size.width / eng.imageSize.width, geo.size.height / eng.imageSize.height)
-                let ox = (geo.size.width - eng.imageSize.width * s) / 2, oy = (geo.size.height - eng.imageSize.height * s) / 2
-                let map: (CGRect) -> CGRect = { r in CGRect(x: ox + r.minX * eng.imageSize.width * s, y: oy + r.minY * eng.imageSize.height * s, width: r.width * eng.imageSize.width * s, height: r.height * eng.imageSize.height * s) }
                 ForEach(Array(eng.people.enumerated()), id: \.offset) { _, r in
-                    let m = map(r)
-                    Rectangle().stroke(Theme.warn, lineWidth: 3).frame(width: m.width, height: m.height).position(x: m.midX, y: m.midY)
+                    Rectangle().stroke(Theme.warn, lineWidth: 3).frame(width: mapRect(r, geo.size).width, height: mapRect(r, geo.size).height).position(x: mapRect(r, geo.size).midX, y: mapRect(r, geo.size).midY)
                 }
-                if let b = eng.signBox { let m = map(b); Circle().stroke(Theme.bad, lineWidth: 3).frame(width: m.width, height: m.height).position(x: m.midX, y: m.midY) }
+                if let b = eng.signBox { Circle().stroke(Theme.bad, lineWidth: 3).frame(width: mapRect(b, geo.size).width, height: mapRect(b, geo.size).height).position(x: mapRect(b, geo.size).midX, y: mapRect(b, geo.size).midY) }
 
                 VStack(spacing: 10) {
                     HStack(alignment: .top) {
@@ -259,6 +255,14 @@ struct DriveVisionView: View {
             let centre = eng.people.contains { $0.midX > 0.3 && $0.midX < 0.7 && $0.height > 0.25 }
             if n > 0, centre, speed > 15, Date().timeIntervalSince(lastWarn) > 6 { lastWarn = Date(); road.say("Person ahead") }
         }
+    }
+
+    /// Normalized image rect → view rect for an aspect-fill camera preview.
+    private func mapRect(_ r: CGRect, _ size: CGSize) -> CGRect {
+        let iw = eng.imageSize.width, ih = eng.imageSize.height
+        let s = max(size.width / iw, size.height / ih)
+        let ox = (size.width - iw * s) / 2, oy = (size.height - ih * s) / 2
+        return CGRect(x: ox + r.minX * iw * s, y: oy + r.minY * ih * s, width: r.width * iw * s, height: r.height * ih * s)
     }
 
     private func chip(_ t: String, _ icon: String, _ c: Color) -> some View {

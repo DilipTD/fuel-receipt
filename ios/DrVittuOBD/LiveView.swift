@@ -127,6 +127,22 @@ struct LiveView: View {
         return s
     }
 
+    private let gridCols = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+
+    private func fuelNow(_ r: Double) -> String {
+        let sp = obd.speed ?? 0
+        return String(format: "%.1f L/h", r) + (sp > 5 ? String(format: "  ·  %.1f km/L", sp / max(r, 0.01)) : "")
+    }
+
+    private func catChip(_ c: String, _ issueCount: Int) -> some View {
+        let on = c == cat
+        let col: Color = c == "Issues" && issueCount > 0 ? Theme.bad : Theme.acc
+        return Text(c == "Issues" && issueCount > 0 ? "Issues \(issueCount)" : c).font(.system(size: 13, weight: on ? .bold : .regular))
+            .foregroundColor(on ? .white : Theme.dim).padding(.horizontal, 14).padding(.vertical, 8)
+            .background(on ? col : Theme.card).clipShape(Capsule())
+            .onTapGesture { cat = c }
+    }
+
     var body: some View {
         let iss = issues()
         ScrollView {
@@ -148,20 +164,12 @@ struct LiveView: View {
                 SectionTitle(text: "Readings", icon: "square.grid.2x2.fill")
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        ForEach(cats, id: \.self) { c in
-                            let on = c == cat
-                            let col: Color = c == "Issues" && !iss.isEmpty ? Theme.bad : Theme.acc
-                            Text(c == "Issues" && !iss.isEmpty ? "Issues \(iss.count)" : c).font(.system(size: 13, weight: on ? .bold : .regular))
-                                .foregroundColor(on ? .white : Theme.dim).padding(.horizontal, 14).padding(.vertical, 8)
-                                .background(on ? col : Theme.card).clipShape(Capsule())
-                                .onTapGesture { cat = c }
-                        }
+                        ForEach(cats, id: \.self) { c in catChip(c, iss.count) }
                     }
                 }
                 Text("Tap a card to graph it · ⓘ for range and explanation").font(.system(size: 11)).foregroundColor(Theme.dim).frame(maxWidth: .infinity, alignment: .leading)
 
-                let cols = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
-                LazyVGrid(columns: cols, spacing: 10) {
+                LazyVGrid(columns: gridCols, spacing: 10) {
                     ForEach(shown, id: \.id) { p in cell(p) }
                 }
                 if shown.isEmpty {
@@ -172,13 +180,12 @@ struct LiveView: View {
                 graph
 
                 if let r = FuelMath.rateLph(obd.values, store.vehicle) {
-                    let sp = obd.speed ?? 0
                     SectionTitle(text: "More analysis", icon: "waveform.path.ecg")
                     HStack(spacing: 12) {
                         IconBadge(icon: "leaf.fill", color: Theme.good, size: 40)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Fuel use now").font(.system(size: 12)).foregroundColor(Theme.dim)
-                            Text(String(format: "%.1f L/h", r) + (sp > 5 ? String(format: "  ·  %.1f km/L", sp / max(r, 0.01)) : "")).font(.system(size: 18, weight: .bold)).foregroundColor(.white)
+                            Text(fuelNow(r)).font(.system(size: 18, weight: .bold)).foregroundColor(.white)
                         }
                         Spacer()
                     }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -200,10 +207,14 @@ struct LiveView: View {
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle("Live data")
         .navigationBarTitleDisplayMode(.inline)
-        .onReceive(obd.$values) { vals in
-            for (k, v) in vals { var a = hist[k] ?? []; a.append(v); if a.count > 120 { a.removeFirst(a.count - 120) }; hist[k] = a }
-        }
+        .onReceive(obd.$values) { vals in addHistory(vals) }
         .sheet(item: Binding(get: { info.map { InfoBox(p: $0) } }, set: { if $0 == nil { info = nil } })) { b in infoSheet(b.p) }
+    }
+
+    private func addHistory(_ vals: [UInt8: Double]) {
+        var h = hist
+        for (k, v) in vals { var a = h[k] ?? []; a.append(v); if a.count > 120 { a.removeFirst(a.count - 120) }; h[k] = a }
+        hist = h
     }
 
     private struct InfoBox: Identifiable { let p: PidInfo; var id: UInt8 { p.id } }
