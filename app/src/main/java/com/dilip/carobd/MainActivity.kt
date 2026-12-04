@@ -84,7 +84,7 @@ class MainActivity : Activity() {
     private val tick = object : Runnable {
         override fun run() {
             refresh()
-            handler.postDelayed(this, 500)
+            handler.postDelayed(this, if (ObdManager.livePage) 500L else 1000L)
         }
     }
 

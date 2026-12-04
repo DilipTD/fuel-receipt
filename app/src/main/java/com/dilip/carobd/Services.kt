@@ -178,6 +178,24 @@ object Gps : LocationListener {
     private val main = Handler(Looper.getMainLooper())
     @Volatile var running = false
         private set
+    private var netOn = false
+    private var slowGps = false
+    private var stillSince = 0L
+
+    /** Network position is only a quick first guess; it is switched off as soon as satellites give a fix (saves battery). */
+    private val netL = object : LocationListener {
+        override fun onLocationChanged(location: Location) { this@Gps.onLocationChanged(location) }
+        override fun onProviderEnabled(provider: String) {}
+        override fun onProviderDisabled(provider: String) {}
+        @Deprecated("Deprecated in Java") override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+    }
+
+    private fun setGpsRate(ms: Long) {
+        val m = lm ?: return
+        main.post {
+            try { m.removeUpdates(this); if (m.allProviders.contains(LocationManager.GPS_PROVIDER)) m.requestLocationUpdates(LocationManager.GPS_PROVIDER, ms, 0f, this, Looper.getMainLooper()) } catch (_: Exception) {}
+        }
+    }
 
     fun hasPermission(ctx: Context) =
         ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -194,8 +212,9 @@ object Gps : LocationListener {
                 if (m.allProviders.contains(LocationManager.GPS_PROVIDER))
                     m.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this, Looper.getMainLooper())
                 // network location gives a first position within seconds, before satellites lock
-                if (m.allProviders.contains(LocationManager.NETWORK_PROVIDER))
-                    m.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 3000L, 0f, this, Looper.getMainLooper())
+                if (m.allProviders.contains(LocationManager.NETWORK_PROVIDER)) {
+                    m.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 3000L, 0f, netL, Looper.getMainLooper()); netOn = true }
+                slowGps = false; stillSince = 0L
                 running = true
                 // seed with a recent known position so Road AI can start straight away
                 val seed = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
@@ -223,9 +242,10 @@ object Gps : LocationListener {
     fun stop() {
         main.post {
             try {
-                lm?.removeUpdates(this)
+                lm?.removeUpdates(this); lm?.removeUpdates(netL)
             } catch (_: Exception) {
             }
+            netOn = false; slowGps = false
             running = false
             last = null
         }
@@ -241,7 +261,19 @@ object Gps : LocationListener {
     @Volatile private var gpsAt = 0L
     override fun onLocationChanged(location: Location) {
         val now = SystemClock.elapsedRealtime()
-        if (location.provider == LocationManager.GPS_PROVIDER) gpsAt = now
+        if (location.provider == LocationManager.GPS_PROVIDER) {
+            gpsAt = now
+            if (netOn) { netOn = false; try { lm?.removeUpdates(netL) } catch (_: Exception) {} }
+            // parked with the engine running or the phone left in the car: ask the GPS chip for a fix every 5 s instead of every second
+            val v = if (location.hasSpeed()) location.speed else 0f
+            if (v < 0.8f) {
+                if (stillSince == 0L) stillSince = now
+                if (!slowGps && now - stillSince > 120_000L) { slowGps = true; setGpsRate(5000L) }
+            } else {
+                stillSince = 0L
+                if (slowGps) { slowGps = false; setGpsRate(1000L) }
+            }
+        }
         // network guesses are only a first position; once satellites are tracking they would make the position jump
         else if (now - gpsAt < 15_000) return
         last = location
