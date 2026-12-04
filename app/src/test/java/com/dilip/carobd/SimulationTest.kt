@@ -2065,6 +2065,12 @@ class WebDashboardTest : SimBase() {
         if (x.contains("Web dashboard") && x.contains("Cluster address") && x.contains("Share link")) Report.ok("Web dashboard page shows setup and share link") else Report.bad("Cloud page: ${x.take(400)}")
         if (x.contains("https://example.com/dashboard.html#h=abc123.s1.eu.hivemq.cloud") && x.contains("&u=carbot") && !x.contains("password=")) Report.ok("Dashboard link carries host, topic and user but no password") else Report.bad("Link: ${x.takeLast(300)}")
         if (x.contains("Use free public server")) Report.ok("Quick start with the free public server is offered") else Report.bad("No quick start: ${x.take(300)}")
+        run {   // typing must survive page refreshes
+            val ed = allViews(act.pages["Cloud"]!!.view).filterIsInstance<android.widget.EditText>().first()
+            ed.setText("typed-here"); act.pages["Cloud"]!!.refresh(); idle(100)
+            val ed2 = allViews(act.pages["Cloud"]!!.view).filterIsInstance<android.widget.EditText>().first()
+            if (ed2 === ed && ed2.text.toString() == "typed-here") Report.ok("Refreshing the Web dashboard page keeps what you typed") else Report.bad("Refresh wiped the input field")
+        }
         Prefs.dashUrl = ""
         allViews(act.pages["Cloud"]!!.view).filterIsInstance<android.widget.TextView>().first { it.text.toString() == "Use free public server" }.performClick(); idle(300)
         val x2 = allViews(act.pages["Cloud"]!!.view).filterIsInstance<android.widget.TextView>().joinToString(" | ") { it.text.toString() }

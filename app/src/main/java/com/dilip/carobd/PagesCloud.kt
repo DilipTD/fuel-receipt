@@ -15,7 +15,18 @@ class CloudPage(a: MainActivity) : Page(a) {
 
     override fun build(): View { box = ui.col(); return ui.scroll(box) }
     override fun onShow() { draw() }
-    override fun refresh() { draw() }
+    /** The page is refreshed often (status changes); rebuilding it would wipe the field being typed in, so only the status card is updated. */
+    override fun refresh() { drawStatus() }
+    private var statusBox: LinearLayout? = null
+
+    private fun drawStatus() {
+        val sb = statusBox ?: return
+        sb.removeAllViews()
+        val st = Mqtt.status
+        val ok = st.startsWith("Connected")
+        sb.addView(ui.iconCard(Ic.PLUG, if (ok) Ui.GOOD else if (Prefs.mqttOn) Ui.WARN else Ui.DIM, if (ok) "Sending to the cloud" else st,
+            if (Prefs.mqttHost.isBlank()) "Step 1 below" else "${Prefs.mqttHost}:${Prefs.mqttPort} · ${Mqtt.sent} messages sent", Ui.CARD), ui.lp(2))
+    }
 
     /** Where the dashboard page is hosted; the settings travel in the part after # so they never reach a server. */
     private fun link(): String {
@@ -33,17 +44,15 @@ class CloudPage(a: MainActivity) : Page(a) {
         box.removeAllViews()
         box.addView(ui.section("Web dashboard", Ic.CLOUD))
         box.addView(ui.tv("See your car live from any browser, on any network. The app sends data to a cloud broker; the dashboard reads it from there. Only while the adapter is connected.", 12.5f, Ui.DIM), ui.lp(4))
-        val st = Mqtt.status
-        val ok = st.startsWith("Connected")
-        box.addView(ui.iconCard(Ic.PLUG, if (ok) Ui.GOOD else if (Prefs.mqttOn) Ui.WARN else Ui.DIM, if (ok) "Sending to the cloud" else st,
-            if (Prefs.mqttHost.isBlank()) "Step 1 below" else "${Prefs.mqttHost}:${Prefs.mqttPort} · ${Mqtt.sent} messages sent · tap to refresh", Ui.CARD) { draw() }, ui.lp(8))
+        statusBox = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+        box.addView(statusBox, ui.lp(8)); drawStatus()
 
         box.addView(ui.section("Quick start · free public server", Ic.PLUG))
         box.addView(ui.card("No sign-up. Uses the free public broker broker.emqx.io with a secret random topic made for this phone, so nobody can find your data without the pairing code. Public servers are open to everyone, so keep the pairing code private.", 12f), ui.lp(4))
         box.addView(ui.btn("Use free public server", Ui.GOOD) {
             Prefs.mqttHost = "broker.emqx.io"; Prefs.mqttPort = 8883; Prefs.mqttTls = true; Prefs.dashWsPort = 8084
             Prefs.mqttUser = ""; Prefs.mqttPass = ""; Prefs.mqttBase = "carobd-" + Prefs.dashToken; Prefs.mqttOn = true; if (Prefs.mqttSec > 5) Prefs.mqttSec = 5
-            Mqtt.apply(a); ui.toast("Connecting…"); draw(); box.postDelayed({ draw() }, 2500)
+            Mqtt.apply(a); ui.toast("Connecting…"); draw(); box.postDelayed({ drawStatus() }, 2500)
         }, ui.lp(6))
         if (Prefs.mqttHost.isNotBlank()) {
             box.addView(ui.btn("Open dashboard in browser", Ui.ACC) { try { a.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link()))) } catch (_: Exception) { ui.toast("No browser found") } }, ui.lp(6))
@@ -70,7 +79,7 @@ class CloudPage(a: MainActivity) : Page(a) {
             Mqtt.apply(a)
         }
         box.addView(ui.row(
-            ui.btn("Save & connect", Ui.GOOD) { save(); ui.toast("Connecting…"); a.runOnUiThread { box.postDelayed({ draw() }, 2500) } },
+            ui.btn("Save & connect", Ui.GOOD) { save(); ui.toast("Connecting…"); a.runOnUiThread { box.postDelayed({ drawStatus() }, 2500) } },
             ui.btn("Test", Ui.CARD) { save(); Mqtt.test { m -> a.runOnUiThread { ui.toast(m) } } }
         ), ui.lp(8))
 
