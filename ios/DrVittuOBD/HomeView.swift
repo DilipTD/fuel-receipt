@@ -110,7 +110,7 @@ struct HomeView: View {
                     HStack(spacing: 10) {
                         LimitSign(limit: road.info?.limit, estimated: road.info?.estimated ?? false, size: 52)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(!road.enabled ? "Road assistant is off" : ([road.info?.ref, road.info?.road].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ").isEmpty ? "Road AI · " + road.status : [road.info?.ref, road.info?.road].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")))
+                            Text(road.roadName)
                                 .font(.system(size: 14, weight: .bold)).foregroundColor(.white).lineLimit(1)
                             Text(road.ahead.first.map { "\($0.haz.label) in \(Int($0.dist)) m" } ?? "No warnings ahead").font(.system(size: 12)).foregroundColor(Theme.dim)
                         }

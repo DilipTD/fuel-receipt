@@ -315,6 +315,13 @@ final class RoadAssist: ObservableObject {
         synth.speak(u)
     }
 
+    /// "NH48 · Main Road", or a plain fallback.
+    var roadName: String {
+        if !enabled { return "Road assistant is off" }
+        let parts: [String] = [info?.ref ?? "", info?.road ?? ""].filter { !$0.isEmpty }
+        return parts.isEmpty ? "Current road" : parts.joined(separator: " · ")
+    }
+
     func compass() -> String { ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Int((heading + 22.5) / 45) % 8] }
 
     /// Limit for every point of a recorded drive (used to colour the route). Downloads road data for the area if needed.

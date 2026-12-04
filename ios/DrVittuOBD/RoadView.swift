@@ -78,7 +78,7 @@ struct RoadView: View {
                 HStack(spacing: 12) {
                     IconBadge(icon: "point.topleft.down.curvedto.point.bottomright.up", color: Theme.acc, size: 36)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text([road.info?.ref, road.info?.road].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ").isEmpty ? (road.enabled ? "Current road" : "Road assistant is off") : [road.info?.ref, road.info?.road].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                        Text(road.roadName)
                             .font(.system(size: 16, weight: .bold)).foregroundColor(.white)
                         Text(road.info.map { $0.hw.replacingOccurrences(of: "_", with: " ").capitalized } ?? road.status).font(.system(size: 12)).foregroundColor(Theme.dim)
                         if let b = road.info?.basis { Text(b + " · tap the sign to correct it").font(.system(size: 11.5)).foregroundColor(Theme.dim) }
