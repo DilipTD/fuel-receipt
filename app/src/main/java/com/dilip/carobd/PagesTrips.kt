@@ -249,6 +249,11 @@ class TripsPage(a: MainActivity) : Page(a) {
                 addView(startRow, ui.lp(8)); addView(endRow, ui.lp(8))
                 addView(LinearLayout(a).apply {
                     gravity = android.view.Gravity.CENTER_VERTICAL
+                    addView(ui.iconView(Ic.CHECK, Ui.GOOD, 18), LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)).apply { rightMargin = ui.dp(10) })
+                    addView(ui.tv("Odometer  " + (if (tr.odoStart > 0) ui.dist(tr.odoStart, 0) + "  →  " + ui.dist(tr.odoStart + tr.distanceKm, 0) else "–  →  –"), 14.5f, Ui.WHITE))
+                }, ui.lp(8))
+                addView(LinearLayout(a).apply {
+                    gravity = android.view.Gravity.CENTER_VERTICAL
                     addView(ui.iconView(Ic.FLAG, tc, 18), LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)).apply { rightMargin = ui.dp(10) })
                     addView(ui.tv(tg, 14.5f, tc, true))
                     addView(View(a), LinearLayout.LayoutParams(0, 1, 1f))
@@ -449,8 +454,10 @@ class TripDetailPage(a: MainActivity) : Page(a) {
         box.addView(speedProfile(track), ui.lp(6))
         box.addView(limitReport(track), ui.lp(6))
 
+        val exportFrom = box.childCount
         box.addView(ui.section("Export / manage"))
         box.addView(ui.row(
+            ui.btn("PDF") { exportPdf(t, exportFrom) },
             ui.btn("GPX") { export(t, track, events, "gpx") },
             ui.btn("KML") { export(t, track, events, "kml") },
             ui.btn("CSV") { export(t, track, events, "csv") },
@@ -581,6 +588,48 @@ class TripDetailPage(a: MainActivity) : Page(a) {
                 "https://www.google.com/maps/dir/?api=1&origin=${s.lat},${s.lon}&destination=${e.lat},${e.lon}\n— ${AppInfo.NAME}"
         a.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND)
             .setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, txt), "Share drive"))
+    }
+
+    /** Saves the Trip details page as a multi-page PDF (everything above the Export section), split between cards. */
+    private fun exportPdf(t: Trip, exportFrom: Int) {
+        val w = box.width
+        if (w <= 0 || exportFrom <= 0) { ui.toast("Open the page fully first"); return }
+        val contentBottom = box.getChildAt(exportFrom - 1).bottom
+        val footer = (28 * a.resources.displayMetrics.density).toInt()
+        val pageH = (w * 1.414f).toInt()
+        val usable = pageH - footer
+        // page breaks fall between cards where possible
+        val tops = ArrayList<Int>(); var top = 0
+        tops.add(0)
+        for (i in 0 until exportFrom) {
+            val c = box.getChildAt(i)
+            if (c.visibility == View.GONE) continue
+            if (c.bottom - top > usable && c.top > top) { top = c.top; tops.add(top) }
+            while (c.bottom - top > usable) { top += usable; tops.add(top) }
+        }
+        val doc = android.graphics.pdf.PdfDocument()
+        try {
+            val bg = Ui.BG
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Ui.DIM; textSize = 11f * a.resources.displayMetrics.density }
+            for ((n, pt) in tops.withIndex()) {
+                if (pt >= contentBottom) break
+                val page = doc.startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(w, pageH, n + 1).create())
+                val cv = page.canvas
+                cv.drawColor(bg)
+                cv.save()
+                cv.clipRect(0, 0, w, minOf(usable, contentBottom - pt))
+                cv.translate(0f, -pt.toFloat())
+                box.draw(cv)
+                cv.restore()
+                cv.drawText("${AppInfo.NAME} · ${ui.date(t.start, "dd MMM yyyy HH:mm")} · page ${n + 1}/${tops.count { it < contentBottom }}", 16f * a.resources.displayMetrics.density, (pageH - footer / 2).toFloat(), paint)
+                doc.finishPage(page)
+            }
+            val name = "carobd_trip_${ui.date(t.start, "yyyyMMdd_HHmm")}.pdf"
+            val os = Exporter.open(a, name, "application/pdf")
+            if (os == null) { ui.toast("Export failed"); return }
+            os.use { doc.writeTo(it) }
+            ui.toast("Saved to Downloads/CarOBD/$name")
+        } catch (e: Exception) { ui.toast("PDF failed: " + (e.message ?: "")) } finally { doc.close() }
     }
 
     private fun export(t: Trip, track: List<TrackPoint>, events: List<DriveEvent>, kind: String) {

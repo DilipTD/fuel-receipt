@@ -2914,6 +2914,7 @@ class LimitVsActualTest : SimBase() {
         if (x.contains("Road speed limit vs actual") && x.contains("Within the limit") && x.contains("Over by more than 10") && x.contains("No limit data")) Report.ok("Trip details show the limit-vs-actual card with all four bands") else Report.bad("Card missing: ${x.take(700)}")
         val over0 = Regex("Over the limit for ([^|(]+)\\((\\d+) %").find(x)
         if (over0 != null && over0.groupValues[2] == "69") Report.ok("Time over the limit: ${over0.groupValues[1].trim()} = 69 % of the 130 s with a known limit (90 s over)") else Report.bad("Over-limit line: ${over0?.value} / ${x.take(500)}")
+        if (allViews(act.pages["TripDetail"]!!.view).filterIsInstance<android.widget.TextView>().any { it.text.toString() == "PDF" }) Report.ok("Trip details have a PDF button") else Report.bad("PDF button missing")
         if (allViews(act.pages["TripDetail"]!!.view).filterIsInstance<android.widget.TextView>().none { it.text.toString() == "Delete trip" }) Report.ok("Trip details have no Delete trip button") else Report.bad("Delete trip still shown")
         if (!x.contains("Correct ›") && !x.contains("Wrong limit?") && !x.contains("Hazards you reported")) Report.ok("Trip details no longer list roads to correct or hazards (they live in Review)") else Report.bad("Old list still shown: ${x.take(600)}")
         // your real limit for road 222 is 90: saved in the database and applied to this trip at once
