@@ -255,13 +255,15 @@ object Mqtt {
         } catch (_: Exception) {}
         try {
             val al = JSONArray()
-            for (r in Db.alerts(40).filter { it.vehicleId == veh.id }) al.put(JSONObject().put("t", r.t).put("l", r.level).put("title", r.title).put("text", r.text))
+            for (r in Db.alerts(120).filter { it.vehicleId == veh.id }) al.put(JSONObject().put("t", r.t).put("l", r.level).put("title", r.title).put("text", r.text))
             putIfChanged(cl, "$b/alerts", al.toString(), true)
         } catch (_: Exception) {}
         try { putIfChanged(cl, "$b/daily", dailyJson(veh.id), true) } catch (_: Exception) {}
         putIfChanged(cl, "$b/config", configJson(), true)
+        putIfChanged(cl, "$b/settings", settingsJson(), true)
+        try { putIfChanged(cl, "$b/maint", maintJson(), true) } catch (_: Exception) {}
         try {
-            val fl = Db.fuelLogs(veh.id).sortedByDescending { it.t }.take(25); val fa = JSONArray()
+            val fl = Db.fuelLogs(veh.id).sortedByDescending { it.t }.take(120); val fa = JSONArray()
             for (f in fl) fa.put(JSONObject().put("t", f.t).put("odo", f.odo).put("qty", f.qty).put("cost", f.cost).put("full", f.full).put("station", f.station))
             putIfChanged(cl, "$b/fuel", fa.toString(), true)
         } catch (_: Exception) {}
@@ -273,21 +275,85 @@ object Mqtt {
             val o = JSONObject(payload); val v = o.optLong("v", 0L)
             if (v <= Prefs.remoteV) return
             Prefs.remoteV = v
-            if (o.has("powerMode")) Prefs.powerMode = o.getInt("powerMode").coerceIn(0, 2)
-            if (o.has("mqttSec")) Prefs.mqttSec = o.getInt("mqttSec").coerceIn(1, 60)
-            if (o.has("speedAvgSec")) Prefs.speedAvgSec = o.getInt("speedAvgSec").coerceIn(0, 30)
+            val done = ArrayList<String>()
+            fun i(k: String, lo: Int, hi: Int, set: (Int) -> Unit) { if (o.has(k)) { set(o.getInt(k).coerceIn(lo, hi)); done += k } }
+            fun b(k: String, set: (Boolean) -> Unit) { if (o.has(k)) { set(o.getBoolean(k)); done += k } }
+            fun st(k: String, ok: List<String>, set: (String) -> Unit) { if (o.has(k)) { val x = o.getString(k); if (x in ok) { set(x); done += k } } }
+            i("powerMode", 0, 2) { Prefs.powerMode = it }; i("mqttSec", 1, 60) { Prefs.mqttSec = it }; i("speedAvgSec", 0, 30) { Prefs.speedAvgSec = it }
+            i("speedMargin", 0, 30) { Prefs.speedMargin = it }; i("cityMax", 20, 120) { Prefs.cityMax = it }; i("roadMax", 40, 160) { Prefs.roadMax = it }
+            st("economyUnit", listOf("km/L", "L/100km")) { Prefs.economyUnit = it }
+            st("unitDist", Units.distances) { Prefs.unitDist = it }; st("unitFuel", Units.fuels) { Prefs.unitFuel = it }; st("unitTemp", Units.temps) { Prefs.unitTemp = it }
+            if (o.has("currency")) { val c = o.getString("currency").trim().take(4); if (c.isNotEmpty()) { Prefs.currency = c; done += "currency" } }
+            b("voiceAlerts") { Prefs.voiceAlerts = it }; b("beepAlerts") { Prefs.beepAlerts = it }; b("eventAlerts") { Prefs.eventAlerts = it }
+            b("tripNotify") { Prefs.tripNotify = it }; b("alertNotify") { Prefs.alertNotify = it }; b("autoTrip") { Prefs.autoTrip = it }
+            b("roadAnnounce") { Prefs.roadAnnounce = it }; b("roadHazards") { Prefs.roadHazards = it }; b("autoConnect") { Prefs.autoConnect = it }
+            b("keepScreenOn") { Prefs.keepScreenOn = it }; b("csvLogging") { Prefs.csvLogging = it }; b("autoDtc") { Prefs.autoDtc = it }
+            // vehicle values
+            val veh = ObdManager.vehicle; var vChanged = false
+            if (o.has("speedLimit")) { veh.speedLimit = o.getInt("speedLimit").coerceIn(40, 300); vChanged = true; done += "speedLimit" }
+            if (o.has("rpmLimit")) { veh.rpmLimit = o.getInt("rpmLimit").coerceIn(2000, 9000); vChanged = true; done += "rpmLimit" }
+            if (o.has("fuelPrice")) { veh.fuelPrice = o.getDouble("fuelPrice").coerceIn(0.0, 10000.0); vChanged = true; done += "fuelPrice" }
+            if (vChanged) Db.saveVehicle(veh)
+            // actions
+            o.optJSONObject("fuelAdd")?.let { f ->
+                val qty = f.optDouble("qty", 0.0)
+                if (qty > 0) {
+                    Db.saveFuel(FuelLog(0, veh.id, f.optLong("t", System.currentTimeMillis()), f.optDouble("odo", veh.odoKm), qty, f.optDouble("cost", 0.0),
+                        f.optBoolean("full", true), "Added from web dashboard", f.optString("station", "").take(60)))
+                    done += "fuelAdd"; sigs.remove(base() + "/fuel")
+                }
+            }
+            o.optJSONArray("maintDone")?.let { arr ->
+                for (k in 0 until arr.length()) {
+                    val m = arr.optJSONObject(k) ?: continue
+                    val item = Db.maintItems(veh.id).firstOrNull { it.id == m.optLong("id") } ?: continue
+                    val odo = m.optDouble("odo", veh.odoKm).let { if (it > 0) it else veh.odoKm }
+                    item.lastKm = odo; item.lastT = System.currentTimeMillis(); Db.saveMaint(item)
+                    Db.insertRecord(MaintRecord(0, veh.id, item.id, item.name, System.currentTimeMillis(), odo, m.optDouble("cost", 0.0), m.optString("note", "").take(120)))
+                    if (odo > veh.odoKm) { veh.odoKm = odo; Db.saveVehicle(veh) }
+                    done += "maint:" + item.name
+                }
+                sigs.remove(base() + "/maint")
+            }
+            if (vChanged || done.any { it.startsWith("maint") }) { try { ObdManager.reloadVehicle() } catch (_: Throwable) {} }
             try { ObdService.refreshWake() } catch (_: Throwable) {}
-            sigs.remove(base() + "/config"); extraAt = 0L
-        } catch (_: Exception) {}
+            sigs.remove(base() + "/config"); sigs.remove(base() + "/settings"); extraAt = 0L; tripsAt = 0L
+            cl.publish(base() + "/ack", JSONObject().put("v", v).put("ok", true).put("n", done.size).put("applied", JSONArray(done)).put("t", System.currentTimeMillis()).toString(), true)
+        } catch (e: Exception) {
+            try { cl.publish(base() + "/ack", JSONObject().put("v", Prefs.remoteV).put("ok", false).put("msg", e.message ?: "error").toString(), true) } catch (_: Exception) {}
+        }
     }
 
     private fun configJson() = JSONObject().put("powerMode", Prefs.powerMode).put("mqttSec", Prefs.mqttSec).put("speedAvgSec", Prefs.speedAvgSec).put("v", Prefs.remoteV).toString()
+
+    /** Every setting the dashboard can change, with current values. */
+    private fun settingsJson(): String {
+        val v = ObdManager.vehicle
+        return JSONObject().put("powerMode", Prefs.powerMode).put("mqttSec", Prefs.mqttSec).put("speedAvgSec", Prefs.speedAvgSec)
+            .put("speedMargin", Prefs.speedMargin).put("cityMax", Prefs.cityMax).put("roadMax", Prefs.roadMax)
+            .put("economyUnit", Prefs.economyUnit).put("unitDist", Prefs.unitDist).put("unitFuel", Prefs.unitFuel).put("unitTemp", Prefs.unitTemp).put("currency", Prefs.currency)
+            .put("voiceAlerts", Prefs.voiceAlerts).put("beepAlerts", Prefs.beepAlerts).put("eventAlerts", Prefs.eventAlerts).put("tripNotify", Prefs.tripNotify)
+            .put("alertNotify", Prefs.alertNotify).put("autoTrip", Prefs.autoTrip).put("roadAnnounce", Prefs.roadAnnounce).put("roadHazards", Prefs.roadHazards)
+            .put("autoConnect", Prefs.autoConnect).put("keepScreenOn", Prefs.keepScreenOn).put("csvLogging", Prefs.csvLogging).put("autoDtc", Prefs.autoDtc)
+            .put("speedLimit", v.speedLimit).put("rpmLimit", v.rpmLimit).put("fuelPrice", v.fuelPrice)
+            .put("name", v.name).put("make", v.make).put("model", v.model).put("odo", Math.round(v.odoKm)).put("tank", v.tankL).put("fuelUnit", v.spec.unit).put("v", Prefs.remoteV).toString()
+    }
+
+    /** Service schedule with what is due, for the dashboard's Service tab. */
+    private fun maintJson(): String {
+        val v = ObdManager.vehicle; val a = JSONArray()
+        for (d in Maint.dueList(v)) a.put(JSONObject().put("id", d.item.id).put("n", d.item.name).put("ikm", d.item.intervalKm).put("idays", d.item.intervalDays)
+            .put("lkm", Math.round(d.item.lastKm)).put("lt", d.item.lastT).put("km", d.kmLeft?.let { Math.round(it) }).put("days", d.daysLeft).put("over", d.overdue).put("soon", d.soon))
+        val rec = JSONArray()
+        try { for (r in Db.records(v.id).take(40)) rec.put(JSONObject().put("n", r.name).put("t", r.t).put("odo", Math.round(r.odo)).put("cost", r.cost).put("note", r.note)) } catch (_: Exception) {}
+        return JSONObject().put("items", a).put("records", rec).toString()
+    }
 
     /** One summary per day for the last 60 days: the dashboard's sortable "database". */
     private fun dailyJson(vid: Long): String {
         val f = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
         val days = java.util.TreeMap<String, DoubleArray>()   // n, km, fuel, cost, max, overS, idleMin, brake, acc, movMin
-        for (t in Db.trips(vid, System.currentTimeMillis() - 60L * 86_400_000L, 1000)) {
+        for (t in Db.trips(vid, System.currentTimeMillis() - 365L * 86_400_000L, 6000)) {
             val a = days.getOrPut(f.format(java.util.Date(t.start))) { DoubleArray(10) }
             a[0] += 1.0; a[1] += t.distanceKm; a[2] += t.fuel; a[3] += t.cost; a[4] = maxOf(a[4], t.maxSpeed)
             a[5] += t.overspeedS; a[6] += t.idleS / 60.0; a[7] += (t.hardBrake + t.suddenBrake).toDouble(); a[8] += t.rapidAcc.toDouble(); a[9] += t.movingS / 60.0
@@ -304,7 +370,7 @@ object Mqtt {
         if (!force && now - tripsAt < 120_000) return
         tripsAt = now
         val b = base(); val veh = ObdManager.vehicle
-        val list = try { Db.trips(veh.id, 0, 20) } catch (_: Exception) { emptyList() }
+        val list = try { Db.trips(veh.id, 0, 150) } catch (_: Exception) { emptyList() }
         val arr = JSONArray()
         for (t in list) arr.put(JSONObject().put("id", t.id).put("start", t.start).put("end", t.end)
             .put("km", Math.round(t.distanceKm * 100) / 100.0).put("fuel", Math.round(t.fuel * 100) / 100.0)
