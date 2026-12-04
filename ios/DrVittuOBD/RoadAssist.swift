@@ -328,6 +328,11 @@ final class RoadAssist: ObservableObject {
     }
 
     var myHazards: [RHaz] { mine }
+    func importUserData(hazards: [RHaz], fixes fx: [Int64: Int]) {
+        mine += hazards; Store.saveRoot("roadhaz", mine)
+        for (k, v) in fx { fixes[k] = v }
+        Store.saveRoot("roadfix", Dictionary(uniqueKeysWithValues: fixes.map { (String($0.key), $0.value) }))
+    }
     var fixCount: Int { fixes.count }
     func clearFixes() { fixes = [:]; Store.saveRoot("roadfix", [String: Int]()); objectWillChange.send() }
 

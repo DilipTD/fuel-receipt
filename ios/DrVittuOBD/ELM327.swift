@@ -47,8 +47,9 @@ final class ELMLink: @unchecked Sendable {
         _ = await send("ATZ", timeout: 5)
         for c in ["ATE0", "ATL0", "ATS0", "ATH0", "ATAT1", "ATSP0"] { _ = await send(c) }
         let ok = await supported(0x00, timeout: 12) != nil
-        let proto = await send("ATDPN")
-        canProtocol = proto.uppercased().contains("6") || proto.uppercased().contains("A6")
+        let proto = lines(await send("ATDPN")).last ?? ""
+        // protocols 6–9 are ISO 15765 CAN ("A" prefix = chosen automatically)
+        if let ch = proto.replacingOccurrences(of: "A", with: "").last, let n = Int(String(ch), radix: 16) { canProtocol = (6...9).contains(n) } else { canProtocol = true }
         return ok
     }
 
@@ -114,21 +115,33 @@ final class ELMLink: @unchecked Sendable {
         return s.count >= 11 ? String(s.suffix(17)) : ""
     }
 
-    /// Stored fault codes (mode 03).
+    /// Stored fault codes (mode 03 / 07 / 0A). Handles single-frame, multi-frame (ISO-TP "0:" lines) and older protocols.
     func dtcs(mode: String = "03") async -> [String] {
-        let r = await send(mode, timeout: 5)
-        let head = String(format: "%02X", (Int(mode, radix: 16) ?? 3) + 0x40)
+        let r = await send(mode, timeout: 6)
+        let head = UInt8((Int(mode, radix: 16) ?? 3) + 0x40)
         var out: [String] = []
-        for l in lines(r) where l.hasPrefix(head) {
-            var b = ELMLink.bytes(String(l.dropFirst(2)))
-            if canProtocol && !b.isEmpty { b.removeFirst() }
-            var i = 0
-            while i + 1 < b.count {
-                if b[i] != 0 || b[i + 1] != 0 { out.append(ELMLink.dtcText(b[i], b[i + 1])) }
-                i += 2
+        func take(_ b: [UInt8], countByte: Bool) {
+            var b = b
+            guard let i = b.firstIndex(of: head) else { return }
+            b = Array(b[(i + 1)...])
+            if countByte && !b.isEmpty { b.removeFirst() }
+            var k = 0
+            while k + 1 < b.count {
+                if b[k] != 0 || b[k + 1] != 0 { out.append(ELMLink.dtcText(b[k], b[k + 1])) }
+                k += 2
             }
         }
-        return Array(NSOrderedSet(array: out)) as? [String] ?? out
+        var multi: [UInt8] = []
+        for l in lines(r) {
+            if l.contains("NODATA") || l.contains("SEARCHING") || l.contains("ERROR") || l.contains("?") { continue }
+            if let c = l.firstIndex(of: ":") { multi += ELMLink.bytes(String(l[l.index(after: c)...])); continue }
+            if l.count == 3, ELMLink.bytes(l).count <= 1 { continue }   // ISO-TP length line
+            let b = ELMLink.bytes(l)
+            if b.first == head { take(b, countByte: canProtocol) }
+        }
+        if !multi.isEmpty { take(multi, countByte: true) }
+        var seen = Set<String>()
+        return out.filter { seen.insert($0).inserted }
     }
 
     static func dtcText(_ a: UInt8, _ b: UInt8) -> String {

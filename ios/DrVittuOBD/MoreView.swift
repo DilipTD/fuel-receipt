@@ -83,6 +83,7 @@ struct SettingsView: View {
     @State private var restoring = false
     @State private var clearing = false
     @State private var note = ""
+    @State private var importingAndroid = false
     @State private var autoCal = UserDefaults.standard.object(forKey: "autoCal") as? Bool ?? true
     @AppStorage("lightTheme") private var light = false
     @AppStorage("wakeWord") private var wake = false
@@ -126,8 +127,9 @@ struct SettingsView: View {
             Section {
                 Button("Create backup") { makeBackup() }
                 Button("Restore from backup") { restoring = true }
+                Button("Import backup from the Android app (.carobd)") { importingAndroid = true }
                 if !note.isEmpty { Text(note).font(.footnote).foregroundColor(.secondary) }
-            } header: { Text("Backup & restore") } footer: { Text("The backup holds your vehicle, drives, fill-ups and service records (not the GPS tracks).") }
+            } header: { Text("Backup & restore") } footer: { Text("The backup holds your vehicle, drives, fill-ups and service records (not the GPS tracks). To move your Android history: in the Android app use Settings → Backup, send the .carobd file to the iPhone (AirDrop, Files, WhatsApp, Drive), then tap Import above.") }
             Section("Clear") {
                 Button("Delete all drives, fill-ups and service data", role: .destructive) { clearing = true }
             }
@@ -149,6 +151,12 @@ struct SettingsView: View {
                 note = "Backup restored."
             } else { note = "That file is not a valid backup." }
         }
+        .background(EmptyView().fileImporter(isPresented: $importingAndroid, allowedContentTypes: [.data, .item]) { r in
+            guard case .success(let u) = r else { return }
+            let ok = u.startAccessingSecurityScopedResource(); defer { if ok { u.stopAccessingSecurityScopedResource() } }
+            guard let d = try? Data(contentsOf: u), let res = AndroidImport.run(d) else { note = "That file is not a backup from the Android app."; return }
+            note = "Imported \(res.vehicles) vehicle(s), \(res.trips) drives, \(res.fuel) fill-ups, \(res.service) service records, \(res.codes) fault codes, \(res.docs) documents and \(res.hazards) hazards."
+        })
         .confirmationDialog("Delete all drives, fill-ups and service data? This cannot be undone.", isPresented: $clearing, titleVisibility: .visible) {
             Button("Delete everything", role: .destructive) { store.trips = []; store.fuel = []; store.maint = []; store.records = []; store.dtcLog = []; note = "Data cleared." }
         }

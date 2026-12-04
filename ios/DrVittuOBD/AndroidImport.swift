@@ -1,0 +1,167 @@
+import Foundation
+import SQLite3
+import Compression
+
+/// Imports a backup made by the Android app (Settings → Backup, a ".carobd" zip with the SQLite database, receipts and documents).
+enum AndroidImport {
+    struct Result { var vehicles = 0, trips = 0, fuel = 0, service = 0, codes = 0, docs = 0, hazards = 0 }
+
+    // MARK: minimal zip reader (stored and deflated entries, via the central directory)
+    static func unzip(_ d: Data) -> [String: Data] {
+        let b = [UInt8](d)
+        func u16(_ i: Int) -> Int { i + 1 < b.count ? Int(b[i]) | Int(b[i + 1]) << 8 : 0 }
+        func u32(_ i: Int) -> Int { i + 3 < b.count ? u16(i) | u16(i + 2) << 16 : 0 }
+        var eocd = -1
+        var i = b.count - 22
+        while i >= max(0, b.count - 70000) { if u32(i) == 0x06054b50 { eocd = i; break }; i -= 1 }
+        guard eocd >= 0 else { return [:] }
+        let n = u16(eocd + 10)
+        var p = u32(eocd + 16)
+        var out: [String: Data] = [:]
+        for _ in 0..<n {
+            guard u32(p) == 0x02014b50 else { break }
+            let method = u16(p + 10), csize = u32(p + 20), usize = u32(p + 24), nl = u16(p + 28), xl = u16(p + 30), cl = u16(p + 32), lho = u32(p + 42)
+            let name = String(decoding: b[(p + 46)..<min(b.count, p + 46 + nl)], as: UTF8.self)
+            p += 46 + nl + xl + cl
+            guard u32(lho) == 0x04034b50 else { continue }
+            let start = lho + 30 + u16(lho + 26) + u16(lho + 28)
+            guard start + csize <= b.count else { continue }
+            let comp = Data(b[start..<(start + csize)])
+            if method == 0 { out[name] = comp }
+            else if method == 8, let x = inflate(comp, usize) { out[name] = x }
+        }
+        return out
+    }
+
+    private static func inflate(_ src: Data, _ size: Int) -> Data? {
+        let cap = max(size, 1)
+        var dst = [UInt8](repeating: 0, count: cap)
+        let n = src.withUnsafeBytes { s in
+            compression_decode_buffer(&dst, cap, s.bindMemory(to: UInt8.self).baseAddress!, src.count, nil, COMPRESSION_ZLIB)
+        }
+        return n > 0 ? Data(dst[0..<n]) : nil
+    }
+
+    // MARK: SQLite helpers
+    private static func rows(_ db: OpaquePointer?, _ sql: String) -> [[String: Any]] {
+        var st: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &st, nil) == SQLITE_OK else { return [] }
+        defer { sqlite3_finalize(st) }
+        var out: [[String: Any]] = []
+        while sqlite3_step(st) == SQLITE_ROW {
+            var r: [String: Any] = [:]
+            for c in 0..<sqlite3_column_count(st) {
+                let name = String(cString: sqlite3_column_name(st, c))
+                switch sqlite3_column_type(st, c) {
+                case SQLITE_INTEGER: r[name] = Int64(sqlite3_column_int64(st, c))
+                case SQLITE_FLOAT: r[name] = sqlite3_column_double(st, c)
+                case SQLITE_TEXT: r[name] = String(cString: sqlite3_column_text(st, c))
+                default: break
+                }
+            }
+            out.append(r)
+        }
+        return out
+    }
+    private static func dbl(_ v: Any?) -> Double { (v as? Double) ?? (v as? Int64).map(Double.init) ?? 0 }
+    private static func int(_ v: Any?) -> Int64 { (v as? Int64) ?? (v as? Double).map { Int64($0) } ?? 0 }
+    private static func str(_ v: Any?) -> String { v as? String ?? "" }
+    private static func date(_ ms: Any?) -> Date { Date(timeIntervalSince1970: Double(int(ms)) / 1000) }
+    private static func json(_ s: Any?) -> [String: Any] { (try? JSONSerialization.jsonObject(with: Data(str(s).utf8))) as? [String: Any] ?? [:] }
+
+    private static func write<T: Encodable>(_ dir: URL, _ name: String, _ v: T) {
+        if let d = try? JSONEncoder().encode(v) { try? d.write(to: dir.appendingPathComponent(name + ".json"), options: .atomic) }
+    }
+
+    @MainActor static func run(_ fileData: Data) -> Result? {
+        let files = unzip(fileData)
+        guard let dbData = files["carobd.db"] else { return nil }
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("android_import.db")
+        try? FileManager.default.removeItem(at: tmp)
+        guard (try? dbData.write(to: tmp)) != nil else { return nil }
+        var db: OpaquePointer?
+        guard sqlite3_open_v2(tmp.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else { return nil }
+        defer { sqlite3_close(db) }
+
+        // receipts and document files keep their names
+        for (name, data) in files where name.hasPrefix("receipts/") || name.hasPrefix("docs/") {
+            let fn = (name as NSString).lastPathComponent
+            if !fn.isEmpty { try? data.write(to: Receipts.dir.appendingPathComponent(fn)) }
+        }
+
+        var res = Result()
+        let store = Store.shared
+        var cars = Garage.list()
+        let activeEmpty = store.trips.isEmpty && store.fuel.isEmpty
+        for (vi, vr) in rows(db, "SELECT id, data FROM vehicles ORDER BY id").enumerated() {
+            let vid = int(vr["id"]), o = json(vr["data"])
+            var v = Vehicle()
+            v.name = [str(o["name"]), [str(o["make"]), str(o["model"])].filter { !$0.isEmpty }.joined(separator: " ")].first { !$0.isEmpty } ?? "Car"
+            v.dispL = dbl(o["disp"]) > 0 ? dbl(o["disp"]) : v.dispL
+            v.tankL = dbl(o["tank"]) > 0 ? dbl(o["tank"]) : v.tankL
+            if dbl(o["price"]) > 0 { v.fuelPrice = dbl(o["price"]) }
+            if dbl(o["corr"]) > 0.3 { v.fuelCorr = dbl(o["corr"]) }
+            v.odoKm = dbl(o["odo"])
+            if int(o["spd"]) > 0 { v.speedAlert = Int(int(o["spd"])) }
+            v.diesel = str(o["fuel"]).lowercased().contains("diesel")
+            v.currency = store.vehicle.currency; v.miles = store.vehicle.miles
+
+            var trips: [Trip] = []
+            var tracks: [(UUID, [TrackPoint])] = []
+            for tr in rows(db, "SELECT id, start, data FROM trips WHERE vid=\(vid) ORDER BY start DESC") {
+                let d = json(tr["data"])
+                let start = date(tr["start"]), endMs = int(d["end"])
+                let t = Trip(start: start, end: endMs > 0 ? Date(timeIntervalSince1970: Double(endMs) / 1000) : start, distanceKm: dbl(d["dist"]), fuelL: dbl(d["fuel"]),
+                             maxSpeed: dbl(d["maxSpd"]), idleS: dbl(d["idle"]), movingS: dbl(d["moving"]), odoStart: dbl(d["odo"]), score: nil)
+                var pts: [TrackPoint] = []
+                for p in rows(db, "SELECT t, lat, lon, speed, rpm FROM track WHERE trip=\(int(tr["id"])) ORDER BY t") where dbl(p["lat"]) != 0 {
+                    pts.append(TrackPoint(t: Double(int(p["t"])) / 1000, lat: dbl(p["lat"]), lon: dbl(p["lon"]), speed: dbl(p["speed"]), rpm: dbl(p["rpm"])))
+                }
+                var t2 = t
+                if pts.count > 1 { t2.score = TripEvents.score(TripEvents.analyze(pts, limit: Double(v.speedAlert)), km: t.distanceKm) }
+                trips.append(t2); tracks.append((t2.id, pts))
+            }
+            let fuel = rows(db, "SELECT t, odo, qty, cost, full, note FROM fuel WHERE vid=\(vid) ORDER BY t").map {
+                FuelLog(date: date($0["t"]), odo: dbl($0["odo"]), litres: dbl($0["qty"]), cost: dbl($0["cost"]), full: int($0["full"]) != 0, station: str($0["note"]))
+            }
+            let maint = rows(db, "SELECT name, ikm, idays, lkm, lt FROM maint WHERE vid=\(vid) AND (enabled IS NULL OR enabled=1)").map {
+                MaintItem(name: str($0["name"]), intervalKm: dbl($0["ikm"]), intervalDays: Int(int($0["idays"])), lastKm: dbl($0["lkm"]), lastDate: int($0["lt"]) > 0 ? date($0["lt"]) : Date())
+            }
+            let recs = rows(db, "SELECT name, t, odo, cost, note FROM maint_rec WHERE vid=\(vid) ORDER BY t DESC").map {
+                MaintRecord(name: str($0["name"]), date: date($0["t"]), odo: dbl($0["odo"]), cost: dbl($0["cost"]), note: str($0["note"]))
+            }
+            let codes = rows(db, "SELECT code, t FROM dtc WHERE vid=\(vid) ORDER BY t DESC").map { DtcSeen(code: str($0["code"]), date: date($0["t"])) }
+            let docs = rows(db, "SELECT type, title, number, expiry, note, file FROM docs WHERE vid=\(vid)").map {
+                VDoc(kind: str($0["type"]).isEmpty ? "Other" : str($0["type"]), title: str($0["title"]), number: str($0["number"]),
+                     expiry: int($0["expiry"]) > 0 ? date($0["expiry"]) : nil, photo: str($0["file"]).isEmpty ? nil : (str($0["file"]) as NSString).lastPathComponent, note: str($0["note"]))
+            }
+
+            if vi == 0 && activeEmpty {
+                store.vehicle = v
+                for (id, pts) in tracks where pts.count > 1 { Store.save("track_" + id.uuidString, pts) }
+                store.trips = trips; store.fuel = fuel; store.records = recs; store.dtcLog = codes
+                store.maint = maint.isEmpty ? store.maint : maint
+                Docs.save(docs)
+                if let i = cars.firstIndex(where: { $0.id == Garage.activeId }) { cars[i].name = v.name }
+            } else {
+                let id = String(UUID().uuidString.prefix(8)), dir = Garage.dir(id)
+                write(dir, "vehicle", v)
+                for (tid, pts) in tracks where pts.count > 1 { write(dir, "track_" + tid.uuidString, pts) }
+                write(dir, "trips", trips); write(dir, "fuel", fuel); write(dir, "records", recs); write(dir, "dtclog", codes); write(dir, "docs", docs)
+                write(dir, "maint", maint.isEmpty ? Maint.defaults.map { MaintItem(name: $0.0, intervalKm: $0.1, intervalDays: $0.2, lastKm: v.odoKm, lastDate: Date()) } : maint)
+                cars.append(GarageCar(id: id, name: v.name, detail: "Imported from Android"))
+            }
+            res.vehicles += 1; res.trips += trips.count; res.fuel += fuel.count; res.service += recs.count; res.codes += codes.count; res.docs += docs.count
+        }
+        Garage.save(cars)
+        // hazards you reported and your speed-limit corrections
+        let hz = rows(db, "SELECT kind, lat, lon, label, t FROM hz_user").map {
+            RHaz(id: "m\(int($0["t"]) / 1000)\(Int.random(in: 0...999))", kind: str($0["kind"]), lat: dbl($0["lat"]), lon: dbl($0["lon"]), label: str($0["label"]).isEmpty ? str($0["kind"]).capitalized : str($0["label"]), mine: true)
+        }
+        var fx: [Int64: Int] = [:]
+        for f in rows(db, "SELECT way, lim FROM limit_fix") { fx[int(f["way"])] = Int(int(f["lim"])) }
+        RoadAssist.shared.importUserData(hazards: hz, fixes: fx)
+        res.hazards = hz.count
+        return res
+    }
+}

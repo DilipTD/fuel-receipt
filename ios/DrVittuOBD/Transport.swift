@@ -139,26 +139,36 @@ final class BLEManager: NSObject, ObservableObject, Transport, CBCentralManagerD
         if let cb = readyCB { readyCB = nil; cb(false) } else if wasReady { onClosed?() }
     }
 
+    /// Known serial services of BLE OBD adapters, best first (vLinker / Veepeak / OBDLink CX / generic HM-10 clones).
+    static let serialServices = ["FFF0", "FFE0", "18F0", "E7810A71-73AE-499D-8C15-FAA9AEF0C3F2", "49535343-FE7D-4AE5-8FA9-9FAFD205E455", "0000FFF0-0000-1000-8000-00805F9B34FB"]
+    private static let skip: Set<String> = ["1800", "1801", "180A", "180F", "1805", "FE59"]
+    private var discovered: [CBService] = []
+
     func peripheral(_ p: CBPeripheral, didDiscoverServices error: Error?) {
-        let s = p.services ?? []
-        servicesLeft = s.count
+        let s = (p.services ?? []).filter { !BLEManager.skip.contains($0.uuid.uuidString.uppercased()) }
+        servicesLeft = s.count; discovered = []
         if s.isEmpty { let cb = readyCB; readyCB = nil; cb?(false) }
         for x in s { p.discoverCharacteristics(nil, for: x) }
     }
 
     func peripheral(_ p: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
-        for ch in service.characteristics ?? [] {
-            if notifyChar == nil && (ch.properties.contains(.notify) || ch.properties.contains(.indicate)) { notifyChar = ch }
-            if ch.properties.contains(.write) || ch.properties.contains(.writeWithoutResponse) {
-                // prefer a characteristic that can also notify (single serial characteristic, e.g. FFE1)
-                if writeChar == nil || ch.properties.contains(.notify) { writeChar = ch }
-            }
-        }
+        discovered.append(service)
         servicesLeft -= 1
-        if servicesLeft <= 0 {
-            if let n = notifyChar, writeChar != nil { p.setNotifyValue(true, for: n) }
-            else { let cb = readyCB; readyCB = nil; cb?(false) }
+        guard servicesLeft <= 0 else { return }
+        // choose notify + write from the SAME service, known serial services first
+        func rank(_ sv: CBService) -> Int {
+            let u = sv.uuid.uuidString.uppercased()
+            if let i = BLEManager.serialServices.firstIndex(where: { u == $0 || u.hasPrefix("0000" + $0) }) { return i }
+            return 100
         }
+        for sv in discovered.sorted(by: { rank($0) < rank($1) }) {
+            let chars = sv.characteristics ?? []
+            let n = chars.first { $0.properties.contains(.notify) || $0.properties.contains(.indicate) }
+            let w = chars.first { ($0.properties.contains(.write) || $0.properties.contains(.writeWithoutResponse)) && ($0.properties.contains(.notify) || $0.properties.contains(.indicate)) }
+                ?? chars.first { $0.properties.contains(.write) || $0.properties.contains(.writeWithoutResponse) }
+            if let n, let w { notifyChar = n; writeChar = w; p.setNotifyValue(true, for: n); return }
+        }
+        let cb = readyCB; readyCB = nil; cb?(false)
     }
 
     func peripheral(_ p: CBPeripheral, didUpdateNotificationStateFor ch: CBCharacteristic, error: Error?) {
@@ -176,7 +186,7 @@ final class BLEManager: NSObject, ObservableObject, Transport, CBCentralManagerD
 
     func write(_ s: String) {
         guard let p = current, let w = writeChar, let data = s.data(using: .utf8) else { return }
-        let type: CBCharacteristicWriteType = w.properties.contains(.writeWithoutResponse) ? .withoutResponse : .withResponse
+        let type: CBCharacteristicWriteType = w.properties.contains(.write) ? .withResponse : .withoutResponse
         let step = max(20, p.maximumWriteValueLength(for: type))
         var i = 0
         while i < data.count {

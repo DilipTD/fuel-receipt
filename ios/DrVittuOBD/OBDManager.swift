@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import Combine
 
 @MainActor
 final class OBDManager: ObservableObject {
@@ -33,6 +34,12 @@ final class OBDManager: ObservableObject {
     var perfMode = false
 
     let ble = BLEManager()
+    private var bleSink: AnyCancellable?
+
+    init() {
+        // the connect screen watches this object: pass on every change of the Bluetooth scanner (state, adapters found)
+        bleSink = ble.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+    }
     var link: ELMLink?
     private var transport: Transport?
     private var pollTask: Task<Void, Never>?
