@@ -88,20 +88,40 @@ struct HealthView: View {
         return s
     }
 
+    private func row(_ it: HealthItem) -> some View {
+        let c = CarHealth.color(it.status)
+        return HStack(spacing: 12) {
+            IconBadge(icon: it.icon, color: c, size: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(it.name).font(.system(size: 15, weight: .bold)).foregroundColor(.white)
+                Text(it.detail).font(.system(size: 12)).foregroundColor(Theme.dim)
+            }
+            Spacer()
+        }
+        .padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
     var body: some View {
-        let score = Health.score(list)
+        let items = CarHealth.items(obd, store)
+        let score = CarHealth.score(items)
+        let worst = items.filter { $0.status >= 1 }.sorted { $0.status > $1.status }
         ScrollView {
-            VStack(spacing: 12) {
-                ZStack {
-                    Circle().stroke(Color.white.opacity(0.08), lineWidth: 14)
-                    Circle().trim(from: 0, to: CGFloat(score) / 100).stroke(score >= 80 ? Theme.good : score >= 50 ? Theme.warn : Theme.bad, style: StrokeStyle(lineWidth: 14, lineCap: .round)).rotationEffect(.degrees(-90))
-                    VStack { Text("\(score)").font(.system(size: 48, weight: .bold, design: .rounded)).foregroundColor(.white); Text("health score").font(.system(size: 12)).foregroundColor(Theme.dim) }
-                }.frame(width: 170, height: 170).padding(.top, 8)
-                ForEach(list) { f in
-                    CardBox {
-                        HStack(alignment: .top, spacing: 10) {
-                            Image(systemName: f.level == 2 ? "xmark.octagon.fill" : f.level == 1 ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                                .foregroundColor(f.level == 2 ? Theme.bad : f.level == 1 ? Theme.warn : Theme.good)
+            VStack(spacing: 10) {
+                SectionTitle(text: "Car health", icon: "shield.fill")
+                CarHealthView(items: items, score: score)
+                if worst.isEmpty && score >= 0 {
+                    row(HealthItem(name: "Everything looks healthy", icon: "checkmark.circle.fill", status: 0, detail: "No warnings from live data or fault codes."))
+                }
+                ForEach(worst) { row($0) }
+                if score < 0 {
+                    CardBox { Text("Connect to the car to fill in live readings.").font(.system(size: 13)).foregroundColor(Theme.dim) }
+                }
+                SectionTitle(text: "All systems", icon: "square.grid.2x2.fill")
+                ForEach(items) { row($0) }
+                if !list.filter({ $0.level > 0 }).isEmpty {
+                    SectionTitle(text: "What to check", icon: "wrench.and.screwdriver.fill")
+                    ForEach(list.filter { $0.level > 0 }) { f in
+                        CardBox {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(f.title).font(.system(size: 15, weight: .semibold)).foregroundColor(.white)
                                 if !f.detail.isEmpty { Text(f.detail).font(.system(size: 13)).foregroundColor(Theme.dim) }
@@ -117,5 +137,6 @@ struct HealthView: View {
         }
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle("Car health")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

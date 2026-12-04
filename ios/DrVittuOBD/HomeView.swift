@@ -56,8 +56,8 @@ struct HomeView: View {
         let c = Calendar.current
         let spend = store.fuel.filter { c.isDate($0.date, equalTo: Date(), toGranularity: .month) }.reduce(0) { $0 + $1.cost }
         let hours = trips.reduce(0) { $0 + $1.durationS } / 3600
-        let findings = Health.analyze(obd.values, engineOn: obd.engineOn)
-        let score = obd.connected ? Health.score(findings) : -1
+        let hs = CarHealth.score(CarHealth.items(obd, store))
+        let score = hs
 
         ScrollView {
             VStack(spacing: 10) {
