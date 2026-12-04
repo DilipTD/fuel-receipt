@@ -1,0 +1,33 @@
+name: DrVittuOBD
+options:
+  bundleIdPrefix: com.dilip
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  DrVittuOBD:
+    type: application
+    platform: iOS
+    sources: [DrVittuOBD]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dilip.carobd.ios
+        INFOPLIST_FILE: DrVittuOBD/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: DrVittuOBD/Info.plist
+      properties:
+        CFBundleDisplayName: Dr. Vittu OBD
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [location, bluetooth-central]
+        NSBluetoothAlwaysUsageDescription: Connects to your OBD-II Bluetooth LE adapter to read live car data.
+        NSLocationWhenInUseUsageDescription: Records the route, distance and speed of your drives.
+        NSLocationAlwaysAndWhenInUseUsageDescription: Keeps recording your drive while the screen is off.
+        NSLocalNetworkUsageDescription: Connects to a WiFi OBD-II adapter on your car.
+        ITSAppUsesNonExemptEncryption: false

@@ -3,6 +3,7 @@ name: Build Car OBD APK
 on:
   push:
     branches: [car-obd-app]
+    paths-ignore: ['ios/**', '.github/workflows/ios.yml']
   workflow_dispatch:
 
 permissions:

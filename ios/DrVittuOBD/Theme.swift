@@ -1,0 +1,106 @@
+import SwiftUI
+
+enum Theme {
+    static let bg = Color(red: 0.043, green: 0.067, blue: 0.094)
+    static let card = Color(red: 0.075, green: 0.106, blue: 0.149)
+    static let acc = Color(red: 0.184, green: 0.482, blue: 1.0)
+    static let good = Color(red: 0.18, green: 0.74, blue: 0.52)
+    static let warn = Color(red: 1.0, green: 0.70, blue: 0.0)
+    static let bad = Color(red: 0.90, green: 0.22, blue: 0.23)
+    static let violet = Color(red: 0.60, green: 0.45, blue: 1.0)
+    static let cyan = Color(red: 0.20, green: 0.80, blue: 0.90)
+    static let orange = Color(red: 1.0, green: 0.55, blue: 0.20)
+    static let pink = Color(red: 1.0, green: 0.40, blue: 0.60)
+    static let dim = Color(white: 0.62)
+}
+
+struct CardBox<Content: View>: View {
+    let content: Content
+    init(@ViewBuilder _ c: () -> Content) { content = c() }
+    var body: some View {
+        content
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.card)
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+}
+
+/// Square-ish icon tile used for the quick actions (every tile has the same size).
+struct TileLabel: View {
+    let icon: String
+    let title: String
+    let color: Color
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: icon).font(.system(size: 24, weight: .semibold)).foregroundColor(color)
+            Text(title).font(.system(size: 13, weight: .semibold)).foregroundColor(.white)
+                .lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, minHeight: 92)
+        .padding(.horizontal, 6)
+        .background(Theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+}
+
+struct SectionTitle: View {
+    let text: String
+    let icon: String
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon).foregroundColor(Theme.acc)
+            Text(text).font(.system(size: 18, weight: .bold)).foregroundColor(.white)
+            Spacer()
+        }.padding(.top, 8)
+    }
+}
+
+struct Pill: View {
+    let text: String
+    let color: Color
+    var body: some View {
+        Text(text).font(.system(size: 12, weight: .semibold)).foregroundColor(color)
+            .padding(.horizontal, 10).padding(.vertical, 4)
+            .background(color.opacity(0.18)).clipShape(Capsule())
+    }
+}
+
+/// Arc gauge (speed / rpm).
+struct ArcGauge: View {
+    let value: Double
+    let maxValue: Double
+    let unit: String
+    let color: Color
+    var decimals = 0
+    var body: some View {
+        let f = max(0, min(1, maxValue > 0 ? value / maxValue : 0))
+        ZStack {
+            Circle().trim(from: 0.125, to: 0.875).stroke(Color.white.opacity(0.08), style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                .rotationEffect(.degrees(90))
+            Circle().trim(from: 0.125, to: 0.125 + 0.75 * f).stroke(color, style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                .rotationEffect(.degrees(90))
+                .animation(.easeOut(duration: 0.25), value: f)
+            VStack(spacing: 0) {
+                Text(String(format: "%.\(decimals)f", value)).font(.system(size: 34, weight: .bold, design: .rounded)).foregroundColor(.white)
+                Text(unit).font(.system(size: 12, weight: .medium)).foregroundColor(Theme.dim)
+            }
+        }
+        .aspectRatio(1, contentMode: .fit)
+    }
+}
+
+enum Units {
+    static var miles = false
+    static var distLabel: String { miles ? "mi" : "km" }
+    static var speedLabel: String { miles ? "mph" : "km/h" }
+    static func dist(_ km: Double) -> Double { miles ? km * 0.621371 : km }
+    static func speed(_ kmh: Double) -> Double { miles ? kmh * 0.621371 : kmh }
+    static func distText(_ km: Double, _ dec: Int = 1) -> String { String(format: "%.\(dec)f %@", dist(km), distLabel) }
+}
+
+extension Date {
+    func text(_ f: String) -> String {
+        let d = DateFormatter(); d.dateFormat = f; return d.string(from: self)
+    }
+}

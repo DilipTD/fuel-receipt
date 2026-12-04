@@ -1,0 +1,37 @@
+name: Build iOS app
+
+on:
+  push:
+    branches: [car-obd-app]
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate the Xcode project
+        working-directory: ios
+        run: xcodegen generate
+      - name: Build for the iPhone simulator
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project DrVittuOBD.xcodeproj -scheme DrVittuOBD -sdk iphonesimulator -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | tail -n 60
+      - name: Publish the Xcode project
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out
+          (cd ios && zip -qr ../out/DrVittuOBD-iOS-project.zip . -x 'build.log' -x '*.xcuserstate')
+          cp ios/build.log out/ios-build.log || true
+          TAG="car-obd-ios-${{ github.run_number }}"
+          gh release create "$TAG" out/* --target "${{ github.sha }}" --title "iOS project (build ${{ github.run_number }})" --notes "Xcode project + compile log" --prerelease

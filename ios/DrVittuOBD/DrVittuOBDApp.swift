@@ -1,0 +1,39 @@
+import SwiftUI
+
+@main
+struct DrVittuOBDApp: App {
+    @StateObject private var obd: OBDManager
+    @StateObject private var rec: Recorder
+    @StateObject private var store = Store.shared
+
+    init() {
+        let o = OBDManager()
+        _obd = StateObject(wrappedValue: o)
+        _rec = StateObject(wrappedValue: Recorder(obd: o))
+        UITabBar.appearance().backgroundColor = UIColor(red: 0.075, green: 0.106, blue: 0.149, alpha: 1)
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environmentObject(obd)
+                .environmentObject(rec)
+                .environmentObject(store)
+                .preferredColorScheme(.dark)
+                .onAppear { rec.begin() }
+        }
+    }
+}
+
+struct RootView: View {
+    var body: some View {
+        TabView {
+            NavigationStack { HomeView() }.tabItem { Label("Home", systemImage: "house.fill") }
+            NavigationStack { LiveView() }.tabItem { Label("Live", systemImage: "gauge.with.dots.needle.67percent") }
+            NavigationStack { TripsView() }.tabItem { Label("Drives", systemImage: "point.topleft.down.curvedto.point.bottomright.up") }
+            NavigationStack { FuelView() }.tabItem { Label("Fuel", systemImage: "fuelpump.fill") }
+            NavigationStack { MoreView() }.tabItem { Label("More", systemImage: "square.grid.2x2.fill") }
+        }
+        .tint(Theme.acc)
+    }
+}

@@ -1,0 +1,42 @@
+import Foundation
+import CoreLocation
+import UIKit
+
+final class LocationService: NSObject, ObservableObject, CLLocationManagerDelegate {
+    @Published var last: CLLocation?
+    @Published var speedKmh = 0.0
+    @Published var auth: CLAuthorizationStatus = .notDetermined
+    var onFix: ((CLLocation) -> Void)?
+    private let mgr = CLLocationManager()
+
+    override init() {
+        super.init()
+        mgr.delegate = self
+        mgr.desiredAccuracy = kCLLocationAccuracyBest
+        mgr.activityType = .automotiveNavigation
+        mgr.pausesLocationUpdatesAutomatically = false
+        mgr.distanceFilter = 3
+        mgr.allowsBackgroundLocationUpdates = true
+        mgr.showsBackgroundLocationIndicator = true
+    }
+
+    func start() {
+        if mgr.authorizationStatus == .notDetermined { mgr.requestWhenInUseAuthorization() }
+        mgr.startUpdatingLocation()
+    }
+
+    func requestAlways() { mgr.requestAlwaysAuthorization() }
+
+    func locationManagerDidChangeAuthorization(_ m: CLLocationManager) {
+        auth = m.authorizationStatus
+        if auth == .authorizedWhenInUse || auth == .authorizedAlways { m.startUpdatingLocation() }
+    }
+
+    func locationManager(_ m: CLLocationManager, didUpdateLocations locs: [CLLocation]) {
+        for l in locs {
+            last = l
+            speedKmh = l.speed >= 0 ? l.speed * 3.6 : 0
+            onFix?(l)
+        }
+    }
+}
