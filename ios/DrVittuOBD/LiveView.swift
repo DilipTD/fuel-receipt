@@ -56,14 +56,17 @@ struct SpecBarView: View {
     let value: Double
     var body: some View {
         GeometryReader { g in
-            let span = max(spec.barMax - spec.barMin, 1)
-            func x(_ v: Double) -> CGFloat { CGFloat(min(max((v - spec.barMin) / span, 0), 1)) * g.size.width }
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.white.opacity(0.08))
-                Capsule().fill(Theme.good.opacity(0.35)).frame(width: max(x(spec.hi) - x(spec.lo), 2)).offset(x: x(spec.lo))
-                Circle().fill(levelColor(spec.level(value))).frame(width: 9, height: 9).offset(x: x(value) - 4.5)
+                Capsule().fill(Theme.good.opacity(0.35)).frame(width: max(x(spec.hi, g.size.width) - x(spec.lo, g.size.width), 2)).offset(x: x(spec.lo, g.size.width))
+                Circle().fill(levelColor(spec.level(value))).frame(width: 9, height: 9).offset(x: x(value, g.size.width) - 4.5)
             }
         }.frame(height: 9)
+    }
+
+    private func x(_ v: Double, _ w: CGFloat) -> CGFloat {
+        let span = max(spec.barMax - spec.barMin, 1)
+        return CGFloat(min(max((v - spec.barMin) / span, 0), 1)) * w
     }
 }
 
