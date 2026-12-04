@@ -2943,6 +2943,8 @@ class LimitVsActualTest : SimBase() {
         if (rx.contains("Road speed limits") && rx.contains("set by you") && rx.contains("Hazard reports") && rx.contains("Remove all corrections")) Report.ok("Review page lists the corrected limit and the hazard") else Report.bad("Review: ${rx.take(500)}")
         if (rx.contains("No speed limit set")) Report.ok("Review page has the No speed limit set list") else Report.bad("No-limit list missing: ${rx.take(400)}")
         idle(800); rx = rtxt()
+        var tries = 0
+        while (rx.contains("Checking recent trips") && tries++ < 12) { Thread.sleep(300); idle(300); rx = rtxt() }
         if (rx.contains("No limit") || rx.contains("No gaps") || rx.contains("without a limit")) Report.ok("No-limit list filled from recent trips") else Report.bad("No-limit list not filled: ${rx.takeLast(300)}")
         if (rp.map != null && !rp.map!!.hasRoute() && rp.map!!.pinCount() >= 2) Report.ok("Review map shows ${rp.map!!.pinCount()} pins and no trip route") else Report.bad("Review map: ${rp.map?.pinCount()} route=${rp.map?.hasRoute()}")
         allViews(rp.view).filterIsInstance<android.widget.TextView>().first { it.text.toString() == "Remove" }.performClick(); idle(200)

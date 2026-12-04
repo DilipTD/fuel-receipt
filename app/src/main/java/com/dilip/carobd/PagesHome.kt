@@ -22,6 +22,9 @@ class HomePage(a: MainActivity) : Page(a) {
     private var roadTv: TextView? = null
     private var roadSub: TextView? = null
     private var signView: RoadSignView? = null
+    private var fuelTv: TextView? = null
+    private var rangeTv: TextView? = null
+    private var battTv: TextView? = null
 
     override fun build(): View { box = ui.col(); return ui.scroll(box) }
 
@@ -34,6 +37,10 @@ class HomePage(a: MainActivity) : Page(a) {
         if (ri == null && Prefs.roadAssist) roadTv?.text = "Road AI · " + (if (!RoadAssist.active()) RoadAssist.modeText() else Gps.statusText(a))
         roadSub?.text = if (ri == null) "" else "${RoadAssist.compass(RoadAssist.heading)} · " + Units.sStr(RoadAssist.speedKmh) + (ri.limit?.let { " · limit " + Units.sStr(it.toDouble()) } ?: "")
         carView?.let { it.engineOn = m.engineOn && m.state == ObdManager.State.CONNECTED; it.speedKmh = m.values[0x0D] ?: 0.0 }
+        val conn = m.state == ObdManager.State.CONNECTED
+        fuelTv?.text = ui.f(m.values[0x2F], 0, " %")
+        rangeTv?.text = ui.dist(m.rangeKm(), 0)
+        battTv?.text = if (conn) ui.f(m.batteryV, 1, " V") else "--"
         statusTv?.text = when (m.state) {
             ObdManager.State.CONNECTED -> "Connected · ${m.deviceName}" + if (m.engineOn) " · ${ui.f(m.batteryV, 1, " V")}" else " · ignition off"
             ObdManager.State.CONNECTING -> m.status
@@ -151,6 +158,7 @@ class HomePage(a: MainActivity) : Page(a) {
         val (c4, d4) = ui.stat(Ic.WRENCH, "Next service", Ui.WARN); d4.text = due?.let { if (it.kmLeft != null) Units.dStr(it.kmLeft) else "${it.daysLeft} d" } ?: "--"
         val (c5, d5) = ui.stat(Ic.BELL, "Alerts · 7d", Ui.PINK); d5.text = alertN.toString()
         val (c6, d6) = ui.stat(Ic.BATTERY, "Battery", Ui.ACC); d6.text = if (m.state == ObdManager.State.CONNECTED) ui.f(m.batteryV, 1, " V") else "--"
+        fuelTv = d2; rangeTv = d3; battTv = d6
         c1.setOnClickListener { a.show("Health") }; c4.setOnClickListener { a.show("Maint") }; c5.setOnClickListener { a.show("Alerts") }; c6.setOnClickListener { a.show("Battery") }
         box.addView(ui.row(c1, c2, c3), ui.lp(2)); box.addView(ui.row(c4, c5, c6), ui.lp(8))
 
