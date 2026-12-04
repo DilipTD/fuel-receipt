@@ -33,6 +33,7 @@ struct Trip: Codable, Identifiable {
     var idleS: Double
     var movingS: Double
     var odoStart: Double
+    var score: Int? = nil
 
     var durationS: Double { max(1, end.timeIntervalSince(start)) }
     var avgSpeed: Double { movingS > 0 ? distanceKm / (movingS / 3600) : 0 }

@@ -108,7 +108,7 @@ struct HomeView: View {
                 HStack(spacing: 10) {
                     StatTile(icon: "creditcard.fill", label: "Fuel spend", value: money(spend), color: Theme.violet)
                     StatTile(icon: "clock.fill", label: "Drive time", value: String(format: "%.1f h", hours), color: Theme.orange)
-                    StatTile(icon: "shield.fill", label: "Avg score", value: "--", color: Theme.pink)
+                    StatTile(icon: "shield.fill", label: "Avg score", value: trips.compactMap { $0.score }.isEmpty ? "--" : "\(trips.compactMap { $0.score }.reduce(0, +) / trips.compactMap { $0.score }.count)", color: Theme.pink)
                 }
 
                 SectionTitle(text: "Car status", icon: "shield.fill")
@@ -165,7 +165,7 @@ struct HomeView: View {
         let pts = store.track(t.id)
         return VStack(alignment: .leading, spacing: 8) {
             if pts.count > 1 {
-                RouteMap(points: pts).frame(height: 150).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)).allowsHitTesting(false)
+                RouteMap(points: pts, interactive: false).frame(height: 150).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)).allowsHitTesting(false)
             }
             HStack(alignment: .bottom) {
                 Text(String(format: "%.2f", Units.dist(t.distanceKm))).font(.system(size: 26, weight: .bold)).foregroundColor(Theme.acc)

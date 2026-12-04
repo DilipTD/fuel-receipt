@@ -2,75 +2,119 @@ import SwiftUI
 import MapKit
 import Charts
 
+struct TripRow: View {
+    @EnvironmentObject var store: Store
+    let t: Trip
+    @State private var pts: [TrackPoint] = []
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if pts.count > 1 {
+                RouteMap(points: pts, interactive: false).frame(height: 110).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)).allowsHitTesting(false)
+            }
+            HStack(alignment: .firstTextBaseline) {
+                Text(String(format: "%.2f", Units.dist(t.distanceKm))).font(.system(size: 30, weight: .bold)).foregroundColor(Theme.acc)
+                Text(Units.distLabel).font(.system(size: 18, weight: .bold)).foregroundColor(Theme.dim)
+                Spacer()
+                if let s = t.score { Pill(text: "Score \(s)", color: s >= 80 ? Theme.good : s >= 55 ? Theme.warn : Theme.bad) }
+            }
+            Label("\(t.start.text("HH:mm")) ~ \(t.end.text("HH:mm")) (\(Int(t.durationS / 60)) min)", systemImage: "clock").font(.system(size: 14)).foregroundColor(.white)
+            HStack {
+                Label("Top " + String(format: "%.0f %@", Units.speed(t.maxSpeed), Units.speedLabel), systemImage: "flag").font(.system(size: 13)).foregroundColor(Theme.dim)
+                Spacer()
+                Text((t.kmpl.map { String(format: "%.1f km/L", $0) } ?? "–") + (t.fuelL > 0 ? " · " + store.vehicle.currency + String(format: "%.0f", t.fuelL * store.vehicle.fuelPrice) : ""))
+                    .font(.system(size: 12.5)).foregroundColor(Theme.dim)
+            }
+        }
+        .padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .onAppear { if pts.isEmpty { pts = store.track(t.id) } }
+    }
+}
+
 struct TripsView: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var rec: Recorder
+    @State private var month = "All"
 
+    private var months: [String] {
+        let m = Set(store.trips.map { $0.start.text("yyyy-MM") })
+        return ["All"] + m.sorted(by: >)
+    }
+    private var list: [Trip] { month == "All" ? store.trips : store.trips.filter { $0.start.text("yyyy-MM") == month } }
     private var groups: [(String, [Trip])] {
-        let d = Dictionary(grouping: store.trips) { $0.start.text("yyyy-MM-dd") }
+        let d = Dictionary(grouping: list) { $0.start.text("yyyy-MM-dd") }
         return d.keys.sorted(by: >).map { (d[$0]![0].start.text("EEE, dd MMM"), d[$0]!.sorted { $0.start > $1.start }) }
     }
 
     var body: some View {
+        let km = list.reduce(0) { $0 + $1.distanceKm }
+        let litres = list.reduce(0) { $0 + $1.fuelL }
+        let scores = list.compactMap { $0.score }
         ScrollView {
-            VStack(spacing: 12) {
-                CardBox {
-                    HStack {
-                        sum("Distance", Units.distText(store.trips.reduce(0) { $0 + $1.distanceKm }, 0))
-                        sum("Drives", "\(store.trips.count)")
-                        sum("Economy", store.avgEconomy().map { String(format: "%.1f km/L", $0) } ?? "--")
-                    }
-                    HStack(spacing: 10) {
-                        Button { rec.startManual() } label: { btn("Start", "play.fill", Theme.good) }.disabled(rec.active)
-                        Button { rec.stopManual() } label: { btn("Stop", "stop.fill", Theme.bad) }.disabled(!rec.active)
-                    }
-                    if rec.active { Text("Recording · " + Units.distText(rec.liveKm, 2)).font(.system(size: 13)).foregroundColor(Theme.warn) }
-                    else { Text("Drives start by themselves when the car moves faster than 8 km/h.").font(.system(size: 12)).foregroundColor(Theme.dim) }
+            LazyVStack(spacing: 10) {
+                HStack(spacing: 10) {
+                    StatTile(icon: "point.topleft.down.curvedto.point.bottomright.up", label: "Distance", value: Units.distText(km, 0), color: Theme.acc)
+                    StatTile(icon: "car.fill", label: "Drives", value: "\(list.count)", color: Theme.cyan)
+                    StatTile(icon: "leaf.fill", label: "Economy", value: litres > 0.1 ? String(format: "%.1f km/L", km / litres) : "--", color: Theme.good)
                 }
-                if store.trips.isEmpty {
-                    CardBox { Text("No drives yet. Allow location access and drive – trips are recorded automatically.").foregroundColor(Theme.dim).font(.system(size: 14)) }
+                HStack(spacing: 10) {
+                    StatTile(icon: "clock.fill", label: "Drive time", value: String(format: "%.1f h", list.reduce(0) { $0 + $1.durationS } / 3600), color: Theme.orange)
+                    StatTile(icon: "creditcard.fill", label: "Fuel cost", value: store.vehicle.currency + String(format: "%.0f", litres * store.vehicle.fuelPrice), color: Theme.violet)
+                    StatTile(icon: "shield.fill", label: "Avg score", value: scores.isEmpty ? "--" : "\(scores.reduce(0, +) / scores.count)", color: Theme.pink)
                 }
-                ForEach(groups, id: \.0) { day, list in
+                if months.count > 2 {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(months, id: \.self) { m in
+                                let on = m == month
+                                Text(m == "All" ? "All" : (DateFormatter.monthKey.date(from: m)?.text("MMM yyyy") ?? m)).font(.system(size: 13, weight: on ? .bold : .regular))
+                                    .foregroundColor(on ? .white : Theme.dim).padding(.horizontal, 14).padding(.vertical, 8)
+                                    .background(on ? Theme.acc : Theme.card).clipShape(Capsule()).onTapGesture { month = m }
+                            }
+                        }
+                    }
+                }
+                HStack(spacing: 10) {
+                    Button { rec.startManual() } label: { btn("Start", "play.fill", Theme.good) }.disabled(rec.active)
+                    Button { rec.stopManual() } label: { btn("Stop", "stop.fill", Theme.bad) }.disabled(!rec.active)
+                }
+                if rec.active { Text("Recording · " + Units.distText(rec.liveKm, 2)).font(.system(size: 13)).foregroundColor(Theme.warn).frame(maxWidth: .infinity, alignment: .leading) }
+                else { Text("Drives start by themselves when the car moves faster than 8 km/h.").font(.system(size: 12)).foregroundColor(Theme.dim).frame(maxWidth: .infinity, alignment: .leading) }
+                if list.isEmpty {
+                    HStack(spacing: 12) {
+                        IconBadge(icon: "point.topleft.down.curvedto.point.bottomright.up", color: Theme.acc, size: 40)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("No drives yet").font(.system(size: 15, weight: .bold)).foregroundColor(.white)
+                            Text("Allow location access and drive – trips are recorded automatically").font(.system(size: 12)).foregroundColor(Theme.dim)
+                        }
+                        Spacer()
+                    }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                }
+                ForEach(groups, id: \.0) { day, items in
                     HStack {
                         Text(day).font(.system(size: 18, weight: .bold)).foregroundColor(.white)
                         Spacer()
-                        Text("\(list.count) drives · " + Units.distText(list.reduce(0) { $0 + $1.distanceKm })).font(.system(size: 12)).foregroundColor(Theme.dim)
+                        Text("\(items.count) drives · " + Units.distText(items.reduce(0) { $0 + $1.distanceKm })).font(.system(size: 12)).foregroundColor(Theme.dim)
                     }.padding(.top, 6)
-                    ForEach(list) { t in
-                        NavigationLink { TripDetailView(trip: t) } label: { row(t) }
+                    ForEach(items) { t in
+                        NavigationLink { TripDetailView(trip: t) } label: { TripRow(t: t) }.buttonStyle(.plain)
                     }
                 }
             }.padding(16)
         }
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle("Drives")
-    }
-
-    private func sum(_ t: String, _ v: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(t).font(.system(size: 12)).foregroundColor(Theme.dim)
-            Text(v).font(.system(size: 18, weight: .bold)).foregroundColor(.white)
-        }.frame(maxWidth: .infinity, alignment: .leading)
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func btn(_ t: String, _ icon: String, _ c: Color) -> some View {
         Label(t, systemImage: icon).font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 10)
             .background(c).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
     }
+}
 
-    private func row(_ t: Trip) -> some View {
-        CardBox {
-            HStack(alignment: .firstTextBaseline) {
-                Text(String(format: "%.2f", Units.dist(t.distanceKm))).font(.system(size: 30, weight: .bold)).foregroundColor(Theme.acc)
-                Text(Units.distLabel).font(.system(size: 18, weight: .bold)).foregroundColor(Theme.dim)
-                Spacer()
-                Text((t.kmpl.map { String(format: "%.1f km/L", $0) } ?? "–") + (t.fuelL > 0 ? " · " + store.vehicle.currency + String(format: "%.0f", t.fuelL * store.vehicle.fuelPrice) : ""))
-                    .font(.system(size: 12.5)).foregroundColor(Theme.dim)
-            }
-            Label("\(t.start.text("HH:mm")) ~ \(t.end.text("HH:mm")) (\(Int(t.durationS / 60)) min)", systemImage: "clock").font(.system(size: 14)).foregroundColor(.white)
-            Label("Top " + String(format: "%.0f %@", Units.speed(t.maxSpeed), Units.speedLabel) + " · Odometer " + String(format: "%.0f", Units.dist(t.odoStart)) + " " + Units.distLabel, systemImage: "flag").font(.system(size: 13)).foregroundColor(Theme.dim)
-        }
-    }
+extension DateFormatter {
+    static let monthKey: DateFormatter = { let f = DateFormatter(); f.dateFormat = "yyyy-MM"; return f }()
 }
 
 struct TripDetailView: View {
@@ -81,38 +125,71 @@ struct TripDetailView: View {
     @State private var confirm = false
 
     var body: some View {
+        let events = TripEvents.analyze(points, limit: Double(store.vehicle.speedAlert))
+        let score = trip.score ?? TripEvents.score(events, km: trip.distanceKm)
         ScrollView {
-            VStack(spacing: 12) {
+            VStack(spacing: 10) {
                 Text(trip.start.text("EEE, dd MMM yyyy")).font(.system(size: 26, weight: .bold)).foregroundColor(.white).frame(maxWidth: .infinity, alignment: .leading)
                 if points.count >= 2 {
-                    RouteMap(points: points).frame(height: 300).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    RouteMap(points: points).frame(height: 300).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                     HStack(spacing: 14) {
                         legend("≤ 40", Theme.good); legend("40–80", Theme.warn); legend("> 80", Theme.bad)
                         Spacer()
                     }
+                    NavigationLink { TripReplayView(trip: trip, points: points) } label: {
+                        Label("Driving replay", systemImage: "play.circle.fill").font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 12)
+                            .background(Theme.acc).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
+                }
+                HStack(spacing: 10) {
+                    StatTile(icon: "point.topleft.down.curvedto.point.bottomright.up", label: "Distance", value: Units.distText(trip.distanceKm, 2), color: Theme.acc)
+                    StatTile(icon: "clock.fill", label: "Time", value: "\(Int(trip.durationS / 60)) min", color: Theme.cyan)
+                    StatTile(icon: "shield.fill", label: "Drive score", value: "\(score)", color: score >= 80 ? Theme.good : score >= 55 ? Theme.warn : Theme.bad)
+                }
+                HStack(spacing: 10) {
+                    StatTile(icon: "speedometer", label: "Avg speed", value: String(format: "%.0f %@", Units.speed(trip.avgSpeed), Units.speedLabel), color: Theme.orange)
+                    StatTile(icon: "bolt.fill", label: "Top speed", value: String(format: "%.0f %@", Units.speed(trip.maxSpeed), Units.speedLabel), color: Theme.pink)
+                    StatTile(icon: "leaf.fill", label: "Economy", value: trip.kmpl.map { String(format: "%.1f km/L", $0) } ?? "--", color: Theme.good)
                 }
                 CardBox {
                     row("Departure", trip.start.text("HH:mm"))
                     row("Arrival", trip.end.text("HH:mm"))
-                    row("Time", "\(Int(trip.durationS / 60)) min")
-                    row("Distance", Units.distText(trip.distanceKm, 2))
-                    row("Average speed (moving)", String(format: "%.0f %@", Units.speed(trip.avgSpeed), Units.speedLabel))
-                    row("Top speed", String(format: "%.0f %@", Units.speed(trip.maxSpeed), Units.speedLabel))
                     row("Idle time", "\(Int(trip.idleS / 60)) min")
                     row("Odometer on departure", Units.distText(trip.odoStart, 0))
                     row("Odometer on arrival", Units.distText(trip.odoStart + trip.distanceKm, 0))
-                    if let e = trip.kmpl { row("Economy", String(format: "%.1f km/L", e)) }
                     if trip.fuelL > 0 { row("Fuel (estimated)", String(format: "%.2f L · %@%.0f", trip.fuelL, store.vehicle.currency, trip.fuelL * store.vehicle.fuelPrice)) }
                 }
                 if points.count >= 2 {
+                    SectionTitle(text: "Speed", icon: "chart.xyaxis.line")
                     CardBox {
                         Text("Speed (\(Units.speedLabel))").font(.system(size: 14, weight: .bold)).foregroundColor(.white)
                         Chart {
                             ForEach(Array(points.enumerated()), id: \.offset) { i, p in
-                                LineMark(x: .value("Minutes", (p.t - (points.first?.t ?? 0)) / 60), y: .value("Speed", Units.speed(p.speed)))
-                                    .foregroundStyle(Theme.acc)
+                                LineMark(x: .value("Minutes", (p.t - (points.first?.t ?? 0)) / 60), y: .value("Speed", Units.speed(p.speed))).foregroundStyle(Theme.acc)
                             }
                         }.frame(height: 160)
+                    }
+                    SectionTitle(text: "Events on this drive (\(events.count))", icon: "flag.fill")
+                    if events.isEmpty {
+                        HStack(spacing: 12) {
+                            IconBadge(icon: "checkmark.circle.fill", color: Theme.good, size: 40)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Smooth drive").font(.system(size: 15, weight: .bold)).foregroundColor(.white)
+                                Text("No over-speed, harsh braking or rapid acceleration events.").font(.system(size: 12)).foregroundColor(Theme.dim)
+                            }
+                            Spacer()
+                        }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    }
+                    ForEach(events) { e in
+                        HStack(spacing: 12) {
+                            IconBadge(icon: e.icon, color: e.color, size: 40)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(e.title).font(.system(size: 15, weight: .bold)).foregroundColor(.white)
+                                Text(Date(timeIntervalSince1970: e.t).text("HH:mm:ss") + " · " + (e.kind == 0 ? String(format: "%.0f %@", Units.speed(e.value), Units.speedLabel) : String(format: "%.0f %@/s", Units.speed(e.value), Units.speedLabel)))
+                                    .font(.system(size: 12)).foregroundColor(Theme.dim)
+                            }
+                            Spacer()
+                        }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                     }
                 }
                 HStack(spacing: 10) {
@@ -136,59 +213,5 @@ struct TripDetailView: View {
 
     private func legend(_ t: String, _ c: Color) -> some View {
         HStack(spacing: 5) { Circle().fill(c).frame(width: 9, height: 9); Text(t).font(.system(size: 12)).foregroundColor(Theme.dim) }
-    }
-}
-
-final class SpeedLine: MKPolyline { var color: UIColor = .systemGreen }
-
-/// Route drawn in segments coloured by speed (green slow, orange medium, red fast).
-struct RouteMap: UIViewRepresentable {
-    let points: [TrackPoint]
-
-    func makeUIView(context: Context) -> MKMapView {
-        let m = MKMapView()
-        m.delegate = context.coordinator
-        m.overrideUserInterfaceStyle = .light
-        m.pointOfInterestFilter = .excludingAll
-        return m
-    }
-
-    static func band(_ s: Double) -> Int { s <= 40 ? 0 : s <= 80 ? 1 : 2 }
-    static let colors: [UIColor] = [UIColor(red: 0.18, green: 0.74, blue: 0.52, alpha: 1), UIColor(red: 1, green: 0.70, blue: 0, alpha: 1), UIColor(red: 0.90, green: 0.22, blue: 0.23, alpha: 1)]
-
-    func updateUIView(_ m: MKMapView, context: Context) {
-        guard m.overlays.isEmpty, points.count >= 2 else { return }
-        var i = 0
-        while i < points.count - 1 {
-            let b = RouteMap.band(points[i + 1].speed)
-            var j = i + 1
-            while j < points.count - 1 && RouteMap.band(points[j + 1].speed) == b { j += 1 }
-            var coords = points[i...j].map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
-            let line = SpeedLine(coordinates: &coords, count: coords.count)
-            line.color = RouteMap.colors[b]
-            m.addOverlay(line)
-            i = j
-        }
-        let a = MKPointAnnotation(); a.title = "Dep. " + Date(timeIntervalSince1970: points.first!.t).text("HH:mm")
-        a.coordinate = CLLocationCoordinate2D(latitude: points.first!.lat, longitude: points.first!.lon)
-        let z = MKPointAnnotation(); z.title = "Arr. " + Date(timeIntervalSince1970: points.last!.t).text("HH:mm")
-        z.coordinate = CLLocationCoordinate2D(latitude: points.last!.lat, longitude: points.last!.lon)
-        m.addAnnotations([a, z])
-        var rect = MKMapRect.null
-        for p in points { rect = rect.union(MKMapRect(origin: MKMapPoint(CLLocationCoordinate2D(latitude: p.lat, longitude: p.lon)), size: MKMapSize(width: 0, height: 0))) }
-        m.setVisibleMapRect(rect, edgePadding: UIEdgeInsets(top: 50, left: 40, bottom: 50, right: 40), animated: false)
-    }
-
-    func makeCoordinator() -> Coord { Coord() }
-
-    final class Coord: NSObject, MKMapViewDelegate {
-        func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
-            if let l = overlay as? SpeedLine {
-                let r = MKPolylineRenderer(polyline: l)
-                r.strokeColor = l.color; r.lineWidth = 5; r.lineCap = .round; r.lineJoin = .round
-                return r
-            }
-            return MKOverlayRenderer(overlay: overlay)
-        }
     }
 }

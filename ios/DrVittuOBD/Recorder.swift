@@ -53,7 +53,8 @@ final class Recorder: ObservableObject {
         let end = Date()
         defer { points = []; liveKm = 0 }
         guard km >= 0.3, points.count >= 2 else { return }
-        let t = Trip(start: start, end: end, distanceKm: km, fuelL: fuelL, maxSpeed: maxSpeed, idleS: idleS, movingS: movingS, odoStart: odoStart)
+        let t = Trip(start: start, end: end, distanceKm: km, fuelL: fuelL, maxSpeed: maxSpeed, idleS: idleS, movingS: movingS, odoStart: odoStart,
+                     score: TripEvents.score(TripEvents.analyze(points, limit: Double(store.vehicle.speedAlert)), km: km))
         store.add(trip: t, track: points)
     }
 
