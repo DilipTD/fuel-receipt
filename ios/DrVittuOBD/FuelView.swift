@@ -44,7 +44,34 @@ enum FuelStats {
         return s
     }
 
+    /// Fuelio backup ("## Log" section) or any CSV with columns named Date, Odo (km), Fuel (l), Full, Price (total cost), City / Notes.
+    static func parseNamed(_ text: String) -> [FuelLog]? {
+        let lines = text.components(separatedBy: .newlines)
+        guard let hi = lines.firstIndex(where: { $0.contains("Date") && $0.contains("Odo") && $0.contains("Fuel") }) else { return nil }
+        func cells(_ l: String) -> [String] {
+            var out: [String] = [], cur = "", q = false
+            for ch in l { if ch == "\"" { q.toggle() } else if ch == "," && !q { out.append(cur); cur = "" } else { cur.append(ch) } }
+            out.append(cur); return out.map { $0.trimmingCharacters(in: .whitespaces) }
+        }
+        let h = cells(lines[hi]).map { $0.lowercased() }
+        func col(_ names: [String]) -> Int? { h.firstIndex { c in names.contains { c.hasPrefix($0) } } }
+        guard let cD = col(["date"]), let cO = col(["odo"]), let cF = col(["fuel"]) else { return nil }
+        let cP = col(["price (total", "price", "cost"]), cFull = col(["full"]), cCity = col(["city", "station"])
+        let fmts = ["yyyy-MM-dd HH:mm", "yyyy-MM-dd", "dd-MM-yyyy", "dd/MM/yyyy"].map { f -> DateFormatter in let d = DateFormatter(); d.dateFormat = f; return d }
+        var out: [FuelLog] = []
+        for l in lines.dropFirst(hi + 1) {
+            if l.hasPrefix("##") { break }
+            let c = cells(l)
+            guard c.count > max(cD, cO, cF), let d = fmts.compactMap({ $0.date(from: c[cD]) }).first, let lit = Double(c[cF]), lit > 0 else { continue }
+            let full = cFull.map { c.count > $0 ? c[$0] != "0" : true } ?? true
+            let cost = cP.flatMap { c.count > $0 ? Double(c[$0]) : nil } ?? 0
+            out.append(FuelLog(date: d, odo: Double(c[cO]) ?? 0, litres: lit, cost: cost, full: full, station: cCity.flatMap { c.count > $0 ? c[$0] : nil } ?? ""))
+        }
+        return out
+    }
+
     static func parse(_ text: String) -> [FuelLog] {
+        if let named = parseNamed(text), !named.isEmpty { return named }
         var out: [FuelLog] = []
         let fmts = ["yyyy-MM-dd", "dd-MM-yyyy", "dd/MM/yyyy", "yyyy/MM/dd", "dd.MM.yyyy"].map { f -> DateFormatter in let d = DateFormatter(); d.dateFormat = f; return d }
         for (i, line) in text.components(separatedBy: .newlines).enumerated() where i > 0 && !line.trimmingCharacters(in: .whitespaces).isEmpty {

@@ -164,7 +164,28 @@ final class Store: ObservableObject {
         Units.miles = v.miles
     }
 
-    private static var dir: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0] }
+    /// Folder of the active vehicle (the first vehicle uses the Documents root).
+    static var dir: URL { Garage.dir(Garage.activeId) }
+
+    static func saveRoot<T: Encodable>(_ name: String, _ v: T) {
+        if let d = try? JSONEncoder().encode(v) { try? d.write(to: Garage.root.appendingPathComponent(name + ".json"), options: .atomic) }
+    }
+    static func loadRoot<T: Decodable>(_ name: String) -> T? {
+        guard let d = try? Data(contentsOf: Garage.root.appendingPathComponent(name + ".json")) else { return nil }
+        return try? JSONDecoder().decode(T.self, from: d)
+    }
+
+    /// Loads the drives, fill-ups and service data of the vehicle that is now active in the garage.
+    func reloadForActiveVehicle() {
+        let v: Vehicle = Store.load("vehicle") ?? Vehicle()
+        vehicle = v
+        trips = Store.load("trips") ?? []
+        fuel = Store.load("fuel") ?? []
+        dtcLog = Store.load("dtclog") ?? []
+        maint = Store.load("maint") ?? []
+        records = Store.load("records") ?? []
+        Units.miles = v.miles
+    }
 
     static func save<T: Encodable>(_ name: String, _ v: T) {
         if let d = try? JSONEncoder().encode(v) { try? d.write(to: dir.appendingPathComponent(name + ".json"), options: .atomic) }

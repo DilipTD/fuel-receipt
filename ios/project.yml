@@ -19,7 +19,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.dilip.carobd.ios
         INFOPLIST_FILE: DrVittuOBD/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        DEVELOPMENT_TEAM: "${DRVITTU_TEAM}"
+        DEVELOPMENT_TEAM: KB79VT2X8T
         CODE_SIGN_STYLE: Automatic
     info:
       path: DrVittuOBD/Info.plist

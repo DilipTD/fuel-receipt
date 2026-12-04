@@ -68,6 +68,11 @@ struct DiagView: View {
                 }
                 HStack(spacing: 10) {
                     NavigationLink { HealthView() } label: { small("Health analysis", Theme.good) }
+                    NavigationLink { AiDiagnosisView() } label: { small("AI diagnosis", Theme.violet) }
+                }
+                HStack(spacing: 10) {
+                    NavigationLink { BatteryView() } label: { small("Battery AI", Theme.good) }
+                    NavigationLink { EmissionView() } label: { small("Emission readiness", Theme.cyan) }
                 }
                 if !obd.suiteProgress.isEmpty && obd.busy { Text(obd.suiteProgress).font(.system(size: 13)).foregroundColor(Theme.dim).frame(maxWidth: .infinity, alignment: .leading) }
                 if !obd.uds.isEmpty {

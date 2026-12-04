@@ -21,11 +21,28 @@ struct MoreView: View {
                     ("signpost.right.fill", "Road assistant", Theme.good, AnyView(RoadView())),
                     ("point.topleft.down.curvedto.point.bottomright.up", "Drives", Theme.cyan, AnyView(TripsView())),
                     ("gearshape.fill", "Settings", Theme.violet, AnyView(SettingsView())))
-                HStack(spacing: 10) {
-                    NavigationLink { AboutView() } label: { TileLabel(icon: "info.circle.fill", title: "About", color: Theme.acc) }
-                    Color.clear.frame(maxWidth: .infinity, minHeight: 1)
-                    Color.clear.frame(maxWidth: .infinity, minHeight: 1)
-                }
+                SectionTitle(text: "AI & analysis", icon: "brain.head.profile")
+                row3(
+                    ("brain.head.profile", "AI diagnosis", Theme.violet, AnyView(AiDiagnosisView())),
+                    ("battery.100.bolt", "Battery AI", Theme.good, AnyView(BatteryView())),
+                    ("leaf.fill", "Emission test", Theme.good, AnyView(EmissionView())))
+                row3(
+                    ("gauge.open.with.lines.needle.33percent", "Smart gauges", Theme.cyan, AnyView(SmartGaugesView())),
+                    ("flag.checkered", "Performance", Theme.pink, AnyView(PerformanceView())),
+                    ("bell.badge.fill", "Alerts", Theme.bad, AnyView(AlertsView())))
+                SectionTitle(text: "Garage & tools", icon: "car.2.fill")
+                row3(
+                    ("car.2.fill", "Garage", Theme.acc, AnyView(GarageView())),
+                    ("doc.text.fill", "Documents", Theme.violet, AnyView(DocsView())),
+                    ("map.fill", "Map review", Theme.good, AnyView(MapReviewView())))
+                row3(
+                    ("tablecells", "OBD data", Theme.cyan, AnyView(ObdDataView())),
+                    ("terminal.fill", "Terminal", Theme.dim, AnyView(TerminalView())),
+                    ("camera.viewfinder", "Drive vision", Theme.cyan, AnyView(DriveVisionView())))
+                row3(
+                    ("questionmark.circle.fill", "Help", Theme.warn, AnyView(HelpView())),
+                    ("info.circle.fill", "About", Theme.acc, AnyView(AboutView())),
+                    ("square.and.arrow.down.fill", "Import fuel CSV", Theme.orange, AnyView(FuelView())))
                 Text("Dr. Vittu OBDII Pro\nSoftware developed by Dilip Kumar TD").font(.system(size: 12)).foregroundColor(Theme.dim)
                     .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 14)
             }.padding(16)

@@ -292,9 +292,9 @@ final class RoadAssist: ObservableObject {
     private let synth = AVSpeechSynthesizer()
 
     init() {
-        tiles = Store.load("roadtiles") ?? []
-        mine = Store.load("roadhaz") ?? []
-        let f: [String: Int] = Store.load("roadfix") ?? [:]
+        tiles = Store.loadRoot("roadtiles") ?? []
+        mine = Store.loadRoot("roadhaz") ?? []
+        let f: [String: Int] = Store.loadRoot("roadfix") ?? [:]
         fixes = Dictionary(uniqueKeysWithValues: f.compactMap { k, v in Int64(k).map { ($0, v) } })
         tileCount = tiles.count
     }
@@ -303,14 +303,14 @@ final class RoadAssist: ObservableObject {
 
     func setFix(_ wayId: Int64, _ limit: Int?) {
         if let l = limit { fixes[wayId] = l } else { fixes.removeValue(forKey: wayId) }
-        Store.save("roadfix", Dictionary(uniqueKeysWithValues: fixes.map { (String($0.key), $0.value) }))
+        Store.saveRoot("roadfix", Dictionary(uniqueKeysWithValues: fixes.map { (String($0.key), $0.value) }))
         lastMatch = .distantPast
     }
 
     func report(_ kind: String, _ label: String, photo: String? = nil) {
         guard lat != 0 else { return }
         mine.append(RHaz(id: "m\(Int(Date().timeIntervalSince1970))", kind: kind, lat: lat, lon: lon, label: label, mine: true, photo: photo))
-        Store.save("roadhaz", mine)
+        Store.saveRoot("roadhaz", mine)
     }
 
     /// Limit read from a sign by the camera (kept for about 2 km / 5 minutes, like Android).
@@ -327,7 +327,11 @@ final class RoadAssist: ObservableObject {
         return info?.limit
     }
 
-    func deleteMine(_ id: String) { mine.removeAll { $0.id == id }; Store.save("roadhaz", mine) }
+    var myHazards: [RHaz] { mine }
+    var fixCount: Int { fixes.count }
+    func clearFixes() { fixes = [:]; Store.saveRoot("roadfix", [String: Int]()); objectWillChange.send() }
+
+    func deleteMine(_ id: String) { mine.removeAll { $0.id == id }; Store.saveRoot("roadhaz", mine) }
 
     /// Offline maps: export the downloaded road tiles to a file, or import them on another phone.
     func exportMaps() -> URL? {
@@ -341,7 +345,7 @@ final class RoadAssist: ObservableObject {
         return t.count
     }
 
-    func clearMaps() { tiles = []; tileCount = 0; Store.save("roadtiles", tiles); info = nil }
+    func clearMaps() { tiles = []; tileCount = 0; Store.saveRoot("roadtiles", tiles); info = nil }
 
     private func covered(_ la: Double, _ lo: Double, margin: Double) -> Bool {
         tiles.contains { RoadGeo.meters($0.la, $0.lo, la, lo) < $0.r - margin }
@@ -363,7 +367,7 @@ final class RoadAssist: ObservableObject {
         tiles.append(t)
         if tiles.count > 30 { tiles.removeFirst(tiles.count - 30) }
         tileCount = tiles.count
-        Store.save("roadtiles", tiles)
+        Store.saveRoot("roadtiles", tiles)
         lastMatch = .distantPast
     }
 

@@ -21,6 +21,14 @@ final class OBDManager: ObservableObject {
     @Published var suiteProgress = ""
     @Published var freeze: [String] = []
     @Published var uds: [UdsModule] = []
+    /// Raw bytes of PID 01 (MIL, code count, readiness monitors).
+    @Published var monitorRaw: [UInt8]?
+    /// Recent running voltages (for the battery / charging analysis).
+    var battHist: [Double] = []
+    private var restV: [Double] = []
+    private var lastRpm = 0.0
+    /// Performance timing: poll only vehicle speed, as fast as the adapter allows.
+    var perfMode = false
 
     let ble = BLEManager()
     var link: ELMLink?
@@ -107,13 +115,32 @@ final class OBDManager: ObservableObject {
         var round = 0
         while !Task.isCancelled && state == .connected {
             var batch = fast.filter { supported.contains($0) }
-            for _ in 0..<min(2, slow.count) { batch.append(slow[i % slow.count]); i += 1 }
+            if perfMode { batch = [0x0D] } else { for _ in 0..<min(2, slow.count) { batch.append(slow[i % slow.count]); i += 1 } }
             for p in batch {
                 if Task.isCancelled || busy { break }
                 if let b = await l.pid(p), let v = Pids.decode(p, b) { values[p] = v; fails = 0 } else { fails += 1 }
             }
             round += 1
+            if perfMode { continue }
             if !supported.contains(0x42) && round % 8 == 0, !busy, let v = await l.batteryVolts() { values[0x42] = v }
+            if round % 25 == 1, !busy, let b = await l.pid(0x01), b.count >= 4 { monitorRaw = b; milOn = b[0] & 0x80 != 0 }
+            if round % 40 == 2, !busy {
+                for p in [UInt8(0x30), 0x31, 0x4E, 0x21] where supported.contains(p) { if let b = await l.pid(p), b.count >= 1 { values[p] = b.count >= 2 && p != 0x30 ? Double(Int(b[0]) * 256 + Int(b[1])) : Double(b[0]) } }
+            }
+            if let bv = values[0x42], (values[0x0C] ?? 0) > 450 { battHist.append(bv); if battHist.count > 600 { battHist.removeFirst(battHist.count - 600) } }
+            // engine off: watch the adapter voltage closely so the start (crank) dip can be recorded
+            let rpmNow = values[0x0C] ?? 0
+            if rpmNow < 100, !busy, let v = await l.batteryVolts() {
+                restV.append(v); if restV.count > 40 { restV.removeFirst(restV.count - 40) }
+            } else if lastRpm < 100, rpmNow > 350, restV.count >= 3 {
+                let sorted = restV.sorted()
+                let rest = sorted[sorted.count * 3 / 4]
+                let minV = sorted.first ?? rest
+                if rest - minV > 0.3 { BatteryAi.recordCrank(min: minV, rest: rest) }
+                restV = []
+            }
+            lastRpm = rpmNow
+            AlertCenter.shared.check(self)
             if busy { try? await Task.sleep(nanoseconds: 300_000_000) }
             if fails >= 12 { lost(); return }
         }
@@ -181,6 +208,16 @@ final class OBDManager: ObservableObject {
         try? await Task.sleep(nanoseconds: 700_000_000)
         let x = await link.clearCodes(), y = await link.udsClear(header: "7E0"), z = await link.udsClear(header: "7E1")
         return "OBD clear: \(x ? "ok" : "no reply") · Engine: \(y ? "ok" : "no reply") · Gearbox: \(z ? "ok" : "no reply")"
+    }
+
+    /// Terminal: send any AT / OBD command and return the raw answer.
+    func raw(_ cmd: String) async -> String {
+        guard let link, connected else { return "Not connected" }
+        while busy { try? await Task.sleep(nanoseconds: 200_000_000) }
+        busy = true; defer { busy = false }
+        try? await Task.sleep(nanoseconds: 400_000_000)
+        let r = await link.send(cmd, timeout: 5)
+        return r.replacingOccurrences(of: ">", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     func readFreezeFrame() async {

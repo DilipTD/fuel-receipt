@@ -42,6 +42,17 @@ struct CodeDetailView: View {
                 }
                 SectionTitle(text: "What it means", icon: "info.circle.fill")
                 CardBox { Text(meaning(sev)).font(.system(size: 14)).foregroundColor(.white) }
+                if let rep = SmartAi.analyze([code], obd: obd, store: store).first {
+                    SectionTitle(text: "AI ranked causes", icon: "brain.head.profile")
+                    ForEach(rep.causes.prefix(4)) { c in
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack { Text(c.name).font(.system(size: 14, weight: .semibold)).foregroundColor(.white); Spacer(); Text("\(c.prob) %").bold().foregroundColor(Theme.acc) }
+                            if let w = c.why { Text("Why: " + w).font(.system(size: 11)).foregroundColor(Theme.warn) }
+                            ForEach(Array(c.steps.enumerated()), id: \.offset) { i, st in Text("\(i + 1). \(st)").font(.system(size: 12)).foregroundColor(Theme.dim) }
+                            if !c.parts.isEmpty { Text("Parts: \(c.parts) · \(c.diy ? "DIY possible" : "workshop")").font(.system(size: 11)).foregroundColor(Theme.dim) }
+                        }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 14))
+                    }
+                }
                 SectionTitle(text: "Likely causes & checks", icon: "wrench.and.screwdriver.fill")
                 CardBox {
                     ForEach(causes, id: \.self) { s in
