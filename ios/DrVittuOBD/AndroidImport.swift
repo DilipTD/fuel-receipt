@@ -73,15 +73,24 @@ enum AndroidImport {
         if let d = try? JSONEncoder().encode(v) { try? d.write(to: dir.appendingPathComponent(name + ".json"), options: .atomic) }
     }
 
-    @MainActor static func run(_ fileData: Data) -> Result? {
-        let files = unzip(fileData)
-        guard let dbData = files["carobd.db"] else { return nil }
+    struct Failure: Error { let message: String }
+
+    @MainActor static func run(_ fileData: Data) -> Swift.Result<Result, Failure> {
+        let legacy = fileData.prefix(15) == Data("SQLite format 3".utf8)
+        let files = legacy ? ["carobd.db": fileData] : unzip(fileData)
+        if files.isEmpty { return .failure(Failure(message: "The file is not a readable zip. Make the backup again in the Android app (Settings → Backup) and send the .carobd file without changing it.")) }
+        guard let dbData = files["carobd.db"], dbData.count >= 100 else {
+            return .failure(Failure(message: "The backup has no database inside (found: \(files.keys.sorted().prefix(6).joined(separator: ", "))). Make a new backup in the Android app."))
+        }
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("android_import.db")
-        try? FileManager.default.removeItem(at: tmp)
-        guard (try? dbData.write(to: tmp)) != nil else { return nil }
+        for ext in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(at: URL(fileURLWithPath: tmp.path + ext)) }
+        guard (try? dbData.write(to: tmp)) != nil else { return .failure(Failure(message: "Could not write a temporary file on the iPhone.")) }
         var db: OpaquePointer?
-        guard sqlite3_open_v2(tmp.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else { return nil }
+        guard sqlite3_open_v2(tmp.path, &db, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK else { return .failure(Failure(message: "The database inside the backup could not be opened.")) }
         defer { sqlite3_close(db) }
+        if rows(db, "SELECT name FROM sqlite_master WHERE type='table' AND name='vehicles'").isEmpty {
+            return .failure(Failure(message: "The database inside the backup has no vehicles table."))
+        }
 
         // receipts and document files keep their names
         for (name, data) in files where name.hasPrefix("receipts/") || name.hasPrefix("docs/") {
@@ -92,7 +101,7 @@ enum AndroidImport {
         var res = Result()
         let store = Store.shared
         var cars = Garage.list()
-        let activeEmpty = store.trips.isEmpty && store.fuel.isEmpty
+        let activeEmpty = store.trips.isEmpty && store.fuel.isEmpty && store.records.isEmpty
         for (vi, vr) in rows(db, "SELECT id, data FROM vehicles ORDER BY id").enumerated() {
             let vid = int(vr["id"]), o = json(vr["data"])
             var v = Vehicle()
@@ -136,10 +145,14 @@ enum AndroidImport {
                      expiry: int($0["expiry"]) > 0 ? date($0["expiry"]) : nil, photo: str($0["file"]).isEmpty ? nil : (str($0["file"]) as NSString).lastPathComponent, note: str($0["note"]))
             }
 
-            if vi == 0 && activeEmpty {
+            if vi == 0 && (activeEmpty || v.name.lowercased() == store.vehicle.name.lowercased()) {
                 store.vehicle = v
                 for (id, pts) in tracks where pts.count > 1 { Store.save("track_" + id.uuidString, pts) }
-                store.trips = trips; store.fuel = fuel; store.records = recs; store.dtcLog = codes
+                func merge<T>(_ old: [T], _ new: [T], _ key: (T) -> String) -> [T] { let k = Set(old.map(key)); return old + new.filter { !k.contains(key($0)) } }
+                store.trips = merge(store.trips, trips) { "\($0.start.timeIntervalSince1970)" }.sorted { $0.start > $1.start }
+                store.fuel = merge(store.fuel, fuel) { "\($0.date.timeIntervalSince1970)-\($0.litres)" }
+                store.records = merge(store.records, recs) { "\($0.name)-\($0.date.timeIntervalSince1970)" }
+                store.dtcLog = merge(store.dtcLog, codes) { "\($0.code)-\($0.date.timeIntervalSince1970)" }
                 store.maint = maint.isEmpty ? store.maint : maint
                 Docs.save(docs)
                 if let i = cars.firstIndex(where: { $0.id == Garage.activeId }) { cars[i].name = v.name }
@@ -162,6 +175,6 @@ enum AndroidImport {
         for f in rows(db, "SELECT way, lim FROM limit_fix") { fx[int(f["way"])] = Int(int(f["lim"])) }
         RoadAssist.shared.importUserData(hazards: hz, fixes: fx)
         res.hazards = hz.count
-        return res
+        return .success(res)
     }
 }
