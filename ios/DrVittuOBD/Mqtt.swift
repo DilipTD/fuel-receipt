@@ -18,14 +18,14 @@ final class MqttConn: @unchecked Sendable {
     }
 
     func open() async throws {
+        let once = Once()
         try await withCheckedThrowingContinuation { (k: CheckedContinuation<Void, Error>) in
-            var done = false
             c.stateUpdateHandler = { [weak self] st in
                 switch st {
-                case .ready: if !done { done = true; k.resume() }; self?.receiveLoop()
-                case .failed(let e): if !done { done = true; k.resume(throwing: e) }; self?.markClosed()
-                case .cancelled: if !done { done = true; k.resume(throwing: URLError(.cancelled)) }; self?.markClosed()
-                case .waiting(let e): if !done { done = true; k.resume(throwing: e); self?.c.cancel() }
+                case .ready: if once.fire() { k.resume() }; self?.receiveLoop()
+                case .failed(let e): if once.fire() { k.resume(throwing: e) }; self?.markClosed()
+                case .cancelled: if once.fire() { k.resume(throwing: URLError(.cancelled)) }; self?.markClosed()
+                case .waiting(let e): if once.fire() { k.resume(throwing: e); self?.c.cancel() }
                 default: break
                 }
             }
@@ -472,4 +472,11 @@ struct HAEnt {
     init(_ kind: String, _ key: String, _ name: String, _ unit: String?, _ dc: String?, _ icon: String?, _ sc: String?, _ diag: Bool, _ expire: Bool) {
         self.kind = kind; self.key = key; self.name = name; self.unit = unit; self.dc = dc; self.icon = icon; self.sc = sc; self.diag = diag; self.expire = expire
     }
+}
+
+/// Thread-safe "only the first call wins" flag.
+final class Once: @unchecked Sendable {
+    private let lock = NSLock()
+    private var done = false
+    func fire() -> Bool { lock.lock(); defer { lock.unlock() }; if done { return false }; done = true; return true }
 }
