@@ -20,6 +20,7 @@ final class OBDManager: ObservableObject {
     @Published var suiteTime: Date?
     @Published var suiteProgress = ""
     @Published var freeze: [String] = []
+    @Published var uds: [(module: String, header: String, status: String, codes: [ELMLink.UdsCode])] = []
 
     let ble = BLEManager()
     var link: ELMLink?
@@ -156,6 +157,30 @@ final class OBDManager: ObservableObject {
         }
         suite.sort { a, b in (DiagSuite.tests.firstIndex { $0.id == a.id } ?? 0) < (DiagSuite.tests.firstIndex { $0.id == b.id } ?? 0) }
         suiteTime = Date()
+    }
+
+    /// Deep scan: UDS 19 02 FF to the engine, gearbox and other modules at 7E0–7E7.
+    func deepScan() async {
+        guard let link, connected, !busy else { return }
+        busy = true; uds = []
+        try? await Task.sleep(nanoseconds: 700_000_000)
+        let targets = [("7E0", "Engine ECU"), ("7E1", "Transmission (TCU)"), ("7E2", "Module 7E2"), ("7E3", "Module 7E3"),
+                       ("7E4", "Module 7E4"), ("7E5", "Module 7E5"), ("7E6", "Module 7E6"), ("7E7", "Module 7E7")]
+        for (h, name) in targets {
+            suiteProgress = "Scanning \(name)…"
+            let (codes, st) = await link.udsDtcs(header: h)
+            uds.append((name, h, st == "ok" ? "\(codes.count) code(s)" : st, codes))
+            if !codes.isEmpty { Store.shared.logCodes(codes.map { $0.code }) }
+        }
+        suiteProgress = ""; busy = false
+    }
+
+    func clearModules() async -> String {
+        guard let link, connected, !busy else { return "Not connected" }
+        busy = true; defer { busy = false }
+        try? await Task.sleep(nanoseconds: 700_000_000)
+        let x = await link.clearCodes(), y = await link.udsClear(header: "7E0"), z = await link.udsClear(header: "7E1")
+        return "OBD clear: \(x ? "ok" : "no reply") · Engine: \(y ? "ok" : "no reply") · Gearbox: \(z ? "ok" : "no reply")"
     }
 
     func readFreezeFrame() async {

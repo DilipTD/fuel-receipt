@@ -61,6 +61,54 @@ enum RoadGeo {
     }
     static func angDiff(_ a: Double, _ b: Double) -> Double { abs((a - b + 540).truncatingRemainder(dividingBy: 360) - 180) }
 
+    /// Sharp bend on the road ahead: (lat, lon, distance m, advised km/h).
+    static func curve(_ w: RWay, _ la: Double, _ lo: Double, _ hd: Double) -> (Double, Double, Double, Int)? {
+        let n = w.pts.count / 2
+        guard n >= 3 else { return nil }
+        let k = cos(la * .pi / 180)
+        var bk = -1, bd = 1e9, bb = 0.0
+        for i in 0..<(n - 1) {
+            let ax = (w.pts[2 * i + 1] - lo) * 111_320 * k, ay = (w.pts[2 * i] - la) * 110_540
+            let bx = (w.pts[2 * i + 3] - lo) * 111_320 * k, by = (w.pts[2 * i + 2] - la) * 110_540
+            let dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy
+            let t = l2 > 0 ? max(0, min(1, -(ax * dx + ay * dy) / l2)) : 0
+            let d = ((ax + t * dx) * (ax + t * dx) + (ay + t * dy) * (ay + t * dy)).squareRoot()
+            if d < bd { bd = d; bk = i; bb = bearing(w.pts[2 * i], w.pts[2 * i + 1], w.pts[2 * i + 2], w.pts[2 * i + 3]) }
+        }
+        guard bk >= 0, bd <= 40 else { return nil }
+        let fwd = angDiff(bb, hd) < 90
+        if !fwd && w.oneway { return nil }
+        let idx: [Int] = fwd ? Array((bk + 1)..<n) : Array((0...bk).reversed())
+        var pLa = la, pLo = lo, cum = 0.0
+        var cums: [Double] = [], brs: [Double] = [], vLa: [Double] = [], vLo: [Double] = []
+        for i in idx {
+            let la2 = w.pts[2 * i], lo2 = w.pts[2 * i + 1]
+            let seg = meters(pLa, pLo, la2, lo2)
+            if seg < 4 { continue }
+            cums.append(cum); brs.append(bearing(pLa, pLo, la2, lo2)); vLa.append(pLa); vLo.append(pLo)
+            cum += seg; pLa = la2; pLo = lo2
+            if cum > 240 { break }
+        }
+        guard brs.count >= 2 else { return nil }
+        var vPos: [Double] = [], vTurn: [Double] = []
+        for i in 0..<(brs.count - 1) {
+            vPos.append(cums[i + 1])
+            vTurn.append((brs[i + 1] - brs[i] + 540).truncatingRemainder(dividingBy: 360) - 180)
+        }
+        var maxChg = 0.0, bi = -1
+        for i in vPos.indices {
+            var sum = 0.0
+            for j in i..<vPos.count {
+                if vPos[j] - vPos[i] > 60 { break }
+                sum += vTurn[j]
+                if abs(sum) > maxChg { maxChg = abs(sum); bi = i }
+            }
+        }
+        guard maxChg >= 55, bi >= 0, vPos[bi] >= 25, bi + 1 < vLa.count else { return nil }
+        let adv = maxChg < 70 ? 40 : maxChg < 100 ? 30 : 20
+        return (vLa[bi + 1], vLo[bi + 1], vPos[bi] - 10, adv)
+    }
+
     /// Distance (m) from the point to the road and the bearing of the nearest piece of it.
     static func nearest(_ w: RWay, _ la: Double, _ lo: Double) -> (d: Double, brg: Double) {
         var best = Double.greatestFiniteMagnitude, brg = 0.0
@@ -206,6 +254,8 @@ final class RoadAssist: ObservableObject {
     @Published var mine: [RHaz] = []
 
     var enabled: Bool { get { UserDefaults.standard.object(forKey: "roadOn") as? Bool ?? true } set { UserDefaults.standard.set(newValue, forKey: "roadOn"); objectWillChange.send() } }
+    private var curveAhead: (Double, Double, Double, Int)?
+    var curvesOn: Bool { get { UserDefaults.standard.object(forKey: "roadCurves") as? Bool ?? true } set { UserDefaults.standard.set(newValue, forKey: "roadCurves"); objectWillChange.send() } }
     var voice: Bool { get { UserDefaults.standard.object(forKey: "roadVoice") as? Bool ?? true } set { UserDefaults.standard.set(newValue, forKey: "roadVoice"); objectWillChange.send() } }
 
     private(set) var tiles: [RTile] = []
@@ -276,7 +326,9 @@ final class RoadAssist: ObservableObject {
         if !covered(lat, lon, margin: 300) { Task { await fetchTile(lat, lon) } }
         guard now.timeIntervalSince(lastMatch) >= 1 else { return }
         lastMatch = now
+        curveAhead = nil
         if let w = RoadGeo.match(tiles, lat, lon, speedKmh > 4 ? heading : nil) {
+            if curvesOn, speedKmh >= 15, !w.hw.contains("link"), let c = RoadGeo.curve(w, lat, lon, heading) { curveAhead = (c.0, c.1, c.2, c.3) }
             let (lim, est, basis) = RoadGeo.limit(w, lat, lon, fixes: fixes)
             info = RoadInfo(wayId: w.id, road: w.name, ref: w.ref, hw: w.hw, limit: lim, estimated: est, basis: basis)
             status = "Road matched"
@@ -292,6 +344,12 @@ final class RoadAssist: ObservableObject {
         var out: [AheadHaz] = []
         let all = tiles.filter { RoadGeo.meters($0.la, $0.lo, lat, lon) < $0.r }.flatMap { $0.hz } + mine
         var seen = Set<String>()
+        if let c = curveAhead {
+            let id = String(format: "curve_%.4f_%.4f", c.0, c.1)
+            out.append(AheadHaz(haz: RHaz(id: id, kind: "curve", lat: c.0, lon: c.1, label: "Sharp curve · ease to \(c.3)"), dist: c.2))
+            if c.2 < 200, speed > Double(c.3) + 5, announced.insert(id).inserted { alerts += 1; say("Sharp curve ahead, ease to \(c.3)") }
+            seen.insert(id)
+        }
         for h in all where seen.insert(h.id).inserted {
             let d = RoadGeo.meters(lat, lon, h.lat, h.lon)
             if d > 700 { continue }

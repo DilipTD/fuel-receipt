@@ -41,7 +41,14 @@ struct RoadView: View {
     ]
 
     private func icon(_ k: String) -> (String, Color) {
-        kinds.first { $0.0 == k }.map { ($0.2, $0.3) } ?? (k == "school" ? ("graduationcap.fill", Theme.warn) : k == "hospital" ? ("cross.fill", Theme.bad) : k == "toll" ? ("indianrupeesign.circle.fill", Theme.violet) : ("exclamationmark.triangle.fill", Theme.warn))
+        if let x = kinds.first(where: { $0.0 == k }) { return (x.2, x.3) }
+        switch k {
+        case "school": return ("graduationcap.fill", Theme.warn)
+        case "hospital": return ("cross.fill", Theme.bad)
+        case "toll": return ("indianrupeesign.circle.fill", Theme.violet)
+        case "curve": return ("arrow.turn.up.right", Theme.orange)
+        default: return ("exclamationmark.triangle.fill", Theme.warn)
+        }
     }
 
     var body: some View {
@@ -129,6 +136,8 @@ struct RoadView: View {
                     Toggle("Road assistant", isOn: Binding(get: { road.enabled }, set: { road.enabled = $0 })).padding(12)
                     Divider().background(Color.white.opacity(0.1))
                     Toggle("Spoken alerts", isOn: Binding(get: { road.voice }, set: { road.voice = $0 })).padding(12)
+                    Divider().background(Color.white.opacity(0.1))
+                    Toggle("Sharp curve warnings", isOn: Binding(get: { road.curvesOn }, set: { road.curvesOn = $0 })).padding(12)
                 }.background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous)).foregroundColor(.white).tint(Theme.acc)
                 HStack(spacing: 10) {
                     Button { road.downloadHere() } label: { small(road.fetching ? "Downloading…" : "Download this area", Theme.acc) }.disabled(road.fetching)

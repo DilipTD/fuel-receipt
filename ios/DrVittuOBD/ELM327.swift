@@ -136,6 +136,45 @@ final class ELMLink: @unchecked Sendable {
         return String(format: "%@%d%X%X%X", letter, Int((a >> 4) & 3), Int(a & 0xF), Int(b >> 4), Int(b & 0xF))
     }
 
+    /// Physical request to one module (11-bit CAN). Returns the assembled response bytes of the first answer.
+    func request(_ cmd: String, header: String, timeout: Double = 4) async -> [UInt8] {
+        _ = await send("ATSH" + header)
+        let r = await send(cmd, timeout: timeout)
+        _ = await send("ATSH7DF")
+        var out: [UInt8] = []
+        var multi = false
+        for l in lines(r) {
+            if l.contains("NODATA") || l.contains("ERROR") || l.contains("?") || l.contains("STOPPED") { continue }
+            if let c = l.firstIndex(of: ":") { multi = true; out += ELMLink.bytes(String(l[l.index(after: c)...])); continue }
+            if !multi && l.count == 3 { multi = true; continue }      // ISO-TP length line
+            if !multi && out.isEmpty { out = ELMLink.bytes(l) }
+        }
+        return out
+    }
+
+    struct UdsCode { let code: String; let status: String }
+
+    /// UDS ReadDTCInformation 19 02 FF: manufacturer codes stored inside one module.
+    func udsDtcs(header: String) async -> ([UdsCode], String) {
+        guard canProtocol else { return ([], "needs a CAN bus") }
+        let d = await request("1902FF", header: header)
+        guard let f = d.first else { return ([], "no reply") }
+        if f == 0x7F { return ([], String(format: "not supported (NRC %02X)", d.count > 2 ? d[2] : 0)) }
+        guard f == 0x59 else { return ([], "no reply") }
+        var out: [UdsCode] = [], i = 3
+        while i + 3 < d.count {
+            let a = d[i], b = d[i + 1], ftb = d[i + 2], st = d[i + 3]; i += 4
+            if a == 0 && b == 0 { continue }
+            var s: [String] = []
+            if st & 0x01 != 0 { s.append("active") }; if st & 0x04 != 0 { s.append("pending") }
+            if st & 0x08 != 0 { s.append("confirmed") }; if st & 0x80 != 0 { s.append("MIL") }
+            out.append(UdsCode(code: ELMLink.dtcText(a, b), status: String(format: "FTB %02X · ", ftb) + (s.isEmpty ? "history" : s.joined(separator: ", "))))
+        }
+        return (out, "ok")
+    }
+
+    func udsClear(header: String) async -> Bool { (await request("14FFFFFF", header: header)).first == 0x54 }
+
     func clearCodes() async -> Bool {
         let r = await send("04", timeout: 5)
         return r.uppercased().contains("44")

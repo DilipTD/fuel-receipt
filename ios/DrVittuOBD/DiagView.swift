@@ -63,8 +63,34 @@ struct DiagView: View {
                     Button { showHistory = true } label: { small("Code history", Theme.card) }
                 }
                 HStack(spacing: 10) {
+                    Button { Task { await obd.deepScan() } } label: { small("Deep scan (UDS)", Theme.violet) }.disabled(!obd.connected || obd.busy)
                     Button { Task { await obd.readFreezeFrame(); showFreeze = true } } label: { small("Freeze frame", Theme.acc) }.disabled(!obd.connected || obd.busy)
+                }
+                HStack(spacing: 10) {
                     NavigationLink { HealthView() } label: { small("Health analysis", Theme.good) }
+                }
+                if !obd.suiteProgress.isEmpty && obd.busy { Text(obd.suiteProgress).font(.system(size: 13)).foregroundColor(Theme.dim).frame(maxWidth: .infinity, alignment: .leading) }
+                if !obd.uds.isEmpty {
+                    SectionTitle(text: "Deep scan – modules", icon: "cpu.fill")
+                    ForEach(obd.uds, id: \.header) { m in
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                IconBadge(icon: m.codes.isEmpty ? "checkmark.circle.fill" : "exclamationmark.triangle.fill", color: m.codes.isEmpty ? (m.status.hasPrefix("0") ? Theme.good : Theme.dim) : Theme.warn, size: 36)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text("\(m.module) (\(m.header))").font(.system(size: 14, weight: .bold)).foregroundColor(.white)
+                                    Text(m.status).font(.system(size: 12)).foregroundColor(Theme.dim)
+                                }
+                                Spacer()
+                            }
+                            ForEach(m.codes, id: \.code) { c in
+                                NavigationLink { CodeDetailView(code: c.code) } label: {
+                                    HStack { Text(c.code).font(.system(size: 14, weight: .bold, design: .monospaced)).foregroundColor(Theme.warn); Text(DtcDb.describe(c.code)).font(.system(size: 12)).foregroundColor(.white).lineLimit(2); Spacer(); Image(systemName: "chevron.right").foregroundColor(Theme.dim) }
+                                }.buttonStyle(.plain)
+                                Text(c.status).font(.system(size: 11)).foregroundColor(Theme.dim)
+                            }
+                        }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    }
+                    Text("FTB = failure-type byte. 'history' = stored but not failing now. ABS, airbag and body modules on many cars use other addresses.").font(.system(size: 11)).foregroundColor(Theme.dim)
                 }
                 HStack(spacing: 10) {
                     Button { Task { await obd.scanCodes() } } label: { small("Read DTCs", Theme.acc) }.disabled(!obd.connected || obd.busy)
@@ -92,6 +118,7 @@ struct DiagView: View {
             Button("Clear codes", role: .destructive) {
                 Task { let ok = await obd.clearCodes(); message = ok ? "Codes cleared. If the fault is still there they will return." : "The car did not confirm – try again with the ignition on." }
             }
+            Button("Clear OBD + engine & gearbox modules (UDS)", role: .destructive) { Task { message = await obd.clearModules(); obd.uds = [] } }
         }
         .sheet(item: $pdf) { ShareSheet(items: [$0.url]) }
         .alert("Analyze a code", isPresented: $showCode) {
