@@ -85,7 +85,8 @@ struct CarHealthView: View {
 
     var body: some View {
         GeometryReader { g in
-            let w = g.size.width, h = g.size.height
+            let w = g.size.width
+            let h = g.size.height
             ZStack {
                 Image("car_xray").resizable().scaledToFill().frame(width: w, height: h).clipped()
                 Color.black.opacity(0.24)

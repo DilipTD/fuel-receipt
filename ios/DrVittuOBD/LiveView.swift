@@ -38,7 +38,8 @@ struct SparkLine: View {
     let color: Color
     var body: some View {
         GeometryReader { g in
-            let lo = data.min() ?? 0, hi = data.max() ?? 1
+            let lo = data.min() ?? 0
+            let hi = data.max() ?? 1
             let span = max(hi - lo, 0.0001)
             Path { p in
                 for (i, v) in data.enumerated() {

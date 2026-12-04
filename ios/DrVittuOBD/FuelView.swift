@@ -197,7 +197,8 @@ struct FuelView: View {
 
     @ViewBuilder private func stats(_ info: [FillInfo]) -> some View {
         let econ = info.compactMap { $0.econ }
-        let litres = info.reduce(0) { $0 + $1.log.litres }, spent = info.reduce(0) { $0 + $1.log.cost }
+        let litres = info.reduce(0) { $0 + $1.log.litres }
+        let spent = info.reduce(0) { $0 + $1.log.cost }
         let km = info.reduce(0) { $0 + $1.sinceKm }
         let withKm = info.filter { $0.sinceKm > 0 && $0.log.cost > 0 }
         let costKm = withKm.reduce(0) { $0 + $1.log.cost } / max(withKm.reduce(0) { $0 + $1.sinceKm }, 1)
