@@ -103,6 +103,7 @@ struct RoadView: View {
                 }
 
                 SectionTitle(text: "Report a hazard here", icon: "megaphone.fill")
+                VoiceButton()
                 let cols = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
                 LazyVGrid(columns: cols, spacing: 10) {
                     ForEach(kinds, id: \.0) { k in

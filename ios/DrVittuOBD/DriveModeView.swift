@@ -53,6 +53,7 @@ struct DriveModeView: View {
                 Spacer()
                 Text(obd.connected ? "Connected" : "Not connected").font(.system(size: 13, weight: .semibold)).foregroundColor(obd.connected ? Theme.cyan : Theme.warn)
                 Spacer()
+                VoiceButton(compact: true)
                 Button("Exit") { dismiss() }.font(.system(size: 14, weight: .bold)).padding(.horizontal, 16).padding(.vertical, 8)
                     .background(Theme.card).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 10))
             }

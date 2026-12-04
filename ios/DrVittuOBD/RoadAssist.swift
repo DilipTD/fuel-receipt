@@ -261,6 +261,7 @@ final class RoadAssist: ObservableObject {
     private(set) var tiles: [RTile] = []
     private(set) var fixes: [Int64: Int] = [:]
     private var lat = 0.0, lon = 0.0
+    var hasFix: Bool { lat != 0 }
     private var lastMatch = Date.distantPast, lastFetch = Date.distantPast, lastTick = Date()
     private var announced = Set<String>()
     private var lastOver = Date.distantPast
@@ -364,7 +365,7 @@ final class RoadAssist: ObservableObject {
         if announced.count > 400 { announced.removeAll() }
     }
 
-    private func say(_ s: String) {
+    func say(_ s: String) {
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         guard voice else { return }
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .voicePrompt, options: [.duckOthers])

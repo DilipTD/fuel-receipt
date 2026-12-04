@@ -74,20 +74,12 @@ struct HomeView: View {
 
                 // vehicle header card
                 Button { if obd.connected { obd.disconnect() } else { showConnect = true } } label: {
-                    HStack(spacing: 12) {
-                        IconBadge(icon: "car.fill", color: Theme.acc)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(store.vehicle.name).font(.system(size: 17, weight: .bold)).foregroundColor(.white)
-                            Text(obd.connected ? "Connected · " + obd.adapterName : obd.state == .connecting ? obd.status : "Tap to connect to the adapter")
-                                .font(.system(size: 12)).foregroundColor(obd.connected ? Theme.good : Theme.dim).lineLimit(1)
-                            Text(Units.distText(store.vehicle.odoKm, 0) + " · " + (store.vehicle.diesel ? "Diesel" : "Petrol"))
-                                .font(.system(size: 12)).foregroundColor(Theme.dim)
-                        }
-                        Spacer()
-                        Image(systemName: obd.connected ? "bolt.horizontal.circle.fill" : "link.circle.fill")
-                            .font(.system(size: 26)).foregroundColor(obd.connected ? Theme.good : Theme.acc)
-                    }
-                    .padding(14).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    CarHeroView(state: obd.connected ? (obd.engineOn ? 2 : 3) : obd.state == .connecting ? 1 : 0,
+                                title: store.vehicle.name,
+                                subtitle: obd.connected ? (obd.engineOn ? "Connected · " + obd.adapterName : "Connected · ignition on, engine off") : obd.state == .connecting ? obd.status : "Offline · tap to connect to the adapter",
+                                speed: obd.speed ?? rec.liveSpeed,
+                                linkIcon: obd.connected ? "bolt.horizontal.fill" : "dot.radiowaves.left.and.right",
+                                chips: [("speedometer", Units.distText(store.vehicle.odoKm, 0)), ("fuelpump.fill", store.vehicle.diesel ? "Diesel" : "Petrol")])
                 }.buttonStyle(.plain)
 
                 // live speed / rpm
