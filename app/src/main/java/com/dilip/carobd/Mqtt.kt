@@ -139,7 +139,7 @@ object Mqtt {
     private fun sleepMs(ms: Long) { synchronized(lock) { try { lock.wait(ms) } catch (_: InterruptedException) {} } }
 
     private fun newClient() = MqttClient(Prefs.mqttHost.trim(), Prefs.mqttPort, Prefs.mqttTls, Prefs.mqttUser, Prefs.mqttPass,
-        "carobd-" + Integer.toHexString((Prefs.mqttHost + deviceId()).hashCode()) + "-" + (System.nanoTime() % 1000), base() + "/availability")
+        "carobd-" + Prefs.dashToken.take(10) + "-" + deviceId() + "-" + (System.nanoTime() % 1000), base() + "/availability")
 
     /** Quick check used by the "Test connection" button. */
     fun test(cb: (String) -> Unit) {
@@ -176,7 +176,11 @@ object Mqtt {
         return out.filterValues { it != null }.mapValues { it.value!! }
     }
 
+    /** Free public brokers are shared by everyone: Home Assistant discovery there would publish your secret topic and collide with other users. */
+    fun isPublicBroker(): Boolean { val h = Prefs.mqttHost.trim().lowercase(); return listOf("broker.emqx.io", "broker.hivemq.com", "test.mosquitto.org", "mqtt.eclipseprojects.io").any { h == it } }
+
     private fun discovery(c: MqttClient) {
+        if (isPublicBroker()) return
         val veh = ObdManager.vehicle; val id = deviceId(); val b = base(); val disc = Prefs.mqttDisc.trim().trim('/').ifEmpty { "homeassistant" }
         val dev = JSONObject().put("identifiers", JSONArray().put(id)).put("name", veh.name.ifBlank { "Car" })
             .put("manufacturer", veh.make.ifBlank { "Dr. Vittu OBDII Pro" }).put("model", veh.model.ifBlank { "OBD-II vehicle" }).put("sw_version", AppInfo.VERSION)
