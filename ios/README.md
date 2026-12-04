@@ -1,7 +1,7 @@
 # Dr. Vittu OBDII Pro – iPhone app (SwiftUI)
 
 ## Open it in Xcode (3 steps)
-1. In Terminal: `cd ios && ./setup.command` (installs XcodeGen with Homebrew if needed, creates `DrVittuOBD.xcodeproj` and opens it).
+1. In Terminal: `cd ios && ./setup.command` (downloads XcodeGen itself – no Homebrew needed – creates `DrVittuOBD.xcodeproj` and opens it).
 2. In Xcode: click the project › *Signing & Capabilities* › choose your **Team** (a free Apple ID works) and, if asked, change the Bundle Identifier to something unique.
 3. Plug in the iPhone, select it as the run target, press ▶. (First run: iPhone Settings › General › VPN & Device Management › trust your developer certificate.)
 
