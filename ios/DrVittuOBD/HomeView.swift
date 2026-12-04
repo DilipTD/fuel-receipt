@@ -35,6 +35,7 @@ struct HomeView: View {
     @EnvironmentObject var obd: OBDManager
     @EnvironmentObject var rec: Recorder
     @EnvironmentObject var store: Store
+    @StateObject private var road = RoadAssist.shared
     @State private var showConnect = false
 
     private var greeting: String {
@@ -105,6 +106,20 @@ struct HomeView: View {
                     }
                 }
 
+                NavigationLink { RoadView() } label: {
+                    HStack(spacing: 10) {
+                        LimitSign(limit: road.info?.limit, estimated: road.info?.estimated ?? false, size: 52)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(!road.enabled ? "Road assistant is off" : ([road.info?.ref, road.info?.road].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ").isEmpty ? "Road AI · " + road.status : [road.info?.ref, road.info?.road].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")))
+                                .font(.system(size: 14, weight: .bold)).foregroundColor(.white).lineLimit(1)
+                            Text(road.ahead.first.map { "\($0.haz.label) in \(Int($0.dist)) m" } ?? "No warnings ahead").font(.system(size: 12)).foregroundColor(Theme.dim)
+                        }
+                        Spacer()
+                        Pill(text: "Road AI", color: Theme.good)
+                    }
+                    .padding(.vertical, 6).padding(.horizontal, 10).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                }.buttonStyle(.plain)
+
                 SectionTitle(text: "Overview · this month", icon: "chart.bar.fill")
                 HStack(spacing: 10) {
                     StatTile(icon: "point.topleft.down.curvedto.point.bottomright.up", label: "Distance", value: Units.distText(km, 0), color: Theme.acc)
@@ -155,6 +170,10 @@ struct HomeView: View {
                     NavigationLink { HealthView() } label: { TileLabel(icon: "shield.fill", title: "Car health", color: Theme.good) }
                 }
                 .buttonStyle(.plain)
+                HStack(spacing: 10) {
+                    NavigationLink { RoadView() } label: { TileLabel(icon: "signpost.right.fill", title: "Road assistant", color: Theme.good) }
+                    NavigationLink { RoadView() } label: { TileLabel(icon: "exclamationmark.triangle.fill", title: "Report hazard", color: Theme.warn) }
+                }.buttonStyle(.plain)
 
                 Text("Dr. Vittu OBDII Pro\nSoftware developed by Dilip Kumar TD").font(.system(size: 12)).foregroundColor(Theme.dim)
                     .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 14)

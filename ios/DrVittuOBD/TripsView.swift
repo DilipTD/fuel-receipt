@@ -6,11 +6,12 @@ struct TripRow: View {
     @EnvironmentObject var store: Store
     let t: Trip
     @State private var pts: [TrackPoint] = []
+    @State private var lim: [Int?]? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if pts.count > 1 {
-                RouteMap(points: pts, interactive: false).frame(height: 110).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)).allowsHitTesting(false)
+                RouteMap(points: pts, interactive: false, limits: lim).frame(height: 110).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)).allowsHitTesting(false)
             }
             HStack(alignment: .firstTextBaseline) {
                 Text(String(format: "%.2f", Units.dist(t.distanceKm))).font(.system(size: 30, weight: .bold)).foregroundColor(Theme.acc)
@@ -28,6 +29,7 @@ struct TripRow: View {
         }
         .padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .onAppear { if pts.isEmpty { pts = store.track(t.id) } }
+        .task { if lim == nil { let p = store.track(t.id); if p.count > 1 { lim = await RoadAssist.shared.limits(for: p) } } }
     }
 }
 
@@ -123,6 +125,7 @@ struct TripDetailView: View {
     let trip: Trip
     @State private var points: [TrackPoint] = []
     @State private var confirm = false
+    @State private var limits: [Int?]? = nil
 
     var body: some View {
         let events = TripEvents.analyze(points, limit: Double(store.vehicle.speedAlert))
@@ -131,9 +134,9 @@ struct TripDetailView: View {
             VStack(spacing: 10) {
                 Text(trip.start.text("EEE, dd MMM yyyy")).font(.system(size: 26, weight: .bold)).foregroundColor(.white).frame(maxWidth: .infinity, alignment: .leading)
                 if points.count >= 2 {
-                    RouteMap(points: points).frame(height: 300).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    RouteMap(points: points, limits: limits).frame(height: 300).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                     HStack(spacing: 14) {
-                        legend("≤ 40", Theme.good); legend("40–80", Theme.warn); legend("> 80", Theme.bad)
+                        if limits == nil { legend("≤ 40", Theme.good); legend("40–80", Theme.warn); legend("> 80", Theme.bad); Text("checking speed limits…").font(.system(size: 11)).foregroundColor(Theme.dim) } else { legend("within the limit", Theme.good); legend("up to +10 %", Theme.warn); legend("over the limit", Theme.bad) }
                         Spacer()
                     }
                     NavigationLink { TripReplayView(trip: trip, points: points) } label: {
@@ -202,6 +205,7 @@ struct TripDetailView: View {
         .navigationTitle("Trip details")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { points = store.track(trip.id) }
+        .task { let p = store.track(trip.id); limits = await RoadAssist.shared.limits(for: p) }
         .confirmationDialog("Delete this drive?", isPresented: $confirm, titleVisibility: .visible) {
             Button("Delete drive", role: .destructive) { store.delete(trip: trip); dismiss() }
         }

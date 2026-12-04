@@ -59,6 +59,7 @@ struct RouteMap: UIViewRepresentable {
     var marker: Int? = nil
     var follow = false
     var interactive = true
+    var limits: [Int?]? = nil
 
     func makeUIView(context: Context) -> MKMapView {
         let m = MKMapView()
@@ -70,16 +71,23 @@ struct RouteMap: UIViewRepresentable {
     }
 
     static func band(_ s: Double) -> Int { s <= 40 ? 0 : s <= 80 ? 1 : 2 }
+    static func band(_ s: Double, limit: Int?) -> Int {
+        guard let l = limit, l > 0 else { return band(s) }
+        return s <= Double(l) * 1.02 ? 0 : s <= Double(l) * 1.12 ? 1 : 2
+    }
     static let colors: [UIColor] = [UIColor(red: 0.18, green: 0.74, blue: 0.52, alpha: 1), UIColor(red: 1, green: 0.70, blue: 0, alpha: 1), UIColor(red: 0.90, green: 0.22, blue: 0.23, alpha: 1)]
 
     func updateUIView(_ m: MKMapView, context: Context) {
         guard points.count >= 2 else { return }
+        let key = limits?.count ?? -1
+        if key != context.coordinator.limitsKey { m.removeOverlays(m.overlays); context.coordinator.limitsKey = key }
+        func band(_ i: Int) -> Int { RouteMap.band(points[i].speed, limit: (limits != nil && i < limits!.count) ? limits![i] : nil) }
         if m.overlays.isEmpty {
             var i = 0
             while i < points.count - 1 {
-                let b = RouteMap.band(points[i + 1].speed)
+                let b = band(i + 1)
                 var j = i + 1
-                while j < points.count - 1 && RouteMap.band(points[j + 1].speed) == b { j += 1 }
+                while j < points.count - 1 && band(j + 1) == b { j += 1 }
                 var coords = points[i...j].map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
                 let line = SpeedLine(coordinates: &coords, count: coords.count)
                 line.color = RouteMap.colors[b]
@@ -109,6 +117,7 @@ struct RouteMap: UIViewRepresentable {
 
     final class Coord: NSObject, MKMapViewDelegate {
         var pin: CarPin?
+        var limitsKey = -2
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
             if let l = overlay as? SpeedLine {
                 let r = MKPolylineRenderer(polyline: l)
@@ -135,6 +144,7 @@ struct RouteMap: UIViewRepresentable {
 struct TripReplayView: View {
     let trip: Trip
     let points: [TrackPoint]
+    @State private var limits: [Int?]? = nil
     @State private var frac = 0.0
     @State private var playing = false
     @State private var mul = 4.0
@@ -147,10 +157,10 @@ struct TripReplayView: View {
 
     var body: some View {
         let p = points[idx]
-        let band = RouteMap.band(p.speed)
+        let band = RouteMap.band(p.speed, limit: (limits != nil && idx < limits!.count) ? limits![idx] : nil)
         let col = [Theme.good, Theme.warn, Theme.bad][band]
         VStack(spacing: 0) {
-            RouteMap(points: points, marker: idx, follow: follow).ignoresSafeArea(edges: .top)
+            RouteMap(points: points, marker: idx, follow: follow, limits: limits).ignoresSafeArea(edges: .top)
             VStack(spacing: 12) {
                 HStack(alignment: .lastTextBaseline) {
                     Text(String(format: "%.0f", Units.speed(p.speed))).font(.system(size: 54, weight: .bold, design: .rounded)).foregroundColor(col)
@@ -181,6 +191,7 @@ struct TripReplayView: View {
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle("Driving replay").navigationBarTitleDisplayMode(.inline)
         .onAppear { cum = TripEvents.cumulativeKm(points) }
+        .task { limits = await RoadAssist.shared.limits(for: points) }
         .onReceive(tick) { _ in
             guard playing else { return }
             frac += 0.1 * mul / dur

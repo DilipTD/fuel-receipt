@@ -63,6 +63,7 @@ final class Recorder: ObservableObject {
         var speed = l.speed >= 0 ? l.speed * 3.6 : 0
         if obd.connected, let s = obd.speed { speed = s }
         liveSpeed = speed
+        RoadAssist.shared.onLocation(l, speedKmh: speed)
         if !active && speed > store.vehicle.autoStartKmh { startTrip() }
         guard active else { return }
         let now = Date()

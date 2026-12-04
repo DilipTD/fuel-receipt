@@ -17,11 +17,15 @@ struct MoreView: View {
                     ("shield.fill", "Car health", Theme.good, AnyView(HealthView())),
                     ("wrench.and.screwdriver.fill", "Service", Theme.warn, AnyView(MaintView())),
                     ("fuelpump.fill", "Fill-ups", Theme.orange, AnyView(FuelView())))
-                SectionTitle(text: "App", icon: "gearshape.fill")
                 row3(
+                    ("signpost.right.fill", "Road assistant", Theme.good, AnyView(RoadView())),
                     ("point.topleft.down.curvedto.point.bottomright.up", "Drives", Theme.cyan, AnyView(TripsView())),
-                    ("gearshape.fill", "Settings", Theme.violet, AnyView(SettingsView())),
-                    ("info.circle.fill", "About", Theme.acc, AnyView(AboutView())))
+                    ("gearshape.fill", "Settings", Theme.violet, AnyView(SettingsView())))
+                HStack(spacing: 10) {
+                    NavigationLink { AboutView() } label: { TileLabel(icon: "info.circle.fill", title: "About", color: Theme.acc) }
+                    Color.clear.frame(maxWidth: .infinity, minHeight: 1)
+                    Color.clear.frame(maxWidth: .infinity, minHeight: 1)
+                }
                 Text("Dr. Vittu OBDII Pro\nSoftware developed by Dilip Kumar TD").font(.system(size: 12)).foregroundColor(Theme.dim)
                     .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 14)
             }.padding(16)

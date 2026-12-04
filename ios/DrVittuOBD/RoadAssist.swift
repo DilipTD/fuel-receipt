@@ -1,0 +1,345 @@
+import Foundation
+import CoreLocation
+import AVFoundation
+import SwiftUI
+import UIKit
+
+struct RWay: Codable {
+    var id: Int64
+    var name: String
+    var ref: String
+    var hw: String
+    var limit: Int          // marked limit, 0 = none
+    var oneway: Bool
+    var pts: [Double]       // lat, lon, lat, lon …
+}
+
+struct RHaz: Codable, Identifiable, Hashable {
+    var id: String
+    var kind: String
+    var lat: Double
+    var lon: Double
+    var label: String
+    var mine: Bool = false
+}
+
+struct RTile: Codable {
+    var la: Double
+    var lo: Double
+    var r: Double
+    var t: Double
+    var ways: [RWay]
+    var hz: [RHaz]
+}
+
+struct RoadInfo {
+    var wayId: Int64
+    var road: String
+    var ref: String
+    var hw: String
+    var limit: Int?
+    var estimated: Bool
+    var basis: String
+}
+
+struct AheadHaz: Identifiable {
+    var id: String { haz.id }
+    let haz: RHaz
+    let dist: Double
+}
+
+enum RoadGeo {
+    static func meters(_ la1: Double, _ lo1: Double, _ la2: Double, _ lo2: Double) -> Double {
+        let dy = (la2 - la1) * 110_540, dx = (lo2 - lo1) * 111_320 * cos(la1 * .pi / 180)
+        return (dx * dx + dy * dy).squareRoot()
+    }
+    static func bearing(_ la1: Double, _ lo1: Double, _ la2: Double, _ lo2: Double) -> Double {
+        let dy = (la2 - la1) * 110_540, dx = (lo2 - lo1) * 111_320 * cos(la1 * .pi / 180)
+        var b = atan2(dx, dy) * 180 / .pi
+        if b < 0 { b += 360 }
+        return b
+    }
+    static func angDiff(_ a: Double, _ b: Double) -> Double { abs((a - b + 540).truncatingRemainder(dividingBy: 360) - 180) }
+
+    /// Distance (m) from the point to the road and the bearing of the nearest piece of it.
+    static func nearest(_ w: RWay, _ la: Double, _ lo: Double) -> (d: Double, brg: Double) {
+        var best = Double.greatestFiniteMagnitude, brg = 0.0
+        let k = cos(la * .pi / 180)
+        var i = 0
+        while i + 3 < w.pts.count {
+            let ax = (w.pts[i + 1] - lo) * 111_320 * k, ay = (w.pts[i] - la) * 110_540
+            let bx = (w.pts[i + 3] - lo) * 111_320 * k, by = (w.pts[i + 2] - la) * 110_540
+            let dx = bx - ax, dy = by - ay
+            let len2 = dx * dx + dy * dy
+            let t = len2 > 0 ? max(0, min(1, -(ax * dx + ay * dy) / len2)) : 0
+            let px = ax + t * dx, py = ay + t * dy
+            let d = (px * px + py * py).squareRoot()
+            if d < best { best = d; var b = atan2(dx, dy) * 180 / .pi; if b < 0 { b += 360 }; brg = b }
+            i += 2
+        }
+        return (best, brg)
+    }
+
+    static func match(_ tiles: [RTile], _ la: Double, _ lo: Double, _ hd: Double?) -> RWay? {
+        var best: RWay?, bestCost = 55.0
+        for t in tiles where meters(t.la, t.lo, la, lo) < t.r {
+            for w in t.ways {
+                let n = nearest(w, la, lo)
+                if n.d > 45 { continue }
+                var cost = n.d
+                if let h = hd {
+                    let a = angDiff(h, n.brg)
+                    if w.oneway && a > 100 { continue }
+                    if min(a, 180 - a) > 45 { cost += 30 }
+                }
+                if cost < bestCost { bestCost = cost; best = w }
+            }
+        }
+        return best
+    }
+
+    static func estimate(_ hw: String, _ la: Double, _ lo: Double) -> Int {
+        let india = la > 6 && la < 36 && lo > 68 && lo < 98
+        let h = hw.replacingOccurrences(of: "_link", with: "")
+        if india {
+            switch h { case "motorway": return 100; case "trunk": return 80; case "primary": return 70; case "secondary": return 60
+            case "tertiary": return 50; case "unclassified": return 40; case "residential": return 30; case "living_street": return 10; default: return 30 }
+        }
+        switch h { case "motorway": return 110; case "trunk": return 90; case "primary": return 80; case "secondary": return 70
+        case "tertiary": return 60; case "unclassified": return 50; case "residential": return 30; case "living_street": return 7; default: return 30 }
+    }
+
+    static func limit(_ w: RWay, _ la: Double, _ lo: Double, fixes: [Int64: Int]) -> (Int, Bool, String) {
+        if let f = fixes[w.id] { return (f, false, "Set by you") }
+        if w.limit > 0 { return (w.limit, false, "Marked on the map (OpenStreetMap)") }
+        return (estimate(w.hw, la, lo), true, "Estimated from the road type – no limit is marked on the map")
+    }
+}
+
+enum RoadNet {
+    static let hosts = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
+
+    static func query(_ la: Double, _ lo: Double, _ r: Int) -> String {
+        "[out:json][timeout:50];(way(around:\(r),\(la),\(lo))[\"highway\"~\"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link)$\"];" +
+        "node(around:\(r),\(la),\(lo))[\"highway\"=\"speed_camera\"];node(around:\(r),\(la),\(lo))[\"traffic_calming\"];" +
+        "node(around:\(r),\(la),\(lo))[\"railway\"=\"level_crossing\"];node(around:\(r),\(la),\(lo))[\"barrier\"=\"toll_booth\"];" +
+        "node(around:\(r),\(la),\(lo))[\"amenity\"~\"^(school|hospital)$\"];node(around:\(r),\(la),\(lo))[\"highway\"=\"crossing\"][\"crossing\"!=\"unmarked\"];" +
+        "node(around:\(r),\(la),\(lo))[\"hazard\"];way(around:\(r),\(la),\(lo))[\"highway\"=\"construction\"];);out tags geom;"
+    }
+
+    static func fetch(_ la: Double, _ lo: Double, _ r: Double) async -> (RTile?, String) {
+        let q = query(la, lo, Int(r))
+        var err = ""
+        for h in hosts {
+            guard let url = URL(string: h) else { continue }
+            var req = URLRequest(url: url, timeoutInterval: 55)
+            req.httpMethod = "POST"
+            req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+            req.setValue("DrVittuOBD-iOS (personal OBD app)", forHTTPHeaderField: "User-Agent")
+            req.httpBody = ("data=" + (q.addingPercentEncoding(withAllowedCharacters: CharacterSet.alphanumerics) ?? "")).data(using: .utf8)
+            do {
+                let (d, resp) = try await URLSession.shared.data(for: req)
+                if (resp as? HTTPURLResponse)?.statusCode == 200, let t = parse(d, la, lo, r) { return (t, "") }
+                err = "server \(url.host ?? "") answered \((resp as? HTTPURLResponse)?.statusCode ?? 0)"
+            } catch { err = error.localizedDescription }
+        }
+        return (nil, err)
+    }
+
+    static func parse(_ data: Data, _ la: Double, _ lo: Double, _ r: Double) -> RTile? {
+        guard let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let els = j["elements"] as? [[String: Any]] else { return nil }
+        var ways: [RWay] = [], hz: [RHaz] = []
+        func lim(_ s: String?) -> Int {
+            guard var s = s?.lowercased(), !s.isEmpty else { return 0 }
+            let mph = s.contains("mph"); s = s.filter { $0.isNumber }
+            guard let v = Int(s) else { return 0 }
+            return mph ? Int(Double(v) * 1.609) : v
+        }
+        for e in els {
+            let tags = e["tags"] as? [String: String] ?? [:]
+            let id = (e["id"] as? Int64) ?? Int64(e["id"] as? Int ?? 0)
+            if e["type"] as? String == "way" {
+                guard let g = e["geometry"] as? [[String: Double]], g.count >= 2 else { continue }
+                if tags["highway"] == "construction" {
+                    let m = g[g.count / 2]
+                    hz.append(RHaz(id: "w\(id)", kind: "work", lat: m["lat"] ?? 0, lon: m["lon"] ?? 0, label: "Road work"))
+                    continue
+                }
+                var pts: [Double] = []
+                for p in g { pts.append(p["lat"] ?? 0); pts.append(p["lon"] ?? 0) }
+                let ow = ["yes", "1", "true"].contains(tags["oneway"] ?? "") || tags["junction"] == "roundabout"
+                var l = lim(tags["maxspeed"]); if l == 0 { l = lim(tags["maxspeed:forward"]) }
+                ways.append(RWay(id: id, name: tags["name"] ?? "", ref: tags["ref"] ?? "", hw: tags["highway"] ?? "", limit: l, oneway: ow, pts: pts))
+            } else if let la2 = e["lat"] as? Double, let lo2 = e["lon"] as? Double {
+                var kind = "", label = ""
+                let tc = tags["traffic_calming"] ?? ""
+                if tags["highway"] == "speed_camera" || tags["enforcement"] != nil { kind = "camera"; label = "Speed camera" }
+                else if !tc.isEmpty { kind = "bump"; label = tc == "rumble_strip" ? "Rumble strip" : "Speed breaker" }
+                else if tags["highway"] == "crossing" { kind = "cross"; label = "Pedestrian crossing" }
+                else if tags["railway"] == "level_crossing" { kind = "rail"; label = "Level crossing" }
+                else if tags["barrier"] == "toll_booth" { kind = "toll"; label = "Toll plaza" }
+                else if tags["amenity"] == "school" { kind = "school"; label = "School zone" }
+                else if tags["amenity"] == "hospital" { kind = "hospital"; label = "Hospital zone" }
+                else if tags["hazard"] != nil { kind = "hazard"; label = "Hazard" }
+                if !kind.isEmpty { hz.append(RHaz(id: "n\(id)", kind: kind, lat: la2, lon: lo2, label: label)) }
+            }
+        }
+        return RTile(la: la, lo: lo, r: r, t: Date().timeIntervalSince1970, ways: ways, hz: hz)
+    }
+}
+
+@MainActor
+final class RoadAssist: ObservableObject {
+    static let shared = RoadAssist()
+    static let tileR = 2500.0
+
+    @Published var info: RoadInfo?
+    @Published var heading = 0.0
+    @Published var speed = 0.0
+    @Published var ahead: [AheadHaz] = []
+    @Published var status = "Waiting for GPS…"
+    @Published var tileCount = 0
+    @Published var fetching = false
+    @Published var overSec = 0.0
+    @Published var driveSec = 0.0
+    @Published var alerts = 0
+    @Published var mine: [RHaz] = []
+
+    var enabled: Bool { get { UserDefaults.standard.object(forKey: "roadOn") as? Bool ?? true } set { UserDefaults.standard.set(newValue, forKey: "roadOn"); objectWillChange.send() } }
+    var voice: Bool { get { UserDefaults.standard.object(forKey: "roadVoice") as? Bool ?? true } set { UserDefaults.standard.set(newValue, forKey: "roadVoice"); objectWillChange.send() } }
+
+    private(set) var tiles: [RTile] = []
+    private(set) var fixes: [Int64: Int] = [:]
+    private var lat = 0.0, lon = 0.0
+    private var lastMatch = Date.distantPast, lastFetch = Date.distantPast, lastTick = Date()
+    private var announced = Set<String>()
+    private var lastOver = Date.distantPast
+    private let synth = AVSpeechSynthesizer()
+
+    init() {
+        tiles = Store.load("roadtiles") ?? []
+        mine = Store.load("roadhaz") ?? []
+        let f: [String: Int] = Store.load("roadfix") ?? [:]
+        fixes = Dictionary(uniqueKeysWithValues: f.compactMap { k, v in Int64(k).map { ($0, v) } })
+        tileCount = tiles.count
+    }
+
+    var allTiles: [RTile] { tiles }
+
+    func setFix(_ wayId: Int64, _ limit: Int?) {
+        if let l = limit { fixes[wayId] = l } else { fixes.removeValue(forKey: wayId) }
+        Store.save("roadfix", Dictionary(uniqueKeysWithValues: fixes.map { (String($0.key), $0.value) }))
+        lastMatch = .distantPast
+    }
+
+    func report(_ kind: String, _ label: String) {
+        guard lat != 0 else { return }
+        mine.append(RHaz(id: "m\(Int(Date().timeIntervalSince1970))", kind: kind, lat: lat, lon: lon, label: label, mine: true))
+        Store.save("roadhaz", mine)
+    }
+
+    func deleteMine(_ id: String) { mine.removeAll { $0.id == id }; Store.save("roadhaz", mine) }
+
+    func clearMaps() { tiles = []; tileCount = 0; Store.save("roadtiles", tiles); info = nil }
+
+    private func covered(_ la: Double, _ lo: Double, margin: Double) -> Bool {
+        tiles.contains { RoadGeo.meters($0.la, $0.lo, la, lo) < $0.r - margin }
+    }
+
+    func downloadHere() { if lat != 0 { Task { await fetchTile(lat, lon, force: true) } } }
+
+    private func fetchTile(_ la: Double, _ lo: Double, force: Bool = false) async {
+        if fetching { return }
+        if !force && Date().timeIntervalSince(lastFetch) < 60 { return }
+        fetching = true; lastFetch = Date(); status = "Downloading road data…"
+        let (t, err) = await RoadNet.fetch(la, lo, RoadAssist.tileR)
+        fetching = false
+        if let t { add(t); status = "Road data ready" } else { status = "Could not download road data (\(err))" }
+    }
+
+    func add(_ t: RTile) {
+        tiles.removeAll { RoadGeo.meters($0.la, $0.lo, t.la, t.lo) < 400 }
+        tiles.append(t)
+        if tiles.count > 30 { tiles.removeFirst(tiles.count - 30) }
+        tileCount = tiles.count
+        Store.save("roadtiles", tiles)
+        lastMatch = .distantPast
+    }
+
+    func onLocation(_ l: CLLocation, speedKmh: Double) {
+        guard enabled else { return }
+        lat = l.coordinate.latitude; lon = l.coordinate.longitude; speed = speedKmh
+        if l.course >= 0 && speedKmh > 4 { heading = l.course }
+        let now = Date()
+        let dt = min(5, now.timeIntervalSince(lastTick)); lastTick = now
+        if speedKmh > 3 { driveSec += dt }
+        if !covered(lat, lon, margin: 300) { Task { await fetchTile(lat, lon) } }
+        guard now.timeIntervalSince(lastMatch) >= 1 else { return }
+        lastMatch = now
+        if let w = RoadGeo.match(tiles, lat, lon, speedKmh > 4 ? heading : nil) {
+            let (lim, est, basis) = RoadGeo.limit(w, lat, lon, fixes: fixes)
+            info = RoadInfo(wayId: w.id, road: w.name, ref: w.ref, hw: w.hw, limit: lim, estimated: est, basis: basis)
+            status = "Road matched"
+            if speedKmh > Double(lim) * 1.05 + 2 {
+                overSec += dt
+                if now.timeIntervalSince(lastOver) > 25 { lastOver = now; alerts += 1; say("Speed limit \(lim)") }
+            }
+        } else { info = nil; if !fetching { status = covered(lat, lon, margin: 0) ? "No road found here" : status } }
+        updateAhead()
+    }
+
+    private func updateAhead() {
+        var out: [AheadHaz] = []
+        let all = tiles.filter { RoadGeo.meters($0.la, $0.lo, lat, lon) < $0.r }.flatMap { $0.hz } + mine
+        var seen = Set<String>()
+        for h in all where seen.insert(h.id).inserted {
+            let d = RoadGeo.meters(lat, lon, h.lat, h.lon)
+            if d > 700 { continue }
+            if speed > 5 && RoadGeo.angDiff(heading, RoadGeo.bearing(lat, lon, h.lat, h.lon)) > 40 { continue }
+            out.append(AheadHaz(haz: h, dist: d))
+        }
+        out.sort { $0.dist < $1.dist }
+        ahead = Array(out.prefix(5))
+        if let n = out.first, n.dist < 250, speed > 5, !["signal", "cross"].contains(n.haz.kind), announced.insert(n.haz.id).inserted {
+            alerts += 1; say("\(n.haz.label) ahead")
+        }
+        if announced.count > 400 { announced.removeAll() }
+    }
+
+    private func say(_ s: String) {
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        guard voice else { return }
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .voicePrompt, options: [.duckOthers])
+        try? AVAudioSession.sharedInstance().setActive(true)
+        let u = AVSpeechUtterance(string: s); u.rate = 0.5
+        synth.speak(u)
+    }
+
+    func compass() -> String { ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Int((heading + 22.5) / 45) % 8] }
+
+    /// Limit for every point of a recorded drive (used to colour the route). Downloads road data for the area if needed.
+    func limits(for pts: [TrackPoint]) async -> [Int?] {
+        guard pts.count > 1 else { return [] }
+        let stride = 3
+        var idx = Array(Swift.stride(from: 0, to: pts.count, by: stride)); if idx.last != pts.count - 1 { idx.append(pts.count - 1) }
+        for k in [idx[0], idx[idx.count / 2], idx[idx.count - 1]] where !covered(pts[k].lat, pts[k].lon, margin: 300) {
+            let (t, _) = await RoadNet.fetch(pts[k].lat, pts[k].lon, RoadAssist.tileR)
+            if let t { add(t) }
+        }
+        let snap = tiles, fx = fixes
+        return await Task.detached(priority: .utility) { () -> [Int?] in
+            var out = [Int?](repeating: nil, count: pts.count)
+            var last: Int? = nil
+            for (n, i) in idx.enumerated() {
+                let p = pts[i]
+                let q = pts[min(i + stride, pts.count - 1)]
+                let hd: Double? = (q.lat != p.lat || q.lon != p.lon) ? RoadGeo.bearing(p.lat, p.lon, q.lat, q.lon) : nil
+                if let w = RoadGeo.match(snap, p.lat, p.lon, hd) { last = RoadGeo.limit(w, p.lat, p.lon, fixes: fx).0 }
+                else if n > 0 && p.speed < 1 { /* keep */ } else { last = nil }
+                let to = n + 1 < idx.count ? idx[n + 1] : pts.count
+                for j in i..<to { out[j] = last }
+            }
+            return out
+        }.value
+    }
+}
