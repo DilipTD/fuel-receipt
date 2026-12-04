@@ -140,7 +140,7 @@ struct HomeView: View {
                 SectionTitle(text: "Quick actions", icon: "square.grid.2x2.fill")
                 HStack(spacing: 10) {
                     NavigationLink { LiveView() } label: { TileLabel(icon: "chart.xyaxis.line", title: "Live data", color: Theme.acc) }
-                    NavigationLink { LiveView() } label: { TileLabel(icon: "gauge.with.dots.needle.67percent", title: "Drive mode", color: Theme.cyan) }
+                    NavigationLink { DriveModeView() } label: { TileLabel(icon: "gauge.with.dots.needle.67percent", title: "Drive mode", color: Theme.cyan) }
                     NavigationLink { FuelAddView() } label: { TileLabel(icon: "fuelpump.fill", title: "Add fill-up", color: Theme.orange) }
                 }
                 HStack(spacing: 10) {

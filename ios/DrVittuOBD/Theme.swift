@@ -95,6 +95,8 @@ enum Units {
     static var miles = false
     static var distLabel: String { miles ? "mi" : "km" }
     static var speedLabel: String { miles ? "mph" : "km/h" }
+    static var tempLabel: String { miles ? "°F" : "°C" }
+    static func temp(_ c: Double) -> Double { miles ? c * 1.8 + 32 : c }
     static func dist(_ km: Double) -> Double { miles ? km * 0.621371 : km }
     static func speed(_ kmh: Double) -> Double { miles ? kmh * 0.621371 : kmh }
     static func distText(_ km: Double, _ dec: Int = 1) -> String { String(format: "%.\(dec)f %@", dist(km), distLabel) }

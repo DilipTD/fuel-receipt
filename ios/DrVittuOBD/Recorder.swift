@@ -14,13 +14,13 @@ final class Recorder: ObservableObject {
     private let store = Store.shared
 
     private var points: [TrackPoint] = []
-    private var start = Date()
+    private(set) var start = Date()
     private var odoStart = 0.0
     private var km = 0.0
     private var fuelL = 0.0
-    private var maxSpeed = 0.0
+    private(set) var maxSpeed = 0.0
     private var idleS = 0.0
-    private var movingS = 0.0
+    private(set) var movingS = 0.0
     private var lastFix: CLLocation?
     private var lastT = Date()
     private var stillSince: Date?
