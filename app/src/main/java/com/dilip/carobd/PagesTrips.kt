@@ -30,7 +30,10 @@ object Geo {
         }
     }
 
-    class Route(val pts: List<Pair<Double, Double>>, val speeds: List<Double>)
+    class Route(val pts: List<Pair<Double, Double>>, val speeds: List<Double>, val tp: List<TrackPoint> = emptyList()) {
+        /** Speed limit on every point (grey where none is set), same rule as the driving replay. */
+        fun limits(): List<Int?> = tp.map { RoadData.effectiveAt(it.wid, it.lim, it.lat, it.lon)?.takeIf { v -> v > 0 } }
+    }
     private val routes = java.util.concurrent.ConcurrentHashMap<Long, Route>()
 
     /** GPS route of a trip (loaded off the UI thread, cached). */
@@ -38,7 +41,7 @@ object Geo {
         routes[tripId]?.let { cb(it); return }
         ex.execute {
             val g = try { Db.track(tripId).filter { it.lat != null && it.lon != null } } catch (_: Exception) { emptyList() }
-            val r = if (g.size >= 2) Route(g.map { it.lat!! to it.lon!! }, g.map { it.speed }) else null
+            val r = if (g.size >= 2) Route(g.map { it.lat!! to it.lon!! }, g.map { it.speed }, g) else null
             if (r != null) { routes[tripId] = r; ends[tripId] = r.pts.first() to r.pts.last() }
             main.post { cb(r) }
         }
@@ -236,7 +239,7 @@ class TripsPage(a: MainActivity) : Page(a) {
                 background = ui.rounded(Ui.CARD, 20)
                 setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(14))
                 addView(TileMapView(a, true).apply {
-                    lazyLoader = { mv -> Geo.route(tr.id) { r -> if (r != null) mv.setRoute(r.pts, r.speeds) else mv.post { mv.visibility = View.GONE } } }
+                    lazyLoader = { mv -> Geo.route(tr.id) { r -> if (r != null) { mv.setRoute(r.pts, r.speeds); mv.setLimits(r.limits()) } else mv.post { mv.visibility = View.GONE } } }
                 }, LinearLayout.LayoutParams(Ui.MATCH, ui.dp(130)).apply { bottomMargin = ui.dp(10) })
                 addView(LinearLayout(a).apply {
                     gravity = android.view.Gravity.BOTTOM
@@ -362,6 +365,7 @@ class TripDetailPage(a: MainActivity) : Page(a) {
             map.setRoute(gpsTrack.map { it.lat!! to it.lon!! }, gpsTrack.map { it.speed },
                 events.filter { it.lat != null && it.lon != null }.map { Triple(it.lat!!, it.lon!!, Ui.eventColor(it.type)) },
                 "Dep. " + ui.date(t.start, "HH:mm"), "Arr. " + ui.date(if (t.end > 0) t.end else t.start, "HH:mm"))
+            map.setLimits(gpsTrack.map { RoadData.effectiveAt(it.wid, it.lim, it.lat, it.lon)?.takeIf { v -> v > 0 } })
             val fl = FrameLayout(a)
             fl.addView(map, FrameLayout.LayoutParams(Ui.MATCH, ui.dp(300)))
             fl.addView(ImageView(a).apply {
