@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import UIKit
+import CoreText
 
 struct Fnd: Identifiable { let id = UUID(); let sev: Int; let title: String; let fix: String }   // sev 0 info, 1 warn, 2 bad
 
