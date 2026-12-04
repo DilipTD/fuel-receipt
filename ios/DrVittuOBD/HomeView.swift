@@ -1,4 +1,35 @@
 import SwiftUI
+import MapKit
+
+/// Android-style stat tile: small coloured icon + label, big value.
+struct StatTile: View {
+    let icon: String
+    let label: String
+    let value: String
+    let color: Color
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: icon).font(.system(size: 12, weight: .semibold)).foregroundColor(color)
+                Text(label).font(.system(size: 12)).foregroundColor(Theme.dim).lineLimit(1)
+            }
+            Text(value).font(.system(size: 18, weight: .bold)).foregroundColor(.white).lineLimit(1).minimumScaleFactor(0.65)
+        }
+        .padding(12).frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+        .background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+}
+
+struct IconBadge: View {
+    let icon: String
+    let color: Color
+    var size: CGFloat = 48
+    var body: some View {
+        Image(systemName: icon).font(.system(size: size * 0.46, weight: .semibold)).foregroundColor(color)
+            .frame(width: size, height: size).background(color.opacity(0.16))
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
+    }
+}
 
 struct HomeView: View {
     @EnvironmentObject var obd: OBDManager
@@ -11,80 +42,146 @@ struct HomeView: View {
         return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"
     }
 
+    private var monthTrips: [Trip] {
+        let c = Calendar.current
+        return store.trips.filter { c.isDate($0.start, equalTo: Date(), toGranularity: .month) }
+    }
+
+    private func money(_ v: Double) -> String { store.vehicle.currency + String(format: "%.0f", v) }
+
     var body: some View {
+        let trips = monthTrips
+        let km = trips.reduce(0) { $0 + $1.distanceKm }
+        let litres = trips.reduce(0) { $0 + $1.fuelL }
+        let c = Calendar.current
+        let spend = store.fuel.filter { c.isDate($0.date, equalTo: Date(), toGranularity: .month) }.reduce(0) { $0 + $1.cost }
+        let hours = trips.reduce(0) { $0 + $1.durationS } / 3600
+        let findings = Health.analyze(obd.values, engineOn: obd.engineOn)
+        let score = obd.connected ? Health.score(findings) : -1
+
         ScrollView {
-            VStack(spacing: 12) {
+            VStack(spacing: 10) {
                 Text(greeting + " · " + Date().text("EEE, dd MMM")).font(.system(size: 13)).foregroundColor(Theme.dim)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                CardBox {
-                    HStack {
-                        Image(systemName: "car.fill").font(.system(size: 28)).foregroundColor(Theme.acc)
+                // vehicle header card
+                Button { if obd.connected { obd.disconnect() } else { showConnect = true } } label: {
+                    HStack(spacing: 12) {
+                        IconBadge(icon: "car.fill", color: Theme.acc)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(store.vehicle.name).font(.system(size: 18, weight: .bold)).foregroundColor(.white)
-                            Text(Units.distText(store.vehicle.odoKm, 0)).font(.system(size: 13)).foregroundColor(Theme.dim)
+                            Text(store.vehicle.name).font(.system(size: 17, weight: .bold)).foregroundColor(.white)
+                            Text(obd.connected ? "Connected · " + obd.adapterName : obd.state == .connecting ? obd.status : "Tap to connect to the adapter")
+                                .font(.system(size: 12)).foregroundColor(obd.connected ? Theme.good : Theme.dim).lineLimit(1)
+                            Text(Units.distText(store.vehicle.odoKm, 0) + " · " + (store.vehicle.diesel ? "Diesel" : "Petrol"))
+                                .font(.system(size: 12)).foregroundColor(Theme.dim)
                         }
                         Spacer()
-                        Pill(text: obd.connected ? "Connected" : obd.state == .connecting ? "Linking" : "Offline",
-                             color: obd.connected ? Theme.good : obd.state == .connecting ? Theme.warn : Theme.dim)
+                        Image(systemName: obd.connected ? "bolt.horizontal.circle.fill" : "link.circle.fill")
+                            .font(.system(size: 26)).foregroundColor(obd.connected ? Theme.good : Theme.acc)
                     }
-                    Text(obd.status).font(.system(size: 12)).foregroundColor(Theme.dim).lineLimit(2)
-                    Button {
-                        if obd.connected { obd.disconnect() } else { showConnect = true }
-                    } label: {
-                        Text(obd.connected ? "Disconnect" : "Connect to adapter")
-                            .font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 10)
-                            .background(obd.connected ? Theme.card.opacity(0.0) : Theme.acc)
-                            .overlay(RoundedRectangle(cornerRadius: 12).stroke(obd.connected ? Theme.dim : Color.clear))
-                            .foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
-                    }
-                }
+                    .padding(14).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                }.buttonStyle(.plain)
 
-                HStack(spacing: 12) {
-                    stat("Fuel", obd.fuelLevel.map { String(format: "%.0f %%", $0) } ?? "--", "fuelpump.fill", Theme.orange)
-                    stat("Range", obd.rangeKm(store: store).map { Units.distText($0, 0) } ?? "--", "arrow.triangle.swap", Theme.cyan)
-                    stat("Battery", obd.connected ? (obd.batteryV.map { String(format: "%.1f V", $0) } ?? "--") : "--", "battery.100", Theme.good)
-                }
-
-                CardBox {
-                    HStack(spacing: 18) {
-                        ArcGauge(value: Units.speed(rec.liveSpeed > 0 ? rec.liveSpeed : (obd.speed ?? 0)), maxValue: Units.miles ? 120 : 200, unit: Units.speedLabel, color: Theme.acc)
-                        ArcGauge(value: obd.values[0x0C] ?? 0, maxValue: 7000, unit: "rpm", color: Theme.cyan)
-                    }
-                    if rec.active {
-                        HStack {
-                            Circle().fill(Theme.bad).frame(width: 8, height: 8)
-                            Text("Recording drive · " + Units.distText(rec.liveKm, 2)).font(.system(size: 13, weight: .semibold)).foregroundColor(.white)
-                            Spacer()
+                // live speed / rpm
+                if obd.connected || rec.active {
+                    CardBox {
+                        HStack(spacing: 18) {
+                            ArcGauge(value: Units.speed(rec.liveSpeed > 0 ? rec.liveSpeed : (obd.speed ?? 0)), maxValue: Units.miles ? 120 : 200, unit: Units.speedLabel, color: Theme.acc)
+                            ArcGauge(value: obd.values[0x0C] ?? 0, maxValue: 7000, unit: "rpm", color: Theme.cyan)
+                        }
+                        if rec.active {
+                            HStack {
+                                Circle().fill(Theme.bad).frame(width: 8, height: 8)
+                                Text("Recording drive · " + Units.distText(rec.liveKm, 2)).font(.system(size: 13, weight: .semibold)).foregroundColor(.white)
+                                Spacer()
+                            }
                         }
                     }
                 }
 
-                SectionTitle(text: "Quick actions", icon: "square.grid.2x2")
-                let cols = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
-                LazyVGrid(columns: cols, spacing: 10) {
-                    NavigationLink { LiveView() } label: { TileLabel(icon: "chart.xyaxis.line", title: "Live data", color: Theme.acc) }
-                    NavigationLink { DiagView() } label: { TileLabel(icon: "waveform.path.ecg", title: "Diagnose", color: Theme.pink) }
-                    NavigationLink { HealthView() } label: { TileLabel(icon: "checkmark.shield.fill", title: "Car health", color: Theme.good) }
-                    NavigationLink { FuelAddView() } label: { TileLabel(icon: "plus.circle.fill", title: "Add fill-up", color: Theme.orange) }
-                    NavigationLink { TripsView() } label: { TileLabel(icon: "map.fill", title: "Drives", color: Theme.cyan) }
-                    NavigationLink { SettingsView() } label: { TileLabel(icon: "gearshape.fill", title: "Settings", color: Theme.violet) }
+                SectionTitle(text: "Overview · this month", icon: "chart.bar.fill")
+                HStack(spacing: 10) {
+                    StatTile(icon: "point.topleft.down.curvedto.point.bottomright.up", label: "Distance", value: Units.distText(km, 0), color: Theme.acc)
+                    StatTile(icon: "car.fill", label: "Drives", value: String(trips.count), color: Theme.cyan)
+                    StatTile(icon: "leaf.fill", label: "Economy", value: litres > 0.1 ? String(format: "%.1f km/l", km / litres) : "--", color: Theme.good)
                 }
+                HStack(spacing: 10) {
+                    StatTile(icon: "creditcard.fill", label: "Fuel spend", value: money(spend), color: Theme.violet)
+                    StatTile(icon: "clock.fill", label: "Drive time", value: String(format: "%.1f h", hours), color: Theme.orange)
+                    StatTile(icon: "shield.fill", label: "Avg score", value: "--", color: Theme.pink)
+                }
+
+                SectionTitle(text: "Car status", icon: "shield.fill")
+                HStack(spacing: 10) {
+                    NavigationLink { HealthView() } label: { StatTile(icon: "shield.fill", label: "Health", value: score >= 0 ? "\(score) / 100" : "--", color: Theme.good) }
+                    StatTile(icon: "fuelpump.fill", label: "Fuel", value: obd.fuelLevel.map { String(format: "%.0f %%", $0) } ?? "--", color: Theme.orange)
+                    StatTile(icon: "arrow.triangle.swap", label: "Range", value: obd.rangeKm(store: store).map { Units.distText($0, 0) } ?? "--", color: Theme.cyan)
+                }
+                HStack(spacing: 10) {
+                    StatTile(icon: "wrench.and.screwdriver.fill", label: "Next service", value: "--", color: Theme.warn)
+                    StatTile(icon: "bell.fill", label: "Alerts · 7d", value: String(obd.dtcs.count), color: Theme.pink)
+                    StatTile(icon: "battery.100", label: "Battery", value: obd.connected ? (obd.batteryV.map { String(format: "%.1f V", $0) } ?? "--") : "--", color: Theme.acc)
+                }
+
+                SectionTitle(text: "Last drive", icon: "point.topleft.down.curvedto.point.bottomright.up")
+                if let last = store.trips.first {
+                    NavigationLink { TripDetailView(trip: last) } label: { lastDrive(last) }.buttonStyle(.plain)
+                } else {
+                    HStack(spacing: 12) {
+                        IconBadge(icon: "point.topleft.down.curvedto.point.bottomright.up", color: Theme.acc, size: 40)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("No drives yet").font(.system(size: 15, weight: .bold)).foregroundColor(.white)
+                            Text("Trips are recorded automatically").font(.system(size: 12)).foregroundColor(Theme.dim)
+                        }
+                        Spacer()
+                    }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                }
+
+                SectionTitle(text: "Quick actions", icon: "square.grid.2x2.fill")
+                HStack(spacing: 10) {
+                    NavigationLink { LiveView() } label: { TileLabel(icon: "chart.xyaxis.line", title: "Live data", color: Theme.acc) }
+                    NavigationLink { LiveView() } label: { TileLabel(icon: "gauge.with.dots.needle.67percent", title: "Drive mode", color: Theme.cyan) }
+                    NavigationLink { FuelAddView() } label: { TileLabel(icon: "fuelpump.fill", title: "Add fill-up", color: Theme.orange) }
+                }
+                HStack(spacing: 10) {
+                    NavigationLink { DiagView() } label: { TileLabel(icon: "waveform.path.ecg", title: "Diagnose", color: Theme.pink) }
+                    Button { parking() } label: { TileLabel(icon: "parkingsign.circle.fill", title: "Parking", color: Theme.violet) }
+                    NavigationLink { HealthView() } label: { TileLabel(icon: "shield.fill", title: "Car health", color: Theme.good) }
+                }
+                .buttonStyle(.plain)
+
+                Text("Dr. Vittu OBDII Pro\nSoftware developed by Dilip Kumar TD").font(.system(size: 12)).foregroundColor(Theme.dim)
+                    .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 14)
             }
             .padding(16)
         }
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle("Dr. Vittu OBD")
+        .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showConnect) { ConnectView() }
     }
 
-    private func stat(_ t: String, _ v: String, _ icon: String, _ c: Color) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) { Image(systemName: icon).foregroundColor(c); Text(t).foregroundColor(Theme.dim) }.font(.system(size: 12))
-            Text(v).font(.system(size: 18, weight: .bold)).foregroundColor(.white).lineLimit(1).minimumScaleFactor(0.7)
+    private func lastDrive(_ t: Trip) -> some View {
+        let pts = store.track(t.id)
+        return VStack(alignment: .leading, spacing: 8) {
+            if pts.count > 1 {
+                RouteMap(points: pts).frame(height: 150).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)).allowsHitTesting(false)
+            }
+            HStack(alignment: .bottom) {
+                Text(String(format: "%.2f", Units.dist(t.distanceKm))).font(.system(size: 26, weight: .bold)).foregroundColor(Theme.acc)
+                Text(Units.distLabel).font(.system(size: 16, weight: .bold)).foregroundColor(Theme.dim).padding(.bottom, 2)
+                Spacer()
+                Text(t.start.text("EEE dd MMM · HH:mm") + " · \(Int(t.durationS / 60)) min").font(.system(size: 12.5)).foregroundColor(Theme.dim)
+            }
         }
-        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    private func parking() {
+        guard let l = rec.loc.last else { return }
+        let item = MKMapItem(placemark: MKPlacemark(coordinate: l.coordinate))
+        item.name = "Parked car"
+        item.openInMaps()
     }
 }
 

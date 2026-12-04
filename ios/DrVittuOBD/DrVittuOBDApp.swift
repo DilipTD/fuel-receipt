@@ -30,7 +30,6 @@ struct RootView: View {
     var body: some View {
         TabView {
             NavigationStack { HomeView() }.tabItem { Label("Home", systemImage: "house.fill") }
-            NavigationStack { LiveView() }.tabItem { Label("Live", systemImage: "gauge.with.dots.needle.67percent") }
             NavigationStack { TripsView() }.tabItem { Label("Drives", systemImage: "point.topleft.down.curvedto.point.bottomright.up") }
             NavigationStack { FuelView() }.tabItem { Label("Fuel", systemImage: "fuelpump.fill") }
             NavigationStack { MoreView() }.tabItem { Label("More", systemImage: "square.grid.2x2.fill") }

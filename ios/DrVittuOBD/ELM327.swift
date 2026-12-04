@@ -1,7 +1,7 @@
 import Foundation
 
 /// Sends AT / OBD commands to an ELM327 and waits for the '>' prompt.
-final class ELMLink {
+final class ELMLink: @unchecked Sendable {
     let transport: Transport
     private let lock = NSLock()
     private var buffer = ""
@@ -32,7 +32,7 @@ final class ELMLink {
             lock.unlock()
             transport.write(cmd + "\r")
             DispatchQueue.global().asyncAfter(deadline: .now() + timeout) { [weak self] in
-                guard let self = self else { return }
+                guard let self else { return }
                 self.lock.lock()
                 var out: CheckedContinuation<String, Never>?
                 var text = ""
