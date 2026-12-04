@@ -288,6 +288,9 @@ object Prefs {
     val distMethod: String get() = if (speedSource == "gps") "GPS" else "ECU"
     /** Where the vehicle speed comes from: "car" (OBD), "gps" or "auto" (car when it reports speed, else GPS). */
     /** Moving-average window for the vehicle speed, in seconds (0 = off, raw speed). */
+    /** Version stamp of the last remote (web dashboard) settings change that was applied. */
+    var remoteV: Long get() = sp.getLong("remoteV", 0L)
+        set(v) = sp.edit().putLong("remoteV", v).apply()
     var speedAvgSec: Int get() = sp.getInt("speedAvgSec", 0)
         set(v) = sp.edit().putInt("speedAvgSec", v.coerceIn(0, 30)).apply()
     var speedSource: String get() = sp.getString("speedSource", "car") ?: "car"

@@ -30,12 +30,23 @@ td.nm{text-align:left}td.ad{text-align:left;color:var(--dim);font-family:ui-mono
 #login form{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(380px,92vw);display:grid;gap:10px}
 input{background:#0d1117;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:10px;font-size:15px;width:100%}
 label{font-size:12px;color:var(--dim)}button{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-size:15px;cursor:pointer}
-button.sec{background:var(--line)}.stale .v{opacity:.35}tr.click{cursor:pointer}tr.click:hover{background:#1c2330}
+button.sec{background:var(--line)}
+.bars{display:flex;align-items:flex-end;gap:3px;height:120px;margin-top:8px}.bars div{flex:1;background:var(--acc);border-radius:3px 3px 0 0;min-height:2px;position:relative}.bars div:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#000;color:#fff;font-size:11px;padding:2px 6px;border-radius:6px;white-space:nowrap;z-index:3}
+.ins{padding:10px 12px;border-radius:10px;margin-bottom:8px;background:#0d1117;border:1px solid var(--line);border-left-width:4px}.ins.g{border-left-color:var(--good)}.ins.w{border-left-color:var(--warn)}.ins.b{border-left-color:var(--bad)}
+th.sortable{cursor:pointer;user-select:none}th.sortable:hover{color:var(--txt)}.where{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.where .big2{font-size:20px;font-weight:700}
+select{background:#0d1117;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:10px;font-size:15px;width:100%}a.btn{background:var(--acc);color:#fff;border-radius:10px;padding:8px 12px;text-decoration:none;font-size:14px}.stale .v{opacity:.35}tr.click{cursor:pointer}tr.click:hover{background:#1c2330}
 </style></head><body>
 <header><h1 id="title">🚗 Dr. Vittu OBDII</h1><span class="chip" id="conn">Not connected</span><span class="chip" id="car">Car offline</span><span class="chip" id="age"></span><button class="sec" id="cfg">⚙</button></header>
 <nav id="nav"></nav>
 <main>
-<section class="tab act" id="t_live"><div class="flags" id="flags"></div><div class="grid" id="tiles"></div></section>
+<section class="tab act" id="t_live"><div class="panel"><h2>📍 Where is my car</h2><div id="where" class="where"><span class="sub">Waiting for a position…</span></div></div><div class="flags" id="flags"></div><div class="grid" id="tiles"></div></section>
+<section class="tab" id="t_analysis"><div class="panel"><h2>📈 Insights <span class="sub">(last 30 days)</span></h2><div id="ins"><div class="empty">Waiting for data…</div></div></div><div class="panel"><h2>Key figures</h2><div class="kv" id="kpi"></div></div><div class="panel"><h2>Distance per day (km)</h2><div id="ch_km"></div></div><div class="panel"><h2>Economy per day (km/L)</h2><div id="ch_eco"></div></div><div class="panel"><h2>Fuel cost per day</h2><div id="ch_cost"></div></div></section>
+<section class="tab" id="t_daily"><div class="panel"><h2>🗓 Daily database <span class="sub">tap a column to sort</span></h2><div style="overflow:auto"><table id="daily"><thead><tr></tr></thead><tbody></tbody></table></div></div></section>
+<section class="tab" id="t_config"><div class="panel"><h2>⚙ Change app settings from here</h2><div class="sub">The app applies these the next time it connects to the cloud (when the adapter connects). Current values come from the app.</div>
+<div style="display:grid;gap:10px;margin-top:12px"><div><label>Power mode</label><select id="c_pm"><option value="0">Performance</option><option value="1">Balanced</option><option value="2">Eco (saves most battery)</option></select></div>
+<div><label>Send interval while driving</label><select id="c_sec"><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option><option>20</option><option>30</option><option>60</option></select></div>
+<div><label>Speed smoothing (moving average, seconds)</label><select id="c_avg"><option>0</option><option>2</option><option>3</option><option>5</option><option>10</option></select></div>
+<button id="c_apply">Send to the car app</button><div class="sub" id="c_state"></div></div></div></section>
 <section class="tab" id="t_obd"><div class="panel"><h2>📋 OBD Data <span class="sub" id="obdn"></span></h2><div style="overflow:auto"><table id="obd"><thead><tr><th>Name</th><th>Address</th><th>Value</th><th>Unit</th></tr></thead><tbody></tbody></table></div></div></section>
 <section class="tab" id="t_trips"><div class="panel"><h2>🧭 Trips <span class="sub">tap a trip for details</span></h2><div style="overflow:auto"><table id="trips"><thead><tr><th>Date</th><th>Distance</th><th>Time</th><th>Fuel</th><th>Economy</th><th>Top speed</th></tr></thead><tbody></tbody></table></div><div id="tripd"></div></div></section>
 <section class="tab" id="t_fuel"><div class="panel"><h2>⛽ Fuel log</h2><div class="kv" id="fuelkv"></div><div style="overflow:auto;margin-top:10px"><table id="fuel"><thead><tr><th>Date</th><th>Odometer</th><th>Litres</th><th>Cost</th><th>Price/L</th><th>Station</th></tr></thead><tbody></tbody></table></div></div></section>
@@ -56,7 +67,7 @@ button.sec{background:var(--line)}.stale .v{opacity:.35}tr.click{cursor:pointer}
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-const TABS=[['live','📊 Live'],['obd','📋 OBD Data'],['trips','🧭 Trips'],['fuel','⛽ Fuel'],['health','🩺 Health'],['alerts','🔔 Alerts'],['map','📍 Map']];
+const TABS=[['live','📊 Live'],['analysis','📈 Analysis'],['daily','🗓 Daily'],['obd','📋 OBD Data'],['trips','🧭 Trips'],['fuel','⛽ Fuel'],['health','🩺 Health'],['alerts','🔔 Alerts'],['map','📍 Map'],['config','⚙ Remote config']];
 $('nav').innerHTML=TABS.map(t=>`<button data-t="${t[0]}"${t[0]=='live'?' class="act"':''}>${t[1]}</button>`).join('');
 $('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('nav button,.tab').forEach(x=>x.classList.remove('act'));b.classList.add('act');$('t_'+b.dataset.t).classList.add('act');if(b.dataset.t=='map')setTimeout(()=>map.invalidateSize(),50)};
 const TILES=[['speed','Speed','km/h',0,1],['rpm','Engine speed','rpm',0,1],['coolant','Coolant','°C',0],['battery_voltage','Battery','V',2],['fuel_level','Fuel level','%',0],['range','Range','km',0],
@@ -89,16 +100,49 @@ function drawFuel(a){a=a.filter(f=>f.qty>0);const q=a.reduce((s,f)=>s+f.qty,0),c
 function drawHealth(h){const c=h.score>=80?COL[0]:h.score>=50?COL[1]:COL[2];
  $('health').innerHTML=`<div class="score" style="color:${c}">${h.score}<span class="sub"> / 100</span></div>`+h.items.map(i=>`<div class="item"><span class="dot" style="background:${i.s<0?'#566':COL[Math.min(i.s,2)]}"></span><div><b>${esc(i.n)}</b><div class="sub">${esc(i.d)}</div></div></div>`).join('')}
 function drawAlerts(a){const ic=['✅','ℹ️','⚠️','⛔'];$('alerts').innerHTML=a.map(r=>`<div class="item"><span>${ic[r.l]||'ℹ️'}</span><div><b>${esc(r.title)}</b> <span class="sub">${dt(r.t)}</span><div class="sub">${esc(r.text)}</div></div></div>`).join('')||'<div class="empty">No alerts</div>'}
+
+const fnum=(n,d=1)=>(+n).toFixed(d);
+function bars(id,vals,labels,unit,col){const mx=Math.max(1e-9,...vals);$(id).innerHTML=vals.length?`<div class="bars">${vals.map((v,i)=>`<div style="height:${Math.max(2,v/mx*100)}%;${col?'background:'+col:''}" data-t="${labels[i]}: ${fnum(v,1)} ${unit}"></div>`).join('')}</div><div class="sub" style="display:flex;justify-content:space-between"><span>${labels[0]||''}</span><span>${labels[labels.length-1]||''}</span></div>`:'<div class="empty">No data</div>'}
+let daily=[],sortK='d',sortD=-1,health=null,alertsN=0,loc=null;
+const DCOLS=[['d','Date'],['n','Trips'],['km','km'],['fuel','Fuel L'],['cost','Cost'],['eco','km/L'],['max','Top km/h'],['overS','Over-limit s'],['idle','Idle min'],['brake','Hard brakes'],['acc','Rapid acc.']];
+function drawDaily(a){daily=a.map(r=>({...r,eco:r.fuel>0?r.km/r.fuel:0}));renderDaily();analysis()}
+function renderDaily(){const th=$('daily').tHead.rows[0];th.innerHTML=DCOLS.map(c=>`<th class="sortable" data-k="${c[0]}">${c[1]}${sortK==c[0]?(sortD>0?' ▲':' ▼'):''}</th>`).join('');
+ const rows=[...daily].sort((x,y)=>(x[sortK]>y[sortK]?1:x[sortK]<y[sortK]?-1:0)*sortD);
+ $('daily').tBodies[0].innerHTML=rows.map(r=>`<tr><td>${r.d}</td><td>${r.n}</td><td>${fnum(r.km,1)}</td><td>${fnum(r.fuel,2)}</td><td>${fnum(r.cost,0)}</td><td>${r.eco?fnum(r.eco,1):'–'}</td><td>${r.max}</td><td>${r.overS}</td><td>${r.idle}</td><td>${r.brake}</td><td>${r.acc}</td></tr>`).join('')||'<tr><td colspan=11 class="empty">No data yet</td></tr>'}
+$('daily').tHead.onclick=e=>{const h=e.target.closest('th');if(!h)return;const k=h.dataset.k;if(sortK==k)sortD=-sortD;else{sortK=k;sortD=-1}renderDaily()};
+function analysis(){const cut=new Date(Date.now()-30*864e5).toISOString().slice(0,10);const d=daily.filter(r=>r.d>=cut);if(!d.length){$('ins').innerHTML='<div class="empty">Not enough trips yet</div>';return}
+ const S=k=>d.reduce((s,r)=>s+r[k],0);const km=S('km'),fuel=S('fuel'),cost=S('cost'),n=S('n'),idle=S('idle'),mov=S('mov'),over=S('overS'),brk=S('brake'),acc=S('acc');
+ const eco=fuel>0?km/fuel:0,per=km>0?cost/km:0,idleP=idle+mov>0?idle/(idle+mov)*100:0,overP=mov>0?over/(mov*60)*100:0,harsh=km>0?(brk+acc)/km*100:0;
+ $('kpi').innerHTML=[['Distance',fnum(km,0)+' km'],['Trips',n],['Fuel',fnum(fuel,1)+' L'],['Fuel cost',fnum(cost,0)],['Average economy',eco?fnum(eco,1)+' km/L':'–'],['Cost per km',km?fnum(per,2):'–'],['Average trip',n?fnum(km/n,1)+' km':'–'],['Idle share',fnum(idleP,0)+' %'],['Time over limit',fnum(overP,1)+' %'],['Harsh events /100 km',fnum(harsh,1)],['Top speed',Math.max(...d.map(r=>r.max))+' km/h'],['Busiest day',d.reduce((b,r)=>r.km>b.km?r:b,d[0]).d]].map(x=>`<div><span class="sub">${x[0]}</span><b>${x[1]}</b></div>`).join('');
+ const ins=[];const h7=d.slice(-7),p7=d.slice(-14,-7);const e=a=>{const f=a.reduce((s,r)=>s+r.fuel,0);return f>0?a.reduce((s,r)=>s+r.km,0)/f:0};
+ if(h7.length&&p7.length&&e(p7)>0){const ch=(e(h7)-e(p7))/e(p7)*100;ins.push([ch<-5?'w':ch>5?'g':'g',`Economy over the last 7 days is ${fnum(e(h7),1)} km/L (${ch>=0?'+':''}${fnum(ch,0)} % vs the week before).`])}
+ ins.push([idleP>25?'w':'g',idleP>25?`The engine idles ${fnum(idleP,0)} % of driving time. Shorter waits with the engine running would save fuel.`:`Idling is low (${fnum(idleP,0)} % of driving time).`]);
+ ins.push([overP>8?'b':overP>3?'w':'g',overP>3?`You were over the speed limit for ${fnum(overP,1)} % of moving time.`:`Speed limits are well respected (${fnum(overP,1)} % of moving time over).`]);
+ ins.push([harsh>8?'b':harsh>4?'w':'g',harsh>4?`${fnum(harsh,1)} harsh brake or acceleration events per 100 km – smoother driving improves economy and wear.`:`Smooth driving: ${fnum(harsh,1)} harsh events per 100 km.`]);
+ if(n&&km/n<4)ins.push(['w',`Average trip is only ${fnum(km/n,1)} km. Short trips run the engine cold and use more fuel per km.`]);
+ if(health)ins.push([health.score>=80?'g':health.score>=50?'w':'b',`Car health score is ${health.score}/100`+(health.items.filter(i=>i.s>0).length?`; check: ${health.items.filter(i=>i.s>0).map(i=>i.n).join(', ')}.`:'.')]);
+ if(alertsN)ins.push(['w',`${alertsN} recent alert(s) – see the Alerts tab.`]);
+ $('ins').innerHTML=ins.map(x=>`<div class="ins ${x[0]}">${esc(x[1])}</div>`).join('');
+ bars('ch_km',d.map(r=>r.km),d.map(r=>r.d.slice(5)),'km');bars('ch_eco',d.map(r=>r.eco),d.map(r=>r.d.slice(5)),'km/L','#2ebd85');bars('ch_cost',d.map(r=>r.cost),d.map(r=>r.d.slice(5)),'','#ffb300')}
+function ago(t){const s=Math.round((Date.now()-t)/1000);return s<60?s+' s ago':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':Math.round(s/86400)+' days ago'}
+function drawWhere(){if(!loc){return}const on=$('car').textContent=='Car online';const st=on&&!loc.parked?(loc.speed>2?'Moving · '+loc.speed+' km/h':'Stopped (engine running)'):'Parked';
+ $('where').innerHTML=`<div><div class="big2">${st}</div><div class="sub">${loc.t?'Last position '+ago(loc.t):''} · ${fnum(loc.latitude,5)}, ${fnum(loc.longitude,5)}</div></div><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${loc.latitude},${loc.longitude}">Open in Maps</a><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${loc.latitude},${loc.longitude}">Directions to car</a>`}
+setInterval(drawWhere,15000);
+$('c_apply').onclick=()=>{if(!client||!client.connected){$('c_state').textContent='Not connected';return}const m={v:Date.now(),powerMode:+$('c_pm').value,mqttSec:+$('c_sec').value,speedAvgSec:+$('c_avg').value};
+ client.publish(cfg().t+'/set',JSON.stringify(m),{retain:true,qos:0});$('c_state').textContent='Sent. The car app applies it when it next connects to the cloud.'};
+function showConfig(c){$('c_pm').value=c.powerMode;$('c_sec').value=c.mqttSec;$('c_avg').value=c.speedAvgSec;$('c_state').textContent='Current values loaded from the car app.'}
 function onMsg(topic,buf){lastMsg=Date.now();const base=cfg().t;const k=topic.slice(base.length+1);const s=buf.toString();
  try{
  if(k=='availability'){$('car').textContent=s=='online'?'Car online':'Car offline';$('car').className='chip '+(s=='online'?'on':'off');return}
  if(k=='info'){const i=JSON.parse(s);$('title').textContent='🚗 '+i.name+(i.model?' · '+i.model:'');return}
  if(k=='trips')return drawTrips(JSON.parse(s));
  if(k=='pids')return drawObd(JSON.parse(s));
- if(k=='health')return drawHealth(JSON.parse(s));
- if(k=='alerts')return drawAlerts(JSON.parse(s));
+ if(k=='health'){health=JSON.parse(s);drawHealth(health);return analysis()}
+ if(k=='daily')return drawDaily(JSON.parse(s));
+ if(k=='config')return showConfig(JSON.parse(s));
+ if(k=='alerts'){const a=JSON.parse(s);alertsN=a.filter(r=>Date.now()-r.t<7*864e5&&r.l>=2).length;drawAlerts(a);return analysis()}
  if(k=='fuel')return drawFuel(JSON.parse(s));
- if(k=='location'){const l=JSON.parse(s);const ll=[l.latitude,l.longitude];pts.push(ll);if(pts.length>600)pts.shift();marker.setLatLng(ll);trail.setLatLngs(pts);map.setView(ll,Math.max(map.getZoom(),15));return}
+ if(k=='location'){const l=JSON.parse(s);loc=l;drawWhere();const ll=[l.latitude,l.longitude];pts.push(ll);if(pts.length>600)pts.shift();marker.setLatLng(ll);trail.setLatLngs(pts);map.setView(ll,Math.max(map.getZoom(),15));return}
  }catch(e){return}
  if(k=='connected')return flag('c',s=='ON'?'Adapter connected':'Adapter not connected',s=='ON');
  if(k=='engine')return flag('e',s=='ON'?'Engine running':'Engine off',s=='ON');
@@ -113,7 +157,7 @@ function go(){const c=cfg();if(!c.h||!c.t){show();return}if(client)client.end(tr
  client.on('error',e=>{$('conn').textContent='Error: '+e.message;$('conn').className='chip bad';if(/auth|Not authorized|Bad user/i.test(e.message))show()});
  client.on('message',onMsg)}
 setInterval(()=>{if(!lastMsg)return;const s=Math.round((Date.now()-lastMsg)/1000);$('age').textContent=s<5?'live':s+' s ago';$('tiles').className='grid'+(s>20?' stale':'')},1000);
-drawObd([]);
+drawObd([]);renderDaily();
 if(window.L){map=L.map('map').setView([20,78],4);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
 marker=L.circleMarker([20,78],{radius:9,color:'#fff',weight:3,fillColor:'#2f7bff',fillOpacity:1}).addTo(map);trail=L.polyline([],{color:'#2f7bff',weight:4}).addTo(map)}
 else{map={setView(){},invalidateSize(){}};marker={setLatLng(){}};trail={setLatLngs(){}}}

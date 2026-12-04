@@ -76,6 +76,30 @@ class MqttClient(private val host: String, private val port: Int, private val tl
 
     @Synchronized fun ping() { val o = out ?: throw java.io.IOException("not connected"); o.write(0xC0); o.write(0); o.flush(); lastWrite = System.currentTimeMillis() }
 
+    @Synchronized fun subscribe(topic: String) {
+        val b = ByteArrayOutputStream(); b.write(0); b.write(1); str(b, topic); b.write(0)
+        val body = b.toByteArray(); val o = out ?: throw java.io.IOException("not connected")
+        o.write(0x82); o.write(remLen(body.size)); o.write(body); o.flush(); lastWrite = System.currentTimeMillis()
+    }
+
+    /** Reads whatever the broker sent (PUBLISH packets go to [onMsg]; acks and ping replies are dropped). */
+    fun poll(onMsg: (String, String) -> Unit) {
+        val i = inp ?: return
+        while (i.available() >= 2) {
+            val t = i.readUnsignedByte(); var len = 0; var mul = 1; var d: Int
+            do { d = i.readUnsignedByte(); len += (d and 127) * mul; mul *= 128 } while (d and 128 != 0)
+            val body = ByteArray(len); i.readFully(body)
+            if (t shr 4 == 3 && len >= 2) {
+                val tl = (body[0].toInt() and 255) * 256 + (body[1].toInt() and 255)
+                if (2 + tl > len) continue
+                val topic = String(body, 2, tl, Charsets.UTF_8)
+                val skip = if ((t shr 1) and 3 > 0) 2 else 0
+                val ps = 2 + tl + skip
+                if (ps <= len) onMsg(topic, String(body, ps, len - ps, Charsets.UTF_8))
+            }
+        }
+    }
+
     /** Throw away incoming PINGRESP etc. */
     fun drain() { try { val i = inp ?: return; val n = i.available(); if (n > 0) i.skipBytes(n) } catch (_: Exception) {} }
 
@@ -234,11 +258,44 @@ object Mqtt {
             for (r in Db.alerts(40).filter { it.vehicleId == veh.id }) al.put(JSONObject().put("t", r.t).put("l", r.level).put("title", r.title).put("text", r.text))
             putIfChanged(cl, "$b/alerts", al.toString(), true)
         } catch (_: Exception) {}
+        try { putIfChanged(cl, "$b/daily", dailyJson(veh.id), true) } catch (_: Exception) {}
+        putIfChanged(cl, "$b/config", configJson(), true)
         try {
             val fl = Db.fuelLogs(veh.id).sortedByDescending { it.t }.take(25); val fa = JSONArray()
             for (f in fl) fa.put(JSONObject().put("t", f.t).put("odo", f.odo).put("qty", f.qty).put("cost", f.cost).put("full", f.full).put("station", f.station))
             putIfChanged(cl, "$b/fuel", fa.toString(), true)
         } catch (_: Exception) {}
+    }
+
+    /** Settings the web dashboard may change. Anything else in the message is ignored. */
+    private fun applyRemote(cl: MqttClient, payload: String) {
+        try {
+            val o = JSONObject(payload); val v = o.optLong("v", 0L)
+            if (v <= Prefs.remoteV) return
+            Prefs.remoteV = v
+            if (o.has("powerMode")) Prefs.powerMode = o.getInt("powerMode").coerceIn(0, 2)
+            if (o.has("mqttSec")) Prefs.mqttSec = o.getInt("mqttSec").coerceIn(1, 60)
+            if (o.has("speedAvgSec")) Prefs.speedAvgSec = o.getInt("speedAvgSec").coerceIn(0, 30)
+            try { ObdService.refreshWake() } catch (_: Throwable) {}
+            sigs.remove(base() + "/config"); extraAt = 0L
+        } catch (_: Exception) {}
+    }
+
+    private fun configJson() = JSONObject().put("powerMode", Prefs.powerMode).put("mqttSec", Prefs.mqttSec).put("speedAvgSec", Prefs.speedAvgSec).put("v", Prefs.remoteV).toString()
+
+    /** One summary per day for the last 60 days: the dashboard's sortable "database". */
+    private fun dailyJson(vid: Long): String {
+        val f = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+        val days = java.util.TreeMap<String, DoubleArray>()   // n, km, fuel, cost, max, overS, idleMin, brake, acc, movMin
+        for (t in Db.trips(vid, System.currentTimeMillis() - 60L * 86_400_000L, 1000)) {
+            val a = days.getOrPut(f.format(java.util.Date(t.start))) { DoubleArray(10) }
+            a[0] += 1.0; a[1] += t.distanceKm; a[2] += t.fuel; a[3] += t.cost; a[4] = maxOf(a[4], t.maxSpeed)
+            a[5] += t.overspeedS; a[6] += t.idleS / 60.0; a[7] += (t.hardBrake + t.suddenBrake).toDouble(); a[8] += t.rapidAcc.toDouble(); a[9] += t.movingS / 60.0
+        }
+        val arr = JSONArray()
+        for ((d, a) in days) arr.put(JSONObject().put("d", d).put("n", a[0].toInt()).put("km", Math.round(a[1] * 100) / 100.0).put("fuel", Math.round(a[2] * 100) / 100.0)
+            .put("cost", Math.round(a[3] * 100) / 100.0).put("max", Math.round(a[4])).put("overS", Math.round(a[5])).put("idle", Math.round(a[6])).put("brake", a[7].toInt()).put("acc", a[8].toInt()).put("mov", Math.round(a[9])))
+        return arr.toString()
     }
 
     private var tripsAt = 0L; private var tripsSig = ""
@@ -264,6 +321,7 @@ object Mqtt {
 
     private fun loop() {
         var c: MqttClient? = null; var backoff = 3000L; var discVid = -1L
+        var lastLocJs = ""
         var settle = true   // one publish round after start / settings change, even with the adapter off
         val last = HashMap<String, String>(); val lastT = HashMap<String, Long>(); var lastLoc = ""; var lastLocT = 0L
         while (true) {
@@ -282,6 +340,7 @@ object Mqtt {
                     status = "Connecting to ${Prefs.mqttHost}…"
                     val n = newClient(); val err = n.connect()
                     if (err != null) { status = "Error: $err – retrying"; sleepMs(backoff); backoff = minOf(backoff * 2, 60_000); continue }
+                    try { n.subscribe(base() + "/set") } catch (_: Exception) {}
                     c = n; backoff = 3000; last.clear(); lastT.clear(); discVid = -1; lastLoc = ""; sigs.clear(); tripsSig = ""; extraAt = 0L
                 }
                 val cl: MqttClient = c
@@ -297,20 +356,25 @@ object Mqtt {
                 Gps.last?.let { l ->
                     if (now - l.time < 120_000) {
                         val js = JSONObject().put("latitude", l.latitude).put("longitude", l.longitude).put("gps_accuracy", l.accuracy.toDouble())
-                            .put("speed", (l.speed * 3.6).toInt()).toString()
+                            .put("speed", (l.speed * 3.6).toInt()).put("t", now).put("parked", false).toString()
+                        lastLocJs = js
                         val key = "%.4f,%.4f".format(l.latitude, l.longitude)
-                        if (key != lastLoc || now - lastLocT > 60_000) { cl.publish("$b/location", js, false); lastLoc = key; lastLocT = now; sent++ }
+                        if (key != lastLoc || now - lastLocT > 60_000) { cl.publish("$b/location", js, true); lastLoc = key; lastLocT = now; sent++ }
                     }
                 }
                 lastOkT = now
                 if (!active) {
                     // adapter gone: leave the final state (offline) on the broker, then close the connection and sleep
-                    try { cl.publish("$b/availability", "offline", true) } catch (_: Exception) {}
+                    try {
+                        cl.publish("$b/availability", "offline", true)
+                        // leave the parking spot on the broker so the dashboard can show where the car is
+                        if (lastLocJs.isNotEmpty()) cl.publish("$b/location", try { JSONObject(lastLocJs).put("parked", true).toString() } catch (_: Exception) { lastLocJs }, true)
+                    } catch (_: Exception) {}
                     cl.close(true); c = null; settle = false
                     status = "Idle – connects when the adapter connects"; sleepMs(30_000); continue
                 }
                 if (now - cl.lastWrite > 30_000) cl.ping()
-                cl.drain()
+                cl.poll { _, p -> applyRemote(cl, p) }
                 status = "Connected to ${Prefs.mqttHost}:${Prefs.mqttPort}"
             } catch (e: Exception) {
                 status = "Disconnected: ${e.message ?: e.javaClass.simpleName} – reconnecting"
