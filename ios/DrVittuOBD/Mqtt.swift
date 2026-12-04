@@ -197,7 +197,7 @@ final class MqttBridge: ObservableObject {
             let sc = CarHealth.score(CarHealth.items(obd, store)); if sc >= 0 { o["health_score"] = String(sc) }
         }
         if let r = rec, r.active { o["trip_distance"] = f(r.liveKm, 2) }
-        if let t = store.trips.first { o["trip_economy"] = f(t.kmpl, 1); o["trip_score"] = t.score.map(String.init) }
+        if let t = store.trips.first { o["trip_economy"] = f(t.kmpl, 1); o["trip_score"] = String(t.driveScore) }
         if veh.odoKm > 0 { o["odometer"] = f(veh.odoKm, 1) }
         if let l = RoadAssist.shared.info?.limit { o["road_limit"] = String(l) }
         return o.compactMapValues { $0 }
@@ -231,10 +231,17 @@ final class MqttBridge: ObservableObject {
     private func tripsJson() -> String {
         guard let store else { return "[]" }
         func r2(_ x: Double) -> Double { (x * 100).rounded() / 100 }
-        return js(store.trips.prefix(150).map { t -> [String: Any] in
-            ["id": t.id.uuidString, "start": ms(t.start), "end": ms(t.end), "km": r2(t.distanceKm), "fuel": r2(t.fuelL), "max": Int(t.maxSpeed.rounded()),
-             "idle": Int(t.idleS.rounded()), "moving": Int(t.movingS.rounded()), "score": t.score ?? 0]
-        })
+        var arr: [[String: Any]] = []
+        for t in store.trips.prefix(150) {
+            var m: [String: Any] = [:]
+            m["id"] = t.id.uuidString; m["start"] = ms(t.start); m["end"] = ms(t.end); m["km"] = r2(t.distanceKm); m["fuel"] = r2(t.fuelL)
+            m["max"] = Int(t.maxSpeed.rounded()); m["idle"] = Int(t.idleS.rounded()); m["moving"] = Int(t.movingS.rounded()); m["score"] = t.driveScore
+            let brakes: Int = (t.hardBrake ?? 0) + (t.suddenBrake ?? 0)
+            m["brake"] = brakes; m["acc"] = t.rapidAcc ?? 0; m["over"] = t.overspeed ?? 0; m["corner"] = t.corner ?? 0
+            m["rpm"] = Int(t.maxRpm ?? 0); m["cool"] = Int(t.maxCoolant ?? 0); m["overS"] = Int(t.overspeedS ?? 0)
+            arr.append(m)
+        }
+        return js(arr)
     }
 
     private func fuelJson() -> String {

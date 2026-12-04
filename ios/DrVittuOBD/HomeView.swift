@@ -122,7 +122,7 @@ struct HomeView: View {
                 HStack(spacing: 10) {
                     StatTile(icon: "creditcard.fill", label: "Fuel spend", value: money(spend), color: Theme.violet)
                     StatTile(icon: "clock.fill", label: "Drive time", value: String(format: "%.1f h", hours), color: Theme.orange)
-                    StatTile(icon: "shield.fill", label: "Avg score", value: trips.compactMap { $0.score }.isEmpty ? "--" : "\(trips.compactMap { $0.score }.reduce(0, +) / trips.compactMap { $0.score }.count)", color: Theme.pink)
+                    StatTile(icon: "shield.fill", label: "Avg score", value: trips.isEmpty ? "--" : "\(trips.map { $0.driveScore }.reduce(0, +) / trips.count)", color: Theme.pink)
                 }
 
                 SectionTitle(text: "Car status", icon: "shield.fill")

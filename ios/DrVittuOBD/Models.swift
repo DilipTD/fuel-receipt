@@ -116,10 +116,49 @@ struct Trip: Codable, Identifiable {
     var movingS: Double
     var odoStart: Double
     var score: Int? = nil
+    // same counters as the Android app (optional so older saved drives still load)
+    var rapidAcc: Int? = nil
+    var hardBrake: Int? = nil
+    var suddenBrake: Int? = nil
+    var corner: Int? = nil
+    var overspeed: Int? = nil
+    var overspeedS: Double? = nil
+    var overRev: Int? = nil
+    var coldRev: Int? = nil
+    var longIdle: Int? = nil
+    var maxRpm: Double? = nil
+    var maxCoolant: Double? = nil
+    var fuelStartPct: Double? = nil
+    var fuelEndPct: Double? = nil
+    var idleFuel: Double? = nil
+    var best0100: Double? = nil
+    var fuelPrice: Double? = nil
+    var co2PerUnit: Double? = nil
+    var avgRpm: Double? = nil
 
     var durationS: Double { max(1, end.timeIntervalSince(start)) }
     var avgSpeed: Double { movingS > 0 ? distanceKm / (movingS / 3600) : 0 }
     var kmpl: Double? { fuelL > 0.05 ? distanceKm / fuelL : nil }
+    func cost(_ price: Double) -> Double { fuelL * (fuelPrice ?? price) }
+    var co2Kg: Double { fuelL * (co2PerUnit ?? 2.31) }
+    var hasCounters: Bool { rapidAcc != nil }
+
+    /// Android driver score 0–100: weighted penalties per 10 km (used when the counters exist).
+    var countersScore: Int {
+        var pen: Double = Double(rapidAcc ?? 0) * 2
+        pen += Double(hardBrake ?? 0) * 3
+        pen += Double(suddenBrake ?? 0) * 6
+        pen += Double(corner ?? 0) * 2
+        pen += (overspeedS ?? 0) / 10
+        pen += Double(overRev ?? 0)
+        pen += Double(coldRev ?? 0)
+        pen += Double(longIdle ?? 0)
+        let v: Double = 100 - pen * 10 / max(distanceKm, 5)
+        return Int(max(0, min(100, v)))
+    }
+    /// The score shown everywhere (same rule as the Android app).
+    var driveScore: Int { hasCounters ? countersScore : (score ?? 100) }
+    var tag: (String, Color) { driveScore >= 85 ? ("Smooth", Theme.good) : driveScore >= 65 ? ("Normal", Theme.acc) : ("Aggressive", Theme.bad) }
 }
 
 struct DtcSeen: Codable, Identifiable {

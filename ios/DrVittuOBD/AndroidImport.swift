@@ -129,7 +129,15 @@ enum AndroidImport {
                     pts.append(TrackPoint(t: Double(int(p["t"])) / 1000, lat: dbl(p["lat"]), lon: dbl(p["lon"]), speed: dbl(p["speed"]), rpm: dbl(p["rpm"])))
                 }
                 var t2 = t
-                if pts.count > 1 { t2.score = TripEvents.score(TripEvents.analyze(pts, limit: Double(v.speedAlert)), km: t.distanceKm) }
+                func n(_ k: String) -> Int? { d[k] == nil ? nil : Int(int(d[k])) }
+                func x(_ k: String) -> Double? { d[k] == nil ? nil : dbl(d[k]) }
+                t2.rapidAcc = n("ra") ?? 0; t2.hardBrake = n("hb") ?? 0; t2.suddenBrake = n("sb") ?? 0; t2.corner = n("co") ?? 0
+                t2.overspeed = n("os") ?? 0; t2.overspeedS = x("osS") ?? 0; t2.overRev = n("or") ?? 0; t2.coldRev = n("cr") ?? 0; t2.longIdle = n("li") ?? 0
+                t2.maxRpm = x("maxRpm"); t2.maxCoolant = x("maxCool"); t2.fuelStartPct = x("fs"); t2.fuelEndPct = x("fe"); t2.idleFuel = x("idleFuel")
+                t2.best0100 = x("b100"); t2.fuelPrice = (x("price") ?? 0) > 0 ? x("price") : nil; t2.co2PerUnit = (x("co2") ?? 0) > 0 ? x("co2") : nil
+                let rp = pts.map { $0.rpm }.filter { $0 > 300 }
+                if !rp.isEmpty { t2.avgRpm = rp.reduce(0, +) / Double(rp.count) }
+                t2.score = t2.countersScore
                 trips.append(t2); tracks.append((t2.id, pts))
             }
             let fuel = rows(db, "SELECT t, odo, qty, cost, full, note FROM fuel WHERE vid=\(vid) ORDER BY t").map {
@@ -151,7 +159,10 @@ enum AndroidImport {
                 store.vehicle = v
                 for (id, pts) in tracks where pts.count > 1 { Store.save("track_" + id.uuidString, pts) }
                 func merge<T>(_ old: [T], _ new: [T], _ key: (T) -> String) -> [T] { let k = Set(old.map(key)); return old + new.filter { !k.contains(key($0)) } }
-                store.trips = merge(store.trips, trips) { "\($0.start.timeIntervalSince1970)" }.sorted { $0.start > $1.start }
+                // drives from the backup replace the same drives imported before (they now carry all the Android counters)
+                let starts = Set(trips.map { Int($0.start.timeIntervalSince1970) })
+                for old in store.trips where starts.contains(Int(old.start.timeIntervalSince1970)) { try? FileManager.default.removeItem(at: Store.dir.appendingPathComponent("track_" + old.id.uuidString + ".json")) }
+                store.trips = (store.trips.filter { !starts.contains(Int($0.start.timeIntervalSince1970)) } + trips).sorted { $0.start > $1.start }
                 store.fuel = merge(store.fuel, fuel) { "\($0.date.timeIntervalSince1970)-\($0.litres)" }
                 store.records = merge(store.records, recs) { "\($0.name)-\($0.date.timeIntervalSince1970)" }
                 store.dtcLog = merge(store.dtcLog, codes) { "\($0.code)-\($0.date.timeIntervalSince1970)" }
