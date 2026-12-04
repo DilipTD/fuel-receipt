@@ -72,7 +72,7 @@ struct DiagView: View {
                 if !obd.suiteProgress.isEmpty && obd.busy { Text(obd.suiteProgress).font(.system(size: 13)).foregroundColor(Theme.dim).frame(maxWidth: .infinity, alignment: .leading) }
                 if !obd.uds.isEmpty {
                     SectionTitle(text: "Deep scan – modules", icon: "cpu.fill")
-                    ForEach(obd.uds, id: \.header) { m in
+                    ForEach(obd.uds) { m in
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
                                 IconBadge(icon: m.codes.isEmpty ? "checkmark.circle.fill" : "exclamationmark.triangle.fill", color: m.codes.isEmpty ? (m.status.hasPrefix("0") ? Theme.good : Theme.dim) : Theme.warn, size: 36)
@@ -82,7 +82,7 @@ struct DiagView: View {
                                 }
                                 Spacer()
                             }
-                            ForEach(m.codes, id: \.code) { c in
+                            ForEach(Array(m.codes.enumerated()), id: \.offset) { _, c in
                                 NavigationLink { CodeDetailView(code: c.code) } label: {
                                     HStack { Text(c.code).font(.system(size: 14, weight: .bold, design: .monospaced)).foregroundColor(Theme.warn); Text(DtcDb.describe(c.code)).font(.system(size: 12)).foregroundColor(.white).lineLimit(2); Spacer(); Image(systemName: "chevron.right").foregroundColor(Theme.dim) }
                                 }.buttonStyle(.plain)

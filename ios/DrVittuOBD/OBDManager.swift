@@ -20,7 +20,7 @@ final class OBDManager: ObservableObject {
     @Published var suiteTime: Date?
     @Published var suiteProgress = ""
     @Published var freeze: [String] = []
-    @Published var uds: [(module: String, header: String, status: String, codes: [ELMLink.UdsCode])] = []
+    @Published var uds: [UdsModule] = []
 
     let ble = BLEManager()
     var link: ELMLink?
@@ -169,7 +169,7 @@ final class OBDManager: ObservableObject {
         for (h, name) in targets {
             suiteProgress = "Scanning \(name)…"
             let (codes, st) = await link.udsDtcs(header: h)
-            uds.append((name, h, st == "ok" ? "\(codes.count) code(s)" : st, codes))
+            uds.append(UdsModule(module: name, header: h, status: st == "ok" ? "\(codes.count) code(s)" : st, codes: codes))
             if !codes.isEmpty { Store.shared.logCodes(codes.map { $0.code }) }
         }
         suiteProgress = ""; busy = false
@@ -199,4 +199,13 @@ final class OBDManager: ObservableObject {
         }
         freeze = out.isEmpty ? ["No freeze-frame data stored (it exists only after a fault code was set)."] : out
     }
+}
+
+
+struct UdsModule: Identifiable {
+    var id: String { header }
+    let module: String
+    let header: String
+    let status: String
+    let codes: [ELMLink.UdsCode]
 }
