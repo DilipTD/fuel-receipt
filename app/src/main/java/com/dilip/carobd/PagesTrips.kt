@@ -226,6 +226,10 @@ class TripsPage(a: MainActivity) : Page(a) {
             val (tg, tc) = tag(tr.score)
             val (startRow, startTv) = flagRow(Ic.FLAG, Ui.ACC, "…")
             val (endRow, endTv) = flagRow(Ic.FLAG, Ui.BAD, "…")
+            for ((row, tv, odo) in listOf(Triple(startRow, startTv, tr.odoStart), Triple(endRow, endTv, tr.odoStart + tr.distanceKm))) {
+                tv.maxLines = 1; tv.ellipsize = android.text.TextUtils.TruncateAt.END
+                row.addView(ui.tv(if (tr.odoStart > 0) ui.dist(odo, 0) else "–", 13.5f, Ui.GOOD, true).apply { setPadding(ui.dp(8), 0, 0, 0) })
+            }
             val mins = (tr.durationS / 60).toInt()
             val card = LinearLayout(a).apply {
                 orientation = LinearLayout.VERTICAL
@@ -247,11 +251,6 @@ class TripsPage(a: MainActivity) : Page(a) {
                     addView(ui.tv("${ui.date(tr.start, "HH:mm")} ~ ${ui.date(if (tr.end > 0) tr.end else tr.start, "HH:mm")} (${mins}min)", 14.5f, Ui.WHITE))
                 }, ui.lp(8))
                 addView(startRow, ui.lp(8)); addView(endRow, ui.lp(8))
-                addView(LinearLayout(a).apply {
-                    gravity = android.view.Gravity.CENTER_VERTICAL
-                    addView(ui.iconView(Ic.CHECK, Ui.GOOD, 18), LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)).apply { rightMargin = ui.dp(10) })
-                    addView(ui.tv("Odometer  " + (if (tr.odoStart > 0) ui.dist(tr.odoStart, 0) + "  →  " + ui.dist(tr.odoStart + tr.distanceKm, 0) else "–  →  –"), 14.5f, Ui.WHITE))
-                }, ui.lp(8))
                 addView(LinearLayout(a).apply {
                     gravity = android.view.Gravity.CENTER_VERTICAL
                     addView(ui.iconView(Ic.FLAG, tc, 18), LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)).apply { rightMargin = ui.dp(10) })
@@ -459,10 +458,12 @@ class TripDetailPage(a: MainActivity) : Page(a) {
         box.addView(ui.row(
             ui.btn("PDF") { exportPdf(t, exportFrom) },
             ui.btn("GPX") { export(t, track, events, "gpx") },
-            ui.btn("KML") { export(t, track, events, "kml") },
+            ui.btn("KML") { export(t, track, events, "kml") }
+        ), ui.lp())
+        box.addView(ui.row(
             ui.btn("CSV") { export(t, track, events, "csv") },
             ui.btn("Excel") { export(t, track, events, "xlsx") }
-        ), ui.lp())
+        ), ui.lp(8))
     }
 
 
