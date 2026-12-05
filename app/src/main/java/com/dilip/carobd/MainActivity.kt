@@ -553,7 +553,7 @@ class MainActivity : Activity() {
         Theme.counter(this, rootRef)
         val hasBack = pages[name]?.parent != null
         backBtn.visibility = if (hasBack) View.VISIBLE else View.GONE
-        logo.visibility = if (hasBack) View.GONE else View.VISIBLE
+        logo.visibility = View.GONE   // simple page-name header, no app logo
         val full = name == "HUD" || name == "Car" || name == "Vision"
         requestedOrientation = if (name == "Car" || name == "Vision") android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED

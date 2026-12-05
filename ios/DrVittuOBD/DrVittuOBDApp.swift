@@ -19,6 +19,9 @@ struct DrVittuOBDApp: App {
         _obd = StateObject(wrappedValue: o)
         _rec = StateObject(wrappedValue: Recorder(obd: o))
         Self.glassBars()
+        #if targetEnvironment(simulator)
+        DemoSeed.run()
+        #endif
     }
 
     /// See-through bars for every page: content scrolls visibly under the top bar and the tab bar.
@@ -83,3 +86,42 @@ struct LightAppearance: ViewModifier {
         if light { content.colorInvert().hueRotation(.degrees(180)) } else { content }
     }
 }
+#if targetEnvironment(simulator)
+
+
+@MainActor
+enum DemoSeed {
+    static func run() {
+        let s = Store.shared
+        guard s.trips.isEmpty, s.fuel.isEmpty else { return }
+        let now = Date()
+        func day(_ d: Double, _ h: Double = 0) -> Date { now.addingTimeInterval(-d * 86400 + h * 3600) }
+        s.vehicle.name = "Nexon"; s.vehicle.odoKm = 18420; s.vehicle.tankL = 44; s.vehicle.fuelPrice = 104.5
+        var t: [Trip] = []
+        let dist: [Double] = [12.4, 28.9, 6.2, 54.1, 18.7, 9.3, 41.5, 22.0, 15.8, 63.2]
+        for (i, d) in dist.enumerated() {
+            let st = day(Double(i) * 1.3 + 0.2, -9)
+            let mov = d / 32 * 3600
+            var tr = Trip(start: st, end: st.addingTimeInterval(mov * 1.25), distanceKm: d, fuelL: d / 14.5,
+                          maxSpeed: 58 + Double(i * 6 % 45), idleS: mov * 0.25, movingS: mov, odoStart: 18420 - d * Double(i + 1) * 3)
+            tr.score = 70 + (i * 7) % 28; tr.rapidAcc = i % 4; tr.hardBrake = i % 3; tr.suddenBrake = i % 2
+            tr.corner = i % 3; tr.overspeed = i % 2; tr.maxRpm = 3100 + Double(i * 130); tr.maxCoolant = 92
+            tr.avgRpm = 1900; tr.best0100 = 11.8 + Double(i % 3) * 0.4
+            t.append(tr)
+        }
+        s.trips = t
+        var f: [FuelLog] = []
+        let st = ["Indian Oil, MG Road", "HP Petrol Pump", "Shell, Ring Road", "BP Highway", "Indian Oil, MG Road", "HP Petrol Pump"]
+        for i in 0..<6 {
+            f.append(FuelLog(date: day(Double(i) * 9 + 2), odo: 18400 - Double(i) * 520, litres: 31 + Double(i % 3) * 4,
+                             cost: (31 + Double(i % 3) * 4) * (102 + Double(i % 4)), full: true, station: st[i]))
+        }
+        s.fuel = f
+        s.maint = [
+            MaintItem(name: "Engine oil", intervalKm: 10000, intervalDays: 365, lastKm: 12000, lastDate: day(150)),
+            MaintItem(name: "Air filter", intervalKm: 15000, intervalDays: 365, lastKm: 8000, lastDate: day(300)),
+            MaintItem(name: "Brake fluid", intervalKm: 40000, intervalDays: 730, lastKm: 0, lastDate: day(500))]
+        s.records = [MaintRecord(name: "Engine oil", date: day(150), odo: 12000, cost: 3200, note: "Synthetic 5W-30")]
+    }
+}
+#endif
