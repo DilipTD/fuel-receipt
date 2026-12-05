@@ -147,13 +147,23 @@ struct TripsView: View {
         let ecKm = econKm(list)
         let ecL = econL(list)
         let cost: Double = list.reduce(0.0) { $0 + $1.cost(store.vehicle.fuelPrice) }
-        ScrollViewReader { sp in
+        ScrollViewReader { _ in
             ZStack(alignment: .bottomTrailing) {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 8) {
+                            Text("Drives").font(.system(size: 30, weight: .bold)).foregroundColor(.white)
+                            Spacer()
+                            Button { if let u = exportAll(list) { share = PDFItem(url: u) } } label: {
+                                Image(systemName: "square.and.arrow.up").font(.system(size: 17)).frame(width: 44, height: 44).background(Theme.card).foregroundColor(.white).clipShape(Circle())
+                            }
+                            Button { adding = true } label: {
+                                Image(systemName: "plus").font(.system(size: 20, weight: .bold)).frame(width: 48, height: 48).background(Theme.acc).foregroundColor(.white).clipShape(Circle())
+                            }
+                        }.id("top")
                         Menu {
                             ForEach(Array(TripFilter.names.enumerated()), id: \.offset) { i, n in Button { filter = i } label: { if i == filter { Label(n.loc, systemImage: "checkmark") } else { Text(n.loc) } } }
-                        } label: { Text(TripFilter.names[min(filter, TripFilter.names.count - 1)] + " ▾").font(.system(size: 22, weight: .bold)).foregroundColor(.white) }.id("top")
+                        } label: { Text(TripFilter.names[min(filter, TripFilter.names.count - 1)] + " ▾").font(.system(size: 22, weight: .bold)).foregroundColor(.white) }
                         Text(TripFilter.describe(filter, r, list.count)).font(.system(size: 12)).foregroundColor(Theme.dim)
                         HStack {
                             big("car.fill", "Total distance", String(format: "%.0f %@", Units.dist(km), Units.distLabel))
@@ -170,7 +180,6 @@ struct TripsView: View {
                         HStack(spacing: 10) {
                             Button { rec.stopManual(); rec.startManual() } label: { btn("Start", Theme.good) }
                             Button { rec.stopManual() } label: { btn("Stop", Theme.bad) }
-                            Button { if let u = exportAll(list) { share = PDFItem(url: u) } } label: { btn("Export", Theme.card) }
                         }
                         Text("Swipe a drive to the left to delete it").font(.system(size: 11.5)).foregroundColor(Theme.dim)
                         if list.isEmpty {
@@ -196,12 +205,8 @@ struct TripsView: View {
                                     .contextMenu { Button(role: .destructive) { confirmDelete = t } label: { Label("Delete drive", systemImage: "trash") } }
                             }
                         }
-                    }.padding(16).padding(.bottom, 90)
+                    }.padding(16)
                 }
-                VStack(spacing: 12) {
-                    Button { withAnimation { sp.scrollTo("top") } } label: { Image(systemName: "chevron.up").font(.system(size: 16, weight: .bold)).frame(width: 44, height: 44).background(Color(red: 0.16, green: 0.2, blue: 0.25)).clipShape(Circle()) }
-                    Button { adding = true } label: { Image(systemName: "plus").font(.system(size: 24, weight: .bold)).frame(width: 56, height: 56).background(Theme.acc).clipShape(Circle()) }
-                }.foregroundColor(.white).padding(.trailing, 18).padding(.bottom, 20)
             }
         }
         .background(Theme.bg.ignoresSafeArea())
