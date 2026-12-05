@@ -78,6 +78,55 @@ class HomePage(a: MainActivity) : Page(a) {
         heroView = null
         refresh()
 
+        // AI status with animated car
+        val st = SmartAi.status()
+        val stCol = when (st.overall) { 2 -> Ui.BAD; 1 -> Ui.WARN; else -> Ui.GOOD }
+        val car = SmartCarView(a).apply {
+            zones = st.zones; overall = st.overall; engineOn = m.engineOn && m.state == ObdManager.State.CONNECTED
+            speedKmh = m.values[0x0D] ?: 0.0
+        }
+        carView = car
+        box.addView(LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            background = ui.outlined(Ui.CARD, Ui.alpha(stCol, 130), 20, 1); setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12))
+            addView(LinearLayout(a).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(ui.chip("AI", Ui.VIOLET, Ic.SHIELD), LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { rightMargin = ui.dp(8) })
+                addView(ui.tv(st.headline, 14.5f, Ui.WHITE, true), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                addView(View(a).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(stCol) } }, LinearLayout.LayoutParams(ui.dp(10), ui.dp(10)))
+            })
+            // zone status chips (no car picture, same as the iPhone app)
+            addView(HorizontalScrollView(a).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(LinearLayout(a).apply {
+                    for (z in listOf("Engine", "Cooling", "Battery", "Fuel", "Service", "Codes")) {
+                        val sev = st.zones.entries.firstOrNull { it.key.equals(z, true) || (z == "Codes" && it.key.equals("DTC", true)) }?.value ?: 0
+                        val col = when (sev) { 2 -> Ui.BAD; 1 -> Ui.WARN; else -> Ui.GOOD }
+                        addView(LinearLayout(a).apply {
+                            gravity = Gravity.CENTER_VERTICAL
+                            background = ui.rounded(Ui.alpha(col, 40), 16); setPadding(ui.dp(10), ui.dp(5), ui.dp(12), ui.dp(5))
+                            addView(View(a).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(col) } }, LinearLayout.LayoutParams(ui.dp(7), ui.dp(7)).apply { rightMargin = ui.dp(6) })
+                            addView(ui.tv(z, 11.5f, Ui.WHITE, true))
+                        }, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { rightMargin = ui.dp(6) })
+                    }
+                })
+            }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = ui.dp(10); bottomMargin = ui.dp(4) })
+            if (st.alerts.isEmpty()) addView(ui.hint("Engine, battery, cooling, fuel and service are all being watched by the on-device AI.", 12f))
+            else st.alerts.take(3).forEach { al ->
+                val col = if (al.sev >= 2) Ui.BAD else Ui.WARN
+                addView(ui.iconCard(al.ic, col, al.title, al.detail, Ui.SEL) { a.show(al.page) }, ui.lp(8))
+            }
+            if (st.alerts.size > 3) addView(ui.tv("+ ${st.alerts.size - 3} more · open Diagnose", 12f, Ui.DIM).apply { setOnClickListener { a.show("Diag") } }, ui.lp(8))
+            SmartAi.insights().take(2).forEach { (ic, tx) ->
+                addView(LinearLayout(a).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(ui.iconView(ic, Ui.VIOLET, 16), LinearLayout.LayoutParams(ui.dp(16), ui.dp(16)).apply { rightMargin = ui.dp(8) })
+                    addView(ui.tv(tx, 12f, Color.parseColor("#C8D3DE")))
+                }, ui.lp(8))
+            }
+            addView(ui.btn("AI diagnosis", Ui.VIOLET) { a.show("Diag") }, ui.lp(10))
+        }, ui.lp(10))
+
         // Road AI strip
         run {
             val ri = RoadAssist.info

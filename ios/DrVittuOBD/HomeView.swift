@@ -80,6 +80,7 @@ struct HomeView: View {
                 Text(greeting + " · " + Date().text("EEE, dd MMM")).font(.system(size: 13)).foregroundColor(Theme.dim)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
+                aiCard
 
                 // live speed / rpm
                 if obd.connected || rec.active {
