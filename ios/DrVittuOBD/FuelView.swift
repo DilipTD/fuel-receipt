@@ -365,7 +365,7 @@ struct FuelView: View {
             infoRow("drop.fill", Theme.violet, qtyLine(l))
             HStack(spacing: 10) {
                 Image(systemName: "chart.bar.fill").font(.system(size: 15)).foregroundColor(Theme.violet).frame(width: 20)
-                Text(f.econ.map { String(format: "%.2f km/L", $0) } ?? "-- km/L").font(.system(size: 15, weight: .bold)).foregroundColor(econColor(f, avg))
+                Text(f.econ.map { Units.econText($0, 2) } ?? "--").font(.system(size: 15, weight: .bold)).foregroundColor(econColor(f, avg))
                 Image(systemName: "banknote").font(.system(size: 15)).foregroundColor(Theme.violet).padding(.leading, 8)
                 Text(ckmText(f)).font(.system(size: 15)).foregroundColor(Theme.dim)
                 Spacer(minLength: 0)
@@ -606,8 +606,8 @@ struct FuelView: View {
         let spend: Double = info.reduce(0.0) { $0 + $1.log.cost }
         if econ.count >= 2 {
             SectionTitle(text: "Fuel economy", icon: "leaf.fill")
-            lineCard("Economy per fill", econ, " km/L", Theme.good)
-            lineCard("Trend (3-fill average)", FuelStats.movingAvg(econ, 3), " km/L", Theme.cyan)
+            lineCard("Economy per fill", econ.map { Units.econVal($0) }, " " + Units.econLabel, Theme.good)
+            lineCard("Trend (3-fill average)", FuelStats.movingAvg(econ, 3).map { Units.econVal($0) }, " " + Units.econLabel, Theme.cyan)
         }
         if price.count >= 2 {
             SectionTitle(text: "Fuel price", icon: "drop.fill")

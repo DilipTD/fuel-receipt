@@ -20,7 +20,7 @@ enum TripReport {
             let stats: [(String, String)] = [
                 ("Distance", Units.distText(trip.distanceKm, 2)), ("Time", "\(Int(trip.durationS / 60)) min"), ("Drive score", "\(score) / 100"),
                 ("Avg speed", String(format: "%.0f %@", Units.speed(trip.avgSpeed), Units.speedLabel)), ("Top speed", String(format: "%.0f %@", Units.speed(trip.maxSpeed), Units.speedLabel)),
-                ("Economy", trip.kmpl.map { String(format: "%.1f km/L", $0) } ?? "--"), ("Idle time", "\(Int(trip.idleS / 60)) min"),
+                ("Economy", trip.kmpl.map { Units.econText($0) } ?? "--"), ("Idle time", "\(Int(trip.idleS / 60)) min"),
                 ("Fuel (est.)", trip.fuelL > 0 ? String(format: "%.2f L", trip.fuelL) : "--"), ("Cost (est.)", trip.fuelL > 0 ? String(format: "%@%.0f", v.currency, trip.fuelL * v.fuelPrice) : "--")]
             let cw = (W - 2 * m - 20) / 3
             for (i, s) in stats.enumerated() {

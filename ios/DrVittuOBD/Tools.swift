@@ -318,7 +318,7 @@ struct SmartGaugesView: View {
         ScrollView {
             VStack(spacing: 12) {
                 HStack(spacing: 18) {
-                    ArcGauge(value: Units.speed(obd.speed ?? 0), maxValue: Units.miles ? 120 : 200, unit: Units.speedLabel, color: Theme.acc)
+                    ArcGauge(value: Units.speed(obd.speed ?? 0), maxValue: Units.speedMph ? 120 : 200, unit: Units.speedLabel, color: Theme.acc)
                     ArcGauge(value: obd.values[0x0C] ?? 0, maxValue: 7000, unit: "rpm", color: Theme.cyan)
                 }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 HStack(spacing: 10) {

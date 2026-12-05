@@ -501,7 +501,7 @@ struct LiveView: View {
             out.append(Insight(icon: "wind", status: 0, title: String(format: "Volumetric efficiency ≈ %.0f %%", ve), body: String(format: "Air %.1f g/s at %.0f rpm", maf, rpm)))
         }
         if let iat = v[0x0F], let amb = v[0x46] {
-            let d: Double = Units.miles ? (iat - amb) * 1.8 : iat - amb
+            let d: Double = Units.tempF ? (iat - amb) * 1.8 : iat - amb
             out.append(Insight(icon: "wind", status: 0, title: "Intake air " + SpecEngine.fmt(0x0F, iat), body: String(format: "%.0f° above ambient", d)))
         }
         if let load = v[0x04], let thr = v[0x11] {

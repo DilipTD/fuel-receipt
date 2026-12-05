@@ -89,7 +89,7 @@ struct HomeView: View {
                 if obd.connected || rec.active {
                     CardBox {
                         HStack(spacing: 18) {
-                            ArcGauge(value: Units.speed(rec.liveSpeed > 0 ? rec.liveSpeed : (obd.speed ?? 0)), maxValue: Units.miles ? 120 : 200, unit: Units.speedLabel, color: Theme.acc)
+                            ArcGauge(value: Units.speed(rec.liveSpeed > 0 ? rec.liveSpeed : (obd.speed ?? 0)), maxValue: Units.speedMph ? 120 : 200, unit: Units.speedLabel, color: Theme.acc)
                             ArcGauge(value: obd.values[0x0C] ?? 0, maxValue: 7000, unit: "rpm", color: Theme.cyan)
                         }
                         if rec.active {

@@ -109,6 +109,7 @@ struct SettingsView: View {
     @AppStorage("longIdleS") private var longIdle = 300.0
     @AppStorage("rpmLimit") private var rpmLimit = 4500.0
     @State private var clearAlerts = false
+    @State private var unitTick = 0
 
     private let protos: [(String, String)] = [("0", "Auto"), ("6", "6 · CAN 11-bit 500k"), ("8", "8 · CAN 11-bit 250k"), ("7", "7 · CAN 29-bit 500k"), ("9", "9 · CAN 29-bit 250k"),
         ("5", "5 · KWP fast"), ("4", "4 · KWP 5-baud"), ("3", "3 · ISO 9141-2"), ("1", "1 · J1850 PWM"), ("2", "2 · J1850 VPW")]
@@ -136,19 +137,17 @@ struct SettingsView: View {
                     Toggle("Hands-free “Hi Vittu” in Drive mode and ADAS", isOn: $wake)
                 } header: { Label("Appearance & voice", systemImage: "paintbrush.fill") } footer: { Text("Language follows the iPhone setting (Settings → Dr. Vittu OBD → Language). “Hi Vittu” listens only while Drive mode or Drive vision is open on screen – iOS does not allow always-on listening.") }
                 Section {
-                    Picker("Unit system", selection: $store.vehicle.miles) {
-                        Text("Metric").tag(false)
-                        Text("Imperial").tag(true)
-                    }.pickerStyle(.segmented)
-                    HStack(spacing: 8) {
-                        ForEach([("speedometer", store.vehicle.miles ? "mph" : "km/h"), ("road.lanes", store.vehicle.miles ? "mi" : "km"), ("thermometer.medium", store.vehicle.miles ? "°F" : "°C")], id: \.0) { i in
-                            Label(i.1, systemImage: i.0).font(.footnote.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 6)
-                                .background(Theme.acc.opacity(0.12)).clipShape(RoundedRectangle(cornerRadius: 8))
-                        }
-                    }
-                    field("Fuel price per litre", $price) { store.vehicle.fuelPrice = $0 }
+                    unitMenu("Distance", "ruler", Binding(get: { store.vehicle.miles ? "mi" : "km" }, set: { store.vehicle.miles = ($0 == "mi"); unitTick += 1 }), [("km", "Kilometres (km)"), ("mi", "Miles (mi)")])
+                unitMenu("Speed", "speedometer", prefBinding("u_speed", Units.speedMph ? "mph" : "kmh"), [("kmh", "km/h"), ("mph", "mph")])
+                unitMenu("Temperature", "thermometer.medium", prefBinding("u_temp", Units.tempF ? "f" : "c"), [("c", "Celsius (°C)"), ("f", "Fahrenheit (°F)")])
+                unitMenu("Fuel economy", "leaf.fill", prefBinding("u_econ", Units.econ), [("kmpl", "km/L"), ("l100", "L/100 km"), ("mpgus", "mpg (US)"), ("mpguk", "mpg (UK)")])
+                unitMenu("Pressure", "gauge", prefBinding("u_press", Units.press), [("kpa", "kPa"), ("psi", "psi"), ("bar", "bar")])
+                Button { let imp = !store.vehicle.miles; store.vehicle.miles = imp
+                    for (k, v) in [("u_speed", imp ? "mph" : "kmh"), ("u_temp", imp ? "f" : "c"), ("u_econ", imp ? "mpgus" : "kmpl"), ("u_press", imp ? "psi" : "kpa")] { UserDefaults.standard.set(v, forKey: k) }
+                    unitTick += 1 } label: { Label("Switch all: Metric ⇄ Imperial", systemImage: "arrow.left.arrow.right") }
+                field("Fuel price per litre", $price) { store.vehicle.fuelPrice = $0 }
                     TextField("Currency symbol", text: $store.vehicle.currency)
-                } header: { Label("Units", systemImage: "ruler") } footer: { Text("Metric: km, km/h, °C. Imperial: miles, mph, °F.") }
+                } header: { Label("Units", systemImage: "ruler") } footer: { Text("Pick each unit from its list. Fuel price stays per litre.") }
                 }
                 tile("antenna.radiowaves.left.and.right", "Connection", Theme.cyan) {
                 Section {
@@ -277,6 +276,18 @@ struct SettingsView: View {
         }
         .confirmationDialog("Delete all drives, fill-ups and service data? This cannot be undone.", isPresented: $clearing, titleVisibility: .visible) {
             Button("Delete everything", role: .destructive) { store.trips = []; store.fuel = []; store.maint = []; store.records = []; store.dtcLog = []; note = "Data cleared." }
+        }
+    }
+
+    private func prefBinding(_ key: String, _ cur: String) -> Binding<String> {
+        Binding(get: { _ = unitTick; return UserDefaults.standard.string(forKey: key) ?? cur }, set: { UserDefaults.standard.set($0, forKey: key); unitTick += 1 })
+    }
+
+    private func unitMenu(_ title: String, _ icon: String, _ sel: Binding<String>, _ opts: [(String, String)]) -> some View {
+        HStack {
+            Label(LocalizedStringKey(title), systemImage: icon)
+            Spacer()
+            Picker("", selection: sel) { ForEach(opts, id: \.0) { Text(LocalizedStringKey($0.1)).tag($0.0) } }.pickerStyle(.menu)
         }
     }
 

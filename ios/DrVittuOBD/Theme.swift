@@ -92,14 +92,39 @@ struct ArcGauge: View {
 }
 
 enum Units {
+    /// Distance unit (miles when true). Set from the vehicle record.
     static var miles = false
+    private static func pref(_ k: String) -> String? { UserDefaults.standard.string(forKey: k) }
+    static var speedMph: Bool { switch pref("u_speed") { case "mph": return true; case "kmh": return false; default: return miles } }
+    static var tempF: Bool { switch pref("u_temp") { case "f": return true; case "c": return false; default: return miles } }
+    static var press: String { pref("u_press") ?? (miles ? "psi" : "kpa") }
+    static var econ: String { pref("u_econ") ?? (miles ? "mpgus" : "kmpl") }
     static var distLabel: String { miles ? "mi" : "km" }
-    static var speedLabel: String { miles ? "mph" : "km/h" }
-    static var tempLabel: String { miles ? "°F" : "°C" }
-    static func temp(_ c: Double) -> Double { miles ? c * 1.8 + 32 : c }
+    static var speedLabel: String { speedMph ? "mph" : "km/h" }
+    static var tempLabel: String { tempF ? "°F" : "°C" }
+    static func temp(_ c: Double) -> Double { tempF ? c * 1.8 + 32 : c }
     static func dist(_ km: Double) -> Double { miles ? km * 0.621371 : km }
-    static func speed(_ kmh: Double) -> Double { miles ? kmh * 0.621371 : kmh }
+    static func speed(_ kmh: Double) -> Double { speedMph ? kmh * 0.621371 : kmh }
     static func distText(_ km: Double, _ dec: Int = 1) -> String { String(format: "%.\(dec)f %@", dist(km), distLabel) }
+    /// Fuel economy from km per litre, in the chosen unit.
+    static func econText(_ kmpl: Double, _ dec: Int = 1) -> String {
+        guard kmpl > 0 else { return "--" }
+        switch econ {
+        case "l100": return String(format: "%.\(dec)f L/100 km", 100 / kmpl)
+        case "mpgus": return String(format: "%.\(dec)f mpg", kmpl * 2.352146)
+        case "mpguk": return String(format: "%.\(dec)f mpg (UK)", kmpl * 2.824809)
+        case "kmpl": return String(format: "%.\(dec)f km/L", kmpl)
+        default: return String(format: "%.\(dec)f km/L", kmpl)
+        }
+    }
+    static func econVal(_ kmpl: Double) -> Double {
+        guard kmpl > 0 else { return 0 }
+        switch econ { case "l100": return 100 / kmpl; case "mpgus": return kmpl * 2.352146; case "mpguk": return kmpl * 2.824809; default: return kmpl }
+    }
+    static var econLabel: String { econText(1).components(separatedBy: " ").dropFirst().joined(separator: " ") }
+    static func pressure(_ kpa: Double) -> (Double, String) {
+        switch press { case "psi": return (kpa * 0.145038, "psi"); case "bar": return (kpa / 100, "bar"); default: return (kpa, "kPa") }
+    }
 }
 
 extension String {

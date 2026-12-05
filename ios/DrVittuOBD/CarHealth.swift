@@ -20,7 +20,7 @@ enum CarHealth {
 
     @MainActor static func items(_ obd: OBDManager, _ store: Store) -> [HealthItem] {
         let v = obd.values
-        func t(_ c: Double) -> String { Units.miles ? String(format: "%.0f °F", c * 1.8 + 32) : String(format: "%.0f °C", c) }
+        func t(_ c: Double) -> String { Units.tempF ? String(format: "%.0f °F", c * 1.8 + 32) : String(format: "%.0f °C", c) }
         var o: [HealthItem] = []
         if let c = v[0x05] {
             o.append(c >= store.vehicle.coolantMax + 9 ? HealthItem(name: "Cooling", icon: "thermometer.high", status: 2, detail: t(c) + " – overheating")

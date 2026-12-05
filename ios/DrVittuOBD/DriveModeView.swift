@@ -82,7 +82,7 @@ struct DriveModeView: View {
             HStack(spacing: 10) {
                 ArcGauge(value: rpm, maxValue: maxRpm, unit: "rpm", color: rpm > limit ? Theme.bad : Theme.cyan)
                 ring("Coolant", "thermometer.medium", v[0x05].map { Units.temp($0) }, Units.temp(40), Units.temp(120), Units.tempLabel) { x in
-                    let c = Units.miles ? (x - 32) / 1.8 : x; return c >= 106 ? 2 : c >= 100 ? 1 : 0 }
+                    let c = Units.tempF ? (x - 32) / 1.8 : x; return c >= 106 ? 2 : c >= 100 ? 1 : 0 }
                 ring("Fuel", "fuelpump.fill", v[0x2F], 0, 100, "%") { $0 <= 10 ? 2 : $0 <= 25 ? 1 : 0 }
             }.frame(height: 120)
             let g = [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)]

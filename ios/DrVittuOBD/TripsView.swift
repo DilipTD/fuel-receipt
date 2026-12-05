@@ -116,7 +116,7 @@ struct TripRow: View {
     }
 
     private var econCost: String {
-        let e = t.kmpl.map { String(format: "%.1f km/L", $0) } ?? "– km/L"
+        let e = t.kmpl.map { Units.econText($0) } ?? "--"
         return e + " · " + store.vehicle.currency + String(format: "%.0f", t.cost(store.vehicle.fuelPrice))
     }
 
@@ -219,7 +219,7 @@ struct TripsView: View {
         let n = items.count
         return "\(n) drive" + (n == 1 ? "" : "s") + " · " + Units.distText(km, 1)
     }
-    private func econText(_ km: Double, _ l: Double) -> String { l > 0 ? String(format: "%.1f km/L", km / l) : "--" }
+    private func econText(_ km: Double, _ l: Double) -> String { l > 0 ? Units.econText(km / l) : "--" }
     private func moneyText(_ v: Double) -> String { store.vehicle.currency + String(format: "%.0f", v) }
 
     private func filtered(_ r: (Date, Date)) -> [Trip] { store.trips.filter { $0.start >= r.0 && $0.start < r.1 }.sorted { $0.start > $1.start } }
@@ -420,7 +420,7 @@ struct TripDetailView: View {
         let eco: Double = ecoScore(t, accs)
         dot("shield.fill", "Safety score", "\(t.driveScore) P", tc)
         dot("leaf.fill", "Economic score", String(format: "%.0f P", eco), Theme.good)
-        dot("chart.bar.fill", "Fuel efficiency", t.kmpl.map { String(format: "%.1f km/L", $0) } ?? "--")
+        dot("chart.bar.fill", "Fuel efficiency", t.kmpl.map { Units.econText($0) } ?? "--")
         dot("fuelpump.fill", "Fuel consumed", String(format: "%.2f L", t.fuelL))
         dot("wind", "Carbon emissions", String(format: "%.2f kg CO₂", t.co2Kg))
         dot("creditcard.fill", "Fuel cost (\(store.vehicle.currency))", String(format: "%.2f", t.cost(store.vehicle.fuelPrice)))
