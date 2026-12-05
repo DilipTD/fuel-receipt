@@ -236,7 +236,13 @@ struct FuelLog: Codable, Identifiable {
 final class Store: ObservableObject {
     static let shared = Store()
 
-    @Published var vehicle: Vehicle { didSet { Store.save("vehicle", vehicle); Units.miles = vehicle.miles } }
+    @Published var vehicle: Vehicle { didSet {
+        Store.save("vehicle", vehicle); Units.miles = vehicle.miles
+        // First time the odometer is known: service items still at "last done 0 km" start from here, not from 0.
+        if oldValue.odoKm == 0, vehicle.odoKm > 0, maint.contains(where: { $0.lastKm == 0 }) {
+            maint = maint.map { var m = $0; if m.lastKm == 0 { m.lastKm = vehicle.odoKm }; return m }
+        }
+    } }
     @Published var trips: [Trip] { didSet { Store.save("trips", trips) } }
     @Published var fuel: [FuelLog] { didSet { Store.save("fuel", fuel) } }
     @Published var maint: [MaintItem] { didSet { Store.save("maint", maint) } }
