@@ -87,9 +87,30 @@ struct SettingsView: View {
     @State private var autoCal = UserDefaults.standard.object(forKey: "autoCal") as? Bool ?? true
     @AppStorage("lightTheme") private var light = false
     @AppStorage("wakeWord") private var wake = false
+    @AppStorage("speedSource") private var speedSource = "car"
+    @AppStorage("speedCorrPct") private var speedCorr = 0.0
+    @AppStorage("obdProtocol") private var proto = "0"
+    @AppStorage("pollDelayMs") private var pollDelay = 0.0
+    @AppStorage("autoTrip") private var autoTrip = true
+    @AppStorage("autoDtc") private var autoDtc = false
+    @AppStorage("keepScreenOn") private var keepOn = false
+    @AppStorage("alertNotify") private var alertNotify = true
+    @AppStorage("voiceAlerts") private var voiceAlerts = true
+    @AppStorage("chargeMinV") private var chMin = 13.2
+    @AppStorage("chargeMaxV") private var chMax = 14.8
+    @AppStorage("accelG") private var accelG = 0.22
+    @AppStorage("brakeG") private var brakeG = 0.24
+    @AppStorage("suddenG") private var suddenG = 0.40
+    @AppStorage("cornerG") private var cornerG = 0.30
+    @AppStorage("longIdleS") private var longIdle = 300.0
+    @State private var clearAlerts = false
+
+    private let protos: [(String, String)] = [("0", "Auto"), ("6", "6 · CAN 11-bit 500k"), ("8", "8 · CAN 11-bit 250k"), ("7", "7 · CAN 29-bit 500k"), ("9", "9 · CAN 29-bit 250k"),
+        ("5", "5 · KWP fast"), ("4", "4 · KWP 5-baud"), ("3", "3 · ISO 9141-2"), ("1", "1 · J1850 PWM"), ("2", "2 · J1850 VPW")]
 
     var body: some View {
         Form {
+            Group {
             Section("Vehicle") {
                 TextField("Name", text: $store.vehicle.name)
                 field("Odometer (\(Units.distLabel))", $odo) { store.vehicle.odoKm = (Units.miles ? $0 / 0.621371 : $0) }
@@ -110,6 +131,35 @@ struct SettingsView: View {
                 field("Fuel correction ×", $corr) { if $0 > 0.3 && $0 < 3 { store.vehicle.fuelCorr = $0 } }
                 Toggle("Learn it automatically from full-tank fill-ups", isOn: $autoCal).onChange(of: autoCal) { UserDefaults.standard.set($0, forKey: "autoCal") }
             } header: { Text("Corrections") } footer: { Text("Multiplies the fuel the app estimates, so trip economy matches the pump. 1.00 = no correction.") }
+            Section {
+                Picker("Vehicle speed from", selection: $speedSource) { Text("Car (OBD)").tag("car"); Text("GPS").tag("gps"); Text("Auto (car, else GPS)").tag("auto") }
+                Stepper(String(format: "Speed correction: %+.1f %%", speedCorr), value: $speedCorr, in: -30...30, step: 0.5)
+            } header: { Text("Speed") } footer: { Text("Car uses the speed the car reports over OBD, GPS uses the phone's GPS speed. Use a positive correction if the car shows less than the true (GPS) speed, e.g. with larger tyres.") }
+            Section {
+                Picker("OBD protocol", selection: $proto) { ForEach(protos, id: \.0) { Text($0.1).tag($0.0) } }
+                Stepper("Extra poll delay: \(Int(pollDelay)) ms", value: $pollDelay, in: 0...2000, step: 50)
+                Toggle("Keep screen on while connected", isOn: $keepOn)
+                Toggle("Scan fault codes automatically on connect", isOn: $autoDtc)
+            } header: { Text("Protocol & speed") } footer: { Text("Auto works for nearly every car. A poll delay helps slow clone adapters. Protocol changes apply the next time you connect.") }
+            Section("Trip logging") {
+                Toggle("Auto start/stop trips", isOn: $autoTrip)
+            }
+            Section {
+                Toggle("Show alert notifications (overheat, charging, low fuel, check-engine…)", isOn: $alertNotify)
+                Toggle("Voice alerts (text-to-speech)", isOn: $voiceAlerts)
+                Stepper(String(format: "Charging min: %.1f V", chMin), value: $chMin, in: 11.5...14.5, step: 0.1)
+                Stepper(String(format: "Charging max: %.1f V", chMax), value: $chMax, in: 14.0...16.5, step: 0.1)
+                Button("Test notification") { Notify.ask(); Notify.post(title: "Test alert", body: "Notifications are working. Dr. Vittu OBDII Pro – software developed by Dilip Kumar TD", id: "test\(Date().timeIntervalSince1970)") }
+            } header: { Text("Notifications & voice") } footer: { Text("Lead-acid defaults 13.2 / 14.8 V. For an LFP starter battery try 13.4 / 14.8 V.") }
+            Section {
+                Stepper(String(format: "Rapid acceleration: %.2f g", accelG), value: $accelG, in: 0.1...1.0, step: 0.01)
+                Stepper(String(format: "Hard braking: %.2f g", brakeG), value: $brakeG, in: 0.1...1.0, step: 0.01)
+                Stepper(String(format: "Sudden braking: %.2f g", suddenG), value: $suddenG, in: 0.2...1.2, step: 0.01)
+                Stepper(String(format: "Harsh cornering: %.2f g", cornerG), value: $cornerG, in: 0.1...1.0, step: 0.01)
+                Stepper("Long idle: \(Int(longIdle)) s", value: $longIdle, in: 30...1800, step: 30)
+            } header: { Text("Driving-event thresholds") } footer: { Text("Defaults 0.22 g and 0.24 g follow published telematics calibration (about 7.8 and 8.5 km/h per second).") }
+            }
+            Group {
             Section("Alert limits") {
                 Stepper("Speed alert: \(Int(Units.speed(Double(store.vehicle.speedAlert)))) \(Units.speedLabel)", value: $store.vehicle.speedAlert, in: 40...250, step: 5)
                 Stepper("Coolant warning: \(Int(Units.temp(store.vehicle.coolantMax))) \(Units.tempLabel)", value: $store.vehicle.coolantMax, in: 90...125, step: 1)
@@ -130,7 +180,12 @@ struct SettingsView: View {
                 if !note.isEmpty { Text(note).font(.footnote).foregroundColor(.secondary) }
             } header: { Text("Backup & restore") } footer: { Text("The backup holds your vehicle, drives, fill-ups and service records (not the GPS tracks). To move your Android history: in the Android app use Settings → Backup, send the .carobd file to the iPhone (AirDrop, Files, WhatsApp, Drive), then tap Restore above and choose it.") }
             Section("Clear") {
+                Button("Clear alert log", role: .destructive) { clearAlerts = true }
                 Button("Delete all drives, fill-ups and service data", role: .destructive) { clearing = true }
+            }
+            Section {
+                NavigationLink { AboutView() } label: { Text("About") }
+            }
             }
         }
         .scrollContentBackground(.hidden).background(Theme.bg.ignoresSafeArea())
@@ -165,6 +220,9 @@ struct SettingsView: View {
             showNote = true
         }
         .alert("Backup", isPresented: $showNote) { Button("OK", role: .cancel) {} } message: { Text(note) }
+        .confirmationDialog("Clear the alert log?", isPresented: $clearAlerts, titleVisibility: .visible) {
+            Button("Clear", role: .destructive) { AlertCenter.shared.clear(); note = "Alert log cleared"; showNote = true }
+        }
         .confirmationDialog("Delete all drives, fill-ups and service data? This cannot be undone.", isPresented: $clearing, titleVisibility: .visible) {
             Button("Delete everything", role: .destructive) { store.trips = []; store.fuel = []; store.maint = []; store.records = []; store.dtcLog = []; note = "Data cleared." }
         }

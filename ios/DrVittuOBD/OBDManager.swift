@@ -25,6 +25,7 @@ final class OBDManager: ObservableObject {
     @Published var supported: Set<UInt8> = []
     @Published var dtcs: [String] = []
     @Published var pending: [String] = []
+    @Published var permanent: [String] = []
     @Published var milOn = false
     @Published var busy = false
     @Published var lastScan: Date?
@@ -102,7 +103,7 @@ final class OBDManager: ObservableObject {
     func disconnect() {
         pollTask?.cancel(); pollTask = nil
         transport?.close(); transport = nil; link = nil
-        state = .disconnected; status = "Not connected"; values = [:]; texts = [:]
+        state = .disconnected; status = "Not connected"; values = [:]; texts = [:]; UIApplication.shared.isIdleTimerDisabled = false
     }
 
     private func fail(_ msg: String) {
@@ -132,6 +133,8 @@ final class OBDManager: ObservableObject {
             if Task.isCancelled { return }
             self.supported = sup; self.vin = vin
             self.state = .connected; self.status = "Connected · \(self.adapterName)"
+            UIApplication.shared.isIdleTimerDisabled = Prefs.keepScreenOn
+            if Prefs.autoDtc { await self.scanCodes() }
             await self.pollLoop(l)
         }
     }
@@ -186,6 +189,7 @@ final class OBDManager: ObservableObject {
             lastRpm = rpmNow
             AlertCenter.shared.check(self)
             if busy { try? await Task.sleep(nanoseconds: 300_000_000) }
+            if Prefs.pollDelayMs > 0 && !perfMode { try? await Task.sleep(nanoseconds: UInt64(Prefs.pollDelayMs * 1_000_000)) }
             if fails >= 12 { lost(); return }
         }
     }
@@ -199,9 +203,10 @@ final class OBDManager: ObservableObject {
         try? await Task.sleep(nanoseconds: 600_000_000)
         dtcs = await l.dtcs(mode: "03")
         pending = await l.dtcs(mode: "07")
+        permanent = await l.dtcs(mode: "0A")
         if let m = await l.milStatus() { milOn = m.0 }
         lastScan = Date()
-        Store.shared.logCodes(dtcs + pending)
+        Store.shared.logCodes(dtcs + pending + permanent)
     }
 
     func clearCodes() async -> Bool {

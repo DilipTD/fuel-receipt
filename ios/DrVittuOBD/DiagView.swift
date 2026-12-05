@@ -103,12 +103,20 @@ struct DiagView: View {
                 }
                 if !message.isEmpty { Text(message).font(.system(size: 13)).foregroundColor(Theme.warn).frame(maxWidth: .infinity, alignment: .leading) }
 
+                SectionTitle(text: "Fault code root-cause analysis", icon: "shield.fill")
+                rootCause
+
                 if obd.lastScan != nil {
                     SectionTitle(text: "Fault codes", icon: "exclamationmark.octagon.fill")
                     if obd.dtcs.isEmpty && obd.pending.isEmpty { row("checkmark.circle.fill", Theme.good, "No stored fault codes", "Scanned " + (obd.lastScan?.text("HH:mm:ss") ?? "")) }
                     ForEach(obd.dtcs, id: \.self) { c in NavigationLink { CodeDetailView(code: c) } label: { row("exclamationmark.octagon.fill", Theme.bad, c, DtcDb.describe(c)) }.buttonStyle(.plain) }
                     ForEach(obd.pending, id: \.self) { c in NavigationLink { CodeDetailView(code: c) } label: { row("clock.badge.exclamationmark", Theme.warn, "Pending " + c, DtcDb.describe(c)) }.buttonStyle(.plain) }
+                    ForEach(obd.permanent, id: \.self) { c in NavigationLink { CodeDetailView(code: c) } label: { row("lock.fill", Theme.bad, "Permanent " + c, DtcDb.describe(c)) }.buttonStyle(.plain) }
                 }
+                SectionTitle(text: "Raw output", icon: "terminal.fill")
+                Text(rawText()).font(.system(size: 12.5, design: .monospaced)).foregroundColor(.white).textSelection(.enabled)
+                    .padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 14))
+                ShareLink(item: rawText() + "\n\nDr. Vittu OBDII Pro – software developed by Dilip Kumar TD") { small("Share raw output", Theme.card) }
                 if !obd.vin.isEmpty {
                     CardBox {
                         Text("VIN").font(.system(size: 12)).foregroundColor(Theme.dim)
@@ -140,6 +148,84 @@ struct DiagView: View {
                 Spacer()
             }.padding(20).frame(maxWidth: .infinity, alignment: .leading).background(Theme.bg.ignoresSafeArea()).presentationDetents([.medium])
         }
+    }
+
+    private static func kindName(_ k: String) -> String { k == "Pending" ? "Temporary (pending)" : (k == "Permanent" ? "Permanent" : "Stored (confirmed)") }
+    private static func kindHelp(_ k: String) -> String {
+        if k == "Pending" { return "Seen once or twice but not confirmed yet. Often disappears by itself if the fault does not come back; if it returns it becomes a stored code." }
+        if k == "Permanent" { return "Kept by the car itself. A scanner cannot clear it: it goes only after the repair and after the car passes its own self-test during normal driving." }
+        return "Confirmed fault. The check-engine lamp is usually on. Repair the cause, then clear the code and drive to confirm it does not return."
+    }
+
+    private func solution(_ c: String, _ reps: [SmartAi.Report]) -> String {
+        if let top = reps.first(where: { $0.code == c })?.causes.first {
+            return "Solution: " + top.name + " – " + top.steps.prefix(2).joined(separator: "; ")
+        }
+        return "Solution: " + (DtcDb.hint(c) ?? "Have it checked at a workshop.")
+    }
+
+    private func kindCard(_ k: String, _ cs: [String], _ reps: [SmartAi.Report]) -> some View {
+        let kc: Color = k == "Pending" ? Theme.warn : (k == "Permanent" ? Theme.bad : Theme.orange)
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(DiagView.kindName(k)).font(.system(size: 15, weight: .bold)).foregroundColor(.white)
+                Spacer()
+                Pill(text: cs.isEmpty ? "none" : "\(cs.count)", color: cs.isEmpty ? Theme.good : kc)
+            }
+            Text(DiagView.kindHelp(k)).font(.system(size: 11.5)).foregroundColor(Theme.dim)
+            ForEach(cs, id: \.self) { c in
+                NavigationLink { CodeDetailView(code: c) } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(c + "  ·  " + DtcDb.describe(c)).font(.system(size: 14, weight: .bold)).foregroundColor(kc).multilineTextAlignment(.leading)
+                        Text(solution(c, reps)).font(.system(size: 12.5)).foregroundColor(Color(white: 0.84)).multilineTextAlignment(.leading)
+                    }.padding(.top, 6)
+                }.buttonStyle(.plain)
+            }
+        }.padding(14).frame(maxWidth: .infinity, alignment: .leading).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    @ViewBuilder private var rootCause: some View {
+        let all: [String] = obd.dtcs + obd.pending + obd.permanent
+        let recent: [String] = Array(Set(store.dtcLog.filter { Date().timeIntervalSince($0.date) < 30 * 86400 }.map { $0.code })).sorted()
+        let codes: [String] = all.isEmpty ? recent : all
+        let reps = SmartAi.analyze(codes, obd: obd, store: store)
+        if codes.isEmpty {
+            row("shield.fill", Theme.good, "No fault codes", "Tap Read DTCs or the full AI scan to check the car, or analyze a code you already have.")
+        } else {
+            if obd.lastScan != nil {
+                kindCard("Stored", obd.dtcs, reps)
+                kindCard("Pending", obd.pending, reps)
+                kindCard("Permanent", obd.permanent, reps)
+            }
+            if let rc = SmartAi.rootCause(reps) { row("checkmark.seal.fill", Theme.violet, "Most likely common cause", rc) }
+            NavigationLink { AiDiagnosisView() } label: { small("Open AI root-cause analysis (\(reps.count))", Theme.violet) }
+        }
+    }
+
+    private func rawText() -> String {
+        var s = obd.milOn ? "Check-engine lamp: ON\n" : "Check-engine lamp: off\n"
+        if obd.lastScan == nil { s += "\nNo scan yet – tap Read DTCs." }
+        else {
+            let groups: [(String, [String])] = [("Stored", obd.dtcs), ("Pending", obd.pending), ("Permanent", obd.permanent)]
+            var total = 0
+            for (k, l) in groups {
+                total += l.count
+                s += "\n■ " + DiagView.kindName(k) + " codes: \(l.count)\n"
+                for c in l {
+                    s += "  " + c + "  " + DtcDb.describe(c) + "\n"
+                    if let h = DtcDb.hint(c) { s += "     💡 Solution: " + h + "\n" }
+                }
+            }
+            if total == 0 { s += "\nNo OBD fault codes stored. 👍\n" }
+        }
+        for m in obd.uds {
+            s += "\n■ " + m.module + " (" + m.header + "): " + m.status + "\n"
+            for c in m.codes { s += "  " + c.code + "  " + DtcDb.describe(c.code) + " · " + c.status + "\n" }
+        }
+        if !obd.freeze.isEmpty { s += "\nFreeze frame:\n" + obd.freeze.joined(separator: "\n") + "\n" }
+        if !obd.vin.isEmpty { s += "\nVIN: " + obd.vin }
+        s += "\n\nTip: 'Deep scan (UDS)' reads manufacturer codes inside engine, gearbox and other modules."
+        return s
     }
 
     private var history: some View {

@@ -68,13 +68,13 @@ final class Recorder: ObservableObject {
             let d = now.timeIntervalSince(pt)
             if d >= 0.5 && d <= 3 && now.timeIntervalSince(lastEventAt) > 3 {
                 let a = (speed - prevSpeed) / 3.6 / d / 9.81
-                if a >= 0.22 { cRapid += 1; lastEventAt = now }
-                else if a <= -0.40 { cSudden += 1; lastEventAt = now }
-                else if a <= -0.24 { cHard += 1; lastEventAt = now }
+                if a >= Prefs.accelG { cRapid += 1; lastEventAt = now }
+                else if a <= -Prefs.suddenG { cSudden += 1; lastEventAt = now }
+                else if a <= -Prefs.brakeG { cHard += 1; lastEventAt = now }
                 if let pc = prevCourse, l.course >= 0, speed > 20 {
                     var dc = abs(l.course - pc); if dc > 180 { dc = 360 - dc }
                     let lat = speed / 3.6 * (dc * .pi / 180 / d) / 9.81
-                    if lat >= 0.30 { cCorner += 1; lastEventAt = now }
+                    if lat >= Prefs.cornerG { cCorner += 1; lastEventAt = now }
                 }
             }
         }
@@ -93,7 +93,7 @@ final class Recorder: ObservableObject {
         if speed < 2 && rpm > 400 {
             idleRun += dt
             if let r = FuelMath.rateLph(v, store.vehicle) { idleFuel += r * dt / 3600 * store.vehicle.fuelCorr }
-            if idleRun > 300 && !longIdleCounted { cLongIdle += 1; longIdleCounted = true }
+            if idleRun > Prefs.longIdleS && !longIdleCounted { cLongIdle += 1; longIdleCounted = true }
         } else { idleRun = 0; longIdleCounted = false }
         if rpm > 300 { maxRpm = max(maxRpm, rpm); rpmSum += rpm; rpmN += 1 }
         if let c = v[0x05] { maxCool = max(maxCool, c) }
@@ -119,11 +119,11 @@ final class Recorder: ObservableObject {
     private func fix(_ l: CLLocation) {
         guard l.horizontalAccuracy >= 0, l.horizontalAccuracy < 65 else { return }
         var speed = l.speed >= 0 ? l.speed * 3.6 : 0
-        if obd.connected, let s = obd.speed { speed = s }
+        if obd.connected, Prefs.speedSource != "gps", let s = obd.speed { speed = s * (1 + Prefs.speedCorrPct / 100) }
         liveSpeed = speed
         lastLocation = l
         RoadAssist.shared.onLocation(l, speedKmh: speed)
-        if !active && speed > store.vehicle.autoStartKmh { startTrip() }
+        if !active && Prefs.autoTrip && speed > store.vehicle.autoStartKmh { startTrip() }
         guard active else { return }
         let now = Date()
         let dt = min(10, max(0, now.timeIntervalSince(lastT)))

@@ -140,3 +140,24 @@ struct SwipeDelete<Content: View>: View {
         }
     }
 }
+
+/// App settings shared by the Settings page and the engine code (same options as the Android app).
+enum Prefs {
+    private static var u: UserDefaults { .standard }
+    private static func d(_ k: String, _ def: Double) -> Double { u.object(forKey: k) as? Double ?? def }
+    private static func b(_ k: String, _ def: Bool) -> Bool { u.object(forKey: k) as? Bool ?? def }
+    static var accelG: Double { d("accelG", 0.22) }
+    static var brakeG: Double { d("brakeG", 0.24) }
+    static var suddenG: Double { d("suddenG", 0.40) }
+    static var cornerG: Double { d("cornerG", 0.30) }
+    static var longIdleS: Double { d("longIdleS", 300) }
+    static var speedCorrPct: Double { d("speedCorrPct", 0) }
+    static var speedSource: String { u.string(forKey: "speedSource") ?? "car" }
+    static var protocolCode: String { u.string(forKey: "obdProtocol") ?? "0" }
+    static var pollDelayMs: Double { d("pollDelayMs", 0) }
+    static var autoTrip: Bool { b("autoTrip", true) }
+    static var autoDtc: Bool { b("autoDtc", false) }
+    static var keepScreenOn: Bool { b("keepScreenOn", false) }
+    static var alertNotify: Bool { b("alertNotify", true) }
+    static var voiceAlerts: Bool { b("voiceAlerts", true) }
+}

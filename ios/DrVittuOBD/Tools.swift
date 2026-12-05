@@ -12,7 +12,7 @@ struct AiDiagnosisView: View {
     @State private var open: Set<String> = []
 
     private var codes: [String] {
-        var c = obd.dtcs + obd.pending + obd.uds.flatMap { $0.codes.map { $0.code } }
+        var c = obd.dtcs + obd.pending + obd.permanent + obd.uds.flatMap { $0.codes.map { $0.code } }
         if c.isEmpty { c = Array(Set(store.dtcLog.filter { Date().timeIntervalSince($0.date) < 30 * 86400 }.map { $0.code })) }
         return c + extra.uppercased().split(whereSeparator: { $0 == "," || $0 == " " }).map(String.init)
     }
