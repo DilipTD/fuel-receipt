@@ -55,7 +55,6 @@ struct MoreView: View {
                 grid([
                     ("gearshape.fill", "Settings", Theme.violet, AnyView(SettingsView())),
                     ("steeringwheel", "Driving", Theme.cyan, AnyView(DrivingSettingsView())),
-                    ("externaldrive.badge.checkmark", "Backup & Export", Theme.violet, AnyView(BackupView())),
                     ("lock.shield.fill", "Permissions", Theme.orange, AnyView(PermissionsView())),
                     ("questionmark.circle.fill", "Help", Theme.warn, AnyView(HelpView())),
                     ("hand.raised.fill", "Privacy & legal", Theme.good, AnyView(LegalView())),

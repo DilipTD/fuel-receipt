@@ -105,7 +105,6 @@ class MorePage(a: MainActivity) : Page(a) {
         menu("Connect & settings", Ic.GEAR,
             Triple("Connect", Ui.GOOD) { a.show("Connect") },
             Triple("Settings", Ui.VIOLET) { a.show("Settings") },
-            Triple("Backup & Export", Ui.VIOLET) { a.show("Backup") },
             Triple("Web dashboard", Ui.CYAN) { a.show("Cloud") },
             Triple("Permissions", Ui.ORANGE) { a.show("Perms") },
             Triple("Setup guide", Ui.GOOD) { a.show("Welcome") },
