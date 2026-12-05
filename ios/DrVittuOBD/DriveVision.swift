@@ -27,6 +27,66 @@ final class VisionEngine: NSObject, ObservableObject, AVCaptureVideoDataOutputSa
 
     static let allowed: Set<Int> = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 110, 120]
 
+    /// Red of a sign ring, also when faded or in shade (Android SignVision mask, slightly relaxed for the iPhone camera).
+    static func red(_ c: (Double, Double, Double)) -> Bool { c.0 > 95 && c.0 > c.1 * 1.5 && c.0 > c.2 * 1.35 }
+
+    /// A speed-limit number from recognised text: common misreads fixed (O→0, S→5, I/l→1, B→8), "km/h" ignored.
+    static func number(_ sIn: String) -> Int? {
+        var s = sIn.uppercased().replacingOccurrences(of: "KM/H", with: "").replacingOccurrences(of: "KMPH", with: "").replacingOccurrences(of: " ", with: "")
+        let map: [Character: Character] = ["O": "0", "D": "0", "Q": "0", "S": "5", "I": "1", "L": "1", "|": "1", "B": "8", "Z": "2"]
+        s = String(s.map { map[$0] ?? $0 })
+        guard !s.isEmpty, s.count <= 3, s.allSatisfy({ $0.isNumber }), let v = Int(s), allowed.contains(v) else { return nil }
+        return v
+    }
+
+    /// Red-ring candidates (normalised, top-left origin), largest first: connected red regions that are round-ish,
+    /// thin (a ring, not a filled red area) and bright inside, like the Android detector.
+    static func rings(_ rgb: (Int, Int) -> (Double, Double, Double), _ W: Int, _ H: Int) -> [CGRect] {
+        let w = 180, h = max(1, 180 * H / max(W, 1))
+        var mask = [Bool](repeating: false, count: w * h)
+        var bright = [Bool](repeating: false, count: w * h)
+        for y in 0..<h {
+            for x in 0..<w {
+                let c = rgb(x * W / w, y * H / h)
+                mask[y * w + x] = red(c)
+                bright[y * w + x] = (c.0 * 0.299 + c.1 * 0.587 + c.2 * 0.114) > 125
+            }
+        }
+        var seen = [Bool](repeating: false, count: w * h)
+        var stack: [Int] = []
+        var out: [(CGRect, Int)] = []
+        for s0 in 0..<(w * h) where mask[s0] && !seen[s0] {
+            stack.removeAll(keepingCapacity: true)
+            stack.append(s0); seen[s0] = true
+            var minX = w, maxX = 0, minY = h, maxY = 0, n = 0
+            while let p = stack.popLast() {
+                let x = p % w, y = p / w
+                n += 1
+                minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
+                if x > 0, mask[p - 1], !seen[p - 1] { seen[p - 1] = true; stack.append(p - 1) }
+                if x < w - 1, mask[p + 1], !seen[p + 1] { seen[p + 1] = true; stack.append(p + 1) }
+                if y > 0, mask[p - w], !seen[p - w] { seen[p - w] = true; stack.append(p - w) }
+                if y < h - 1, mask[p + w], !seen[p + w] { seen[p + w] = true; stack.append(p + w) }
+            }
+            let bw = maxX - minX + 1, bh = maxY - minY + 1
+            if n < 18 || bw < 7 || bh < 7 || bw > w / 2 { continue }
+            let asp = Double(bw) / Double(bh)
+            if asp < 0.65 || asp > 1.5 { continue }
+            let fill = Double(n) / Double(bw * bh)
+            var b = 0, t = 0
+            for yy in (minY + bh / 4)...max(minY + bh / 4, maxY - bh / 4) {
+                for xx in (minX + bw / 4)...max(minX + bw / 4, maxX - bw / 4) {
+                    t += 1
+                    if !mask[yy * w + xx] && bright[yy * w + xx] { b += 1 }
+                }
+            }
+            let bf = t > 0 ? Double(b) / Double(t) : 0
+            guard fill > 0.10 && fill < 0.65 && bf > 0.30 else { continue }
+            out.append((CGRect(x: Double(minX) / Double(w), y: Double(minY) / Double(h), width: Double(bw) / Double(w), height: Double(bh) / Double(h)), bw * bh))
+        }
+        return out.sorted { $0.1 > $1.1 }.prefix(3).map { $0.0 }
+    }
+
     func start() {
         AVCaptureDevice.requestAccess(for: .video) { ok in
             DispatchQueue.main.async {
@@ -80,7 +140,7 @@ final class VisionEngine: NSObject, ObservableObject, AVCaptureVideoDataOutputSa
         let text = VNRecognizeTextRequest()
         text.recognitionLevel = .accurate
         text.usesLanguageCorrection = false
-        text.minimumTextHeight = 0.02
+        text.minimumTextHeight = 0.012
         text.regionOfInterest = CGRect(x: 0, y: 0.3, width: 1, height: 0.7)   // upper 70 % of the picture
         let human = VNDetectHumanRectanglesRequest()
         let h = VNImageRequestHandler(cvPixelBuffer: pb, orientation: .up)
@@ -96,32 +156,50 @@ final class VisionEngine: NSObject, ObservableObject, AVCaptureVideoDataOutputSa
             let o = yy * row + xx * 4
             return (Double(px[o + 2]), Double(px[o + 1]), Double(px[o]))
         }
-        func isRed(_ c: (Double, Double, Double)) -> Bool { c.0 > 110 && c.0 > c.1 * 1.6 && c.0 > c.2 * 1.5 }
+        func isRed(_ c: (Double, Double, Double)) -> Bool { VisionEngine.red(c) }
 
-        // speed-limit sign: a number from the allowed set with a red ring around it
+        // speed-limit sign, like the Android SignVision: find red rings first, then read the number inside each ring
         var found: (Int, CGRect)?
         let allWords = (text.results ?? []).compactMap { $0.topCandidates(1).first?.string }
         if !allWords.isEmpty { DispatchQueue.main.async { SignLib.onWords(allWords) } }
-        for obs in text.results ?? [] {
-            guard let cand = obs.topCandidates(1).first else { continue }
-            let digits = cand.string.filter { $0.isNumber }
-            guard digits.count == cand.string.filter({ !$0.isWhitespace }).count, let v = Int(digits), VisionEngine.allowed.contains(v) else { continue }
-            let bb = obs.boundingBox
-            let cx = bb.midX * Double(W), cy = (1 - bb.midY) * Double(H)
-            let r = max(bb.width * Double(W), bb.height * Double(H)) * 0.5
-            guard r > 6 else { continue }
-            var red = 0, n = 0
-            for k in 0..<48 {
-                let a = Double(k) / 48 * 2 * .pi
-                for f in [1.25, 1.45, 1.65] {
-                    n += 1
-                    if isRed(rgb(Int(cx + cos(a) * r * f), Int(cy + sin(a) * r * f))) { red += 1 }
+        for c in VisionEngine.rings(rgb, W, H) {
+            // Vision regions are normalised with the origin at the bottom-left
+            let pad = 0.12
+            let rx = max(0, c.minX - c.width * pad), ry = max(0, c.minY - c.height * pad)
+            let rw = min(1 - rx, c.width * (1 + 2 * pad)), rh = min(1 - ry, c.height * (1 + 2 * pad))
+            let roi = CGRect(x: rx, y: 1 - ry - rh, width: rw, height: rh)
+            let rq = VNRecognizeTextRequest()
+            rq.recognitionLevel = .accurate
+            rq.usesLanguageCorrection = false
+            rq.customWords = VisionEngine.allowed.map(String.init)
+            rq.regionOfInterest = roi
+            try? h.perform([rq])
+            for obs in rq.results ?? [] {
+                for cand in obs.topCandidates(3) {
+                    if let v = VisionEngine.number(cand.string) { found = (v, c); break }
                 }
+                if found != nil { break }
             }
-            if Double(red) / Double(n) > 0.28 {
-                let side = r * 3.4
-                found = (v, CGRect(x: (cx - side / 2) / Double(W), y: (cy - side / 2) / Double(H), width: side / Double(W), height: side / Double(H)))
-                break
+            if found != nil { break }
+        }
+        // fallback: a number found anywhere in the picture with a red ring around it
+        if found == nil {
+            for obs in text.results ?? [] {
+                guard let cand = obs.topCandidates(1).first, let v = VisionEngine.number(cand.string) else { continue }
+                let bb = obs.boundingBox
+                let cx = bb.midX * Double(W), cy = (1 - bb.midY) * Double(H)
+                let r = max(bb.width * Double(W), bb.height * Double(H)) * 0.5
+                guard r > 5 else { continue }
+                var hitAngles = 0
+                for k in 0..<36 {
+                    let a = Double(k) / 36 * 2 * .pi
+                    for f in [1.3, 1.6, 1.9, 2.2, 2.5, 2.8] where isRed(rgb(Int(cx + cos(a) * r * f), Int(cy + sin(a) * r * f))) { hitAngles += 1; break }
+                }
+                if hitAngles >= 15 {
+                    let side = r * 5
+                    found = (v, CGRect(x: (cx - side / 2) / Double(W), y: (cy - side / 2) / Double(H), width: side / Double(W), height: side / Double(H)))
+                    break
+                }
             }
         }
         var newSign: Int?
