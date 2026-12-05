@@ -8,6 +8,7 @@
 import Foundation
 import CoreLocation
 import UIKit
+import Combine
 
 /// Records drives like the Android app: a trip starts when the ELM327 adapter is connected and the engine runs (RPM > 400),
 /// ends 90 s after the engine stops or 20 s after the adapter stops answering. Stops shorter than the merge time continue
@@ -65,15 +66,49 @@ final class Recorder: ObservableObject {
     init(obd: OBDManager) {
         self.obd = obd
         loc.onFix = { [weak self] l in Task { @MainActor in self?.fix(l) } }
+        startTimer()
+        // GPS follows the OBD link: adapter disconnected -> GPS fully off, adapter connected -> GPS on
+        gpsSub = obd.$state.removeDuplicates().sink { [weak self] st in
+            Task { @MainActor in
+                guard let self = self else { return }
+                if st == .connected { self.powerGen += 1; self.loc.start(); self.startTimer() }
+                else if st == .disconnected, !self.manualGps {
+                    // same 20 s grace as the Android app: a short Bluetooth drop must not end the drive;
+                    // tick() saves it after 20 s, and only then GPS and the timer are switched off
+                    self.powerGen += 1
+                    let g = self.powerGen
+                    let wait: UInt64 = self.active ? 25_000_000_000 : 0
+                    try? await Task.sleep(nanoseconds: wait)
+                    guard g == self.powerGen, !self.obd.connected, !self.manualGps else { return }
+                    if self.active { self.endTrip() }
+                    if let l = self.loc.last, Date().timeIntervalSince(l.timestamp) < 600 { ParkSpot.save(l.coordinate, auto: true) }   // remember where the car was left
+                    if Prefs.gpsTrips { return }   // "record a trip from GPS" is on: keep GPS and the timer for GPS-only drives
+                    self.loc.stop()
+                    self.timer?.invalidate(); self.timer = nil   // zero power: no 1 s wake-ups while the adapter is away
+                }
+            }
+        }
+    }
+    private var gpsSub: AnyCancellable?
+    private var powerGen = 0
+
+    private func startTimer() {
+        guard timer == nil else { return }
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }
     }
 
-    func begin() { loc.start() }
+    func begin() { if obd.connected || Prefs.gpsTrips { loc.start() } else { loc.stop() } }
 
-    func startManual() { if !active { manualGps = !obd.connected; startTrip(obd.connected ? .obd : .gps) } }
-    func stopManual() { if active { endTrip() } }
+    /// Called when the "Record a trip from GPS" setting changes: GPS runs without an adapter only while that setting is on.
+    func applyGpsSetting() {
+        if obd.connected || Prefs.gpsTrips { loc.start(); startTimer() }
+        else if !active { loc.stop(); timer?.invalidate(); timer = nil }
+    }
+
+    func startManual() { if !active { loc.start(); startTimer(); manualGps = !obd.connected; startTrip(obd.connected ? .obd : .gps) } }
+    func stopManual() { if active { endTrip(); if !obd.connected { loc.stop(); timer?.invalidate(); timer = nil } } }
 
     private func startTrip(_ src: Source) {
         source = src

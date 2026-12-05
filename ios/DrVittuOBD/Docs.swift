@@ -140,7 +140,7 @@ struct DocEditView: View {
         .onAppear {
             if let d = doc { kind = d.kind; title = d.title; number = d.number; hasExpiry = d.expiry != nil; expiry = d.expiry ?? expiry; note = d.note; photoName = d.photo; photo = d.photo.flatMap { Receipts.load($0) } }
         }
-        .onChange(of: pick) { it in Task { if let data = try? await it?.loadTransferable(type: Data.self), let img = UIImage(data: data) { photo = img; photoName = nil } } }
+        .onChange(of: pick) { _, it in Task { if let data = try? await it?.loadTransferable(type: Data.self), let img = UIImage(data: data) { photo = img; photoName = nil } } }
         .sheet(isPresented: $camera) { CameraPicker { img in photo = img; photoName = nil } }
     }
 }

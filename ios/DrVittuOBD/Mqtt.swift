@@ -393,6 +393,13 @@ final class MqttBridge: ObservableObject {
         var last: [String: String] = [:]; var lastT: [String: Date] = [:]
         var lastLoc = ""; var lastLocT = Date.distantPast; var extraAt = Date.distantPast; var pidsAt = Date.distantPast
         while !Task.isCancelled {
+            // zero power: nothing to send while no OBD adapter is connected – close the link and just wait
+            if MqttPrefs.on, let o = obd, !o.connected {
+                if let c = conn { try? await c.publish(root + "/availability", "offline", retain: true); c.close(); conn = nil }
+                status = "Paused – no OBD adapter"
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+                continue
+            }
             let on = MqttPrefs.on && !MqttPrefs.host.trimmingCharacters(in: .whitespaces).isEmpty
             if reconnect || !on {
                 reconnect = false
@@ -458,15 +465,15 @@ struct MqttSettingsSection: View {
 
     var body: some View {
         Section {
-            Toggle("Send data to web dashboard", isOn: $on).onChange(of: on) { _ in save() }
+            Toggle("Send data to web dashboard", isOn: $on).onChange(of: on) { _, _ in save() }
             TextField("Broker address", text: $host).textInputAutocapitalization(.never).autocorrectionDisabled().onSubmit { save() }
             HStack { Text("Port"); Spacer(); TextField("1883", text: $port).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(maxWidth: 90).onSubmit { save() } }
-            Toggle("Use TLS", isOn: $tls).onChange(of: tls) { _ in save() }
+            Toggle("Use TLS", isOn: $tls).onChange(of: tls) { _, _ in save() }
             TextField("Username", text: $user).textInputAutocapitalization(.never).autocorrectionDisabled().onSubmit { save() }
             SecureField("Password", text: $pass).onSubmit { save() }
             TextField("Topic prefix", text: $base).textInputAutocapitalization(.never).autocorrectionDisabled().onSubmit { save() }
-            Stepper("Update every \(sec) s", value: $sec, in: 1...60).onChange(of: sec) { _ in save() }
-            Toggle("Home Assistant discovery", isOn: $ha).onChange(of: ha) { _ in save() }
+            Stepper("Update every \(sec) s", value: $sec, in: 1...60).onChange(of: sec) { _, _ in save() }
+            Toggle("Home Assistant discovery", isOn: $ha).onChange(of: ha) { _, _ in save() }
             HStack { Text("Topic"); Spacer(); Text(m.root.loc).font(.system(size: 12)).foregroundColor(.secondary).textSelection(.enabled) }
             HStack { Text("Status"); Spacer(); Text(m.status.loc).font(.system(size: 13)).foregroundColor(.secondary).multilineTextAlignment(.trailing) }
             Button("Save & test connection") { save(); m.test { r in Task { @MainActor in result = r } } }

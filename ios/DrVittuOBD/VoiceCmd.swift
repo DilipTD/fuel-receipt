@@ -107,7 +107,7 @@ final class VoiceCmd: ObservableObject {
         SFSpeechRecognizer.requestAuthorization { st in
             Task { @MainActor in
                 guard st == .authorized else { return }
-                AVAudioSession.sharedInstance().requestRecordPermission { ok in Task { @MainActor in if ok { self.wakeOn = true; self.wakeRound() } } }
+                AVAudioApplication.requestRecordPermission { ok in Task { @MainActor in if ok { self.wakeOn = true; self.wakeRound() } } }
             }
         }
     }
@@ -179,7 +179,7 @@ final class VoiceCmd: ObservableObject {
         SFSpeechRecognizer.requestAuthorization { st in
             Task { @MainActor in
                 guard st == .authorized else { self.done("Allow speech recognition in Settings to use voice commands"); return }
-                AVAudioSession.sharedInstance().requestRecordPermission { ok in
+                AVAudioApplication.requestRecordPermission { ok in
                     Task { @MainActor in if ok { self.begin() } else { self.done("Allow the microphone in Settings to use voice commands") } }
                 }
             }

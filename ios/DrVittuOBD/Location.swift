@@ -26,7 +26,13 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
         mgr.showsBackgroundLocationIndicator = true
     }
 
+    /// GPS only runs while the OBD adapter is connected (or a manual GPS drive is on); set false to keep it fully off.
+    private var wanted = true
+
+    func stop() { wanted = false; mgr.stopUpdatingLocation(); speedKmh = 0 }
+
     func start() {
+        wanted = true
         if mgr.authorizationStatus == .notDetermined { mgr.requestWhenInUseAuthorization() }
         mgr.startUpdatingLocation()
     }
@@ -35,7 +41,7 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
 
     func locationManagerDidChangeAuthorization(_ m: CLLocationManager) {
         auth = m.authorizationStatus
-        if auth == .authorizedWhenInUse || auth == .authorizedAlways { m.startUpdatingLocation() }
+        if wanted, auth == .authorizedWhenInUse || auth == .authorizedAlways { m.startUpdatingLocation() }
     }
 
     func locationManager(_ m: CLLocationManager, didUpdateLocations locs: [CLLocation]) {

@@ -94,6 +94,7 @@ class MorePage(a: MainActivity) : Page(a) {
         )
         menu("Garage & tools", Ic.CAR,
             Triple("Garage", Ui.ACC) { a.show("Garage") },
+            Triple("Statistics", Ui.CYAN) { a.show("Stats") },
             Triple("Documents", Ui.VIOLET) { a.show("Docs") },
             Triple("Map review", Ui.GOOD) { a.show("Review") },
             Triple("OBD Data", Ui.CYAN) { a.show("ObdData") },
@@ -123,7 +124,7 @@ class MorePage(a: MainActivity) : Page(a) {
         l.startsWith("OBD Data") -> Ic.DATABASE; l.startsWith("Web dash") -> Ic.CLOUD; l.startsWith("Review") -> Ic.NAV
         l.startsWith("Battery") -> Ic.BATTERY; l.startsWith("HUD") -> Ic.MONITOR; l.startsWith("Parking") -> Ic.PIN
         l.startsWith("Connect") -> Ic.PLUG; l.startsWith("Settings") -> Ic.GEAR; l.startsWith("Pro") -> Ic.BOLT; l.startsWith("About") -> Ic.INFO; l.startsWith("Privacy") -> Ic.SHIELD; l.startsWith("Permissions") -> Ic.SLIDERS; l.startsWith("Home Assistant") -> Ic.HOME; l.startsWith("Documents") -> Ic.DOC
-        l.startsWith("Reports") -> Ic.DOC; l.startsWith("Calc") -> Ic.CHART; l.startsWith("Help") -> Ic.INFO
+        l.startsWith("Statistics") -> Ic.CHART; l.startsWith("Reports") -> Ic.DOC; l.startsWith("Calc") -> Ic.CHART; l.startsWith("Help") -> Ic.INFO
         l.startsWith("Petrol") -> Ic.FUEL; l.startsWith("Service") -> Ic.WRENCH; l.startsWith("Find") -> Ic.PIN
         l.startsWith("EV") -> Ic.BOLT; l.startsWith("Tyre") -> Ic.WIND; l.startsWith("Car wash") -> Ic.DROP
         else -> Ic.GRID

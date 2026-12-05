@@ -194,7 +194,7 @@ object ObdManager {
         val still = (values[0x0D] ?: 0.0) < 1.0
         return when {
             appVisible && livePage -> base
-            appVisible -> if (eco) 700 else 300
+            appVisible -> if (eco) 300 else 80
             else -> (if (eco) 1800 else 700) + (if (still) (if (eco) 1200 else 500) else 0)
         }
     }
@@ -414,7 +414,7 @@ object ObdManager {
                     }
                     if (0x0C !in supported && 0x0D in supported) rpmOk = true
                     val light = lightPolling()
-                    repeat(if (light) 1 else 3) {
+                    repeat(1) {
                         if (slow.isNotEmpty()) {
                             readPid(elm, slow[slowIdx % slow.size]); slowIdx++
                         }

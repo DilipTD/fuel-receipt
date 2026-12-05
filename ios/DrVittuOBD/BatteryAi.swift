@@ -168,11 +168,11 @@ struct BatteryView: View {
                 SectionTitle(text: "Battery details", icon: "slider.horizontal.3")
                 VStack(spacing: 8) {
                     Picker("Type", selection: $type) { ForEach(BatteryAi.types, id: \.self) { Text($0).tag($0) } }.pickerStyle(.menu)
-                        .onChange(of: type) { BatteryAi.type = $0 }
+                        .onChange(of: type) { _, v in BatteryAi.type = v }
                     HStack { Text("Rated CCA").foregroundColor(Theme.dim); Spacer(); TextField("e.g. 480", text: $cca).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 100)
-                        .onChange(of: cca) { BatteryAi.ratedCca = Int($0) ?? 0 } }
-                    Toggle("I know when it was fitted", isOn: $hasSince).onChange(of: hasSince) { BatteryAi.since = $0 ? since : nil }
-                    if hasSince { DatePicker("Fitted on", selection: $since, displayedComponents: .date).onChange(of: since) { BatteryAi.since = $0 } }
+                        .onChange(of: cca) { _, v in BatteryAi.ratedCca = Int(v) ?? 0 } }
+                    Toggle("I know when it was fitted", isOn: $hasSince).onChange(of: hasSince) { _, v in BatteryAi.since = v ? since : nil }
+                    if hasSince { DatePicker("Fitted on", selection: $since, displayedComponents: .date).onChange(of: since) { _, v in BatteryAi.since = v } }
                 }.foregroundColor(.white).padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous)).tint(Theme.acc)
                 Text("Estimates from the voltage the adapter sees. Use a proper load tester before replacing a battery.").font(.system(size: 11)).foregroundColor(Theme.dim)
             }.padding(16)

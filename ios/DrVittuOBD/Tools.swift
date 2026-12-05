@@ -143,7 +143,7 @@ struct TerminalView: View {
                     }.frame(maxWidth: .infinity, alignment: .leading).padding(10)
                 }
                 .background(Color.black).clipShape(RoundedRectangle(cornerRadius: 12))
-                .onChange(of: lines.count) { n in sp.scrollTo(n - 1) }
+                .onChange(of: lines.count) { _, n in sp.scrollTo(n - 1) }
             }
             HStack {
                 TextField("e.g. ATRV or 010C", text: $cmd).textInputAutocapitalization(.characters).autocorrectionDisabled().font(.system(size: 15, design: .monospaced))
@@ -368,14 +368,16 @@ struct SmartGaugesView: View {
 
 struct MapReviewView: View {
     @ObservedObject private var road = RoadAssist.shared
-    @State private var region = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 20.6, longitude: 78.9), span: MKCoordinateSpan(latitudeDelta: 20, longitudeDelta: 20))
+    @State private var cam: MapCameraPosition = .region(MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 20.6, longitude: 78.9), span: MKCoordinateSpan(latitudeDelta: 20, longitudeDelta: 20)))
 
     var body: some View {
         let hz = road.myHazards
         VStack(spacing: 0) {
-            Map(coordinateRegion: $region, annotationItems: hz) { h in
-                MapAnnotation(coordinate: CLLocationCoordinate2D(latitude: h.lat, longitude: h.lon)) {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundColor(.yellow).padding(5).background(Color.black.opacity(0.7)).clipShape(Circle())
+            Map(position: $cam) {
+                ForEach(hz) { h in
+                    Annotation("", coordinate: CLLocationCoordinate2D(latitude: h.lat, longitude: h.lon)) {
+                        Image(systemName: "exclamationmark.triangle.fill").foregroundColor(.yellow).padding(5).background(Color.black.opacity(0.7)).clipShape(Circle())
+                    }
                 }
             }.frame(height: 280)
             List {
@@ -386,7 +388,7 @@ struct MapReviewView: View {
                             if let p = h.photo, let img = Receipts.load(p) { Image(uiImage: img).resizable().scaledToFill().frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 8)) }
                             VStack(alignment: .leading) { Text(h.label.loc).bold(); Text(String(format: "%.5f, %.5f", h.lat, h.lon)).font(.caption).foregroundColor(.secondary) }
                         }
-                        .onTapGesture { region = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: h.lat, longitude: h.lon), span: MKCoordinateSpan(latitudeDelta: 0.01, longitudeDelta: 0.01)) }
+                        .onTapGesture { cam = .region(MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: h.lat, longitude: h.lon), span: MKCoordinateSpan(latitudeDelta: 0.01, longitudeDelta: 0.01))) }
                     }.onDelete { idx in for i in idx { road.deleteMine(hz[i].id) } }
                 }
                 Section(Lf("Speed limits you set (%@)", "\(road.fixCount)")) {
@@ -396,7 +398,7 @@ struct MapReviewView: View {
             }
         }
         .navigationTitle("Map review").navigationBarTitleDisplayMode(.inline)
-        .onAppear { if let h = hz.first { region = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: h.lat, longitude: h.lon), span: MKCoordinateSpan(latitudeDelta: 0.2, longitudeDelta: 0.2)) } }
+        .onAppear { if let h = hz.first { cam = .region(MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: h.lat, longitude: h.lon), span: MKCoordinateSpan(latitudeDelta: 0.2, longitudeDelta: 0.2))) } }
     }
 }
 

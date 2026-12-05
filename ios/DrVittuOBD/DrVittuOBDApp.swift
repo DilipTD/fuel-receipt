@@ -13,6 +13,7 @@ struct DrVittuOBDApp: App {
     @StateObject private var obd: OBDManager
     @StateObject private var rec: Recorder
     @StateObject private var store = Store.shared
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         let o = OBDManager()
@@ -58,6 +59,10 @@ struct DrVittuOBDApp: App {
                 .environmentObject(store)
                 .preferredColorScheme(.dark)
                 .modifier(LightAppearance())
+                .onChange(of: scenePhase) { _, p in
+                    obd.appActive = (p == .active)
+                    if p == .active { obd.autoConnect() } else if !obd.connected { obd.suspendSearch() }
+                }
                 .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { KeyboardDismisser.shared.install() }; rec.begin(); MqttBridge.shared.attach(obd: obd, store: store, rec: rec); Notify.ask(); Notify.refreshReminders(store); BackupCenter.autoIfDue(store) }
         }
     }

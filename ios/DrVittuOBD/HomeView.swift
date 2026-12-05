@@ -367,7 +367,7 @@ struct ConnectView: View {
             .navigationTitle("Connect")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
             .onAppear { host = store.vehicle.wifiHost; port = String(store.vehicle.wifiPort); if mode == 0 { obd.ble.startScan() } }
-            .onChange(of: mode) { m in if m == 0 { obd.ble.startScan() }; if m == 2 { classic = ClassicBTTransport.accessories().map { ExternalAccessoryRef(acc: $0) } } }
+            .onChange(of: mode) { _, m in if m == 0 { obd.ble.startScan() }; if m == 2 { classic = ClassicBTTransport.accessories().map { ExternalAccessoryRef(acc: $0) } } }
         }
     }
 }

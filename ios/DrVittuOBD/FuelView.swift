@@ -804,10 +804,10 @@ struct FuelAddView: View {
         .keyboardDone()
         .navigationTitle(editing == nil ? "Add fill-up" : "Edit fill-up").navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: load)
-        .onChange(of: qty) { _ in if focus == .qty { calc(.qty) } }
-        .onChange(of: price) { _ in if focus == .price { calc(.price) } }
-        .onChange(of: cost) { _ in if focus == .cost { calc(.cost) } }
-        .onChange(of: pick) { it in
+        .onChange(of: qty) { _, _ in if focus == .qty { calc(.qty) } }
+        .onChange(of: price) { _, _ in if focus == .price { calc(.price) } }
+        .onChange(of: cost) { _, _ in if focus == .cost { calc(.cost) } }
+        .onChange(of: pick) { _, it in
             Task { if let d = try? await it?.loadTransferable(type: Data.self), let img = UIImage(data: d) { receipt = img; receiptName = nil } }
         }
         .sheet(isPresented: $camera) { CameraPicker { img in receipt = img; receiptName = nil } }
@@ -904,9 +904,9 @@ struct FuelAddView: View {
             }
             if let la = lat, let lo = lon {
                 let c = CLLocationCoordinate2D(latitude: la, longitude: lo)
-                Map(coordinateRegion: .constant(MKCoordinateRegion(center: c, latitudinalMeters: 500, longitudinalMeters: 500)), annotationItems: [MapPin(c: c)]) { p in
-                    MapMarker(coordinate: p.c, tint: .orange)
-                }.frame(height: 140).clipShape(RoundedRectangle(cornerRadius: 14)).allowsHitTesting(false)
+                Map(initialPosition: .region(MKCoordinateRegion(center: c, latitudinalMeters: 500, longitudinalMeters: 500))) {
+                    Marker("", coordinate: c).tint(.orange)
+                }.id("\(la),\(lo)").frame(height: 140).clipShape(RoundedRectangle(cornerRadius: 14)).allowsHitTesting(false)
                 Text(address.isEmpty ? String(format: "%.5f, %.5f", la, lo) : address).font(.system(size: 12.5)).foregroundColor(.white)
             } else {
                 Text("No location attached – tap \"Use my location\" while at the station.").font(.system(size: 12)).foregroundColor(Theme.dim)

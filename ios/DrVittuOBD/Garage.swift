@@ -649,7 +649,7 @@ struct AddVehicleView: View {
         }
         .navigationTitle("Add vehicle").navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
-        .onChange(of: pick) { it in Task { if let d = try? await it?.loadTransferable(type: Data.self), let img = UIImage(data: d) { photo = img } } }
+        .onChange(of: pick) { _, it in Task { if let d = try? await it?.loadTransferable(type: Data.self), let img = UIImage(data: d) { photo = img } } }
     }
 
     private func choose(_ m: CatalogModel) {

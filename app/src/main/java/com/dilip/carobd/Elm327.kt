@@ -43,7 +43,7 @@ class Elm327(private val t: ObdTransport, private val log: (String) -> Unit, pri
         raw("ATL0")
         raw("ATS0")
         raw("ATH0")
-        raw("ATAT1")
+        raw("ATAT2")
         // Re-use the protocol found last time (fast wake-up), else the forced one / auto search
         val start = if (forcedProtocol == "0" && lastGood.isNotEmpty()) lastGood else forcedProtocol
         raw("ATSP$start")

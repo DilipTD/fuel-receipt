@@ -137,7 +137,7 @@ final class VisionEngine: NSObject, ObservableObject, AVCaptureVideoDataOutputSa
             out.alwaysDiscardsLateVideoFrames = true
             out.setSampleBufferDelegate(self, queue: queue)
             if session.canAddOutput(out) { session.addOutput(out) }
-            if let c = out.connection(with: .video), c.isVideoOrientationSupported { c.videoOrientation = .portrait }
+            if let c = out.connection(with: .video), c.isVideoRotationAngleSupported(90) { c.videoRotationAngle = 90 }
             session.commitConfiguration()
         }
         session.startRunning()
@@ -397,12 +397,12 @@ struct DriveVisionView: View {
         }
         .onAppear { VoiceCmd.shared.startWake(); eng.start(); UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { VoiceCmd.shared.stopWake(); eng.stop(); UIApplication.shared.isIdleTimerDisabled = false }
-        .onChange(of: eng.light) { l in
+        .onChange(of: eng.light) { _, l in
             if prevLight == "red" && l == "green" && speed < 5 { road.say("Green light, go") }
             if l == "red" && speed > 30 && Date().timeIntervalSince(lastWarn) > 8 { lastWarn = Date(); road.say("Red light ahead") }
             prevLight = l
         }
-        .onChange(of: eng.people.count) { n in
+        .onChange(of: eng.people.count) { _, n in
             let centre = eng.people.contains { $0.midX > 0.3 && $0.midX < 0.7 && $0.height > 0.25 }
             if n > 0, centre, speed > 15, Date().timeIntervalSince(lastWarn) > 6 { lastWarn = Date(); road.say("Person ahead") }
         }

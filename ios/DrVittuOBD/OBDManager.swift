@@ -67,6 +67,9 @@ final class OBDManager: ObservableObject {
     }
 
     private var autoTimer: Timer?
+    private var parkedSince: Date?
+    /// False while the app is in the background: no adapter searching then, so a disconnected app uses no power.
+    var appActive = true
     /// The user pressed Disconnect: do not reconnect by ourselves until the next manual connect.
     private var userStopped = false
     private var auto = false
@@ -77,7 +80,7 @@ final class OBDManager: ObservableObject {
 
     /// Reconnects to the adapter used last time (Bluetooth LE, WiFi or MFi classic).
     func autoConnect() {
-        guard state == .disconnected, !userStopped, Prefs.autoConnect else { return }
+        guard state == .disconnected, !userStopped, Prefs.autoConnect, appActive else { return }
         auto = true
         switch lastKind {
         case "ble":
@@ -150,6 +153,17 @@ final class OBDManager: ObservableObject {
 
     private var kind = ""
 
+    /// App went to the background while no adapter is connected: drop any half-open connection attempt and stop scanning,
+    /// so the app can be suspended by iOS and uses no power. Auto-reconnect resumes when the app is opened again.
+    func suspendSearch() {
+        ble.stopScan()
+        if state == .connecting {
+            pollTask?.cancel(); pollTask = nil
+            transport?.close(); transport = nil; link = nil
+            state = .disconnected; status = "Not connected"
+        }
+    }
+
     func disconnect() {
         userStopped = true
         pollTask?.cancel(); pollTask = nil
@@ -220,7 +234,7 @@ final class OBDManager: ObservableObject {
         var round = 0
         while !Task.isCancelled && state == .connected {
             var batch = fast.filter { supported.contains($0) }
-            if perfMode { batch = [0x0D] } else { for _ in 0..<min(3, slow.count) { batch.append(slow[i % slow.count]); i += 1 } }
+            if perfMode { batch = [0x0D] } else { for _ in 0..<min(1, slow.count) { batch.append(slow[i % slow.count]); i += 1 } }
             for p in batch {
                 if Task.isCancelled || busy { break }
                 if let b = await l.pid(p), let v = Pids.decode(p, b) {
@@ -255,8 +269,14 @@ final class OBDManager: ObservableObject {
                 restV = []
             }
             lastRpm = rpmNow
+            // parked (engine off) and the app not on screen: poll slowly so the adapter and the phone sleep (like the Android power mode)
+            if rpmNow < 100 { if parkedSince == nil { parkedSince = Date() } } else { parkedSince = nil }
+            if Prefs.powerMode > 0, !appActive, let ps = parkedSince, Date().timeIntervalSince(ps) > (Prefs.powerMode == 2 ? 20 : 120) {
+                status = "Ignition off – low-power parked monitor"
+                try? await Task.sleep(nanoseconds: (Prefs.powerMode == 2 ? 15 : 8) * 1_000_000_000)
+            }
             AlertCenter.shared.check(self)
-            if busy { try? await Task.sleep(nanoseconds: 300_000_000) }
+            if busy { try? await Task.sleep(nanoseconds: 150_000_000) }
             if Prefs.pollDelayMs > 0 && !perfMode { try? await Task.sleep(nanoseconds: UInt64(Prefs.pollDelayMs * 1_000_000)) }
             if fails >= 12 {
                 // the car stopped answering (ignition off): keep the adapter like the Android app, clear the engine
