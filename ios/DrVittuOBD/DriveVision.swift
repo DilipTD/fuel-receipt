@@ -344,7 +344,7 @@ struct DriveVisionView: View {
                             }
                         }
                     }
-                    if !eng.error.isEmpty { Text(eng.error).font(.system(size: 14, weight: .bold)).padding(10).background(Theme.bad.opacity(0.85)).clipShape(RoundedRectangle(cornerRadius: 10)) }
+                    if !eng.error.isEmpty { Text(eng.error.loc).font(.system(size: 14, weight: .bold)).padding(10).background(Theme.bad.opacity(0.85)).clipShape(RoundedRectangle(cornerRadius: 10)) }
                     Spacer()
                     HStack(alignment: .bottom) {
                         VStack(alignment: .leading, spacing: 0) {
@@ -358,13 +358,13 @@ struct DriveVisionView: View {
                         HStack(spacing: 8) {
                             ForEach(Array(hazards.enumerated()), id: \.offset) { _, k in
                                 Button { saveHazard(k.0, k.1) } label: {
-                                    Label(k.1, systemImage: "camera.badge.ellipsis").font(.system(size: 13, weight: .semibold)).padding(.horizontal, 12).padding(.vertical, 9)
+                                    Label(k.1.loc, systemImage: "camera.badge.ellipsis").font(.system(size: 13, weight: .semibold)).padding(.horizontal, 12).padding(.vertical, 9)
                                         .background(.black.opacity(0.65)).clipShape(Capsule())
                                 }
                             }
                         }
                     }
-                    if !note.isEmpty { Text(note).font(.system(size: 12)).foregroundColor(.white).padding(6).background(.black.opacity(0.6)).clipShape(RoundedRectangle(cornerRadius: 8)) }
+                    if !note.isEmpty { Text(note.loc).font(.system(size: 12)).foregroundColor(.white).padding(6).background(.black.opacity(0.6)).clipShape(RoundedRectangle(cornerRadius: 8)) }
                     Text("Warnings only – estimates from one phone camera. Keep your eyes on the road.").font(.system(size: 10.5)).foregroundColor(.white.opacity(0.75))
                 }
                 .foregroundColor(.white).padding(16)
@@ -404,7 +404,7 @@ struct DriveVisionView: View {
         let r = mapRect(d.box, size)
         return ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: 6).stroke(d.color, lineWidth: 3).frame(width: r.width, height: r.height)
-            Text(d.label).font(.system(size: 12, weight: .bold)).foregroundColor(.white).lineLimit(1)
+            Text(d.label.loc).font(.system(size: 12, weight: .bold)).foregroundColor(.white).lineLimit(1)
                 .padding(.horizontal, 6).padding(.vertical, 3).background(d.color.opacity(0.85)).clipShape(Capsule())
                 .offset(y: -24)
         }
@@ -429,7 +429,7 @@ struct DriveVisionView: View {
     }
 
     private func chip(_ t: String, _ icon: String, _ c: Color) -> some View {
-        Label(t, systemImage: icon).font(.system(size: 12, weight: .semibold)).padding(.horizontal, 10).padding(.vertical, 6).background(c.opacity(0.85)).clipShape(Capsule())
+        Label(t.loc, systemImage: icon).font(.system(size: 12, weight: .semibold)).padding(.horizontal, 10).padding(.vertical, 6).background(c.opacity(0.85)).clipShape(Capsule())
     }
 
     private func saveHazard(_ kind: String, _ label: String) {

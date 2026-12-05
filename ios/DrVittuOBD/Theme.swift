@@ -61,7 +61,7 @@ struct Pill: View {
     let text: String
     let color: Color
     var body: some View {
-        Text(text).font(.system(size: 12, weight: .semibold)).foregroundColor(color)
+        Text(text.loc).font(.system(size: 12, weight: .semibold)).foregroundColor(color)
             .padding(.horizontal, 10).padding(.vertical, 4)
             .background(color.opacity(0.18)).clipShape(Capsule())
     }
@@ -84,7 +84,7 @@ struct ArcGauge: View {
                 .animation(.easeOut(duration: 0.25), value: f)
             VStack(spacing: 0) {
                 Text(String(format: "%.\(decimals)f", value)).font(.system(size: 34, weight: .bold, design: .rounded)).foregroundColor(.white)
-                Text(unit).font(.system(size: 12, weight: .medium)).foregroundColor(Theme.dim)
+                Text(unit.loc).font(.system(size: 12, weight: .medium)).foregroundColor(Theme.dim)
             }
         }
         .aspectRatio(1, contentMode: .fit)
@@ -100,6 +100,11 @@ enum Units {
     static func dist(_ km: Double) -> Double { miles ? km * 0.621371 : km }
     static func speed(_ kmh: Double) -> Double { miles ? kmh * 0.621371 : kmh }
     static func distText(_ km: Double, _ dec: Int = 1) -> String { String(format: "%.\(dec)f %@", dist(km), distLabel) }
+}
+
+extension String {
+    /// UI text in the iPhone's language (falls back to the English text itself).
+    var loc: String { NSLocalizedString(self, comment: "") }
 }
 
 extension Date {

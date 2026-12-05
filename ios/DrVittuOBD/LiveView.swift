@@ -319,8 +319,8 @@ struct LiveView: View {
         HStack(alignment: .top, spacing: 12) {
             IconBadge(icon: icon, color: col, size: 36)
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
-                Text(body).font(.system(size: 12)).foregroundColor(Theme.dim).fixedSize(horizontal: false, vertical: true)
+                Text(title.loc).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
+                Text(body.loc).font(.system(size: 12)).foregroundColor(Theme.dim).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
         }
@@ -418,7 +418,7 @@ struct LiveView: View {
         let selected = e.key == pid1 || e.key == pid2
         return VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 4) {
-                Text(e.name).font(.system(size: 11.5)).foregroundColor(Theme.dim).lineLimit(1)
+                Text(e.name.loc).font(.system(size: 11.5)).foregroundColor(Theme.dim).lineLimit(1)
                 Spacer(minLength: 2)
                 if pins.contains(e.key) { Text("★").font(.system(size: 12, weight: .bold)).foregroundColor(Theme.warn) }
                 Image(systemName: "info.circle").font(.system(size: 14)).foregroundColor(Theme.dim).onTapGesture { info = e }
@@ -427,10 +427,10 @@ struct LiveView: View {
                 Text(text(e)).font(.system(size: 21, weight: .bold)).foregroundColor(bad ? levelColor(s!.level) : .white).lineLimit(1).minimumScaleFactor(0.5)
                 Text(unitLabel(e)).font(.system(size: 11.5)).foregroundColor(Theme.dim)
                 Spacer(minLength: 0)
-                Text(tr.0).font(.system(size: 14, weight: .bold)).foregroundColor(tr.1)
+                Text(tr.0.loc).font(.system(size: 14, weight: .bold)).foregroundColor(tr.1)
             }
             if let sp = spec { LSpecBar(spec: sp, value: raw(e), level: s?.level ?? 0).padding(.top, 2) }
-            if let s = s { Text(s.label).font(.system(size: 10.5, weight: .bold)).foregroundColor(s.label == "Warming up" ? Theme.cyan : levelColor(s.level)) }
+            if let s = s { Text(s.label.loc).font(.system(size: 10.5, weight: .bold)).foregroundColor(s.label == "Warming up" ? Theme.cyan : levelColor(s.level)) }
             SparkLine(data: data, color: catColor(e.cat)).padding(.top, 2)
         }
         .padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 8)
@@ -476,7 +476,7 @@ struct LiveView: View {
     private func graphCard(_ e: LiveEntry, _ d: [Double], _ c: Color, _ h: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(e.name).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
+                Text(e.name.loc).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
                 Spacer()
                 if let l = d.last { Text(String(format: "%.2f ", l) + unitLabel(e)).font(.system(size: 12)).foregroundColor(Theme.dim) }
             }
@@ -530,7 +530,7 @@ struct LiveView: View {
     // MARK: record & share
 
     private func wideBtn(_ t: String, _ c: Color) -> some View {
-        Text(t).font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 12).background(c).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
+        Text(t.loc).font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 12).background(c).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
     private var recordButtons: some View {
@@ -628,7 +628,7 @@ struct LiveView: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text(e.name).font(.system(size: 18, weight: .bold)).foregroundColor(.white)
+                    Text(e.name.loc).font(.system(size: 18, weight: .bold)).foregroundColor(.white)
                     Spacer()
                     if let s = s { Pill(text: s.label, color: levelColor(s.level)) }
                 }
@@ -652,7 +652,7 @@ struct LiveView: View {
                 }
                 Text("WHAT IS THIS?").font(.system(size: 11)).foregroundColor(Theme.dim).padding(.top, 8)
                 if let i = inf {
-                    Text(i.what).font(.system(size: 12.5)).foregroundColor(Color(white: 0.85))
+                    Text(i.what.loc).font(.system(size: 12.5)).foregroundColor(Color(white: 0.85))
                     if !i.low.isEmpty { Text("Low: " + i.low).font(.system(size: 12.5)).foregroundColor(Color(white: 0.85)) }
                     if !i.high.isEmpty { Text("High: " + i.high).font(.system(size: 12.5)).foregroundColor(Color(white: 0.85)) }
                     if !i.check.isEmpty { Text("What to check: " + i.check).font(.system(size: 12.5)).foregroundColor(Theme.violet) }

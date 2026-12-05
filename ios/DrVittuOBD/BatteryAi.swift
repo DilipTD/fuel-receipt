@@ -144,14 +144,14 @@ struct BatteryView: View {
                     StatTile(icon: "powerplug.fill", label: "Charging", value: r.runAvg.map { String(format: "%.2f V", $0) } ?? "--", color: Theme.acc)
                     StatTile(icon: "waveform.path", label: "Resistance", value: r.resMohm.map { String(format: "%.1f mΩ", $0) } ?? "--", color: Theme.violet)
                 }
-                if !r.socNote.isEmpty { Text(r.socNote).font(.system(size: 11)).foregroundColor(Theme.dim).frame(maxWidth: .infinity, alignment: .leading) }
+                if !r.socNote.isEmpty { Text(r.socNote.loc).font(.system(size: 11)).foregroundColor(Theme.dim).frame(maxWidth: .infinity, alignment: .leading) }
                 SectionTitle(text: "Findings", icon: "brain.head.profile")
                 ForEach(r.findings) { f in
                     HStack(alignment: .top, spacing: 12) {
                         IconBadge(icon: f.icon, color: f.level == 2 ? Theme.bad : f.level == 1 ? Theme.warn : Theme.good, size: 38)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(f.title).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
-                            Text(f.text).font(.system(size: 12)).foregroundColor(Theme.dim)
+                            Text(f.title.loc).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
+                            Text(f.text.loc).font(.system(size: 12)).foregroundColor(Theme.dim)
                         }
                         Spacer()
                     }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -235,7 +235,7 @@ struct ChargingView: View {
                     ForEach(r.findings) { f in
                         HStack(alignment: .top, spacing: 12) {
                             IconBadge(icon: f.icon, color: f.level == 2 ? Theme.bad : f.level == 1 ? Theme.warn : Theme.good, size: 38)
-                            VStack(alignment: .leading, spacing: 3) { Text(f.title).font(.system(size: 14, weight: .bold)).foregroundColor(.white); Text(f.text).font(.system(size: 12)).foregroundColor(Theme.dim) }
+                            VStack(alignment: .leading, spacing: 3) { Text(f.title.loc).font(.system(size: 14, weight: .bold)).foregroundColor(.white); Text(f.text.loc).font(.system(size: 12)).foregroundColor(Theme.dim) }
                             Spacer()
                         }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }

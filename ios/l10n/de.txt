@@ -1,0 +1,634 @@
+0|30 Tage
+1|7 Tage
+2|90 Tage
+3|? tippen zum Anlernen
+4|Eine Orientierung, keine Garantie – vor dem Teiletausch mit Tests bestätigen.
+5|ADAS
+6|KI
+7|KI & Analyse
+8|KI-Kaltstartschätzung
+9|KI-Diagnose
+10|KI-gewichtete Ursachen
+11|KI-Ursachenanalyse
+12|KI-Vorschläge
+13|ATRV
+14|Info
+15|Absolutdruck im Ansaugkrümmer. Niedrig bedeutet hohen Unterdruck.
+16|Beschleunigung
+17|Aktion
+18|Adapteradresse
+19|Adaptertyp
+20|Adapter
+21|Adapter in der Nähe
+22|Hinzufügen
+23|Fahrt manuell hinzufügen
+24|Codes hinzufügen, z. B. P0171 P0300
+25|Eigenen Eintrag hinzufügen
+26|Dokument hinzufügen
+27|Fahrt hinzufügen
+28|Tankvorgang hinzufügen
+29|Eintrag hinzufügen
+30|Standard-Wartungsplan hinzufügen
+31|Füge zwei oder mehr Volltankungen hinzu, um weitere Diagramme zu sehen.
+32|Fahrzeug hinzufügen
+33|Adresse
+34|Voraus
+35|Warngrenzen
+36|Warnungen
+37|Warnungen · 7 T
+38|Alle
+39|Alle Systeme
+40|Alles aktuell
+41|Standortzugriff erlauben (wähle „Immer“, um bei ausgeschaltetem Bildschirm weiter aufzuzeichnen). Fahrten starten automatisch über der Startgeschwindigkeit in den Einstellungen und enden nach der eingestellten Standzeit.
+42|Standortzugriff erlauben, um Routen aufzuzeichnen
+43|Standortzugriff erlauben, um die Route deiner Fahrten aufzuzeichnen
+44|Standort erlauben, damit Fahrten aufgezeichnet werden
+45|Lichtmaschine & Laden
+46|Analysieren
+47|Code analysieren
+48|App gemessen
+49|Darstellung & Stimme
+50|Kalibrierung anwenden
+51|Im Leerlauf
+52|Luftdruck am Sensor. Sinkt mit der Höhe.
+53|Auto (Auto, sonst GPS)
+54|Fahrten mit dem Motor automatisch starten/stoppen
+55|Auto funktioniert bei fast jedem Auto. Eine Abfrageverzögerung hilft langsamen Klon-Adaptern. Protokolländerungen gelten bei der nächsten Verbindung.
+56|Beim Öffnen der App automatisch mit dem letzten Adapter verbinden
+57|Automatisch neu verbinden, wenn die Verbindung abbricht
+58|Automatische Fahrtenaufzeichnung
+59|Durchschnitt
+60|Durchschnittskosten pro Tag
+61|Durchschnittskosten pro Monat
+62|Ø
+63|Ø Verbrauch
+64|Ø Strecke pro Tag
+65|Ø Strecke pro Monat
+66|Ø Punktzahl
+67|Zurück
+68|Sicherung
+69|Sichern & Wiederherstellen
+70|Batterie
+71|Batterie-KI
+72|Batteriedetails
+73|Batterie ist schwach
+74|Batterie ist fast leer
+75|Bestes Ergebnis: Motor warm im Leerlauf, Fahrzeug steht.
+76|Rechnungen
+77|Bluetooth LE
+78|Bremsen
+79|Broker-Adresse
+80|Bus
+81|Berechnete Motorlast: wie viel der maximalen Luftmenge der Motor nutzt.
+82|Kalibrierung
+83|Kamera
+84|Abbrechen
+85|Auto
+86|Auto (OBD)
+87|Fahrzeugwarnungen (Stimme + Mitteilung)
+88|Fahrzeugzustand
+89|Fahrzeugstatus
+90|Auto nutzt die vom Fahrzeug über OBD gemeldete Geschwindigkeit, GPS die GPS-Geschwindigkeit des Telefons. Nutze eine positive Korrektur, wenn das Auto weniger als die echte (GPS-)Geschwindigkeit anzeigt, z. B. bei größeren Reifen.
+91|Katalysator überhitzt
+92|Katalysatortemperatur.
+93|Laden
+94|Ladung
+95|Ladung ist niedrig
+96|Ladesystem OK
+97|Ladespannung OK
+98|Ladespannung ist niedrig
+99|Ladespannung ist zu hoch
+100|Zustand der Motorkontrollleuchte und Anzahl gespeicherter Codes.
+101|Tempolimits werden geprüft…
+102|Foto des Autos wählen
+103|Klassisches BT
+104|Klassische Bluetooth-Adapter funktionieren nicht am iPhone.
+105|Klassische Adapter verbunden
+106|Löschen
+107|DTCs löschen
+108|OBD + Motor- & Getriebesteuergeräte löschen (UDS)
+109|Warnprotokoll löschen
+110|Alle Warnungen löschen?
+111|Alle Fehlercodes löschen und die Motorkontrollleuchte ausschalten?
+112|Codes löschen
+113|Straßendaten löschen
+114|Warnprotokoll löschen?
+115|Schließen
+116|Code-Verlauf
+117|Daten werden gesammelt. Etwa eine Minute bei laufendem Motor: erst Leerlauf, dann sanft auf 2000 U/min drehen und Licht und Lüfter einschalten.
+118|Verbinden
+119|Adapter anschließen und Zündung einschalten.
+120|Adapter bei laufendem Motor verbinden, um die zu diesem Code passenden Werte zu sehen.
+121|Zuerst mit dem Adapter verbinden (Start › Fahrzeugkarte tippen).
+122|Mit dem Auto verbinden und den Monitorstatus lesen lassen.
+123|Mit dem Auto verbinden, um Live-Werte einzutragen.
+124|Mit dem Auto verbinden, um Werte gegen ihren Normalbereich zu prüfen
+125|Mit Zündung EIN und Motor AUS verbinden, dann Motor starten. Die App zeichnet die niedrigste Spannung beim Anlassen auf und ermittelt die Stärke der Batterie.
+126|Verbinde deinen Adapter auf dem Startbildschirm, um Live-Daten zu lesen.
+127|Mit diesem Namen fortfahren
+128|Dieses Limit korrigieren
+129|Korrektur entfernt
+130|Korrekturen
+131|Kosten pro km
+132|Temporäre Datei konnte nicht auf dem iPhone geschrieben werden.
+133|Anlass-Min.
+134|Anlassen ist grenzwertig
+135|Anlassen ist stabil
+136|Anlassen ist kräftig
+137|Anlassspannung verbessert
+138|Anlassspannung sinkt
+139|Sicherung erstellen
+140|Kritisch
+141|Währungssymbol
+142|Anzuzeigende Daten
+143|Datum
+144|Tiefenscan (UDS)
+145|Tiefenscan – Module
+146|Die Standardwerte 0,22 g und 0,24 g folgen veröffentlichter Telematik-Kalibrierung (ca. 7,8 und 8,5 km/h pro Sekunde).
+147|Löschen
+148|Alle Fahrten, Tankvorgänge und Wartungsdaten löschen
+149|Alle Fahrten, Tankvorgänge und Wartungsdaten löschen? Das kann nicht rückgängig gemacht werden.
+150|Fahrt löschen
+151|Alles löschen
+152|Eintrag löschen
+153|Datensatz löschen
+154|Heruntergeladene Straßendaten löschen?
+155|Diese Fahrt löschen?
+156|Diesen Tankvorgang löschen?
+157|Diesen Wartungseintrag löschen?
+158|Diagnose
+159|Dieselmotor
+160|Unterschied zwischen angeforderter und gemessener AGR-Menge.
+161|Strecke
+162|Strecke (km)
+163|Mit leuchtender Motorkontrollleuchte gefahrene Strecke.
+164|Dokument
+165|Dokumente
+166|Fertig
+167|Fertig:
+168|Dr. Vittu OBD
+169|Dr. Vittu OBDII Pro für iPhone
+170|Dr. Vittu OBDII Pro\nSoftware entwickelt von Dilip Kumar TD
+171|Fahrdaten
+172|Fahrtenbuch
+173|Fahrmodus
+174|Fahrtaufzeichnung
+175|Fahrzeit
+176|Fahrsicht (Kamera)
+177|Die Fahrsicht liest den Text auf Schildern. Erkennt sie eines dieser Wörter, führt sie die Aktion aus – z. B. ein lokales Schild, eine Mautstelle oder eine Schule.
+178|Fahrten
+179|Fahrt-Wiedergabe
+180|Fahrprofil
+181|Fahrdatensätze
+182|Fahrstil
+183|Fahrstil – alle Fahrten
+184|Schwellen für Fahrereignisse
+185|Fällt unter Last ab
+186|Dauer (Minuten)
+187|Jedes Fahrzeug hat eigene Fahrten, Tankvorgänge, Wartungsplan und Fehlercode-Verlauf. Lange drücken, um ein Fahrzeug zu entfernen.
+188|Frühere Durchläufe
+189|Öko-Wert
+190|Verbrauch
+191|Verbrauch pro Tankfüllung
+192|Bearbeiten
+193|Bearbeiten:
+194|Fahrdatensatz bearbeiten
+195|Intervall bearbeiten
+196|Bearbeiten ›
+197|Abgasbereitschaft
+198|Abgasbereitschaft unbekannt
+199|Motor
+200|Motor (Liter)
+201|Kühlmitteltemperatur am Thermostatgehäuse. Das Steuergerät nutzt sie für Gemisch, Lüftersteuerung und Warmlauf.
+202|Motor erreicht keine Betriebstemperatur
+203|Motoröltemperatur, meist berechnet oder von einem Sensor im Ölkreislauf.
+204|Motor läuft heiß
+205|Motordrehzahl. Der Leerlauf sollte bei warmem Motor ruhig sein.
+206|Motor, Batterie, Kühlung, Kraftstoff und Wartung werden von der KI auf dem Gerät überwacht.
+207|Gesch. CCA
+208|Schätzungen aus der Spannung am Adapter. Vor dem Batterietausch einen richtigen Lasttester verwenden.
+209|Alle 5 s während der Fahrt: Position, erkannte Straße, verwendetes Limit und Quelle (Karte, Schätzung, deine Korrektur oder Kameraschild). Damit falsche Limits melden oder korrigieren.
+210|Beenden
+211|Läuft ab:
+212|Export / verwalten
+213|CSV exportieren
+214|Offline-Karten exportieren
+215|Wartungsverlauf exportieren
+216|Fehlercode-Ursachenanalyse
+217|Fehlercodes
+218|Tankmenge
+219|Tankvorgänge
+220|Befunde
+221|Gelernte Gänge vergessen
+222|Freeze Frame
+223|Kraftstoff
+224|Kraftstoffkosten
+225|Kraftstoffverbrauch
+226|Kraftstoffpreis
+227|Kraftstoffausgaben
+228|Fehler im Kraftstoffsystem
+229|Regelkreis des Kraftstoffsystems. Geschlossener Kreis nutzt die Lambdasonde zur Gemischregelung.
+230|Tankfüllstand (oder Ladezustand bei E-Autos).
+231|Voller KI-Scan · alle Tests
+232|Volltank
+233|G-Meter
+234|GPS
+235|Garage
+236|Garage & Werkzeuge
+237|Gang (gelernt)
+238|Allgemeine Daten
+239|Vollständigen Bericht erstellen (PDF)
+240|Diagramm
+241|Grün, fahren
+242|ZUSTAND
+243|Freisprechen „Hi Vittu“ im Fahrmodus und ADAS
+244|Hat ein Ablaufdatum
+245|Zustand
+246|Zustandsanalyse
+247|Hohe Last
+248|Hilfe
+249|Hoch
+250|Hoch:
+251|Höher als normal – Temperatur beobachten und Kühlmittelstand prüfen.
+252|Verlauf
+253|Start
+254|Home Assistant Discovery
+255|So bereitest du dich vor
+256|Ich weiß, wann sie eingebaut wurde
+257|Leerlauf schwankt
+258|Leerlaufdrehzahl ist hoch
+259|Leerlaufdrehzahl ist niedrig
+260|Zündzeitpunkt relativ zum oberen Totpunkt.
+261|Ignorieren
+262|Importieren
+263|Tankprotokoll importieren
+264|Offline-Karten importieren
+265|Aus Android importiert
+266|Info
+267|Ansaugluft
+268|Ansaugluft ist heiß
+269|Bildschirm bei Verbindung eingeschaltet lassen
+270|Bewahre Zulassung, Versicherung, Abgaszertifikat und Führerschein hier mit Foto auf. Du wirst 30 und 7 Tage vor jedem Ablaufdatum erinnert.
+271|Kommt immer wieder: Löschen behebt es nicht – Ursache reparieren.
+272|LFP-Starterbatterie
+273|Die Sprache folgt der iPhone-Einstellung (Einstellungen → Dr. Vittu OBD → Sprache). „Hi Vittu“ hört nur zu, solange Fahrmodus oder Fahrsicht geöffnet ist – iOS erlaubt kein dauerhaftes Zuhören.
+274|Letzte 12 Monate
+275|Zuletzt erledigt bei km
+276|Letzte Fahrt
+277|Letzter Tankvorgang
+278|Letzter Wert:
+279|Blei-Säure-Standard 13,2 / 14,8 V. Für eine LFP-Starterbatterie 13,4 / 14,8 V versuchen.
+280|Gänge aus dieser Fahrt lernen
+281|Automatisch aus Volltankungen lernen
+282|Helle Darstellung
+283|Wahrscheinlich Falschluft nach dem LMM
+284|Wahrscheinliche Ursachen & Prüfungen
+285|Live-Daten
+286|Last
+287|Standard-Wartungsplan laden
+288|Standort
+289|Langzeit-Gemischkorrektur: die gelernte Korrektur, die das Steuergerät dauerhaft speichert.
+290|Niedrig
+291|Wenig Luftmasse für diese Last
+292|Niedrige Ladespannung
+293|Niedrig:
+294|MIL AN
+295|Wartung –
+296|Hersteller
+297|Kartenbereiche
+298|Kartenprüfung
+299|Als erledigt markieren
+300|Luftmasse, die in den Motor strömt.
+301|Max
+302|Meilen und °F statt km und °C
+303|Meilen, °F statt km, °C
+304|Min
+305|Vorherige Tankung fehlt
+306|Gemisch ist zu mager
+307|Gemisch ist zu fett
+308|Modell
+309|Mehr
+310|Weitere Analysen
+311|Weitere Werkzeuge
+312|Wahrscheinlichste gemeinsame Ursache:
+313|Name
+314|Name, z. B. Hupverbot, Schule voraus, Krankenhaus
+315|Benötigt zwei oder mehr Fahrten.
+316|Nächste Wartung
+317|Spitzname (optional)
+318|Noch keine GPS-Position
+319|Keine GPS-Route
+320|Keine aktiven Codes
+321|Noch keine Warnungen. Überhitzung, Laden, wenig Kraftstoff, Motorkontrollleuchte und ähnliche Probleme werden hier protokolliert, solange der Adapter verbunden ist.
+322|Noch keine Anlassdaten
+323|Noch keine Fahrten
+324|Noch keine weiteren Analysen.
+325|Bisher wurden keine Fehlercodes erfasst.
+326|Keine Fehlercodes. Zuerst DTCs unter Diagnose lesen oder oben Codes eingeben.
+327|Noch keine Tankvorgänge
+328|In der aktuellen Situation gilt kein fester Bereich (z. B. Motor aus oder nicht warm).
+329|Keine Live-Daten
+330|Noch keine Live-Daten
+331|Kein Standort angehängt – an der Tankstelle auf „Meinen Standort verwenden“ tippen.
+332|Keine nennenswerte Änderung bei den letzten Starts.
+333|Kein Beleg angehängt.
+334|Noch kein Plan
+335|Keine Wartungseinträge.
+336|Noch keine Wartungsdatensätze.
+337|Keine Spezifikation für dieses Signal.
+338|In diesem Zeitraum noch keine Fahrten.
+339|Keine Warnungen aus Live-Daten oder Fehlercodes.
+340|Noch keine – melde Gefahren über Straßenassistent, Fahrsicht oder per Stimme.
+341|Noch keine – tippe im Straßenassistenten auf das Limit-Schild, um es zu korrigieren.
+342|Noch keine. Tippe in ADAS auf ein Feld „? tippen zum Anlernen“, um das Schild anhand seines Aussehens anzulernen.
+343|Keine. Koppele den Adapter in iPhone-Einstellungen → Bluetooth (oder mit der Taste oben) und tippe dann auf Aktualisieren.
+344|Normalbereich:
+345|Nicht aufgeführt
+346|Noch nicht gescannt
+347|Bei diesem Auto noch nie gesehen.
+348|Notiz
+349|Bei dieser Fahrt nichts außerhalb des Bereichs.
+350|Mitteilungen & Stimme
+351|Nummer
+352|OBD-Daten
+353|OBD-Protokoll
+354|OK
+355|Kilometerzähler
+356|Kilometerstand (km)
+357|Kilometerstand bei Abfahrt (km)
+358|Abweichend von deiner Norm
+359|Offline · tippen, um mit dem Adapter zu verbinden
+360|Regeln auf dem Gerät für Live-Steuergerätedaten. Eine Orientierung – vor dem Teiletausch mit Tests bestätigen.
+361|Nur auf abgesperrter Straße oder Rennstrecke, wo es sicher und legal ist. Die Zeitmessung nutzt die OBD-Geschwindigkeit (ca. 5–10 Werte pro Sekunde), daher ±0,2 s.
+362|Für die vollständige KI-Analyse Diagnose öffnen.
+363|Außerhalb Spezifikation ↑
+364|Außerhalb Spezifikation ↓
+365|Protokoll außerhalb Spezifikation
+366|Über dem Limit
+367|Überladung
+368|Übersicht · dieser Monat
+369|Lambdasonde nach dem Katalysator. Ein gesunder Kat hält sie stabil.
+370|Klassischen Bluetooth-Adapter koppeln
+371|Parken
+372|Passwort
+373|Leistung
+374|Person voraus
+375|Tankstelle
+376|Foto
+377|Foto (optional)
+378|Fotomediathek
+379|Bluetooth-LE- oder WLAN-ELM327-Adapter einstecken
+380|Adapter einstecken, Zündung einschalten, dann scannen.
+381|Port
+382|Möglicher Reglerfehler – kann die Batterie beschädigen.
+383|Preis pro Liter
+384|Protokoll & Geschwindigkeit
+385|Sendet Live-Werte, Fahrten, Tankvorgänge, Wartung und Standort an deinen MQTT-Broker und übernimmt im Dashboard geänderte Einstellungen. Öffentliche Broker werden von allen genutzt – halte das Themenpräfix geheim.
+386|Schnellaktionen
+387|Reichweite
+388|Bereiche sind typische Werte für ein gesundes Auto, keine Werksdaten eines Modells. Als Orientierung verwenden.
+389|Bewertet die wahrscheinlichen Ursachen jedes Fehlercodes anhand von Live-Daten, deinem Wartungsverlauf und weiteren Codes. Läuft auf dem Telefon.
+390|Nenn-CCA
+391|Rohausgabe
+392|DTCs lesen
+393|Messwerte
+394|Werte werden besser, sobald der Motor warm ist.
+395|Real (Zapfsäule)
+396|Beleg
+397|Mit dem letzten Adapter neu verbinden
+398|Aufzeichnen & teilen
+399|Fahrt per GPS aufzeichnen, wenn der Adapter nicht verbunden ist (ab 8 km/h)
+400|Fahrt wird aufgezeichnet ·
+401|Rote Ampel voraus
+402|Aktualisieren
+403|Bald tanken.
+404|Zugehörige Live-Daten
+405|Entfernen
+406|Alle meine Tempolimit-Korrekturen entfernen
+407|Meine Korrektur entfernen
+408|Diesen Beleg entfernen?
+409|Dieses Fahrzeug und alle Daten entfernen?
+410|Fahrzeug entfernen
+411|Hier eine Gefahr melden
+412|Gefahr melden
+413|Widerstand
+414|Ruhespannung ist niedrig
+415|Ruhespannung unter 12,0 V – Batterie laden oder ersetzen.
+416|Aus Sicherung wiederherstellen (iPhone oder Android .carobd)
+417|Ergebnisse
+418|Hochgedreht
+419|Welligkeit ±
+420|Straßen-KI
+421|Straßenassistent
+422|Tempolimit vs. tatsächlich
+423|Baustelle
+424|Einzeltest ausführen
+425|Speichern
+426|Speichern & Verbindung testen
+427|PDF speichern
+428|Gefahr speichern
+429|Monatlichen PDF-Bericht speichern
+430|Für diese ganze Straße bei jeder Fahrt gespeichert.
+431|Sprechen
+432|Beim Erkennen laut ansagen
+433|Fehlercodes beim Verbinden automatisch scannen
+434|Punktzahl
+435|Suchen
+436|Auswählen ▾
+437|Daten an Web-Dashboard senden
+438|Wartung
+439|Einstellungen
+440|KI-Bericht teilen (PDF)
+441|Rohausgabe teilen
+442|Bericht teilen
+443|Warnungen vor scharfen Kurven
+444|Kurzzeit-Gemischkorrektur: die schnelle Korrektur, die das Steuergerät hinzufügt oder abzieht, um das ideale Gemisch zu halten.
+445|Warnmitteilungen anzeigen (Überhitzung, Laden, wenig Kraftstoff, Motorkontrolle…)
+446|Nach Aussehen angelernte Schilder
+447|Intelligente Anzeigen
+448|Lösung:
+449|Geschwindigkeit
+450|Geschwindigkeitsbereiche
+451|Tempolimit
+452|Geschwindigkeitsprofil
+453|Grenzen Geschwindigkeitsprofil (km/h)
+454|Ausgabenaufteilung
+455|Gesprochene Warnungen
+456|Gesundheitszustand
+457|Status
+458|Stabil über die Drehzahl
+459|Schritt 1 von 3 · Hersteller
+460|Schritt 3 von 3 · Spezifikation
+461|Noch offener Regelkreis
+462|Sicher anhalten und abkühlen lassen. Kühlmittelstand und Kühlerlüfter prüfen.
+463|Vorgeschlagen ×
+464|Vorschläge erscheinen, sobald der Motor läuft.
+465|Versorgungsspannung am Motorsteuergerät.
+466|Fahrt nach links wischen, um sie zu löschen
+467|Tankvorgang nach links wischen, um ihn zu löschen
+468|Eintrag nach links wischen, um ihn zu löschen
+469|System
+470|DIESE FAHRT
+471|Tippe auf +, um den ersten hinzuzufügen
+472|Karte tippen für Diagramm · ⓘ oder lange drücken für Bereich, Verlauf und Erklärung
+473|Eintrag tippen: erledigt / Intervall bearbeiten / löschen.
+474|Tippen für KI-Ursachenanalyse und Reparaturschritte.
+475|Angelernte Schilder
+476|Schild anlernen
+477|Temperatur der Luft, die in den Motor strömt.
+478|Terminal
+479|Testwarnung
+480|Testmitteilung
+481|Testergebnisse
+482|Text
+483|Die Lichtmaschine hält im Betrieb keine 13,2 V. Lichtmaschine, Riemen und Batterie prüfen.
+484|Die Sicherung enthält Fahrzeug, Fahrten, Tankvorgänge und Wartungsdaten (nicht die GPS-Spuren). Android-Verlauf übernehmen: In der Android-App Einstellungen → Sicherung, die .carobd-Datei ans iPhone senden (AirDrop, Dateien, WhatsApp, Drive), dann oben Wiederherstellen tippen und sie wählen.
+485|Die Kamera merkt sich, wie dieses Schild aussieht, und benennt es jedes Mal, wenn sie es wieder sieht.
+486|Die Datenbank in der Sicherung konnte nicht geöffnet werden.
+487|Die Datenbank in der Sicherung hat keine Fahrzeugtabelle.
+488|Die Datei ist kein lesbares ZIP. Erstelle die Sicherung erneut in der Android-App (Einstellungen → Sicherung) und sende die .carobd-Datei unverändert.
+489|Diese Fahrt
+490|Öffnung der Drosselklappe.
+491|Titel (z. B. Firma oder Amt)
+492|TomTom-API-Schlüssel (optional)
+493|Thema
+494|Themenpräfix
+495|Gesamtstrecke (km)
+496|Gesamtausgaben
+497|Stau voraus
+498|Trend (Ø 3 Tankungen)
+499|Fahrtdetails
+500|Fahrtenaufzeichnung
+501|Tageskilometerzähler
+502|Fahrten werden automatisch aufgezeichnet
+503|Lkw
+504|Typ
+505|Einheiten
+506|Unruhige Spannung
+507|Aktualisieren
+508|Dringlichkeit
+509|TLS verwenden
+510|Benutzername
+511|FIN
+512|Fahrzeug
+513|Fahrzeuggeschwindigkeit von
+514|Fahrzeuggeschwindigkeit vom Steuergerät.
+515|Fahrzeugtyp
+516|Version 1.1 · von Dilip Kumar TD
+517|Sprachwarnungen (Text-to-Speech)
+518|Sprachbericht
+519|Spannung jetzt
+520|Spannung steigt mit Drehzahl
+521|WAS IST DAS?
+522|Warte auf Daten…
+523|Warte auf Live-Daten
+524|Möchtest du genaue Daten sehen?
+525|Warmlauf
+526|Warnungen
+527|Nur Warnungen – Schätzungen von einer Telefonkamera. Behalte die Straße im Blick.
+528|Schwaches Anlassen
+529|Web-Dashboard (MQTT)
+530|Was es bedeutet
+531|Was zu prüfen ist
+532|Zu prüfen:
+533|Was zu tun ist
+534|Warum:
+535|WLAN
+536|WLAN-Adapteradresse
+537|Wort auf dem Schild (z. B. SCHULE)
+538|Werkstatt / Teile / Notiz
+539|DEIN AUTO
+540|Ja
+541|Du kannst die Gesamtstrecke mit der Bearbeiten-Funktion eingeben.
+542|Einheit ändern:
+543|z. B. ATRV oder 010C
+544|z. B. Kupplungsöl, Maut aufladen
+545|Das iPhone unterstützt Bluetooth-LE- und WLAN-ELM327-Adapter. Klassische Bluetooth-Adapter (die günstigen blauen) können unter iOS nicht genutzt werden, da Apple es nicht erlaubt.
+546|iPhones können nur Bluetooth-LE-Adapter nutzen (z. B. vLinker BLE, Veepeak OBDCheck BLE, Carista, OBDLink CX). Klassische Bluetooth-Klone erscheinen unter iOS nicht – den Tab Klassisches BT nur für MFi-Adapter verwenden.
+547|km / Tag
+548|⚡ Berechnet aus 2 beliebigen → den 3.
+549|📄 Beleg angehängt
+550|🛡 KI
+551|Warnzentrale
+552|Lichtmaschine
+553|Auto
+554|Ø Geschwindigkeit
+555|Sicherung & Cloud
+556|Batteriespannungsmessung
+557|Bester
+558|Berechnen
+559|Rechner
+560|Verbunden
+561|Verbinde…
+562|Verbindung
+563|Verbrauch
+564|Kühlmittel
+565|Währung
+566|Eigene PIDs
+567|Dunkel
+568|Daten
+569|Daten & Datenschutz
+570|Diagnose
+571|Diagnose
+572|Getrennt
+573|Anzeige & Einheiten
+574|Gefahrene Strecke
+575|Fahrwertung
+576|Fahrsicht
+577|Fahren
+578|Fahrt-Wiedergabe
+579|Verbrauchseinheit
+580|Abgastest
+581|Ereignisse dieser Fahrt
+582|FAQ
+583|Tankvorgang
+584|Verbrauchskorrektur
+585|Tankprotokoll
+586|Benötigter Kraftstoff
+587|Kraftstoffmenge
+588|Funktion
+589|Anzeigen
+590|Allgemein
+591|HUD
+592|Hilfe & FAQ
+593|Home Assistant
+594|Leerlaufzeit
+595|Tank-CSV importieren
+596|Sprache
+597|Hell
+598|Wartung
+599|Mein Auto
+600|Navi
+601|Navigieren
+602|Weiter
+603|Zu schnell
+604|PDF-Fahrtbericht
+605|Berechtigungen
+606|Druck
+607|Datenschutz & Rechtliches
+608|Starkes Beschleunigen
+609|Starkes Verzögern (hartes Bremsen)
+610|Benötigter Kraftstoff
+611|Zurücksetzen
+612|Ergebnis
+613|Einstellungen speichern
+614|Wartungsverlauf
+615|Einstellungen gespeichert
+616|Teilen
+617|Geschwindigkeitskorrektur
+618|Start
+619|Stopp
+620|Plötzliches Bremsen
+621|Temperatur
+622|Design
+623|Zeit
+624|Zeitformat
+625|Werkzeuge
+626|Höchstgeschwindigkeit
+627|Drehmoment
+628|Gesamtkosten
+629|Gesamtkraftstoff
+630|Fahrtkosten
+631|Fahrten
+632|Fehlerbehebung
+633|Sprachbefehl

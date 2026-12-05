@@ -88,9 +88,9 @@ struct TripRow: View {
             }
             HStack(alignment: .lastTextBaseline, spacing: 4) {
                 Text(String(format: "%.2f", Units.dist(t.distanceKm))).font(.system(size: 30, weight: .bold)).foregroundColor(Theme.acc)
-                Text(Units.distLabel).font(.system(size: 20, weight: .bold)).foregroundColor(Theme.dim)
+                Text(Units.distLabel.loc).font(.system(size: 20, weight: .bold)).foregroundColor(Theme.dim)
                 Spacer()
-                Text(econCost).font(.system(size: 12.5)).foregroundColor(Theme.dim)
+                Text(econCost.loc).font(.system(size: 12.5)).foregroundColor(Theme.dim)
             }
             row("clock", Theme.dim, timeLine, nil)
             row("flag.fill", Theme.acc, dep, t.odoStart > 0 ? Units.distText(t.odoStart, 0) : "–")
@@ -123,9 +123,9 @@ struct TripRow: View {
     private func row(_ icon: String, _ c: Color, _ text: String, _ right: String?) -> some View {
         HStack(spacing: 10) {
             Image(systemName: icon).foregroundColor(c).frame(width: 18)
-            Text(text).font(.system(size: 14)).foregroundColor(.white).lineLimit(1)
+            Text(text.loc).font(.system(size: 14)).foregroundColor(.white).lineLimit(1)
             Spacer()
-            if let r = right { Text(r).font(.system(size: 13.5, weight: .bold)).foregroundColor(Theme.good) }
+            if let r = right { Text(r.loc).font(.system(size: 13.5, weight: .bold)).foregroundColor(Theme.good) }
         }
     }
 }
@@ -152,7 +152,7 @@ struct TripsView: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 10) {
                         Menu {
-                            ForEach(Array(TripFilter.names.enumerated()), id: \.offset) { i, n in Button { filter = i } label: { if i == filter { Label(n, systemImage: "checkmark") } else { Text(n) } } }
+                            ForEach(Array(TripFilter.names.enumerated()), id: \.offset) { i, n in Button { filter = i } label: { if i == filter { Label(n.loc, systemImage: "checkmark") } else { Text(n.loc) } } }
                         } label: { Text(TripFilter.names[min(filter, TripFilter.names.count - 1)] + " ▾").font(.system(size: 22, weight: .bold)).foregroundColor(.white) }.id("top")
                         Text(TripFilter.describe(filter, r, list.count)).font(.system(size: 12)).foregroundColor(Theme.dim)
                         HStack {
@@ -185,7 +185,7 @@ struct TripsView: View {
                         }
                         ForEach(groups(list), id: \.0) { day, items in
                             HStack(alignment: .bottom) {
-                                Text(day).font(.system(size: 20, weight: .bold)).foregroundColor(.white)
+                                Text(day.loc).font(.system(size: 20, weight: .bold)).foregroundColor(.white)
                                 Spacer()
                                 Text(dayLine(items)).font(.system(size: 12.5)).foregroundColor(Theme.dim)
                             }.padding(.top, 18)
@@ -249,7 +249,7 @@ struct TripsView: View {
     private func big(_ icon: String, _ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) { Image(systemName: icon).foregroundColor(Theme.acc).font(.system(size: 14)); Text(LocalizedStringKey(label)).font(.system(size: 13)).foregroundColor(Theme.dim) }
-            Text(value).font(.system(size: 26, weight: .bold)).foregroundColor(.white)
+            Text(value.loc).font(.system(size: 26, weight: .bold)).foregroundColor(.white)
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -564,7 +564,7 @@ struct TripDetailView: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: icon).foregroundColor(c).font(.system(size: 20))
             Text(LocalizedStringKey(label)).font(.system(size: 17, weight: .bold)).foregroundColor(.white).frame(width: 52, alignment: .leading)
-            VStack(alignment: .leading, spacing: 2) { Text(time).font(.system(size: 15)).foregroundColor(.white); Text(name).font(.system(size: 14)).foregroundColor(Theme.dim) }
+            VStack(alignment: .leading, spacing: 2) { Text(time.loc).font(.system(size: 15)).foregroundColor(.white); Text(name.loc).font(.system(size: 14)).foregroundColor(Theme.dim) }
             Spacer()
         }.padding(.top, 8)
     }
@@ -574,13 +574,13 @@ struct TripDetailView: View {
             Image(systemName: icon).foregroundColor(c).font(.system(size: 14)).frame(width: 20)
             Text(LocalizedStringKey(label)).font(.system(size: 14)).foregroundColor(Theme.dim)
             Spacer()
-            Text(value).font(.system(size: 14, weight: .semibold)).foregroundColor(.white)
+            Text(value.loc).font(.system(size: 14, weight: .semibold)).foregroundColor(.white)
         }.padding(.vertical, 5)
     }
 
     private func exportBtn(_ t: String, _ make: @escaping () -> URL?) -> some View {
         Button { if let u = make() { share = PDFItem(url: u) } } label: {
-            Text(t).font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 11).background(Theme.card).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
+            Text(t.loc).font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 11).background(Theme.card).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
         }
     }
 

@@ -38,7 +38,7 @@ struct DiagView: View {
                 Button { run(DiagSuite.tests.map { $0.id }) } label: { big("Full AI scan · all tests", "sparkles", Theme.violet) }.disabled(!obd.connected || obd.busy)
                 Button { makePdf() } label: { big("Generate full report (PDF)", "doc.richtext", Theme.card) }
                 if !obd.suiteProgress.isEmpty {
-                    HStack { ProgressView().tint(Theme.acc); Text(obd.suiteProgress).font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.acc); Spacer() }
+                    HStack { ProgressView().tint(Theme.acc); Text(obd.suiteProgress.loc).font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.acc); Spacer() }
                 }
                 Text("Best result: engine warm and idling, car stationary.").font(.system(size: 11.5)).foregroundColor(Theme.dim).frame(maxWidth: .infinity, alignment: .leading)
 
@@ -74,7 +74,7 @@ struct DiagView: View {
                     NavigationLink { BatteryView() } label: { small("Battery AI", Theme.good) }
                     NavigationLink { EmissionView() } label: { small("Emission readiness", Theme.cyan) }
                 }
-                if !obd.suiteProgress.isEmpty && obd.busy { Text(obd.suiteProgress).font(.system(size: 13)).foregroundColor(Theme.dim).frame(maxWidth: .infinity, alignment: .leading) }
+                if !obd.suiteProgress.isEmpty && obd.busy { Text(obd.suiteProgress.loc).font(.system(size: 13)).foregroundColor(Theme.dim).frame(maxWidth: .infinity, alignment: .leading) }
                 if !obd.uds.isEmpty {
                     SectionTitle(text: "Deep scan – modules", icon: "cpu.fill")
                     ForEach(obd.uds) { m in
@@ -83,15 +83,15 @@ struct DiagView: View {
                                 IconBadge(icon: m.codes.isEmpty ? "checkmark.circle.fill" : "exclamationmark.triangle.fill", color: m.codes.isEmpty ? (m.status.hasPrefix("0") ? Theme.good : Theme.dim) : Theme.warn, size: 36)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text("\(m.module) (\(m.header))").font(.system(size: 14, weight: .bold)).foregroundColor(.white)
-                                    Text(m.status).font(.system(size: 12)).foregroundColor(Theme.dim)
+                                    Text(m.status.loc).font(.system(size: 12)).foregroundColor(Theme.dim)
                                 }
                                 Spacer()
                             }
                             ForEach(Array(m.codes.enumerated()), id: \.offset) { _, c in
                                 NavigationLink { CodeDetailView(code: c.code) } label: {
-                                    HStack { Text(c.code).font(.system(size: 14, weight: .bold, design: .monospaced)).foregroundColor(Theme.warn); Text(DtcDb.describe(c.code)).font(.system(size: 12)).foregroundColor(.white).lineLimit(2); Spacer(); Image(systemName: "chevron.right").foregroundColor(Theme.dim) }
+                                    HStack { Text(c.code.loc).font(.system(size: 14, weight: .bold, design: .monospaced)).foregroundColor(Theme.warn); Text(DtcDb.describe(c.code)).font(.system(size: 12)).foregroundColor(.white).lineLimit(2); Spacer(); Image(systemName: "chevron.right").foregroundColor(Theme.dim) }
                                 }.buttonStyle(.plain)
-                                Text(c.status).font(.system(size: 11)).foregroundColor(Theme.dim)
+                                Text(c.status.loc).font(.system(size: 11)).foregroundColor(Theme.dim)
                             }
                         }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                     }
@@ -101,7 +101,7 @@ struct DiagView: View {
                     Button { Task { await obd.scanCodes() } } label: { small("Read DTCs", Theme.acc) }.disabled(!obd.connected || obd.busy)
                     Button { confirmClear = true } label: { small("Clear DTCs", Theme.bad) }.disabled(!obd.connected || obd.busy)
                 }
-                if !message.isEmpty { Text(message).font(.system(size: 13)).foregroundColor(Theme.warn).frame(maxWidth: .infinity, alignment: .leading) }
+                if !message.isEmpty { Text(message.loc).font(.system(size: 13)).foregroundColor(Theme.warn).frame(maxWidth: .infinity, alignment: .leading) }
 
                 SectionTitle(text: "Fault code root-cause analysis", icon: "shield.fill")
                 rootCause
@@ -120,7 +120,7 @@ struct DiagView: View {
                 if !obd.vin.isEmpty {
                     CardBox {
                         Text("VIN").font(.system(size: 12)).foregroundColor(Theme.dim)
-                        Text(obd.vin).font(.system(size: 16, weight: .bold, design: .monospaced)).foregroundColor(.white).textSelection(.enabled)
+                        Text(obd.vin.loc).font(.system(size: 16, weight: .bold, design: .monospaced)).foregroundColor(.white).textSelection(.enabled)
                     }
                 }
             }.padding(16)
@@ -248,18 +248,18 @@ struct DiagView: View {
     }
 
     private func big(_ t: String, _ icon: String, _ c: Color) -> some View {
-        Label(t, systemImage: icon).font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 14)
+        Label(t.loc, systemImage: icon).font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 14)
             .background(c).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 14))
     }
     private func small(_ t: String, _ c: Color) -> some View {
-        Text(t).font(.system(size: 14, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 12).background(c).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
+        Text(t.loc).font(.system(size: 14, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 12).background(c).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
     }
     private func row(_ icon: String, _ c: Color, _ t: String, _ d: String) -> some View {
         HStack(spacing: 12) {
             IconBadge(icon: icon, color: c, size: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text(t).font(.system(size: 15, weight: .bold)).foregroundColor(.white)
-                Text(d).font(.system(size: 12)).foregroundColor(Theme.dim)
+                Text(t.loc).font(.system(size: 15, weight: .bold)).foregroundColor(.white)
+                Text(d.loc).font(.system(size: 12)).foregroundColor(Theme.dim)
             }
             Spacer()
         }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -271,7 +271,7 @@ struct DiagView: View {
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
                 Pill(text: "AI", color: Theme.violet)
-                Text(verdict).font(.system(size: 17, weight: .bold)).foregroundColor(c)
+                Text(verdict.loc).font(.system(size: 17, weight: .bold)).foregroundColor(c)
                 Spacer()
             }
             Text("\(res.filter { $0.status >= 0 }.count) of \(res.count) tests ran · \(res.filter { $0.status == 0 }.count) OK · \(res.filter { $0.status == 1 }.count) attention · \(res.filter { $0.status == 2 }.count) problem · " + (obd.suiteTime?.text("dd MMM HH:mm") ?? ""))
@@ -304,7 +304,7 @@ struct DiagView: View {
             HStack(spacing: 12) {
                 IconBadge(icon: t.icon, color: c, size: 40)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(t.name).font(.system(size: 15, weight: .bold)).foregroundColor(.white)
+                    Text(t.name.loc).font(.system(size: 15, weight: .bold)).foregroundColor(.white)
                     Text(t.status == 2 ? "Problem" : t.status == 1 ? "Needs attention" : t.status == 0 ? "OK" : "No data").font(.system(size: 12, weight: .semibold)).foregroundColor(c)
                 }
                 Spacer()
@@ -314,7 +314,7 @@ struct DiagView: View {
                 ForEach(t.lines, id: \.self) { Text($0).font(.system(size: 12)).foregroundColor(Theme.dim) }
                 ForEach(t.findings) { f in
                     Text(sevMark(f.sev) + f.title).font(.system(size: 13, weight: .bold)).foregroundColor(.white).padding(.top, 4)
-                    if !f.fix.isEmpty && f.sev >= 1 { Text(f.fix).font(.system(size: 12)).foregroundColor(Theme.dim) }
+                    if !f.fix.isEmpty && f.sev >= 1 { Text(f.fix.loc).font(.system(size: 12)).foregroundColor(Theme.dim) }
                 }
             }
         }
@@ -342,8 +342,8 @@ struct HealthView: View {
         return HStack(spacing: 12) {
             IconBadge(icon: it.icon, color: c, size: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text(it.name).font(.system(size: 15, weight: .bold)).foregroundColor(.white)
-                Text(it.detail).font(.system(size: 12)).foregroundColor(Theme.dim)
+                Text(it.name.loc).font(.system(size: 15, weight: .bold)).foregroundColor(.white)
+                Text(it.detail.loc).font(.system(size: 12)).foregroundColor(Theme.dim)
             }
             Spacer()
         }
@@ -372,8 +372,8 @@ struct HealthView: View {
                     ForEach(list.filter { $0.level > 0 }) { f in
                         CardBox {
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(f.title).font(.system(size: 15, weight: .semibold)).foregroundColor(.white)
-                                if !f.detail.isEmpty { Text(f.detail).font(.system(size: 13)).foregroundColor(Theme.dim) }
+                                Text(f.title.loc).font(.system(size: 15, weight: .semibold)).foregroundColor(.white)
+                                if !f.detail.isEmpty { Text(f.detail.loc).font(.system(size: 13)).foregroundColor(Theme.dim) }
                             }
                         }
                     }

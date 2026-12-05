@@ -24,12 +24,12 @@ struct CarHeroView: View {
             ZStack(alignment: .topLeading) {
                 Canvas { c, size in draw(&c, size, t) }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.system(size: 21, weight: .bold)).foregroundColor(.white).lineLimit(1)
-                    Text(subtitle).font(.system(size: 12.5)).foregroundColor(accent).lineLimit(3)
+                    Text(title.loc).font(.system(size: 21, weight: .bold)).foregroundColor(.white).lineLimit(1)
+                    Text(subtitle.loc).font(.system(size: 12.5)).foregroundColor(accent).lineLimit(3)
                     Spacer()
                     HStack(spacing: 6) {
                         ForEach(Array(chips.prefix(2).enumerated()), id: \.offset) { _, ch in
-                            Label(ch.1, systemImage: ch.0).font(.system(size: 11)).foregroundColor(.white)
+                            Label(ch.1.loc, systemImage: ch.0).font(.system(size: 11)).foregroundColor(.white)
                                 .padding(.horizontal, 9).padding(.vertical, 5).background(Color.white.opacity(0.24)).clipShape(Capsule())
                         }
                     }.padding(.bottom, 52)

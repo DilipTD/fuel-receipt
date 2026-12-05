@@ -38,5 +38,5 @@ targets:
         NSLocationAlwaysAndWhenInUseUsageDescription: Keeps recording your drive while the screen is off.
         NSLocalNetworkUsageDescription: Connects to a WiFi OBD-II adapter on your car.
         ITSAppUsesNonExemptEncryption: false
-        CFBundleLocalizations: [en, hi]
+        CFBundleLocalizations: [de, en, es, fr, hi, it, ja, pt]
         UISupportedExternalAccessoryProtocols: [com.obdlink, com.scantool.obdlink, com.kiwi.obd, com.plxdevices.kiwi, com.innova.obd, com.bluedriver.obd, com.foxwell.obd, com.vgate.obd]

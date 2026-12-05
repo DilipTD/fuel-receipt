@@ -126,8 +126,8 @@ struct CarHealthView: View {
             ctx.stroke(ln, with: .color(col.opacity(0.47)), lineWidth: 1)
             let anchor: UnitPoint = left ? .leading : .trailing
             let tx = left ? 10.0 : w - 10
-            ctx.draw(Text(it.name).font(.system(size: 11)).foregroundColor(Color(red: 0.78, green: 0.83, blue: 0.87)), at: CGPoint(x: tx, y: y - 8), anchor: anchor)
-            ctx.draw(Text(det).font(.system(size: 10)).foregroundColor(Color(red: 0.5, green: 0.55, blue: 0.61)), at: CGPoint(x: tx, y: y + 8), anchor: anchor)
+            ctx.draw(Text(it.name.loc).font(.system(size: 11)).foregroundColor(Color(red: 0.78, green: 0.83, blue: 0.87)), at: CGPoint(x: tx, y: y - 8), anchor: anchor)
+            ctx.draw(Text(det.loc).font(.system(size: 10)).foregroundColor(Color(red: 0.5, green: 0.55, blue: 0.61)), at: CGPoint(x: tx, y: y + 8), anchor: anchor)
             let pulse = it.status >= 1 ? 0.5 + 0.5 * sin(time / (it.status == 2 ? 0.18 : 0.35) * 1.0) : 0
             let r = 10 + 4 * pulse
             ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)), with: .color(col.opacity(0.27 + 0.35 * pulse)))

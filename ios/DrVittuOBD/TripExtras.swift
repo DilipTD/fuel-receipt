@@ -480,7 +480,7 @@ struct TripReplayView: View {
             if textMode {
                 ForEach(Array(sh.enumerated()), id: \.offset) { k, sg in
                     HStack {
-                        Text(sg.name).font(.system(size: 14)).foregroundColor(ReplaySig.colors[k % ReplaySig.colors.count])
+                        Text(sg.name.loc).font(.system(size: 14)).foregroundColor(ReplaySig.colors[k % ReplaySig.colors.count])
                         Spacer()
                         Text(valueText(sg)).font(.system(size: 15, weight: .bold)).foregroundColor(.white)
                     }.padding(.vertical, 6)
@@ -509,7 +509,7 @@ struct TripReplayView: View {
         }.frame(maxWidth: .infinity)
     }
     private func legendDot(_ c: Color, _ t: String) -> some View {
-        HStack(spacing: 5) { Circle().fill(c).frame(width: 9, height: 9); Text(t).font(.system(size: 11.5)).foregroundColor(Theme.dim) }
+        HStack(spacing: 5) { Circle().fill(c).frame(width: 9, height: 9); Text(t.loc).font(.system(size: 11.5)).foregroundColor(Theme.dim) }
     }
 
     @ViewBuilder private var eventsList: some View {
@@ -534,8 +534,8 @@ struct TripReplayView: View {
         HStack(spacing: 12) {
             IconBadge(icon: icon, color: c, size: 38)
             VStack(alignment: .leading, spacing: 2) {
-                Text(t).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
-                Text(d).font(.system(size: 12)).foregroundColor(Theme.dim)
+                Text(t.loc).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
+                Text(d.loc).font(.system(size: 12)).foregroundColor(Theme.dim)
             }
             Spacer()
         }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -604,8 +604,8 @@ struct DataPicker: View {
                         Button { toggle(sg.key) } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(sg.group).font(.system(size: 12)).foregroundColor(Theme.acc)
-                                    Text(sg.name).font(.system(size: 16)).foregroundColor(.white)
+                                    Text(sg.group.loc).font(.system(size: 12)).foregroundColor(Theme.acc)
+                                    Text(sg.name.loc).font(.system(size: 16)).foregroundColor(.white)
                                     Text("Requests:\(sg.count)").font(.system(size: 12)).foregroundColor(Theme.dim)
                                 }
                                 Spacer()

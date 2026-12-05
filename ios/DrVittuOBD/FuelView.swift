@@ -341,7 +341,7 @@ struct FuelView: View {
     private func infoRow(_ icon: String, _ c: Color, _ text: String, _ tc: Color = .white) -> some View {
         HStack(spacing: 10) {
             Image(systemName: icon).font(.system(size: 15)).foregroundColor(c).frame(width: 20)
-            Text(text).font(.system(size: 15)).foregroundColor(tc).lineLimit(2)
+            Text(text.loc).font(.system(size: 15)).foregroundColor(tc).lineLimit(2)
             Spacer(minLength: 0)
         }
     }
@@ -399,7 +399,7 @@ struct FuelView: View {
     private func head(_ title: String, _ big: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(LocalizedStringKey(title)).font(.system(size: 14)).foregroundColor(Theme.dim)
-            Text(big).font(.system(size: 24, weight: .bold)).foregroundColor(.white).padding(.bottom, 6)
+            Text(big.loc).font(.system(size: 24, weight: .bold)).foregroundColor(.white).padding(.bottom, 6)
         }
     }
 
@@ -407,8 +407,8 @@ struct FuelView: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 6) {
                 if let i = icon { Image(systemName: i).font(.system(size: 15)).foregroundColor(color) }
-                if let a = arrow { Text(a.0).font(.system(size: 16, weight: .bold)).foregroundColor(a.1) }
-                Text(value).font(.system(size: 15, weight: .bold)).foregroundColor(.white).lineLimit(1).minimumScaleFactor(0.7)
+                if let a = arrow { Text(a.0.loc).font(.system(size: 16, weight: .bold)).foregroundColor(a.1) }
+                Text(value.loc).font(.system(size: 15, weight: .bold)).foregroundColor(.white).lineLimit(1).minimumScaleFactor(0.7)
             }
             if !caption.isEmpty { Text(LocalizedStringKey(caption)).font(.system(size: 11)).foregroundColor(Theme.dim) }
         }.frame(maxWidth: .infinity, alignment: .leading)
@@ -542,7 +542,7 @@ struct FuelView: View {
     private func lineCard(_ title: String, _ data: [Double], _ unit: String, _ c: Color) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(title).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
+                Text(title.loc).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
                 Spacer()
                 if let l = data.last { Text(String(format: "%.2f", l) + unit).font(.system(size: 12)).foregroundColor(Theme.dim) }
             }
@@ -555,7 +555,7 @@ struct FuelView: View {
 
     private func barCard(_ title: String, _ labels: [String], _ vals: [Double], _ c: Color) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
+            Text(title.loc).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
             Chart(Array(vals.enumerated()), id: \.offset) { i, v in
                 BarMark(x: .value("m", "\(i)·" + labels[i]), y: .value("v", v)).foregroundStyle(c).cornerRadius(3)
             }
@@ -589,7 +589,7 @@ struct FuelView: View {
             Circle().fill(c).frame(width: 10, height: 10)
             VStack(alignment: .leading, spacing: 1) {
                 Text(LocalizedStringKey(t)).font(.system(size: 12)).foregroundColor(Theme.dim)
-                Text(v).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
+                Text(v.loc).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
             }
         }
     }
@@ -779,7 +779,7 @@ struct FuelAddView: View {
 
     private func labeled(_ t: String, _ b: Binding<String>, _ f: Field) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(t).font(.system(size: 13)).foregroundColor(Theme.dim)
+            Text(t.loc).font(.system(size: 13)).foregroundColor(Theme.dim)
             field("0", b).focused($focus, equals: f)
         }
     }

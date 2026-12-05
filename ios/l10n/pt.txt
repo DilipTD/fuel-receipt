@@ -1,0 +1,634 @@
+0|30 dias
+1|7 dias
+2|90 dias
+3|? toque para ensinar
+4|Um guia, não uma garantia – confirme com testes antes de trocar peças.
+5|ADAS
+6|IA
+7|IA e análise
+8|Estimativa IA da partida a frio
+9|Diagnóstico IA
+10|Causas classificadas pela IA
+11|Análise de causa raiz com IA
+12|Sugestões da IA
+13|ATRV
+14|Sobre
+15|Pressão absoluta no coletor de admissão. Baixa significa vácuo alto.
+16|Aceleração
+17|Ação
+18|Endereço do adaptador
+19|Tipo de adaptador
+20|Adaptadores
+21|Adaptadores próximos
+22|Adicionar
+23|Adicionar viagem manualmente
+24|Adicionar códigos, ex. P0171 P0300
+25|Adicionar item personalizado
+26|Adicionar documento
+27|Adicionar viagem
+28|Adicionar abastecimento
+29|Adicionar item
+30|Adicionar o plano de manutenção padrão
+31|Adicione dois ou mais abastecimentos de tanque cheio para ver mais gráficos.
+32|Adicionar veículo
+33|Endereço
+34|À frente
+35|Limites de alerta
+36|Alertas
+37|Alertas · 7 d
+38|Todos
+39|Todos os sistemas
+40|Tudo em dia
+41|Permita o acesso à localização (escolha «Sempre» para continuar gravando com a tela desligada). As viagens começam sozinhas acima da velocidade inicial em Ajustes e terminam após o tempo parado definido.
+42|Permita a localização para gravar rotas
+43|Permita a localização para gravar a rota das suas viagens
+44|Permita a localização para que as viagens sejam gravadas
+45|Alternador e carga
+46|Analisar
+47|Analisar um código
+48|Medido pelo app
+49|Aparência e voz
+50|Aplicar calibração
+51|Em marcha lenta
+52|Pressão atmosférica no sensor. Cai com a altitude.
+53|Auto (carro, senão GPS)
+54|Iniciar/parar viagens com o motor
+55|Auto funciona em quase todos os carros. Um atraso de consulta ajuda adaptadores clones lentos. Mudanças de protocolo valem na próxima conexão.
+56|Conectar ao último adaptador ao abrir o app
+57|Reconectar se a conexão cair
+58|Registro automático de viagens
+59|Média
+60|Custo médio por dia
+61|Custo médio por mês
+62|Méd.
+63|Consumo médio
+64|Distância média por dia
+65|Distância média por mês
+66|Pontuação média
+67|Voltar
+68|Backup
+69|Backup e restauração
+70|Bateria
+71|IA da bateria
+72|Detalhes da bateria
+73|A bateria está fraca
+74|A bateria está quase descarregada
+75|Melhor resultado: motor quente em marcha lenta, carro parado.
+76|Contas
+77|Bluetooth LE
+78|Frenagem
+79|Endereço do broker
+80|Barramento
+81|Carga calculada do motor: quanto do ar máximo o motor está usando.
+82|Calibração
+83|Câmera
+84|Cancelar
+85|Carro
+86|Carro (OBD)
+87|Alertas do carro (voz + notificação)
+88|Saúde do carro
+89|Estado do carro
+90|Carro usa a velocidade informada pelo carro via OBD; GPS usa a velocidade do GPS do telefone. Use uma correção positiva se o carro mostrar menos que a velocidade real (GPS), por ex. com pneus maiores.
+91|O catalisador está superaquecendo
+92|Temperatura do catalisador.
+93|Carga
+94|Carregando
+95|A carga está baixa
+96|Sistema de carga OK
+97|Tensão de carga OK
+98|Tensão de carga baixa
+99|Tensão de carga alta demais
+100|Estado da luz de injeção e número de códigos gravados.
+101|Verificando os limites de velocidade…
+102|Escolha uma foto do carro
+103|BT clássico
+104|Adaptadores Bluetooth clássicos não funcionam no iPhone.
+105|Adaptadores clássicos conectados
+106|Limpar
+107|Limpar DTCs
+108|Limpar OBD + módulos de motor e câmbio (UDS)
+109|Limpar registro de alertas
+110|Limpar todos os alertas?
+111|Apagar todos os códigos de falha e desligar a luz de injeção?
+112|Apagar códigos
+113|Limpar dados de vias
+114|Limpar o registro de alertas?
+115|Fechar
+116|Histórico de códigos
+117|Coletando dados. Leva cerca de um minuto com o motor ligado: primeiro marcha lenta, depois acelere suave até 2000 rpm e ligue faróis e ventilação.
+118|Conectar
+119|Conecte o adaptador e ligue a ignição.
+120|Conecte o adaptador com o motor ligado para ver as leituras ligadas a este código.
+121|Conecte-se primeiro ao adaptador (Início › toque no cartão do carro).
+122|Conecte-se ao carro e deixe-o ler o estado dos monitores.
+123|Conecte-se ao carro para preencher leituras ao vivo.
+124|Conecte-se ao carro para ver as leituras comparadas à faixa normal
+125|Conecte com a ignição LIGADA e o motor DESLIGADO, depois dê a partida. O app registra a menor tensão na partida e calcula a força da bateria.
+126|Conecte seu adaptador pela tela Início para ler dados ao vivo.
+127|Continuar com este nome
+128|Corrigir este limite
+129|Correção removida
+130|Correções
+131|Custo por km
+132|Não foi possível gravar um arquivo temporário no iPhone.
+133|Mín. partida
+134|A partida está no limite
+135|A partida está estável
+136|A partida está forte
+137|Tensão de partida melhorou
+138|Tensão de partida está caindo
+139|Criar backup
+140|Crítico
+141|Símbolo da moeda
+142|Dados a exibir
+143|Data
+144|Varredura profunda (UDS)
+145|Varredura profunda – módulos
+146|Os padrões 0,22 g e 0,24 g seguem a calibração telemática publicada (cerca de 7,8 e 8,5 km/h por segundo).
+147|Excluir
+148|Excluir todas as viagens, abastecimentos e dados de manutenção
+149|Excluir todas as viagens, abastecimentos e dados de manutenção? Isso não pode ser desfeito.
+150|Excluir viagem
+151|Excluir tudo
+152|Excluir item
+153|Excluir registro
+154|Excluir os dados de vias baixados?
+155|Excluir esta viagem?
+156|Excluir este abastecimento?
+157|Excluir este registro de manutenção?
+158|Diagnóstico
+159|Motor diesel
+160|Diferença entre o fluxo EGR comandado e o medido.
+161|Distância
+162|Distância (km)
+163|Distância rodada com a luz de injeção acesa.
+164|Documento
+165|Documentos
+166|OK
+167|Concluído:
+168|Dr. Vittu OBD
+169|Dr. Vittu OBDII Pro para iPhone
+170|Dr. Vittu OBDII Pro\nSoftware desenvolvido por Dilip Kumar TD
+171|Dados de condução
+172|Diário de condução
+173|Modo condução
+174|Gravação da viagem
+175|Tempo de condução
+176|Visão de condução (câmera)
+177|A visão de condução lê o texto das placas. Quando vê uma destas palavras, executa a ação – por exemplo uma placa local, um pedágio ou uma escola.
+178|Viagens
+179|Replay da condução
+180|Perfil de condução
+181|Registros de condução
+182|Estilo de condução
+183|Estilo de condução – todas as viagens
+184|Limites de eventos de condução
+185|Cai sob carga
+186|Duração (minutos)
+187|Cada veículo guarda suas viagens, abastecimentos, plano de manutenção e histórico de códigos. Toque e segure um veículo para removê-lo.
+188|Testes anteriores
+189|Pontuação eco
+190|Consumo
+191|Consumo por abastecimento
+192|Editar
+193|Editar:
+194|Editar registro de condução
+195|Editar intervalo
+196|Editar ›
+197|Prontidão de emissões
+198|Prontidão de emissões desconhecida
+199|Motor
+200|Motor (litros)
+201|Temperatura do líquido de arrefecimento na caixa do termostato. A ECU a usa para injeção, ventoinha e aquecimento.
+202|O motor não atinge a temperatura de trabalho
+203|Temperatura do óleo do motor, normalmente calculada ou lida de um sensor no circuito de óleo.
+204|O motor está esquentando
+205|Rotação do motor. A marcha lenta deve ser estável com o motor quente.
+206|Motor, bateria, arrefecimento, combustível e manutenção estão sendo vigiados pela IA no aparelho.
+207|CCA est.
+208|Estimativas pela tensão vista no adaptador. Use um testador de carga real antes de trocar a bateria.
+209|A cada 5 s dirigindo: posição, via identificada, limite usado e sua origem (mapa, estimativa, sua correção ou placa da câmera). Use para relatar ou corrigir limites errados.
+210|Sair
+211|Vence:
+212|Exportar / gerenciar
+213|Exportar CSV
+214|Exportar mapas offline
+215|Exportar histórico de manutenção
+216|Análise de causa dos códigos de falha
+217|Códigos de falha
+218|Volume abastecido
+219|Abastecimentos
+220|Achados
+221|Esquecer marchas aprendidas
+222|Freeze frame
+223|Combustível
+224|Custo de combustível
+225|Consumo de combustível
+226|Preço do combustível
+227|Gasto com combustível
+228|Falha no sistema de combustível
+229|Estado de malha do sistema de combustível. Malha fechada usa a sonda lambda para ajustar a mistura.
+230|Nível do tanque (ou estado de carga em elétricos).
+231|Varredura IA completa · todos os testes
+232|Tanque cheio
+233|Medidor G
+234|GPS
+235|Garagem
+236|Garagem e ferramentas
+237|Marcha (aprendida)
+238|Dados gerais
+239|Gerar relatório completo (PDF)
+240|Gráfico
+241|Sinal verde, siga
+242|SAÚDE
+243|Mãos livres «Hi Vittu» no modo condução e ADAS
+244|Tem data de validade
+245|Saúde
+246|Análise de saúde
+247|Carga alta
+248|Ajuda
+249|Alto
+250|Alto:
+251|Mais alto que o normal – observe a temperatura e verifique o nível do líquido de arrefecimento.
+252|Histórico
+253|Início
+254|Descoberta do Home Assistant
+255|Como se preparar
+256|Sei quando foi instalada
+257|A marcha lenta oscila
+258|A marcha lenta está alta
+259|A marcha lenta está baixa
+260|Avanço de ignição em relação ao ponto morto superior.
+261|Ignorar
+262|Importar
+263|Importar registro de combustível
+264|Importar mapas offline
+265|Importado do Android
+266|Info
+267|Ar de admissão
+268|O ar de admissão está quente
+269|Manter a tela ligada enquanto conectado
+270|Guarde aqui documento do veículo, seguro, certificado de emissões e CNH com foto. Você recebe um lembrete 30 e 7 dias antes de cada vencimento.
+271|Volta sempre: apagar não resolve – conserte a causa.
+272|Bateria de partida LFP
+273|O idioma segue o ajuste do iPhone (Ajustes → Dr. Vittu OBD → Idioma). «Hi Vittu» só escuta enquanto o modo condução ou a visão de condução estiver aberto – o iOS não permite escuta permanente.
+274|Últimos 12 meses
+275|Última vez aos km
+276|Última viagem
+277|Último abastecimento
+278|Último valor:
+279|Chumbo-ácido padrão 13,2 / 14,8 V. Para bateria de partida LFP tente 13,4 / 14,8 V.
+280|Aprender marchas desta viagem
+281|Aprender automaticamente dos abastecimentos de tanque cheio
+282|Aparência clara
+283|Provável entrada de ar após o sensor MAF
+284|Causas prováveis e verificações
+285|Dados ao vivo
+286|Carga
+287|Carregar plano de manutenção padrão
+288|Local
+289|Correção de combustível de longo prazo: a correção aprendida que a ECU mantém ao longo do tempo.
+290|Baixo
+291|Pouco fluxo de ar para esta carga
+292|Tensão de carga baixa
+293|Baixo:
+294|MIL ACESA
+295|Manutenção –
+296|Fabricante
+297|Áreas do mapa
+298|Revisão do mapa
+299|Marcar como feito
+300|Massa de ar entrando no motor.
+301|Máx
+302|Milhas e °F em vez de km e °C
+303|Milhas, °F em vez de km, °C
+304|Mín
+305|Abastecimento anterior não registrado
+306|A mistura está pobre
+307|A mistura está rica
+308|Modelo
+309|Mais
+310|Mais análises
+311|Mais ferramentas
+312|Causa comum mais provável:
+313|Nome
+314|Nome, ex. Proibido buzinar, Escola, Hospital
+315|Precisa de duas ou mais viagens.
+316|Próxima manutenção
+317|Apelido (opcional)
+318|Ainda sem posição GPS
+319|Sem rota GPS
+320|Nenhum código ativo
+321|Ainda sem alertas. Superaquecimento, carga, pouco combustível, luz de injeção e problemas semelhantes são registrados aqui enquanto o adaptador estiver conectado.
+322|Ainda sem dados de partida
+323|Ainda sem viagens
+324|Ainda sem análises extras.
+325|Nenhum código de falha registrado ainda.
+326|Sem códigos de falha. Leia primeiro os DTCs em Diagnóstico ou digite códigos acima.
+327|Ainda sem abastecimentos
+328|Nenhuma faixa fixa se aplica agora (por exemplo, motor desligado ou frio).
+329|Sem dados ao vivo
+330|Ainda sem dados ao vivo
+331|Sem local anexado – toque em «Usar minha localização» no posto.
+332|Nenhuma mudança relevante nas últimas partidas.
+333|Nenhum recibo anexado.
+334|Ainda sem plano
+335|Nenhum item de manutenção.
+336|Ainda sem registros de manutenção.
+337|Sem especificação para este sinal.
+338|Ainda sem viagens neste período.
+339|Sem avisos dos dados ao vivo ou dos códigos de falha.
+340|Nenhum – relate perigos pelo Assistente de estrada, pela Visão de condução ou por voz.
+341|Nenhuma – toque na placa de limite no Assistente de estrada para corrigir o limite de uma via.
+342|Nenhuma. No ADAS, toque numa caixa «? toque para ensinar» para ensinar essa placa pela aparência.
+343|Nenhum. Pareie o adaptador em Ajustes do iPhone → Bluetooth (ou com o botão acima) e toque em Atualizar.
+344|Faixa normal:
+345|Não listado
+346|Ainda não verificado
+347|Nunca visto antes neste carro.
+348|Nota
+349|Nada fora da faixa nesta viagem.
+350|Notificações e voz
+351|Número
+352|Dados OBD
+353|Protocolo OBD
+354|OK
+355|Hodômetro
+356|Hodômetro (km)
+357|Hodômetro na saída (km)
+358|Fora do seu padrão
+359|Offline · toque para conectar ao adaptador
+360|Regras no aparelho sobre dados ao vivo da ECU. Um guia – confirme com testes antes de trocar peças.
+361|Só em via fechada ou pista, onde for seguro e legal. A cronometragem usa a velocidade OBD (cerca de 5–10 leituras por segundo), então ±0,2 s.
+362|Abra Diagnóstico para a análise IA completa.
+363|Fora da especificação ↑
+364|Fora da especificação ↓
+365|Registro fora da especificação
+366|Acima do limite
+367|Sobrecarga
+368|Visão geral · este mês
+369|Sonda lambda após o catalisador. Um catalisador saudável a mantém estável.
+370|Parear um adaptador Bluetooth clássico
+371|Estacionamento
+372|Senha
+373|Desempenho
+374|Pessoa à frente
+375|Posto de combustível
+376|Foto
+377|Foto (opcional)
+378|Fototeca
+379|Conecte um adaptador ELM327 Bluetooth LE ou WiFi
+380|Conecte o adaptador, ligue a ignição e então verifique.
+381|Porta
+382|Possível falha do regulador – pode danificar a bateria.
+383|Preço por litro
+384|Protocolo e velocidade
+385|Publica leituras ao vivo, viagens, abastecimentos, manutenção e localização no seu broker MQTT e aplica ajustes alterados pelo painel. Brokers públicos gratuitos são compartilhados, então mantenha o prefixo do tópico em segredo.
+386|Ações rápidas
+387|Autonomia
+388|As faixas são valores típicos de um carro saudável, não dados de fábrica de um modelo. Use como guia.
+389|Classifica as causas prováveis de cada código usando dados ao vivo, seu histórico de manutenção e os outros códigos presentes. Roda no telefone.
+390|CCA nominal
+391|Saída bruta
+392|Ler DTCs
+393|Leituras
+394|As leituras melhoram com o motor quente.
+395|Real (bomba)
+396|Recibo
+397|Reconectar ao último adaptador
+398|Gravar e compartilhar
+399|Gravar viagem por GPS quando o adaptador não estiver conectado (a partir de 8 km/h)
+400|Gravando viagem ·
+401|Sinal vermelho à frente
+402|Atualizar
+403|Abasteça em breve.
+404|Dados ao vivo relacionados
+405|Remover
+406|Remover todas as minhas correções de limite
+407|Remover minha correção
+408|Remover este recibo?
+409|Remover este veículo e todos os seus dados?
+410|Remover veículo
+411|Relatar um perigo aqui
+412|Relatar perigo
+413|Resistência
+414|Tensão em repouso baixa
+415|Tensão em repouso abaixo de 12,0 V – carregue ou troque a bateria.
+416|Restaurar backup (iPhone ou Android .carobd)
+417|Resultados
+418|Acelerado
+419|Ondulação ±
+420|IA de estrada
+421|Assistente de estrada
+422|Limite de velocidade vs real
+423|Obras na pista
+424|Executar um teste
+425|Salvar
+426|Salvar e testar conexão
+427|Salvar PDF
+428|Salvar perigo
+429|Salvar relatório PDF mensal
+430|Salvo para toda esta via em todas as viagens.
+431|Falar
+432|Falar em voz alta ao ver
+433|Verificar códigos de falha ao conectar
+434|Pontuação
+435|Buscar
+436|Selecionar ▾
+437|Enviar dados ao painel web
+438|Manutenção
+439|Ajustes
+440|Compartilhar relatório IA (PDF)
+441|Compartilhar saída bruta
+442|Compartilhar relatório
+443|Avisos de curva fechada
+444|Correção de combustível de curto prazo: a correção rápida que a ECU adiciona ou retira para manter a mistura ideal.
+445|Mostrar notificações de alerta (superaquecimento, carga, pouco combustível, luz de injeção…)
+446|Placas aprendidas pela aparência
+447|Medidores inteligentes
+448|Solução:
+449|Velocidade
+450|Faixas de velocidade
+451|Limite de velocidade
+452|Perfil de velocidade
+453|Limites do perfil de velocidade (km/h)
+454|Divisão de gastos
+455|Alertas falados
+456|Estado de saúde
+457|Estado
+458|Estável com a rotação
+459|Passo 1 de 3 · Fabricante
+460|Passo 3 de 3 · Especificação
+461|Ainda em malha aberta
+462|Pare com segurança e deixe esfriar. Verifique o líquido de arrefecimento e a ventoinha do radiador.
+463|Sugerido ×
+464|As sugestões aparecem quando o motor está ligado.
+465|Tensão de alimentação vista pela ECU do motor.
+466|Deslize uma viagem para a esquerda para excluí-la
+467|Deslize um abastecimento para a esquerda para excluí-lo
+468|Deslize um registro para a esquerda para excluí-lo
+469|Sistema
+470|ESTA VIAGEM
+471|Toque em + para adicionar o primeiro
+472|Toque num cartão para ver o gráfico · ⓘ ou toque e segure para faixa, histórico e explicação
+473|Toque num item: feito / editar intervalo / excluir.
+474|Toque para a análise IA de causa e os passos de reparo.
+475|Placas aprendidas
+476|Ensinar uma placa
+477|Temperatura do ar que entra no motor.
+478|Terminal
+479|Alerta de teste
+480|Notificação de teste
+481|Resultados dos testes
+482|Texto
+483|O alternador não mantém 13,2 V com o motor ligado. Teste alternador, correia e bateria.
+484|O backup guarda seu veículo, viagens, abastecimentos e manutenção (não os trajetos GPS). Para trazer o histórico do Android: no app Android use Ajustes → Backup, envie o arquivo .carobd ao iPhone (AirDrop, Arquivos, WhatsApp, Drive) e toque em Restaurar acima para escolhê-lo.
+485|A câmera lembra a aparência desta placa e a nomeia sempre que a vê de novo.
+486|Não foi possível abrir o banco de dados do backup.
+487|O banco de dados do backup não tem tabela de veículos.
+488|O arquivo não é um zip legível. Faça o backup de novo no app Android (Ajustes → Backup) e envie o arquivo .carobd sem alterá-lo.
+489|Esta viagem
+490|Abertura da borboleta.
+491|Título (ex. empresa ou órgão)
+492|Chave de API TomTom (opcional)
+493|Tópico
+494|Prefixo do tópico
+495|Distância total (km)
+496|Total gasto
+497|Congestionamento à frente
+498|Tendência (média de 3 abastecimentos)
+499|Detalhes da viagem
+500|Registro de viagens
+501|Hodômetro parcial
+502|As viagens são gravadas automaticamente
+503|Caminhão
+504|Tipo
+505|Unidades
+506|Tensão instável
+507|Atualizar
+508|Urgência
+509|Usar TLS
+510|Usuário
+511|VIN
+512|Veículo
+513|Velocidade do veículo de
+514|Velocidade do veículo pela ECU.
+515|Tipo de veículo
+516|Versão 1.1 · por Dilip Kumar TD
+517|Alertas de voz (texto para fala)
+518|Relatório por voz
+519|Tensão agora
+520|A tensão sobe com a rotação
+521|O QUE É ISTO?
+522|Aguardando dados…
+523|Aguardando dados ao vivo
+524|Quer ver dados precisos?
+525|Aquecendo
+526|Avisos
+527|Apenas avisos – estimativas de uma câmera do telefone. Mantenha os olhos na estrada.
+528|Partida fraca
+529|Painel web (MQTT)
+530|O que significa
+531|O que verificar
+532|O que verificar:
+533|O que fazer
+534|Por quê:
+535|WiFi
+536|Endereço do adaptador WiFi
+537|Palavra na placa (ex. ESCOLA)
+538|Oficina / peças / nota
+539|SEU CARRO
+540|Sim
+541|Você pode escrever a distância total com a função editar.
+542|mudar unidade:
+543|ex. ATRV ou 010C
+544|ex. óleo de embreagem, recarga de pedágio
+545|O iPhone suporta adaptadores ELM327 Bluetooth LE e WiFi. Adaptadores Bluetooth clássicos (os azuis baratos) não podem ser usados no iOS porque a Apple não permite.
+546|iPhones só podem usar adaptadores Bluetooth LE (por exemplo vLinker BLE, Veepeak OBDCheck BLE, Carista, OBDLink CX). Clones Bluetooth clássicos não aparecem no iOS – use a aba BT clássico só para adaptadores MFi.
+547|km / dia
+548|⚡ Calcula o 3º a partir de 2
+549|📄 Recibo anexado
+550|🛡 IA
+551|Central de alertas
+552|Alternador
+553|Auto
+554|Velocidade média
+555|Backup e nuvem
+556|Medição da tensão da bateria
+557|Melhor
+558|Calcular
+559|Calculadora
+560|Conectado
+561|Conectando…
+562|Conexão
+563|Consumo
+564|Arrefecimento
+565|Moeda
+566|PIDs personalizados
+567|Escuro
+568|Dados
+569|Dados e privacidade
+570|Diagnóstico
+571|Diagnósticos
+572|Desconectado
+573|Tela e unidades
+574|Distância percorrida
+575|Pontuação de condução
+576|Visão de condução
+577|Condução
+578|Replay da condução
+579|Unidade de consumo
+580|Teste de emissões
+581|Eventos desta viagem
+582|Perguntas frequentes
+583|Abastecimento
+584|Correção de consumo
+585|Registro de combustível
+586|Combustível necessário
+587|Volume de combustível
+588|Função
+589|Medidores
+590|Geral
+591|HUD
+592|Ajuda e perguntas
+593|Home Assistant
+594|Tempo em marcha lenta
+595|Importar CSV de combustível
+596|Idioma
+597|Claro
+598|Manutenção
+599|Meu carro
+600|Nav
+601|Navegar
+602|Próximo
+603|Excesso de velocidade
+604|Relatório da viagem em PDF
+605|Permissões
+606|Pressão
+607|Privacidade e termos
+608|Aceleração brusca
+609|Desaceleração brusca (frenagem forte)
+610|Combustível necessário
+611|Redefinir
+612|Resultado
+613|Salvar ajustes
+614|Histórico de manutenção
+615|Ajustes salvos
+616|Compartilhar
+617|Correção de velocidade
+618|Iniciar
+619|Parar
+620|Frenagem repentina
+621|Temperatura
+622|Tema
+623|Hora
+624|Formato de hora
+625|Ferramentas
+626|Velocidade máxima
+627|Torque
+628|Custo total
+629|Combustível total
+630|Custo da viagem
+631|Viagens
+632|Solução de problemas
+633|Comando de voz

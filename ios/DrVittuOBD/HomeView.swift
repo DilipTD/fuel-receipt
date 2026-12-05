@@ -14,7 +14,7 @@ struct StatTile: View {
                 Image(systemName: icon).font(.system(size: 12, weight: .semibold)).foregroundColor(color)
                 Text(LocalizedStringKey(label)).font(.system(size: 12)).foregroundColor(Theme.dim).lineLimit(1)
             }
-            Text(value).font(.system(size: 18, weight: .bold)).foregroundColor(.white).lineLimit(1).minimumScaleFactor(0.65)
+            Text(value.loc).font(.system(size: 18, weight: .bold)).foregroundColor(.white).lineLimit(1).minimumScaleFactor(0.65)
         }
         .padding(12).frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
         .background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -106,7 +106,7 @@ struct HomeView: View {
                     HStack(spacing: 10) {
                         LimitSign(limit: road.info?.limit, estimated: road.info?.estimated ?? false, size: 52)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(road.roadName)
+                            Text(road.roadName.loc)
                                 .font(.system(size: 14, weight: .bold)).foregroundColor(.white).lineLimit(1)
                             Text(road.ahead.first.map { "\($0.haz.label) in \(Int($0.dist)) m" } ?? "No warnings ahead").font(.system(size: 12)).foregroundColor(Theme.dim)
                         }
@@ -195,13 +195,13 @@ struct HomeView: View {
             }
             HStack(alignment: .bottom) {
                 Text(String(format: "%.2f", Units.dist(t.distanceKm))).font(.system(size: 26, weight: .bold)).foregroundColor(Theme.acc)
-                Text(Units.distLabel).font(.system(size: 16, weight: .bold)).foregroundColor(Theme.dim).padding(.bottom, 2)
+                Text(Units.distLabel.loc).font(.system(size: 16, weight: .bold)).foregroundColor(Theme.dim).padding(.bottom, 2)
                 Spacer()
                 Text(t.start.text("EEE dd MMM · HH:mm") + " · \(Int(t.durationS / 60)) min").font(.system(size: 12.5)).foregroundColor(Theme.dim)
             }
             HStack(spacing: 10) {
-                HStack(spacing: 6) { Image(systemName: "flag.fill").font(.system(size: 13)).foregroundColor(Theme.acc); Text(dep).font(.system(size: 13)).foregroundColor(.white).lineLimit(1) }.frame(maxWidth: .infinity, alignment: .leading)
-                HStack(spacing: 6) { Image(systemName: "flag.checkered").font(.system(size: 13)).foregroundColor(Theme.bad); Text(arr).font(.system(size: 13)).foregroundColor(.white).lineLimit(1) }.frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 6) { Image(systemName: "flag.fill").font(.system(size: 13)).foregroundColor(Theme.acc); Text(dep.loc).font(.system(size: 13)).foregroundColor(.white).lineLimit(1) }.frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 6) { Image(systemName: "flag.checkered").font(.system(size: 13)).foregroundColor(Theme.bad); Text(arr.loc).font(.system(size: 13)).foregroundColor(.white).lineLimit(1) }.frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .onAppear {
@@ -226,7 +226,7 @@ struct HomeView: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Pill(text: "🛡 AI", color: Theme.violet)
-                Text(st.headline).font(.system(size: 14.5, weight: .bold)).foregroundColor(.white).lineLimit(2)
+                Text(st.headline.loc).font(.system(size: 14.5, weight: .bold)).foregroundColor(.white).lineLimit(2)
                 Spacer()
                 Circle().fill(col).frame(width: 10, height: 10)
             }
@@ -246,7 +246,7 @@ struct HomeView: View {
             ForEach(Array(ins.prefix(2).enumerated()), id: \.offset) { _, x in
                 HStack(spacing: 8) {
                     Image(systemName: x.0).font(.system(size: 13)).foregroundColor(Theme.violet)
-                    Text(x.1).font(.system(size: 12)).foregroundColor(Color(red: 0.78, green: 0.83, blue: 0.87))
+                    Text(x.1.loc).font(.system(size: 12)).foregroundColor(Color(red: 0.78, green: 0.83, blue: 0.87))
                 }
             }
             NavigationLink { AiDiagnosisView() } label: {
@@ -271,8 +271,8 @@ struct HomeView: View {
         return HStack(spacing: 10) {
             IconBadge(icon: al.icon, color: c, size: 36)
             VStack(alignment: .leading, spacing: 2) {
-                Text(al.title).font(.system(size: 13.5, weight: .bold)).foregroundColor(.white).lineLimit(2)
-                Text(al.detail).font(.system(size: 11.5)).foregroundColor(Theme.dim).lineLimit(2)
+                Text(al.title.loc).font(.system(size: 13.5, weight: .bold)).foregroundColor(.white).lineLimit(2)
+                Text(al.detail.loc).font(.system(size: 11.5)).foregroundColor(Theme.dim).lineLimit(2)
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").font(.system(size: 12)).foregroundColor(Theme.dim)
@@ -317,13 +317,13 @@ struct ConnectView: View {
                     }
                     Section("Classic adapters connected") {
                         if classic.isEmpty { Text("None. Pair the adapter in iPhone Settings → Bluetooth (or with the button above), then tap Refresh.").foregroundColor(.secondary) }
-                        ForEach(classic) { a in Button { obd.connectClassic(a); dismiss() } label: { Text(a.name) } }
+                        ForEach(classic) { a in Button { obd.connectClassic(a); dismiss() } label: { Text(a.name.loc) } }
                     }
                 }
 
                 if mode == 0 {
                     Section {
-                        Text(obd.ble.btState).font(.footnote)
+                        Text(obd.ble.btState.loc).font(.footnote)
                         Button(obd.ble.scanning ? "Scanning…" : "Scan for adapters") { obd.ble.startScan() }
                     } footer: {
                         Text("iPhones can only use Bluetooth LE adapters (for example vLinker BLE, Veepeak OBDCheck BLE, Carista, OBDLink CX). Classic Bluetooth clones do not appear on iOS – use the Classic BT tab only for MFi adapters.")
@@ -334,7 +334,7 @@ struct ConnectView: View {
                             Button {
                                 obd.connectBLE(id: d.id, name: d.name); dismiss()
                             } label: {
-                                HStack { Text(d.name); Spacer(); Text("\(d.rssi) dBm").font(.caption).foregroundColor(.secondary) }
+                                HStack { Text(d.name.loc); Spacer(); Text("\(d.rssi) dBm").font(.caption).foregroundColor(.secondary) }
                             }
                         }
                     }

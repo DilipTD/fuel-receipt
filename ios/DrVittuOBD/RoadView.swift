@@ -66,7 +66,7 @@ struct RoadView: View {
                     LimitSign(limit: lim, estimated: road.info?.estimated ?? false).onTapGesture { fixValue = lim ?? 50; fixSheet = true }
                     VStack(spacing: 0) {
                         Text(String(format: "%.0f", Units.speed(spd))).font(.system(size: 44, weight: .bold, design: .rounded)).foregroundColor(over ? Theme.bad : .white)
-                        Text(Units.speedLabel).font(.system(size: 12)).foregroundColor(Theme.dim)
+                        Text(Units.speedLabel.loc).font(.system(size: 12)).foregroundColor(Theme.dim)
                     }.frame(maxWidth: .infinity)
                     VStack(spacing: 4) {
                         Image(systemName: "location.north.fill").font(.system(size: 30)).foregroundColor(Theme.cyan).rotationEffect(.degrees(road.heading))
@@ -90,7 +90,7 @@ struct RoadView: View {
                 HStack(spacing: 12) {
                     IconBadge(icon: "point.topleft.down.curvedto.point.bottomright.up", color: Theme.acc, size: 36)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(road.roadName)
+                        Text(road.roadName.loc)
                             .font(.system(size: 16, weight: .bold)).foregroundColor(.white)
                         Text(road.info.map { $0.hw.replacingOccurrences(of: "_", with: " ").capitalized } ?? road.status).font(.system(size: 12)).foregroundColor(Theme.dim)
                         if let b = road.info?.basis { Text(b + " · tap the sign to correct it").font(.system(size: 11.5)).foregroundColor(Theme.dim) }
@@ -130,7 +130,7 @@ struct RoadView: View {
                         Button { road.report(k.0, k.1) } label: {
                             VStack(spacing: 6) {
                                 Image(systemName: k.2).font(.system(size: 20)).foregroundColor(k.3)
-                                Text(k.1).font(.system(size: 10.5, weight: .semibold)).foregroundColor(.white).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+                                Text(k.1.loc).font(.system(size: 10.5, weight: .semibold)).foregroundColor(.white).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
                             }.frame(maxWidth: .infinity, minHeight: 70).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                         }.buttonStyle(.plain)
                     }
@@ -138,7 +138,7 @@ struct RoadView: View {
                 if !road.mine.isEmpty {
                     ForEach(road.mine.suffix(5).reversed()) { h in
                         HStack {
-                            Text(h.label).font(.system(size: 13, weight: .semibold)).foregroundColor(.white)
+                            Text(h.label.loc).font(.system(size: 13, weight: .semibold)).foregroundColor(.white)
                             Spacer()
                             Button("Remove") { road.deleteMine(h.id) }.font(.system(size: 12)).foregroundColor(Theme.bad)
                         }.padding(10).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 12))
@@ -212,14 +212,14 @@ struct RoadView: View {
     }
 
     private func small(_ t: String, _ c: Color) -> some View {
-        Text(t).font(.system(size: 14, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 12).background(c).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
+        Text(t.loc).font(.system(size: 14, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 12).background(c).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
     }
     private func row(_ icon: String, _ c: Color, _ t: String, _ d: String) -> some View {
         HStack(spacing: 12) {
             IconBadge(icon: icon, color: c, size: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text(t).font(.system(size: 15, weight: .bold)).foregroundColor(.white)
-                Text(d).font(.system(size: 12)).foregroundColor(Theme.dim)
+                Text(t.loc).font(.system(size: 15, weight: .bold)).foregroundColor(.white)
+                Text(d.loc).font(.system(size: 12)).foregroundColor(Theme.dim)
             }
             Spacer()
         }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -244,7 +244,7 @@ struct LimitPicker: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(title()).font(.system(size: 18, weight: .bold)).foregroundColor(.white)
-            if !place.isEmpty { Text(place).font(.system(size: 13)).foregroundColor(Theme.dim) }
+            if !place.isEmpty { Text(place.loc).font(.system(size: 13)).foregroundColor(Theme.dim) }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 10) {
                 ForEach(opts, id: \.self) { o in
                     Button { pick(o); dismiss() } label: {

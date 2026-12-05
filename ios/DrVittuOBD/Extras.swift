@@ -104,13 +104,13 @@ struct SignLibView: View {
             Section {
                 ForEach(list) { s in
                     VStack(alignment: .leading) {
-                        Text(s.word).bold()
+                        Text(s.word.loc).bold()
                         Text(s.action == "say" ? "Say: \(s.arg)" : s.action == "limit" ? "Speed limit \(s.arg)" : s.action == "hazard" ? "Save hazard: \(s.arg)" : "Ignore").font(.caption).foregroundColor(.secondary)
                     }
                 }.onDelete { list.remove(atOffsets: $0); SignLib.list = list }
             } header: { Text("Taught signs") } footer: { Text("Drive vision reads the text on signs. When it sees one of these words it does the action – for example a local sign, a toll plaza or a school.") }
             Section {
-                ForEach(visual) { v in Text(v.name).bold() + Text(v.speak ? "  · says it" : "").font(.caption).foregroundColor(.secondary) }
+                ForEach(visual) { v in Text(v.name.loc).bold() + Text(v.speak ? "  · says it" : "").font(.caption).foregroundColor(.secondary) }
                     .onDelete { visual.remove(atOffsets: $0); SignClassifier.save(visual) }
                 if visual.isEmpty { Text("None yet. In ADAS, tap a box marked “? tap to teach” to teach that sign by its look.").font(.footnote).foregroundColor(.secondary) }
             } header: { Text("Signs taught by look") }

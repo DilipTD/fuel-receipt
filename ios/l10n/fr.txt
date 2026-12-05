@@ -1,0 +1,634 @@
+0|30 jours
+1|7 jours
+2|90 jours
+3|? toucher pour apprendre
+4|Un guide, pas une garantie – confirmez par des tests avant de remplacer des pièces.
+5|ADAS
+6|IA
+7|IA & analyse
+8|Estimation IA du démarrage à froid
+9|Diagnostic IA
+10|Causes classées par l'IA
+11|Analyse des causes par IA
+12|Suggestions IA
+13|ATRV
+14|À propos
+15|Pression absolue dans le collecteur d'admission. Basse signifie fort vide.
+16|Accélération
+17|Action
+18|Adresse de l'adaptateur
+19|Type d'adaptateur
+20|Adaptateurs
+21|Adaptateurs à proximité
+22|Ajouter
+23|Ajouter un trajet manuellement
+24|Ajouter des codes, ex. P0171 P0300
+25|Ajouter un élément perso
+26|Ajouter un document
+27|Ajouter un trajet
+28|Ajouter un plein
+29|Ajouter un élément
+30|Ajouter le programme d'entretien standard
+31|Ajoutez deux pleins complets ou plus pour voir plus de graphiques.
+32|Ajouter un véhicule
+33|Adresse
+34|Devant
+35|Limites d'alerte
+36|Alertes
+37|Alertes · 7 j
+38|Tout
+39|Tous les systèmes
+40|Tout est à jour
+41|Autorisez la localisation (choisissez « Toujours » pour enregistrer écran éteint). Les trajets démarrent automatiquement au-dessus de la vitesse de départ des Réglages et s'arrêtent après le temps d'arrêt défini.
+42|Autorisez la localisation pour enregistrer les itinéraires
+43|Autorisez la localisation pour enregistrer l'itinéraire de vos trajets
+44|Autorisez la localisation pour enregistrer les trajets
+45|Alternateur & charge
+46|Analyser
+47|Analyser un code
+48|Mesuré par l'app
+49|Apparence & voix
+50|Appliquer l'étalonnage
+51|Au ralenti
+52|Pression atmosphérique au capteur. Baisse avec l'altitude.
+53|Auto (voiture, sinon GPS)
+54|Démarrer/arrêter les trajets avec le moteur
+55|Auto fonctionne sur presque toutes les voitures. Un délai d'interrogation aide les adaptateurs clones lents. Les changements de protocole s'appliquent à la prochaine connexion.
+56|Se connecter au dernier adaptateur à l'ouverture de l'app
+57|Se reconnecter si la liaison est perdue
+58|Enregistrement automatique des trajets
+59|Moyenne
+60|Coût moyen par jour
+61|Coût moyen par mois
+62|Moy.
+63|Conso moy.
+64|Distance moy. par jour
+65|Distance moy. par mois
+66|Score moy.
+67|Retour
+68|Sauvegarde
+69|Sauvegarde & restauration
+70|Batterie
+71|IA batterie
+72|Détails de la batterie
+73|La batterie est faible
+74|La batterie est presque vide
+75|Meilleur résultat : moteur chaud au ralenti, voiture à l'arrêt.
+76|Factures
+77|Bluetooth LE
+78|Freinage
+79|Adresse du broker
+80|Bus
+81|Charge moteur calculée : part de l'air maximal utilisée par le moteur.
+82|Étalonnage
+83|Caméra
+84|Annuler
+85|Voiture
+86|Voiture (OBD)
+87|Alertes véhicule (voix + notification)
+88|Santé du véhicule
+89|État du véhicule
+90|Voiture utilise la vitesse transmise par OBD, GPS celle du téléphone. Utilisez une correction positive si la voiture affiche moins que la vraie vitesse (GPS), par ex. avec des pneus plus grands.
+91|Le catalyseur surchauffe
+92|Température du catalyseur.
+93|Charge
+94|En charge
+95|La charge est faible
+96|Système de charge OK
+97|Tension de charge OK
+98|Tension de charge basse
+99|Tension de charge trop élevée
+100|État du voyant moteur et nombre de codes enregistrés.
+101|Vérification des limitations de vitesse…
+102|Choisir une photo de la voiture
+103|BT classique
+104|Les adaptateurs Bluetooth classiques ne fonctionnent pas sur iPhone.
+105|Adaptateurs classiques connectés
+106|Effacer
+107|Effacer les DTC
+108|Effacer OBD + modules moteur & boîte (UDS)
+109|Effacer le journal d'alertes
+110|Effacer toutes les alertes ?
+111|Effacer tous les codes défaut et éteindre le voyant moteur ?
+112|Effacer les codes
+113|Effacer les données routières
+114|Effacer le journal d'alertes ?
+115|Fermer
+116|Historique des codes
+117|Collecte des données. Environ une minute moteur tournant : d'abord au ralenti, puis montez doucement à 2000 tr/min et allumez phares et ventilation.
+118|Connecter
+119|Branchez l'adaptateur et mettez le contact.
+120|Connectez l'adaptateur moteur tournant pour voir les valeurs liées à ce code.
+121|Connectez-vous d'abord à l'adaptateur (Accueil › touchez la carte voiture).
+122|Connectez-vous à la voiture et laissez-la lire l'état des moniteurs.
+123|Connectez-vous à la voiture pour remplir les valeurs en direct.
+124|Connectez-vous à la voiture pour comparer les valeurs à leur plage normale
+125|Connectez avec contact MIS et moteur ARRÊTÉ, puis démarrez. L'app enregistre la tension minimale au démarrage et évalue la force de la batterie.
+126|Connectez votre adaptateur depuis l'écran d'accueil pour lire les données en direct.
+127|Continuer avec ce nom
+128|Corriger cette limite
+129|Correction supprimée
+130|Corrections
+131|Coût par km
+132|Impossible d'écrire un fichier temporaire sur l'iPhone.
+133|Min. démarrage
+134|Démarrage limite
+135|Démarrage stable
+136|Démarrage vigoureux
+137|Tension de démarrage améliorée
+138|Tension de démarrage en baisse
+139|Créer une sauvegarde
+140|Critique
+141|Symbole monétaire
+142|Données à afficher
+143|Date
+144|Analyse approfondie (UDS)
+145|Analyse approfondie – modules
+146|Les valeurs par défaut 0,22 g et 0,24 g suivent l'étalonnage télématique publié (env. 7,8 et 8,5 km/h par seconde).
+147|Supprimer
+148|Supprimer tous les trajets, pleins et données d'entretien
+149|Supprimer tous les trajets, pleins et données d'entretien ? Action irréversible.
+150|Supprimer le trajet
+151|Tout supprimer
+152|Supprimer l'élément
+153|Supprimer l'enregistrement
+154|Supprimer les données routières téléchargées ?
+155|Supprimer ce trajet ?
+156|Supprimer ce plein ?
+157|Supprimer cet entretien ?
+158|Diagnostic
+159|Moteur diesel
+160|Différence entre le débit EGR commandé et mesuré.
+161|Distance
+162|Distance (km)
+163|Distance parcourue avec le voyant moteur allumé.
+164|Document
+165|Documents
+166|Terminé
+167|Terminé :
+168|Dr. Vittu OBD
+169|Dr. Vittu OBDII Pro pour iPhone
+170|Dr. Vittu OBDII Pro\nLogiciel développé par Dilip Kumar TD
+171|Données de conduite
+172|Journal de conduite
+173|Mode conduite
+174|Enregistrement du trajet
+175|Temps de conduite
+176|Vision de conduite (caméra)
+177|La vision de conduite lit le texte des panneaux. Quand elle voit l'un de ces mots, elle exécute l'action – par exemple un panneau local, un péage ou une école.
+178|Trajets
+179|Rejeu de conduite
+180|Profil de conduite
+181|Relevés de conduite
+182|Style de conduite
+183|Style de conduite – tous les trajets
+184|Seuils d'événements de conduite
+185|Chute sous charge
+186|Durée (minutes)
+187|Chaque véhicule a ses propres trajets, pleins, programme d'entretien et historique de codes. Appui long sur un véhicule pour le supprimer.
+188|Essais précédents
+189|Score éco
+190|Consommation
+191|Consommation par plein
+192|Modifier
+193|Modifier :
+194|Modifier le relevé de conduite
+195|Modifier l'intervalle
+196|Modifier ›
+197|Préparation antipollution
+198|Préparation antipollution inconnue
+199|Moteur
+200|Moteur (litres)
+201|Température du liquide de refroidissement au boîtier du thermostat. Le calculateur l'utilise pour l'injection, le ventilateur et la montée en température.
+202|Le moteur n'atteint pas sa température de fonctionnement
+203|Température d'huile moteur, généralement calculée ou lue par un capteur du circuit d'huile.
+204|Le moteur chauffe
+205|Régime moteur. Le ralenti doit être stable une fois le moteur chaud.
+206|Moteur, batterie, refroidissement, carburant et entretien sont surveillés par l'IA de l'appareil.
+207|CCA est.
+208|Estimations d'après la tension vue par l'adaptateur. Utilisez un vrai testeur de charge avant de remplacer la batterie.
+209|Toutes les 5 s en roulant : position, route reconnue, limite utilisée et sa source (carte, estimation, votre correction ou panneau caméra). Pour signaler ou corriger des limites erronées.
+210|Quitter
+211|Expire :
+212|Exporter / gérer
+213|Exporter en CSV
+214|Exporter les cartes hors ligne
+215|Exporter l'historique d'entretien
+216|Analyse des causes des codes défaut
+217|Codes défaut
+218|Volume du plein
+219|Pleins
+220|Constats
+221|Oublier les rapports appris
+222|Image figée
+223|Carburant
+224|Coût du carburant
+225|Consommation de carburant
+226|Prix du carburant
+227|Dépenses carburant
+228|Défaut du circuit de carburant
+229|État de boucle du circuit carburant. La boucle fermée utilise la sonde lambda pour ajuster le mélange.
+230|Niveau du réservoir (ou état de charge sur VE).
+231|Analyse IA complète · tous les tests
+232|Plein complet
+233|Accéléromètre
+234|GPS
+235|Garage
+236|Garage & outils
+237|Rapport (appris)
+238|Données générales
+239|Générer le rapport complet (PDF)
+240|Graphique
+241|Feu vert, partez
+242|SANTÉ
+243|Mains libres « Hi Vittu » en mode conduite et ADAS
+244|A une date d'expiration
+245|Santé
+246|Analyse de santé
+247|Forte charge
+248|Aide
+249|Haut
+250|Haut :
+251|Plus élevé que la normale – surveillez la température et le niveau de liquide de refroidissement.
+252|Historique
+253|Accueil
+254|Découverte Home Assistant
+255|Comment se préparer
+256|Je sais quand elle a été montée
+257|Le ralenti pompe
+258|Le régime de ralenti est élevé
+259|Le régime de ralenti est bas
+260|Avance à l'allumage par rapport au point mort haut.
+261|Ignorer
+262|Importer
+263|Importer le journal de carburant
+264|Importer des cartes hors ligne
+265|Importé depuis Android
+266|Info
+267|Air d'admission
+268|L'air d'admission est chaud
+269|Garder l'écran allumé une fois connecté
+270|Gardez ici carte grise, assurance, certificat antipollution et permis avec une photo. Rappel 30 et 7 jours avant chaque échéance.
+271|Revient sans cesse : l'effacer ne règle rien – réparez la cause.
+272|Batterie de démarrage LFP
+273|La langue suit le réglage de l'iPhone (Réglages → Dr. Vittu OBD → Langue). « Hi Vittu » n'écoute que lorsque le mode conduite ou la vision de conduite est ouvert – iOS n'autorise pas l'écoute permanente.
+274|12 derniers mois
+275|Dernière fois à km
+276|Dernier trajet
+277|Dernier plein
+278|Dernière valeur :
+279|Plomb-acide par défaut 13,2 / 14,8 V. Pour une batterie de démarrage LFP, essayez 13,4 / 14,8 V.
+280|Apprendre les rapports de ce trajet
+281|Apprendre automatiquement à partir des pleins complets
+282|Apparence claire
+283|Prise d'air probable après le débitmètre
+284|Causes probables & vérifications
+285|Données en direct
+286|Charge
+287|Charger le programme d'entretien par défaut
+288|Lieu
+289|Correction de carburant long terme : la correction apprise que le calculateur conserve dans le temps.
+290|Bas
+291|Débit d'air faible pour cette charge
+292|Tension de charge basse
+293|Bas :
+294|MIL ALLUMÉ
+295|Entretien –
+296|Constructeur
+297|Zones de carte
+298|Revue de carte
+299|Marquer comme fait
+300|Masse d'air entrant dans le moteur.
+301|Max
+302|Miles et °F au lieu de km et °C
+303|Miles, °F au lieu de km, °C
+304|Min
+305|Plein précédent oublié
+306|Mélange trop pauvre
+307|Mélange trop riche
+308|Modèle
+309|Plus
+310|Plus d'analyses
+311|Plus d'outils
+312|Cause commune la plus probable :
+313|Nom
+314|Nom, ex. Klaxon interdit, École, Hôpital
+315|Nécessite deux trajets ou plus.
+316|Prochain entretien
+317|Surnom (facultatif)
+318|Pas encore de position GPS
+319|Pas d'itinéraire GPS
+320|Aucun code actif
+321|Pas encore d'alertes. Surchauffe, charge, carburant bas, voyant moteur et problèmes similaires sont consignés ici tant que l'adaptateur est connecté.
+322|Pas encore de données de démarrage
+323|Pas encore de trajets
+324|Pas encore d'analyse supplémentaire.
+325|Aucun code défaut enregistré pour l'instant.
+326|Aucun code défaut. Lisez d'abord les DTC dans Diagnostic ou saisissez des codes ci-dessus.
+327|Pas encore de pleins
+328|Aucune plage fixe ne s'applique actuellement (par ex. moteur arrêté ou froid).
+329|Pas de données en direct
+330|Pas encore de données en direct
+331|Aucun lieu joint – touchez « Utiliser ma position » à la station.
+332|Aucun changement notable sur les derniers démarrages.
+333|Aucun reçu joint.
+334|Pas encore de programme
+335|Aucun élément d'entretien.
+336|Pas encore d'entretiens.
+337|Aucune spécification pour ce signal.
+338|Pas encore de trajets sur cette période.
+339|Aucun avertissement des données en direct ou des codes défaut.
+340|Aucun – signalez les dangers via l'Assistant routier, la Vision de conduite ou à la voix.
+341|Aucune – touchez le panneau de limite dans l'Assistant routier pour corriger la limite d'une route.
+342|Aucun. Dans ADAS, touchez une case « ? toucher pour apprendre » pour apprendre ce panneau par son aspect.
+343|Aucun. Appairez l'adaptateur dans Réglages iPhone → Bluetooth (ou avec le bouton ci-dessus), puis touchez Actualiser.
+344|Plage normale :
+345|Non répertorié
+346|Pas encore analysé
+347|Jamais vu sur cette voiture.
+348|Note
+349|Rien hors plage sur ce trajet.
+350|Notifications & voix
+351|Numéro
+352|Données OBD
+353|Protocole OBD
+354|OK
+355|Compteur kilométrique
+356|Kilométrage (km)
+357|Kilométrage au départ (km)
+358|Hors de votre norme
+359|Hors ligne · touchez pour vous connecter à l'adaptateur
+360|Règles locales sur les données en direct du calculateur. Un guide – confirmez par des tests avant de remplacer des pièces.
+361|Uniquement sur route fermée ou circuit, où c'est sûr et légal. Le chrono utilise la vitesse OBD (env. 5–10 mesures par seconde), donc ±0,2 s.
+362|Ouvrez Diagnostic pour l'analyse IA complète.
+363|Hors spécif. ↑
+364|Hors spécif. ↓
+365|Journal hors spécif.
+366|Au-dessus de la limite
+367|Surcharge
+368|Aperçu · ce mois
+369|Sonde lambda après le catalyseur. Un catalyseur sain la garde stable.
+370|Appairer un adaptateur Bluetooth classique
+371|Stationnement
+372|Mot de passe
+373|Performances
+374|Piéton devant
+375|Station-service
+376|Photo
+377|Photo (facultatif)
+378|Photothèque
+379|Branchez un adaptateur ELM327 Bluetooth LE ou Wi-Fi
+380|Branchez l'adaptateur, mettez le contact, puis lancez l'analyse.
+381|Port
+382|Défaut possible du régulateur – peut endommager la batterie.
+383|Prix par litre
+384|Protocole & vitesse
+385|Publie valeurs en direct, trajets, pleins, entretien et position vers votre broker MQTT, et applique les réglages modifiés depuis le tableau de bord. Les brokers publics gratuits sont partagés : gardez le préfixe de sujet secret.
+386|Actions rapides
+387|Autonomie
+388|Les plages sont des valeurs typiques d'une voiture saine, pas des données d'usine d'un modèle. À prendre comme guide.
+389|Classe les causes probables de chaque code défaut à partir des données en direct, de votre historique d'entretien et des autres codes. Fonctionne sur le téléphone.
+390|CCA nominal
+391|Sortie brute
+392|Lire les DTC
+393|Mesures
+394|Les mesures s'améliorent une fois le moteur chaud.
+395|Réel (pompe)
+396|Reçu
+397|Se reconnecter au dernier adaptateur
+398|Enregistrer & partager
+399|Enregistrer un trajet par GPS sans adaptateur connecté (à partir de 8 km/h)
+400|Enregistrement du trajet ·
+401|Feu rouge devant
+402|Actualiser
+403|Faites le plein bientôt.
+404|Données en direct associées
+405|Retirer
+406|Retirer toutes mes corrections de limitation
+407|Retirer ma correction
+408|Retirer ce reçu ?
+409|Supprimer ce véhicule et toutes ses données ?
+410|Supprimer le véhicule
+411|Signaler un danger ici
+412|Signaler un danger
+413|Résistance
+414|Tension au repos basse
+415|Tension au repos sous 12,0 V – chargez ou remplacez la batterie.
+416|Restaurer une sauvegarde (iPhone ou Android .carobd)
+417|Résultats
+418|Accéléré
+419|Ondulation ±
+420|IA routière
+421|Assistant routier
+422|Limitation vs vitesse réelle
+423|Travaux
+424|Lancer un test unique
+425|Enregistrer
+426|Enregistrer & tester la connexion
+427|Enregistrer le PDF
+428|Enregistrer le danger
+429|Enregistrer le rapport PDF mensuel
+430|Enregistré pour toute cette route à chaque trajet.
+431|Dire
+432|L'annoncer à voix haute quand il est vu
+433|Lire les codes défaut à la connexion
+434|Score
+435|Rechercher
+436|Choisir ▾
+437|Envoyer les données au tableau de bord web
+438|Entretien
+439|Réglages
+440|Partager le rapport IA (PDF)
+441|Partager la sortie brute
+442|Partager le rapport
+443|Alertes de virage serré
+444|Correction de carburant court terme : la correction rapide que le calculateur ajoute ou retire pour garder le mélange idéal.
+445|Afficher les notifications d'alerte (surchauffe, charge, carburant bas, voyant moteur…)
+446|Panneaux appris par l'aspect
+447|Jauges intelligentes
+448|Solution :
+449|Vitesse
+450|Plages de vitesse
+451|Limitation de vitesse
+452|Profil de vitesse
+453|Limites du profil de vitesse (km/h)
+454|Répartition des dépenses
+455|Alertes vocales
+456|État de santé
+457|État
+458|Stable selon le régime
+459|Étape 1 sur 3 · Constructeur
+460|Étape 3 sur 3 · Spécification
+461|Toujours en boucle ouverte
+462|Arrêtez-vous en sécurité et laissez refroidir. Vérifiez le liquide de refroidissement et le ventilateur.
+463|Suggéré ×
+464|Les suggestions apparaissent une fois le moteur en marche.
+465|Tension d'alimentation vue par le calculateur moteur.
+466|Balayez un trajet vers la gauche pour le supprimer
+467|Balayez un plein vers la gauche pour le supprimer
+468|Balayez un élément vers la gauche pour le supprimer
+469|Système
+470|CE TRAJET
+471|Touchez + pour ajouter le premier
+472|Touchez une carte pour le graphique · ⓘ ou appui long pour plage, historique et explication
+473|Touchez un élément : fait / modifier l'intervalle / supprimer.
+474|Touchez pour l'analyse IA des causes et les étapes de réparation.
+475|Panneaux appris
+476|Apprendre un panneau
+477|Température de l'air entrant dans le moteur.
+478|Terminal
+479|Alerte de test
+480|Notification de test
+481|Résultats des tests
+482|Texte
+483|L'alternateur ne maintient pas 13,2 V moteur tournant. Testez l'alternateur, la courroie et la batterie.
+484|La sauvegarde contient véhicule, trajets, pleins et entretiens (pas les traces GPS). Pour transférer l'historique Android : dans l'app Android, Réglages → Sauvegarde, envoyez le fichier .carobd à l'iPhone (AirDrop, Fichiers, WhatsApp, Drive), puis touchez Restaurer ci-dessus et choisissez-le.
+485|La caméra mémorise l'aspect de ce panneau et le nomme chaque fois qu'elle le revoit.
+486|La base de données de la sauvegarde n'a pas pu être ouverte.
+487|La base de données de la sauvegarde n'a pas de table véhicules.
+488|Le fichier n'est pas un zip lisible. Refaites la sauvegarde dans l'app Android (Réglages → Sauvegarde) et envoyez le fichier .carobd sans le modifier.
+489|Ce trajet
+490|Ouverture du papillon.
+491|Titre (ex. entreprise ou administration)
+492|Clé API TomTom (facultatif)
+493|Sujet
+494|Préfixe de sujet
+495|Distance totale (km)
+496|Total dépensé
+497|Embouteillage devant
+498|Tendance (moy. 3 pleins)
+499|Détails du trajet
+500|Enregistrement des trajets
+501|Compteur journalier
+502|Les trajets sont enregistrés automatiquement
+503|Camion
+504|Type
+505|Unités
+506|Tension instable
+507|Mettre à jour
+508|Urgence
+509|Utiliser TLS
+510|Nom d'utilisateur
+511|VIN
+512|Véhicule
+513|Vitesse du véhicule depuis
+514|Vitesse du véhicule fournie par le calculateur.
+515|Type de véhicule
+516|Version 1.1 · par Dilip Kumar TD
+517|Alertes vocales (synthèse vocale)
+518|Rapport vocal
+519|Tension actuelle
+520|La tension monte avec le régime
+521|QU'EST-CE QUE C'EST ?
+522|En attente de données…
+523|En attente des données en direct
+524|Voir des données précises ?
+525|Montée en température
+526|Avertissements
+527|Avertissements seulement – estimations d'une seule caméra. Gardez les yeux sur la route.
+528|Démarrage faible
+529|Tableau de bord web (MQTT)
+530|Ce que ça signifie
+531|À vérifier
+532|À vérifier :
+533|Que faire
+534|Pourquoi :
+535|Wi-Fi
+536|Adresse de l'adaptateur Wi-Fi
+537|Mot sur le panneau (ex. ÉCOLE)
+538|Garage / pièces / note
+539|VOTRE VOITURE
+540|Oui
+541|Vous pouvez saisir la distance totale avec la fonction Modifier.
+542|changer l'unité :
+543|ex. ATRV ou 010C
+544|ex. huile d'embrayage, recharge péage
+545|L'iPhone prend en charge les adaptateurs ELM327 Bluetooth LE et Wi-Fi. Les adaptateurs Bluetooth classiques (les bleus bon marché) ne fonctionnent pas sous iOS car Apple ne le permet pas.
+546|Les iPhone ne peuvent utiliser que des adaptateurs Bluetooth LE (par ex. vLinker BLE, Veepeak OBDCheck BLE, Carista, OBDLink CX). Les clones Bluetooth classiques n'apparaissent pas sous iOS – utilisez l'onglet BT classique uniquement pour les adaptateurs MFi.
+547|km / jour
+548|⚡ Calcule le 3e à partir de 2
+549|📄 Reçu joint
+550|🛡 IA
+551|Centre d'alertes
+552|Alternateur
+553|Auto
+554|Vitesse moy.
+555|Sauvegarde & cloud
+556|Mesure de la tension batterie
+557|Meilleur
+558|Calculer
+559|Calculatrice
+560|Connecté
+561|Connexion…
+562|Connexion
+563|Consommation
+564|Liquide de refroidissement
+565|Devise
+566|PID personnalisés
+567|Sombre
+568|Données
+569|Données & confidentialité
+570|Diagnostic
+571|Diagnostics
+572|Déconnecté
+573|Affichage & unités
+574|Distance parcourue
+575|Score de conduite
+576|Vision de conduite
+577|Conduite
+578|Rejeu de conduite
+579|Unité de consommation
+580|Test antipollution
+581|Événements de ce trajet
+582|FAQ
+583|Plein
+584|Correction de consommation
+585|Journal de carburant
+586|Carburant nécessaire
+587|Volume de carburant
+588|Fonction
+589|Jauges
+590|Général
+591|HUD
+592|Aide & FAQ
+593|Home Assistant
+594|Temps au ralenti
+595|Importer un CSV de carburant
+596|Langue
+597|Clair
+598|Entretien
+599|Ma voiture
+600|Nav
+601|Naviguer
+602|Suivant
+603|Excès de vitesse
+604|Rapport de trajet PDF
+605|Autorisations
+606|Pression
+607|Confidentialité & mentions légales
+608|Accélération brusque
+609|Décélération brusque (freinage fort)
+610|Carburant requis
+611|Réinitialiser
+612|Résultat
+613|Enregistrer les réglages
+614|Historique d'entretien
+615|Réglages enregistrés
+616|Partager
+617|Correction de vitesse
+618|Démarrer
+619|Arrêter
+620|Freinage soudain
+621|Température
+622|Thème
+623|Heure
+624|Format de l'heure
+625|Outils
+626|Vitesse max
+627|Couple
+628|Coût total
+629|Carburant total
+630|Coût du trajet
+631|Trajets
+632|Dépannage
+633|Commande vocale

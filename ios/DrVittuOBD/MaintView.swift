@@ -55,8 +55,8 @@ struct MaintView: View {
                     HStack(spacing: 12) {
                         IconBadge(icon: ic, color: d.overdue ? .white : col, size: 40)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(d.item.name).font(.system(size: 15, weight: .bold)).foregroundColor(.white)
-                            Text(d.text).font(.system(size: 12.5, weight: .semibold)).foregroundColor(d.overdue ? .white : d.soon ? Theme.warn : Theme.good)
+                            Text(d.item.name.loc).font(.system(size: 15, weight: .bold)).foregroundColor(.white)
+                            Text(d.text.loc).font(.system(size: 12.5, weight: .semibold)).foregroundColor(d.overdue ? .white : d.soon ? Theme.warn : Theme.good)
                             Text(lastLine(d, interval)).font(.system(size: 11.5)).foregroundColor(d.overdue ? Color.white.opacity(0.85) : Theme.dim)
                         }
                         Spacer()
@@ -90,7 +90,7 @@ struct MaintView: View {
                     HStack(spacing: 12) {
                         IconBadge(icon: ic, color: col, size: 40)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(r.name).font(.system(size: 15, weight: .bold)).foregroundColor(.white)
+                            Text(r.name.loc).font(.system(size: 15, weight: .bold)).foregroundColor(.white)
                             Text(recordLine(r)).font(.system(size: 12)).foregroundColor(Theme.dim)
                         }
                         Spacer()

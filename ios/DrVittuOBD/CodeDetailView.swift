@@ -30,7 +30,7 @@ struct CodeDetailView: View {
                     HStack(spacing: 12) {
                         IconBadge(icon: "exclamationmark.octagon.fill", color: sevC, size: 54)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(code).font(.system(size: 28, weight: .heavy, design: .monospaced)).foregroundColor(.white)
+                            Text(code.loc).font(.system(size: 28, weight: .heavy, design: .monospaced)).foregroundColor(.white)
                             Text(DtcDb.describe(code)).font(.system(size: 14, weight: .semibold)).foregroundColor(.white)
                         }
                         Spacer()
@@ -46,7 +46,7 @@ struct CodeDetailView: View {
                     SectionTitle(text: "AI ranked causes", icon: "brain.head.profile")
                     ForEach(rep.causes.prefix(4)) { c in
                         VStack(alignment: .leading, spacing: 4) {
-                            HStack { Text(c.name).font(.system(size: 14, weight: .semibold)).foregroundColor(.white); Spacer(); Text("\(c.prob) %").bold().foregroundColor(Theme.acc) }
+                            HStack { Text(c.name.loc).font(.system(size: 14, weight: .semibold)).foregroundColor(.white); Spacer(); Text("\(c.prob) %").bold().foregroundColor(Theme.acc) }
                             if let w = c.why { Text("Why: " + w).font(.system(size: 11)).foregroundColor(Theme.warn) }
                             ForEach(Array(c.steps.enumerated()), id: \.offset) { i, st in Text("\(i + 1). \(st)").font(.system(size: 12)).foregroundColor(Theme.dim) }
                             if !c.parts.isEmpty { Text("Parts: \(c.parts) · \(c.diy ? "DIY possible" : "workshop")").font(.system(size: 11)).foregroundColor(Theme.dim) }
@@ -56,7 +56,7 @@ struct CodeDetailView: View {
                 SectionTitle(text: "Likely causes & checks", icon: "wrench.and.screwdriver.fill")
                 CardBox {
                     ForEach(causes, id: \.self) { s in
-                        HStack(alignment: .top, spacing: 8) { Image(systemName: "checkmark.circle").foregroundColor(Theme.acc); Text(s).foregroundColor(.white) }.font(.system(size: 14))
+                        HStack(alignment: .top, spacing: 8) { Image(systemName: "checkmark.circle").foregroundColor(Theme.acc); Text(s.loc).foregroundColor(.white) }.font(.system(size: 14))
                     }
                 }
                 SectionTitle(text: "Related live data", icon: "waveform.path.ecg")
@@ -64,7 +64,7 @@ struct CodeDetailView: View {
                 else {
                     ForEach(related, id: \.1) { name, pid in
                         HStack {
-                            Text(name).foregroundColor(Theme.dim); Spacer()
+                            Text(name.loc).foregroundColor(Theme.dim); Spacer()
                             Text(obd.values[pid].map { String(format: "%.1f %@", $0, Pids.byId[pid]?.unit ?? "") } ?? "not supported").foregroundColor(.white).bold()
                         }.font(.system(size: 14)).padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 14))
                     }

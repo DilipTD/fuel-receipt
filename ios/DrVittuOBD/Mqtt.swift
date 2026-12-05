@@ -460,10 +460,10 @@ struct MqttSettingsSection: View {
             TextField("Topic prefix", text: $base).textInputAutocapitalization(.never).autocorrectionDisabled().onSubmit { save() }
             Stepper("Update every \(sec) s", value: $sec, in: 1...60).onChange(of: sec) { _ in save() }
             Toggle("Home Assistant discovery", isOn: $ha).onChange(of: ha) { _ in save() }
-            HStack { Text("Topic"); Spacer(); Text(m.root).font(.system(size: 12)).foregroundColor(.secondary).textSelection(.enabled) }
-            HStack { Text("Status"); Spacer(); Text(m.status).font(.system(size: 13)).foregroundColor(.secondary).multilineTextAlignment(.trailing) }
+            HStack { Text("Topic"); Spacer(); Text(m.root.loc).font(.system(size: 12)).foregroundColor(.secondary).textSelection(.enabled) }
+            HStack { Text("Status"); Spacer(); Text(m.status.loc).font(.system(size: 13)).foregroundColor(.secondary).multilineTextAlignment(.trailing) }
             Button("Save & test connection") { save(); m.test { r in Task { @MainActor in result = r } } }
-            if !result.isEmpty { Text(result).font(.footnote).foregroundColor(.secondary) }
+            if !result.isEmpty { Text(result.loc).font(.footnote).foregroundColor(.secondary) }
         } header: { Text("Web dashboard (MQTT)") } footer: { Text("Publishes live readings, drives, fill-ups, service and location to your MQTT broker, and applies settings changed from the dashboard. Free public brokers are shared by everyone, so keep the topic prefix secret.") }
     }
 

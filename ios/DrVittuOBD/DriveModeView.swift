@@ -31,8 +31,8 @@ struct DriveModeView: View {
         HStack(spacing: 6) {
             Image(systemName: icon).font(.system(size: 15)).foregroundColor(col).frame(width: 18)
             VStack(alignment: .leading, spacing: 0) {
-                Text(val).font(.system(size: 15, weight: .bold)).foregroundColor(.white).lineLimit(1).minimumScaleFactor(0.6)
-                Text(cap).font(.system(size: 9.5)).foregroundColor(Theme.dim).lineLimit(1)
+                Text(val.loc).font(.system(size: 15, weight: .bold)).foregroundColor(.white).lineLimit(1).minimumScaleFactor(0.6)
+                Text(cap.loc).font(.system(size: 9.5)).foregroundColor(Theme.dim).lineLimit(1)
             }
             Spacer(minLength: 0)
         }
@@ -76,7 +76,7 @@ struct DriveModeView: View {
             VStack(spacing: 0) {
                 Text(spd.map { String(format: "%.0f", Units.speed($0)) } ?? "--").font(.system(size: 120, weight: .bold, design: .rounded))
                     .foregroundColor(over ? Theme.bad : .white).minimumScaleFactor(0.4).lineLimit(1)
-                Text(Units.speedLabel).font(.system(size: 16)).foregroundColor(Theme.dim)
+                Text(Units.speedLabel.loc).font(.system(size: 16)).foregroundColor(Theme.dim)
             }
             Spacer(minLength: 0)
             HStack(spacing: 10) {

@@ -154,8 +154,8 @@ struct AlertsView: View {
                         IconBadge(icon: a.level == 2 ? "exclamationmark.octagon.fill" : a.level == 1 ? "exclamationmark.triangle.fill" : "info.circle.fill",
                                   color: a.level == 2 ? Theme.bad : a.level == 1 ? Theme.warn : Theme.acc, size: 38)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(a.title).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
-                            Text(a.text).font(.system(size: 12)).foregroundColor(Theme.dim)
+                            Text(a.title.loc).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
+                            Text(a.text.loc).font(.system(size: 12)).foregroundColor(Theme.dim)
                             Text(a.t.text("dd MMM yyyy, HH:mm")).font(.system(size: 11)).foregroundColor(Theme.dim)
                         }
                         Spacer()
@@ -238,8 +238,8 @@ struct EmissionView: View {
                 HStack(spacing: 12) {
                     IconBadge(icon: r.level == 0 ? "leaf.fill" : "smoke.fill", color: col, size: 54)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(r.headline).font(.system(size: 17, weight: .bold)).foregroundColor(.white)
-                        Text(r.detail).font(.system(size: 12)).foregroundColor(Theme.dim)
+                        Text(r.headline.loc).font(.system(size: 17, weight: .bold)).foregroundColor(.white)
+                        Text(r.detail.loc).font(.system(size: 12)).foregroundColor(Theme.dim)
                     }
                     Spacer()
                 }.padding(14).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -248,7 +248,7 @@ struct EmissionView: View {
                     ForEach(r.monitors) { m in
                         HStack {
                             Image(systemName: m.ready ? "checkmark.circle.fill" : "clock.fill").foregroundColor(m.ready ? Theme.good : Theme.warn)
-                            Text(m.name).foregroundColor(.white)
+                            Text(m.name.loc).foregroundColor(.white)
                             Spacer()
                             Text(m.ready ? "Complete" : "Not ready").foregroundColor(m.ready ? Theme.good : Theme.warn).bold()
                         }.font(.system(size: 14)).padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 14))
@@ -257,7 +257,7 @@ struct EmissionView: View {
                 if !r.extra.isEmpty { CardBox { ForEach(r.extra, id: \.self) { Text($0).font(.system(size: 13)).foregroundColor(.white) } } }
                 if !r.tips.isEmpty {
                     SectionTitle(text: "How to get ready", icon: "lightbulb.fill")
-                    CardBox { ForEach(r.tips, id: \.self) { t in HStack(alignment: .top, spacing: 8) { Image(systemName: "arrow.right.circle.fill").foregroundColor(Theme.acc); Text(t).foregroundColor(.white) }.font(.system(size: 13)) } }
+                    CardBox { ForEach(r.tips, id: \.self) { t in HStack(alignment: .top, spacing: 8) { Image(systemName: "arrow.right.circle.fill").foregroundColor(Theme.acc); Text(t.loc).foregroundColor(.white) }.font(.system(size: 13)) } }
                 }
             }.padding(16)
         }

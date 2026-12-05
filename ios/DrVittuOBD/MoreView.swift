@@ -126,7 +126,7 @@ struct SettingsView: View {
             Section {
                 Toggle("Light appearance", isOn: $light)
                 Toggle("Hands-free “Hi Vittu” in Drive mode and ADAS", isOn: $wake)
-            } header: { Text("Appearance & voice") } footer: { Text("Language follows the iPhone setting (Settings → Dr. Vittu OBD → Language): English or Hindi. “Hi Vittu” listens only while Drive mode or Drive vision is open on screen – iOS does not allow always-on listening.") }
+            } header: { Text("Appearance & voice") } footer: { Text("Language follows the iPhone setting (Settings → Dr. Vittu OBD → Language). “Hi Vittu” listens only while Drive mode or Drive vision is open on screen – iOS does not allow always-on listening.") }
             Section("Units") {
                 Toggle("Miles, °F instead of km, °C", isOn: $store.vehicle.miles)
                 field("Fuel price per litre", $price) { store.vehicle.fuelPrice = $0 }
@@ -185,7 +185,7 @@ struct SettingsView: View {
             Section {
                 Button("Create backup") { makeBackup() }
                 Button("Restore from backup (iPhone or Android .carobd)") { restoring = true }
-                if !note.isEmpty { Text(note).font(.footnote).foregroundColor(.secondary) }
+                if !note.isEmpty { Text(note.loc).font(.footnote).foregroundColor(.secondary) }
             } header: { Text("Backup & restore") } footer: { Text("The backup holds your vehicle, drives, fill-ups and service records (not the GPS tracks). To move your Android history: in the Android app use Settings → Backup, send the .carobd file to the iPhone (AirDrop, Files, WhatsApp, Drive), then tap Restore above and choose it.") }
             Section("Clear") {
                 Button("Clear alert log", role: .destructive) { clearAlerts = true }
@@ -228,7 +228,7 @@ struct SettingsView: View {
             }
             showNote = true
         }
-        .alert("Backup", isPresented: $showNote) { Button("OK", role: .cancel) {} } message: { Text(note) }
+        .alert("Backup", isPresented: $showNote) { Button("OK", role: .cancel) {} } message: { Text(note.loc) }
         .confirmationDialog("Clear the alert log?", isPresented: $clearAlerts, titleVisibility: .visible) {
             Button("Clear", role: .destructive) { AlertCenter.shared.clear(); note = "Alert log cleared"; showNote = true }
         }
@@ -246,7 +246,7 @@ struct SettingsView: View {
 
     private func field(_ title: String, _ text: Binding<String>, _ apply: @escaping (Double) -> Void) -> some View {
         HStack {
-            Text(title)
+            Text(title.loc)
             Spacer()
             TextField("", text: text).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(maxWidth: 110)
                 .onChange(of: text.wrappedValue) { v in if let d = Double(v.replacingOccurrences(of: ",", with: ".")) { apply(d) } }

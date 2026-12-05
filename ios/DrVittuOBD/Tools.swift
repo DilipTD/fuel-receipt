@@ -50,12 +50,12 @@ struct AiDiagnosisView: View {
         let col = r.urgency >= 2 ? Theme.bad : (r.urgency == 1 ? Theme.warn : Theme.acc)
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(r.code).font(.system(size: 18, weight: .heavy, design: .monospaced)).foregroundColor(.white)
-                Text(r.urgencyText).font(.system(size: 11, weight: .bold)).padding(.horizontal, 8).padding(.vertical, 3).background(col).foregroundColor(.white).clipShape(Capsule())
+                Text(r.code.loc).font(.system(size: 18, weight: .heavy, design: .monospaced)).foregroundColor(.white)
+                Text(r.urgencyText.loc).font(.system(size: 11, weight: .bold)).padding(.horizontal, 8).padding(.vertical, 3).background(col).foregroundColor(.white).clipShape(Capsule())
                 Spacer()
                 if r.repeats >= 2 { Text("seen \(r.repeats)×").font(.system(size: 11)).foregroundColor(Theme.warn) }
             }
-            Text(r.desc).font(.system(size: 13)).foregroundColor(Theme.dim)
+            Text(r.desc.loc).font(.system(size: 13)).foregroundColor(Theme.dim)
             ForEach(r.causes.prefix(4)) { c in cause(c) }
         }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
@@ -64,7 +64,7 @@ struct AiDiagnosisView: View {
         let isOpen = open.contains(c.rc)
         return VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(c.name).font(.system(size: 14, weight: .semibold)).foregroundColor(.white)
+                Text(c.name.loc).font(.system(size: 14, weight: .semibold)).foregroundColor(.white)
                 Spacer()
                 Text("\(c.prob) %").font(.system(size: 13, weight: .bold)).foregroundColor(Theme.acc)
                 Image(systemName: isOpen ? "chevron.up" : "chevron.down").foregroundColor(Theme.dim).font(.system(size: 11))
@@ -74,7 +74,7 @@ struct AiDiagnosisView: View {
             if isOpen {
                 ForEach(Array(c.steps.enumerated()), id: \.offset) { i, s in Text("\(i + 1). \(s)").font(.system(size: 12)).foregroundColor(.white) }
                 if !c.parts.isEmpty { Text("Parts: \(c.parts) · \(c.diy ? "DIY possible" : "workshop")").font(.system(size: 11)).foregroundColor(Theme.dim) }
-                Text(c.rc).font(.system(size: 10, design: .monospaced)).foregroundColor(Theme.dim)
+                Text(c.rc.loc).font(.system(size: 10, design: .monospaced)).foregroundColor(Theme.dim)
             }
         }
         .padding(10).background(Theme.bg.opacity(0.6)).clipShape(RoundedRectangle(cornerRadius: 12))
@@ -99,16 +99,16 @@ struct ObdDataView: View {
                     Text(obd.supported.sorted().map { String(format: "%02X", $0) }.joined(separator: " ")).font(.system(size: 12, design: .monospaced))
                 }
             }
-            if !obd.vin.isEmpty { Section("VIN") { Text(obd.vin).font(.system(size: 14, design: .monospaced)).textSelection(.enabled) } }
+            if !obd.vin.isEmpty { Section("VIN") { Text(obd.vin.loc).font(.system(size: 14, design: .monospaced)).textSelection(.enabled) } }
         }
         .navigationTitle("OBD data").navigationBarTitleDisplayMode(.inline)
     }
     private func row(_ a: String, _ n: String, _ v: String, _ u: String) -> some View {
         HStack {
-            Text(a).font(.system(size: 11, design: .monospaced)).foregroundColor(.secondary).frame(width: 44, alignment: .leading)
-            Text(n).font(.system(size: 14))
+            Text(a.loc).font(.system(size: 11, design: .monospaced)).foregroundColor(.secondary).frame(width: 44, alignment: .leading)
+            Text(n.loc).font(.system(size: 14))
             Spacer()
-            Text(v).font(.system(size: 14, weight: .bold)); Text(u).font(.system(size: 12)).foregroundColor(.secondary)
+            Text(v.loc).font(.system(size: 14, weight: .bold)); Text(u.loc).font(.system(size: 12)).foregroundColor(.secondary)
         }
     }
 }
@@ -131,7 +131,7 @@ struct TerminalView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(Array(lines.enumerated()), id: \.offset) { i, l in
-                            Text(l).font(.system(size: 12, design: .monospaced)).foregroundColor(l.hasPrefix(">") ? Theme.acc : .white).textSelection(.enabled).id(i)
+                            Text(l.loc).font(.system(size: 12, design: .monospaced)).foregroundColor(l.hasPrefix(">") ? Theme.acc : .white).textSelection(.enabled).id(i)
                         }
                     }.frame(maxWidth: .infinity, alignment: .leading).padding(10)
                 }
@@ -230,7 +230,7 @@ struct PerformanceView: View {
                 VStack(spacing: 4) {
                     Text(String(format: "%.2f s", pm.liveT)).font(.system(size: 54, weight: .heavy, design: .rounded)).foregroundColor(.white)
                     Text(String(format: "%.0f %@ · %.0f m", Units.speed(obd.speed ?? 0), Units.speedLabel, pm.liveDist)).font(.system(size: 15)).foregroundColor(Theme.acc)
-                    Text(pm.status).font(.system(size: 13, weight: .semibold)).foregroundColor(pm.mode == .idle ? Theme.dim : Theme.warn).multilineTextAlignment(.center)
+                    Text(pm.status.loc).font(.system(size: 13, weight: .semibold)).foregroundColor(pm.mode == .idle ? Theme.dim : Theme.warn).multilineTextAlignment(.center)
                 }.frame(maxWidth: .infinity).padding(18).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 HStack(spacing: 10) {
                     Button { pm.armLaunch(obd) } label: { big("Acceleration", "flag.checkered", Theme.acc) }
@@ -240,7 +240,7 @@ struct PerformanceView: View {
                 if !pm.splits.isEmpty {
                     SectionTitle(text: "Results", icon: "stopwatch.fill")
                     ForEach(Array(pm.splits.enumerated()), id: \.offset) { _, s in
-                        HStack { Text(s.0).foregroundColor(.white); Spacer(); Text(String(format: "%.2f s", s.1)).bold().foregroundColor(Theme.acc) }.font(.system(size: 14))
+                        HStack { Text(s.0.loc).foregroundColor(.white); Spacer(); Text(String(format: "%.2f s", s.1)).bold().foregroundColor(Theme.acc) }.font(.system(size: 14))
                             .padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 14))
                     }
                 }
@@ -257,7 +257,7 @@ struct PerformanceView: View {
         .onDisappear { pm.cancel(obd) }
     }
     private func big(_ t: String, _ i: String, _ c: Color) -> some View {
-        VStack(spacing: 6) { Image(systemName: i).font(.system(size: 22)); Text(t).font(.system(size: 14, weight: .bold)) }.frame(maxWidth: .infinity).padding(.vertical, 16).background(c).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 16))
+        VStack(spacing: 6) { Image(systemName: i).font(.system(size: 22)); Text(t.loc).font(.system(size: 14, weight: .bold)) }.frame(maxWidth: .infinity).padding(.vertical, 16).background(c).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 16))
     }
 }
 
@@ -328,7 +328,7 @@ struct SmartGaugesView: View {
                 }
                 HStack(spacing: 10) {
                     IconBadge(icon: "lightbulb.fill", color: Theme.warn, size: 40)
-                    Text(tip).font(.system(size: 14, weight: .semibold)).foregroundColor(.white)
+                    Text(tip.loc).font(.system(size: 14, weight: .semibold)).foregroundColor(.white)
                     Spacer()
                 }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 16))
                 SectionTitle(text: "G-meter", icon: "scope")
@@ -377,7 +377,7 @@ struct MapReviewView: View {
                     ForEach(hz) { h in
                         HStack {
                             if let p = h.photo, let img = Receipts.load(p) { Image(uiImage: img).resizable().scaledToFill().frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 8)) }
-                            VStack(alignment: .leading) { Text(h.label).bold(); Text(String(format: "%.5f, %.5f", h.lat, h.lon)).font(.caption).foregroundColor(.secondary) }
+                            VStack(alignment: .leading) { Text(h.label.loc).bold(); Text(String(format: "%.5f, %.5f", h.lat, h.lon)).font(.caption).foregroundColor(.secondary) }
                         }
                         .onTapGesture { region = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: h.lat, longitude: h.lon), span: MKCoordinateSpan(latitudeDelta: 0.01, longitudeDelta: 0.01)) }
                     }.onDelete { idx in for i in idx { road.deleteMine(hz[i].id) } }
@@ -414,7 +414,7 @@ struct HelpView: View {
                 ForEach(Array(items.enumerated()), id: \.offset) { _, i in
                     HStack(alignment: .top, spacing: 12) {
                         IconBadge(icon: i.0, color: Theme.acc, size: 40)
-                        VStack(alignment: .leading, spacing: 3) { Text(i.1).font(.system(size: 15, weight: .bold)).foregroundColor(.white); Text(i.2).font(.system(size: 13)).foregroundColor(Theme.dim) }
+                        VStack(alignment: .leading, spacing: 3) { Text(i.1.loc).font(.system(size: 15, weight: .bold)).foregroundColor(.white); Text(i.2.loc).font(.system(size: 13)).foregroundColor(Theme.dim) }
                         Spacer()
                     }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }

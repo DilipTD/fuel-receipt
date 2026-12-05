@@ -62,8 +62,8 @@ struct DonutChart: View {
                     Circle().trim(from: a, to: b).stroke(p.2, lineWidth: 20).rotationEffect(.degrees(-90))
                 }
                 VStack(spacing: 0) {
-                    Text(center).font(.system(size: 22, weight: .bold)).foregroundColor(.white)
-                    Text(caption).font(.system(size: 11)).foregroundColor(Theme.dim)
+                    Text(center.loc).font(.system(size: 22, weight: .bold)).foregroundColor(.white)
+                    Text(caption.loc).font(.system(size: 11)).foregroundColor(Theme.dim)
                 }
             }.frame(width: 140, height: 140)
             VStack(alignment: .leading, spacing: 6) {
@@ -119,8 +119,8 @@ struct BehaviourRow: View {
             Text(LocalizedStringKey(name)).font(.system(size: 14)).foregroundColor(.white)
             Spacer()
             VStack(alignment: .trailing, spacing: 1) {
-                Text(count).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
-                if let r = rate { Text(r).font(.system(size: 11)).foregroundColor(Theme.dim) }
+                Text(count.loc).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
+                if let r = rate { Text(r.loc).font(.system(size: 11)).foregroundColor(Theme.dim) }
             }
         }.padding(.vertical, 4)
     }
@@ -221,7 +221,7 @@ struct DrivingStyleView: View {
 
     private func tile(_ v: String, _ l: String, _ c: Color = .white) -> some View {
         VStack(spacing: 1) {
-            Text(v).font(.system(size: 14, weight: .bold)).foregroundColor(c).lineLimit(1).minimumScaleFactor(0.6)
+            Text(v.loc).font(.system(size: 14, weight: .bold)).foregroundColor(c).lineLimit(1).minimumScaleFactor(0.6)
             Text(LocalizedStringKey(l)).font(.system(size: 10)).foregroundColor(Theme.dim).lineLimit(1).minimumScaleFactor(0.7)
         }.frame(maxWidth: .infinity).padding(.vertical, 6).background(Color.white.opacity(0.04)).clipShape(RoundedRectangle(cornerRadius: 9))
     }
@@ -249,7 +249,7 @@ struct DrivingStyleView: View {
                     }
                 }.frame(width: 64, height: 64)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(store.vehicle.name).font(.system(size: 15, weight: .bold)).foregroundColor(.white).lineLimit(1)
+                    Text(store.vehicle.name.loc).font(.system(size: 15, weight: .bold)).foregroundColor(.white).lineLimit(1)
                     Text((days == 0 ? "All time" : "Last \(days) days") + " · \(ts.count) trips · distance-weighted").font(.system(size: 11)).foregroundColor(Theme.dim)
                 }
                 Spacer(minLength: 0)
@@ -343,7 +343,7 @@ struct DrivingStyleView: View {
                 Text(LocalizedStringKey(name)).font(.system(size: 11)).foregroundColor(Theme.dim).lineLimit(1).minimumScaleFactor(0.7)
                 HStack(spacing: 4) {
                     Text("\(n)").font(.system(size: 14, weight: .bold)).foregroundColor(.white)
-                    Text(sub).font(.system(size: 10)).foregroundColor(Theme.dim).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(sub.loc).font(.system(size: 10)).foregroundColor(Theme.dim).lineLimit(1).minimumScaleFactor(0.7)
                 }
             }
             Spacer(minLength: 0)
@@ -422,7 +422,7 @@ struct DrivingStyleView: View {
             }
             LazyVGrid(columns: grid2, spacing: 5) {
                 ForEach(Array(ch.enumerated()), id: \.offset) { _, c in
-                    Label(c.0, systemImage: c.1).font(.system(size: 11, weight: .semibold)).foregroundColor(c.2).lineLimit(1).minimumScaleFactor(0.7)
+                    Label(c.0.loc, systemImage: c.1).font(.system(size: 11, weight: .semibold)).foregroundColor(c.2).lineLimit(1).minimumScaleFactor(0.7)
                         .frame(maxWidth: .infinity).padding(.vertical, 5).background(c.2.opacity(0.15)).clipShape(Capsule())
                 }
             }

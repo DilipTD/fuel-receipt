@@ -591,7 +591,7 @@ struct AddVehicleView: View {
                 Section("Step 1 of 3 · Manufacturer") {
                     TextField("Search", text: $q)
                     ForEach(VehicleCatalog.makes.filter { q.isEmpty || $0.name.lowercased().contains(q.lowercased()) }) { m in
-                        Button { make = m; q = ""; step = 1 } label: { HStack { Text(m.name).foregroundColor(.primary); Spacer(); if m.vclass != "Car" { Text(m.vclass).font(.caption).foregroundColor(.secondary) } } }
+                        Button { make = m; q = ""; step = 1 } label: { HStack { Text(m.name.loc).foregroundColor(.primary); Spacer(); if m.vclass != "Car" { Text(m.vclass.loc).font(.caption).foregroundColor(.secondary) } } }
                     }
                 }
                 Section("Not listed") {
@@ -602,7 +602,7 @@ struct AddVehicleView: View {
                 Section("Step 2 of 3 · \(make?.name ?? "") model") {
                     TextField("Search", text: $q)
                     ForEach((make?.models ?? []).filter { q.isEmpty || $0.name.lowercased().contains(q.lowercased()) }) { m in
-                        Button { choose(m) } label: { Text(m.name).foregroundColor(.primary) }
+                        Button { choose(m) } label: { Text(m.name.loc).foregroundColor(.primary) }
                     }
                 }
                 Section("Not listed") {

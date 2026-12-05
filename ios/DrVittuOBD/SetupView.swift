@@ -40,14 +40,14 @@ struct SetupView: View {
     private func hero(_ icon: String, _ title: String, _ sub: String) -> some View {
         VStack(spacing: 10) {
             IconBadge(icon: icon, color: Theme.acc, size: 76)
-            Text(title).font(.system(size: 26, weight: .bold)).foregroundColor(.white).multilineTextAlignment(.center)
-            Text(sub).font(.system(size: 14)).foregroundColor(Theme.dim).multilineTextAlignment(.center)
+            Text(title.loc).font(.system(size: 26, weight: .bold)).foregroundColor(.white).multilineTextAlignment(.center)
+            Text(sub.loc).font(.system(size: 14)).foregroundColor(Theme.dim).multilineTextAlignment(.center)
         }.padding(.vertical, 12)
     }
 
     private func input(_ label: String, _ text: Binding<String>, decimal: Bool = true) -> some View {
         CardBox {
-            Text(label).font(.system(size: 12)).foregroundColor(Theme.dim)
+            Text(label.loc).font(.system(size: 12)).foregroundColor(Theme.dim)
             TextField("", text: text).keyboardType(decimal ? .decimalPad : .default).font(.system(size: 18, weight: .semibold)).foregroundColor(.white)
         }
     }
