@@ -52,6 +52,39 @@ final class OBDManager: ObservableObject {
     init() {
         // the connect screen watches this object: pass on every change of the Bluetooth scanner (state, adapters found)
         bleSink = ble.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+        // like the Android app: connect to the last adapter by itself, and keep trying while it is away
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.autoConnect() }
+        autoTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in Task { @MainActor in self?.autoConnect() } }
+    }
+
+    private var autoTimer: Timer?
+    /// The user pressed Disconnect: do not reconnect by ourselves until the next manual connect.
+    private var userStopped = false
+    private var auto = false
+    private var lastKind: String {
+        get { UserDefaults.standard.string(forKey: "lastKind") ?? "" }
+        set { UserDefaults.standard.set(newValue, forKey: "lastKind") }
+    }
+
+    /// Reconnects to the adapter used last time (Bluetooth LE, WiFi or MFi classic).
+    func autoConnect() {
+        guard state == .disconnected, !userStopped, Prefs.autoConnect else { return }
+        auto = true
+        switch lastKind {
+        case "ble":
+            if let id = ble.lastId { connectBLE(id: id, name: UserDefaults.standard.string(forKey: "lastName") ?? "OBD adapter", manual: false) }
+        case "wifi":
+            let v = Store.shared.vehicle
+            if !v.wifiHost.isEmpty { connectWiFi(host: v.wifiHost, port: v.wifiPort, manual: false) }
+        case "classic":
+            if let a = ClassicBTTransport.accessories().first { connectClassic(ExternalAccessoryRef(acc: a), manual: false) }
+        default: auto = false
+        }
+    }
+
+    private func remember(_ kind: String) {
+        lastKind = kind
+        UserDefaults.standard.set(adapterName, forKey: "lastName")
     }
     var link: ELMLink?
     private var transport: Transport?
@@ -70,15 +103,19 @@ final class OBDManager: ObservableObject {
     }
 
     /// Classic Bluetooth (MFi adapters only, through External Accessory).
-    func connectClassic(_ acc: ExternalAccessoryRef) {
+    func connectClassic(_ acc: ExternalAccessoryRef, manual: Bool = true) {
         guard state == .disconnected else { return }
+        if manual { userStopped = false; auto = false }
+        kind = "classic"
         state = .connecting; status = "Connecting to \(acc.name)…"; adapterName = acc.name
         let t = ClassicBTTransport()
         if t.open(acc.acc) { begin(t) } else { fail("\(acc.name) did not open an OBD session. Only MFi (Made for iPhone) classic-Bluetooth adapters can be used.") }
     }
 
-    func connectWiFi(host: String, port: Int) {
+    func connectWiFi(host: String, port: Int, manual: Bool = true) {
         guard state == .disconnected else { return }
+        if manual { userStopped = false; auto = false }
+        kind = "wifi"
         state = .connecting; status = "Connecting to \(host)…"; adapterName = "WiFi adapter"
         let t = WiFiTransport()
         t.open(host: host, port: port) { [weak self] ok in
@@ -89,8 +126,10 @@ final class OBDManager: ObservableObject {
         }
     }
 
-    func connectBLE(id: UUID, name: String) {
+    func connectBLE(id: UUID, name: String, manual: Bool = true) {
         guard state == .disconnected else { return }
+        if manual { userStopped = false; auto = false }
+        kind = "ble"
         state = .connecting; status = "Connecting to \(name)…"; adapterName = name
         ble.connect(id: id) { [weak self] ok in
             Task { @MainActor in
@@ -100,7 +139,10 @@ final class OBDManager: ObservableObject {
         }
     }
 
+    private var kind = ""
+
     func disconnect() {
+        userStopped = true
         pollTask?.cancel(); pollTask = nil
         transport?.close(); transport = nil; link = nil
         state = .disconnected; status = "Not connected"; values = [:]; texts = [:]; UIApplication.shared.isIdleTimerDisabled = false
@@ -109,12 +151,16 @@ final class OBDManager: ObservableObject {
     private func fail(_ msg: String) {
         pollTask?.cancel(); pollTask = nil
         transport?.close(); transport = nil; link = nil
-        state = .disconnected; status = msg; values = [:]; texts = [:]
+        state = .disconnected; values = [:]; texts = [:]
+        // a failed automatic attempt only means the car / adapter is not here yet
+        status = auto ? "Waiting for the adapter – reconnects by itself" : msg
     }
 
     private func lost() {
         if state == .disconnected { return }
+        auto = Prefs.autoReconnect
         fail("Connection lost")
+        if Prefs.autoReconnect { DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in self?.autoConnect() } }
     }
 
     private func begin(_ t: Transport) {
@@ -125,9 +171,22 @@ final class OBDManager: ObservableObject {
         status = "Initialising adapter…"
         pollTask = Task { [weak self] in
             guard let self = self else { return }
-            let ok = await l.initialise()
+            var ok = await l.initialise()
             if Task.isCancelled { return }
-            if !ok { self.fail("The adapter answered but the car did not – switch the ignition on and retry."); return }
+            // adapter answers but the car is asleep: stay on the adapter and try again, like the Android app
+            var dead = 0
+            while !ok && !Task.isCancelled {
+                self.status = "Adapter connected · waiting for the ignition"
+                self.remember(self.kind)
+                if await l.batteryVolts() == nil { dead += 1 } else { dead = 0 }
+                if dead >= 4 { self.lost(); return }
+                try? await Task.sleep(nanoseconds: 8_000_000_000)
+                if Task.isCancelled { return }
+                ok = await l.initialise()
+            }
+            if Task.isCancelled { return }
+            self.remember(self.kind)
+            self.auto = false
             let sup = await l.allSupported()
             let vin = await l.vin()
             if Task.isCancelled { return }
@@ -190,7 +249,25 @@ final class OBDManager: ObservableObject {
             AlertCenter.shared.check(self)
             if busy { try? await Task.sleep(nanoseconds: 300_000_000) }
             if Prefs.pollDelayMs > 0 && !perfMode { try? await Task.sleep(nanoseconds: UInt64(Prefs.pollDelayMs * 1_000_000)) }
-            if fails >= 12 { lost(); return }
+            if fails >= 12 {
+                // the car stopped answering (ignition off): keep the adapter like the Android app, clear the engine
+                // readings so the trip ends, and check every 5 s until the engine runs again
+                values.removeValue(forKey: 0x0C); values.removeValue(forKey: 0x0D)
+                status = "Connected · ignition off"
+                var dead = 0
+                while !Task.isCancelled && state == .connected {
+                    try? await Task.sleep(nanoseconds: 5_000_000_000)
+                    if busy { continue }
+                    if let b = await l.pid(0x0C), let v = Pids.decode(0x0C, b) {
+                        values[0x0C] = v; fails = 0
+                        status = "Connected · \(adapterName)"
+                        break
+                    }
+                    if let v = await l.batteryVolts() { values[0x42] = v; dead = 0 } else { dead += 1 }
+                    if dead >= 6 { lost(); return }
+                }
+                continue
+            }
         }
     }
 

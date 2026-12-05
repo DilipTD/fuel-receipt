@@ -96,6 +96,8 @@ struct SettingsView: View {
     @AppStorage("tripMergeMin") private var mergeMin = 3.0
     @AppStorage("autoDtc") private var autoDtc = false
     @AppStorage("keepScreenOn") private var keepOn = false
+    @AppStorage("autoConnect") private var autoConn = true
+    @AppStorage("autoReconnect") private var autoRe = true
     @AppStorage("alertNotify") private var alertNotify = true
     @AppStorage("voiceAlerts") private var voiceAlerts = true
     @AppStorage("chargeMinV") private var chMin = 13.2
@@ -140,6 +142,8 @@ struct SettingsView: View {
             Section {
                 Picker("OBD protocol", selection: $proto) { ForEach(protos, id: \.0) { Text($0.1).tag($0.0) } }
                 Stepper("Extra poll delay: \(Int(pollDelay)) ms", value: $pollDelay, in: 0...2000, step: 50)
+                Toggle("Auto-connect to the last adapter when the app opens", isOn: $autoConn)
+                Toggle("Auto-reconnect if the link drops", isOn: $autoRe)
                 Toggle("Keep screen on while connected", isOn: $keepOn)
                 Toggle("Scan fault codes automatically on connect", isOn: $autoDtc)
             } header: { Text("Protocol & speed") } footer: { Text("Auto works for nearly every car. A poll delay helps slow clone adapters. Protocol changes apply the next time you connect.") }

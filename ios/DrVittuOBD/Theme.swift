@@ -160,6 +160,8 @@ enum Prefs {
     static var tripMergeMin: Double { d("tripMergeMin", 3) }
     static var autoDtc: Bool { b("autoDtc", false) }
     static var keepScreenOn: Bool { b("keepScreenOn", false) }
+    static var autoConnect: Bool { b("autoConnect", true) }
+    static var autoReconnect: Bool { b("autoReconnect", true) }
     static var alertNotify: Bool { b("alertNotify", true) }
     static var voiceAlerts: Bool { b("voiceAlerts", true) }
 }
