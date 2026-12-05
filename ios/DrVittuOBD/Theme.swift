@@ -298,9 +298,10 @@ struct GlassIcon: View {
         Image(systemName: icon).font(.system(size: 16, weight: .semibold))
             .foregroundColor(filled ? .white : tint)
             .frame(width: 36, height: 36)
-            .background(filled ? AnyShapeStyle(LinearGradient(colors: [Theme.acc, Theme.violet], startPoint: .topLeading, endPoint: .bottomTrailing)) : AnyShapeStyle(.ultraThinMaterial))
+            .background(filled ? AnyShapeStyle(LinearGradient(colors: [Theme.acc, Theme.violet], startPoint: .topLeading, endPoint: .bottomTrailing)) : AnyShapeStyle(Color.white.opacity(0.10)))
+            .background(.ultraThinMaterial, in: Circle())
             .clipShape(Circle())
-            .overlay(Circle().stroke(LinearGradient(colors: [Color.white.opacity(0.55), Color.white.opacity(0.06)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
+            .overlay(Circle().stroke(LinearGradient(colors: [Color.white.opacity(0.6), Color.white.opacity(0.05)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
             .shadow(color: (filled ? Theme.acc : Color.black).opacity(0.35), radius: 5, y: 2)
     }
 }

@@ -211,9 +211,6 @@ struct TripsView: View {
                 Button { adding = true } label: { GlassIcon(icon: "plus", filled: true) }
             }
         }
-        .toolbarBackground(scrollY > 8 ? .visible : .hidden, for: .navigationBar)
-        .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
         .sheet(item: $share) { ShareSheet(items: [$0.url]) }
         .sheet(isPresented: $adding) { NavigationStack { ManualTripView() } }
         .confirmationDialog("Delete this drive?", isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } }), titleVisibility: .visible) {

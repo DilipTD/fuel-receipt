@@ -11,7 +11,33 @@ struct DrVittuOBDApp: App {
         let o = OBDManager()
         _obd = StateObject(wrappedValue: o)
         _rec = StateObject(wrappedValue: Recorder(obd: o))
-        UITabBar.appearance().backgroundColor = UIColor(red: 0.075, green: 0.106, blue: 0.149, alpha: 1)
+        Self.glassBars()
+    }
+
+    /// See-through bars for every page: content scrolls visibly under the top bar and the tab bar.
+    private static func glassBars() {
+        let tint = UIColor(red: 0.075, green: 0.106, blue: 0.149, alpha: 0.18)
+        let hair = UIColor.white.withAlphaComponent(0.08)
+        let nav = UINavigationBarAppearance()
+        nav.configureWithTransparentBackground()
+        nav.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterialDark)
+        nav.backgroundColor = tint
+        nav.shadowColor = hair
+        nav.titleTextAttributes = [.foregroundColor: UIColor.white]
+        nav.largeTitleTextAttributes = [.foregroundColor: UIColor.white]
+        let edge = UINavigationBarAppearance()
+        edge.configureWithTransparentBackground()
+        edge.titleTextAttributes = [.foregroundColor: UIColor.white]
+        edge.largeTitleTextAttributes = [.foregroundColor: UIColor.white]
+        let n = UINavigationBar.appearance()
+        n.standardAppearance = nav; n.compactAppearance = nav; n.scrollEdgeAppearance = edge; n.compactScrollEdgeAppearance = edge
+        let tab = UITabBarAppearance()
+        tab.configureWithTransparentBackground()
+        tab.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterialDark)
+        tab.backgroundColor = tint
+        tab.shadowColor = hair
+        let t = UITabBar.appearance()
+        t.standardAppearance = tab; t.scrollEdgeAppearance = tab
     }
 
     var body: some Scene {

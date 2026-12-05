@@ -224,9 +224,6 @@ struct FuelView: View {
                 Button { showAdd = true } label: { GlassIcon(icon: "plus", filled: true) }
             }
         }
-        .toolbarBackground(scrollY > 8 ? .visible : .hidden, for: .navigationBar)
-        .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
         .sheet(isPresented: $showAdd) { NavigationStack { FuelAddView() } }
         .sheet(item: $edit) { f in NavigationStack { FuelAddView(editing: f) } }
         .sheet(item: $share) { ShareSheet(items: [$0.url]) }
