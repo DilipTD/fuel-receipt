@@ -123,6 +123,8 @@ struct HomeView: View {
                     .padding(.vertical, 6).padding(.horizontal, 10).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 }.buttonStyle(.plain)
 
+                NearbyStationsCard()
+
                 SectionTitle(text: "Overview · this month", icon: "chart.bar.fill")
                 HStack(spacing: 10) {
                     StatTile(icon: "point.topleft.down.curvedto.point.bottomright.up", label: "Distance", value: Units.distText(km, 0), color: Theme.acc)

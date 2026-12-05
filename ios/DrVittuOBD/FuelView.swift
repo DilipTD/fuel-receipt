@@ -1039,3 +1039,97 @@ struct CameraPicker: UIViewControllerRepresentable {
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { parent.dismiss() }
     }
 }
+
+// MARK: - Nearby petrol stations (Home card)
+// WHAT: Finds petrol stations near you (Apple Maps search). The price shown is what you last paid at that station
+//       (from your fill-up log), because no free live price feed exists.
+// DEBUG: NearbyStations.refresh does the search; NearbyStationsCard draws the Home card.
+
+struct NearbyStation: Identifiable {
+    let id = UUID()
+    let name: String
+    let meters: Double
+    let item: MKMapItem
+    var price: Double?
+}
+
+@MainActor
+final class NearbyStations: ObservableObject {
+    @Published var list: [NearbyStation] = []
+    @Published var state = 0            // 0 searching, 1 done, 2 no location
+    private let one = OneShotLocation()
+    private var lastAt = Date.distantPast
+
+    func refresh(_ fuel: [FuelLog]) {
+        guard Date().timeIntervalSince(lastAt) > 300 || list.isEmpty else { return }
+        one.get { [weak self] loc in
+            guard let self else { return }
+            guard let loc else { self.state = 2; return }
+            self.lastAt = Date()
+            let req = MKLocalSearch.Request()
+            req.naturalLanguageQuery = "petrol station"
+            req.region = MKCoordinateRegion(center: loc.coordinate, latitudinalMeters: 15000, longitudinalMeters: 15000)
+            if #available(iOS 17.0, *) { req.pointOfInterestFilter = MKPointOfInterestFilter(including: [.gasStation]) }
+            MKLocalSearch(request: req).start { res, _ in
+                let out: [NearbyStation] = (res?.mapItems ?? []).compactMap { it in
+                    guard let l = it.placemark.location else { return nil }
+                    let name = it.name ?? "Petrol station"
+                    let key = name.lowercased().trimmingCharacters(in: .whitespaces)
+                    let hit = fuel.filter { !($0.gas ?? false) && $0.litres > 0 && $0.cost > 0 }.sorted { $0.date > $1.date }.first { f in
+                        if let la = f.lat, let lo = f.lon, CLLocation(latitude: la, longitude: lo).distance(from: l) < 250 { return true }
+                        return !f.station.isEmpty && f.station.lowercased().trimmingCharacters(in: .whitespaces) == key
+                    }
+                    return NearbyStation(name: name, meters: l.distance(from: loc), item: it, price: hit.map { $0.cost / $0.litres })
+                }.sorted { $0.meters < $1.meters }
+                Task { @MainActor in self.list = Array(out.prefix(12)); self.state = 1 }
+            }
+        }
+    }
+}
+
+struct NearbyStationsCard: View {
+    @EnvironmentObject var store: Store
+    @StateObject private var model = NearbyStations()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Image(systemName: "fuelpump.fill").font(.system(size: 20)).foregroundColor(Theme.violet)
+                if model.state == 1 && !model.list.isEmpty {
+                    Text("\(model.list.count)").font(.system(size: 16, weight: .bold)).foregroundColor(.white)
+                    Text("Nearby petrol stations").font(.system(size: 16)).foregroundColor(.white)
+                } else {
+                    Text(model.state == 1 ? "No petrol stations found nearby" : model.state == 2 ? "Turn on location to find petrol stations" : "Searching petrol stations…")
+                        .font(.system(size: 16)).foregroundColor(.white)
+                }
+                Spacer()
+            }
+            if model.state == 1 && !model.list.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 22) {
+                        ForEach(model.list) { s in
+                            Button { s.item.openInMaps() } label: {
+                                VStack(spacing: 4) {
+                                    HStack(spacing: 10) {
+                                        Image(systemName: "fuelpump.fill").font(.system(size: 22)).foregroundColor(Color(red: 0.42, green: 0.31, blue: 0.84))
+                                            .frame(width: 52, height: 52).background(Color.white).clipShape(Circle())
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(s.name).font(.system(size: 14, weight: .bold)).foregroundColor(.white).lineLimit(1).frame(maxWidth: 110, alignment: .leading)
+                                            Text(s.price.map { String(format: "%@%.2f/%@", store.vehicle.currency, $0, store.vehicle.fuelType == "cng" ? "kg" : "L") } ?? "—")
+                                                .font(.system(size: 13, weight: s.price == nil ? .regular : .bold)).foregroundColor(s.price == nil ? Theme.dim : Theme.good)
+                                            Text(Units.distText(s.meters / 1000, 1)).font(.system(size: 12.5)).foregroundColor(Theme.dim)
+                                        }
+                                    }
+                                    Text(s.price == nil ? "NEARBY" : "YOUR LAST PRICE").font(.system(size: 10.5)).foregroundColor(Theme.dim)
+                                }
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .onAppear { model.refresh(store.fuel) }
+    }
+}
