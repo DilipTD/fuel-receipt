@@ -265,6 +265,8 @@ object Prefs {
         set(v) = sp.edit().putInt("dashWsPort", v).apply()
     var mqttSec: Int get() = sp.getInt("mqttSec", 5)
         set(v) = sp.edit().putInt("mqttSec", v).apply()
+    var tripQuery: String get() = sp.getString("tripQuery", "") ?: ""
+        set(v) = sp.edit().putString("tripQuery", v).apply()
     var tripFilter: Int get() = sp.getInt("tripFilter", 0)
         set(v) = sp.edit().putInt("tripFilter", v).apply()
     var unitDist: String get() = sp.getString("uDist", "km") ?: "km"

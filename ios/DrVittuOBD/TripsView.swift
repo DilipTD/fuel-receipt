@@ -19,6 +19,8 @@ enum Places {
     private static var queue: [(String, CLLocation, (String) -> Void)] = []
     private static var busy = false
 
+    static func cached(_ lat: Double, _ lon: Double) -> String? { cache[String(format: "%.4f,%.4f", lat, lon)] }
+
     static func name(_ lat: Double, _ lon: Double, _ done: @escaping (String) -> Void) {
         let key = String(format: "%.4f,%.4f", lat, lon)
         if let c = cache[key] { done(c); return }
@@ -82,34 +84,41 @@ enum TripFilter {
 struct TripRow: View {
     @EnvironmentObject var store: Store
     let t: Trip
+    var onShare: () -> Void = {}
+    var onPlay: () -> Void = {}
     @State private var pts: [TrackPoint] = []
     @State private var lim: [Int?]? = nil
     @State private var dep = "…"
     @State private var arr = "…"
 
     var body: some View {
-        let tagInfo = t.tag
         VStack(alignment: .leading, spacing: 8) {
-            if pts.count > 1 {
-                RouteMap(points: pts, interactive: false, limits: lim).frame(height: 130).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)).allowsHitTesting(false)
-            }
-            HStack(alignment: .lastTextBaseline, spacing: 4) {
-                Text(String(format: "%.2f", Units.dist(t.distanceKm))).font(.system(size: 30, weight: .bold)).foregroundColor(Theme.acc)
-                Text(Units.distLabel.loc).font(.system(size: 20, weight: .bold)).foregroundColor(Theme.dim)
+            ZStack(alignment: .topLeading) {
+                if pts.count > 1 {
+                    RouteMap(points: pts, interactive: false, limits: lim).allowsHitTesting(false)
+                } else { Theme.bg.opacity(0.5) }
+                HStack(spacing: 5) { Image(systemName: "clock").font(.system(size: 10)); Text(timeRange).font(.system(size: 11.5, weight: .semibold)) }
+                    .foregroundColor(.white).padding(.horizontal, 9).padding(.vertical, 5).background(.ultraThinMaterial).clipShape(Capsule()).padding(8)
+                HStack(spacing: 8) {
+                    Spacer()
+                    Button { onShare() } label: { Image(systemName: "square.and.arrow.up").font(.system(size: 14, weight: .semibold)).foregroundColor(.white).frame(width: 34, height: 34).background(.ultraThinMaterial).clipShape(Circle()) }
+                    Button { onPlay() } label: { Image(systemName: "play.fill").font(.system(size: 13, weight: .semibold)).foregroundColor(.white).frame(width: 34, height: 34).background(.ultraThinMaterial).clipShape(Circle()) }
+                }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(8)
+            }.frame(height: 130).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            HStack(spacing: 6) {
+                Text(title).font(.system(size: 16, weight: .bold)).foregroundColor(.white).lineLimit(1)
+                if t.fav == true { Image(systemName: "star.fill").font(.system(size: 12)).foregroundColor(Theme.acc) }
                 Spacer()
-                Text(econCost.loc).font(.system(size: 12.5)).foregroundColor(Theme.dim)
             }
-            row("clock", Theme.dim, timeLine, nil)
-            row("flag.fill", Theme.acc, dep, t.odoStart > 0 ? Units.distText(t.odoStart, 0) : "–")
-            row("flag.fill", Theme.bad, arr, t.odoStart > 0 ? Units.distText(t.odoStart + t.distanceKm, 0) : "–")
-            HStack(spacing: 10) {
-                Image(systemName: "flag.fill").foregroundColor(tagInfo.1).frame(width: 18)
-                Text(LocalizedStringKey(tagInfo.0)).font(.system(size: 14.5, weight: .bold)).foregroundColor(tagInfo.1)
-                Spacer()
-                Text("\(t.driveScore)").font(.system(size: 14, weight: .bold)).foregroundColor(tagInfo.1).padding(.horizontal, 10).padding(.vertical, 2).background(tagInfo.1.opacity(0.18)).clipShape(Capsule())
-            }
+            place(Theme.good, dep)
+            place(Theme.bad, arr)
+            HStack {
+                stat(String(format: "%.1f", Units.dist(t.distanceKm)), Units.distLabel, "DISTANCE")
+                Spacer(); stat("\(Int(t.durationS / 60))m", "", "DURATION")
+                Spacer(); stat(String(format: "%.0f", Units.speed(t.maxSpeed)), Units.speedLabel, "MAX")
+            }.padding(.top, 2)
         }
-        .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .onAppear {
             if pts.isEmpty { pts = store.track(t.id) }
             if let a = pts.first, let b = pts.last { Places.name(a.lat, a.lon) { dep = $0 }; Places.name(b.lat, b.lon) { arr = $0 } } else { dep = "No GPS"; arr = "No GPS" }
@@ -117,22 +126,15 @@ struct TripRow: View {
         .task { if lim == nil { let p = store.track(t.id); if p.count > 1 { lim = await RoadAssist.shared.limits(for: p) } } }
     }
 
-    private var timeLine: String {
-        let a: String = t.start.text("HH:mm"), b: String = t.end.text("HH:mm")
-        return a + " ~ " + b + " (\(Int(t.durationS / 60))min)"
+    private var title: String { t.name ?? ("Trip " + t.start.text("dd MMM yy HH:mm")) }
+    private var timeRange: String { t.start.text("h:mm a") + " - " + t.end.text("h:mm a") }
+    private func place(_ c: Color, _ s: String) -> some View {
+        HStack(spacing: 8) { Circle().fill(c).frame(width: 7, height: 7); Text(s.loc).font(.system(size: 12.5)).foregroundColor(Theme.dim).lineLimit(1) }
     }
-
-    private var econCost: String {
-        let e = t.kmpl.map { Units.econText($0) } ?? "--"
-        return e + " · " + store.vehicle.currency + String(format: "%.0f", t.cost(store.vehicle.fuelPrice))
-    }
-
-    private func row(_ icon: String, _ c: Color, _ text: String, _ right: String?) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon).foregroundColor(c).frame(width: 18)
-            Text(text.loc).font(.system(size: 14)).foregroundColor(.white).lineLimit(1)
-            Spacer()
-            if let r = right { Text(r.loc).font(.system(size: 13.5, weight: .bold)).foregroundColor(Theme.good) }
+    private func stat(_ v: String, _ u: String, _ cap: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 2) { Text(v).font(.system(size: 20, weight: .bold)).foregroundColor(.white); Text(u).font(.system(size: 10)).foregroundColor(Theme.dim) }
+            Text(cap.loc).font(.system(size: 9.5, weight: .semibold)).foregroundColor(Theme.dim)
         }
     }
 }
@@ -143,36 +145,46 @@ struct TripsView: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var rec: Recorder
     @AppStorage("tripFilter") private var filter = 0
+    @AppStorage("tripQuery") private var qRaw = ""
     @State private var share: PDFItem?
     @State private var adding = false
     @State private var confirmDelete: Trip?
     @State private var scrollY: CGFloat = 0
+    @State private var search = ""
+    @State private var showFilter = false
+    @State private var selecting = false
+    @State private var selected: Set<UUID> = []
+    @State private var importing = false
+    @State private var playing: Trip?
+    @State private var note: String?
+    @State private var confirmBulk = false
+
+    private var q: Binding<TripQuery> { Binding(get: { TripQuery.load(qRaw) }, set: { qRaw = $0.raw }) }
 
     var body: some View {
         let r = TripFilter.range(filter, store)
-        let list = filtered(r)
-        let km: Double = list.reduce(0.0) { $0 + $1.distanceKm }
-        let ecKm = econKm(list)
-        let ecL = econL(list)
-        let cost: Double = list.reduce(0.0) { $0 + $1.cost(store.vehicle.fuelPrice) }
+        let query = TripQuery.load(qRaw)
+        let list = filtered(r, query)
         ScrollViewReader { proxy in
             ZStack(alignment: .bottomTrailing) {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 10) {
-                        CollapsingTitle(title: "Drives", y: scrollY).id("top").trackScroll($scrollY)
-                        Menu {
-                            ForEach(Array(TripFilter.names.enumerated()), id: \.offset) { i, n in Button { filter = i } label: { if i == filter { Label(n.loc, systemImage: "checkmark") } else { Text(n.loc) } } }
-                        } label: { Text(TripFilter.names[min(filter, TripFilter.names.count - 1)] + " ▾").font(.system(size: 22, weight: .bold)).foregroundColor(.white) }
-                        Text(TripFilter.describe(filter, r, list.count)).font(.system(size: 12)).foregroundColor(Theme.dim)
-                        HStack {
-                            big(vehicleIcon, "Total distance", String(format: "%.0f %@", Units.dist(km), Units.distLabel))
-                            big("clock.fill", "Driving time", hoursText(list))
-                        }.padding(.top, 6)
-                        HStack(spacing: 10) {
-                            StatTile(icon: "point.topleft.down.curvedto.point.bottomright.up", label: "Drives", value: "\(list.count)", color: Theme.cyan)
-                            StatTile(icon: "leaf.fill", label: "Avg economy", value: econText(ecKm, ecL), color: Theme.good)
-                            StatTile(icon: "fuelpump.fill", label: "Fuel cost", value: moneyText(cost), color: Theme.orange)
+                        CollapsingTitle(title: "Trips", y: scrollY).id("top").trackScroll($scrollY)
+                        HStack(spacing: 8) {
+                            Image(systemName: "magnifyingglass").foregroundColor(Theme.dim)
+                            TextField("Search by name, city, date, note, tag...".loc, text: $search).foregroundColor(.white).autocorrectionDisabled()
+                            if !search.isEmpty { Button { search = "" } label: { Image(systemName: "xmark.circle.fill").foregroundColor(Theme.dim) } }
+                        }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                FilterChip(icon: query.sort.icon, text: query.sort.title)
+                                FilterChip(icon: "clock.arrow.circlepath", text: TripFilter.names[min(filter, TripFilter.names.count - 1)])
+                                if query.favOnly { FilterChip(icon: "star.fill", text: "Favorites") }
+                                if !query.tags.isEmpty { FilterChip(icon: "tag.fill", text: query.tags.map { "#" + $0 }.joined(separator: " ")) }
+                                if query.activeCount - (query.favOnly ? 1 : 0) - (query.tags.isEmpty ? 0 : 1) > 0 { FilterChip(icon: "slider.horizontal.3", text: "More filters") }
+                            }
                         }
+                        if let n = note { Text(n.loc).font(.system(size: 12.5)).foregroundColor(Theme.acc) }
                         if rec.active {
                             Text(recordingLine()).font(.system(size: 13)).foregroundColor(.white).padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 14))
                         }
@@ -180,49 +192,103 @@ struct TripsView: View {
                             Button { rec.stopManual(); rec.startManual() } label: { btn("Start", Theme.good) }
                             Button { rec.stopManual() } label: { btn("Stop", Theme.bad) }
                         }
-                        Text("Swipe a drive to the left to delete it").font(.system(size: 11.5)).foregroundColor(Theme.dim)
                         if list.isEmpty {
                             HStack(spacing: 12) {
                                 IconBadge(icon: "point.topleft.down.curvedto.point.bottomright.up", color: Theme.acc, size: 40)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(filter == 0 ? "No drives yet" : "No drives in this period").font(.system(size: 15, weight: .bold)).foregroundColor(.white)
-                                    Text(filter == 0 ? "Trips are saved automatically" : "Choose another period above").font(.system(size: 12)).foregroundColor(Theme.dim)
+                                    Text(store.trips.isEmpty ? "No drives yet" : "No trips match").font(.system(size: 15, weight: .bold)).foregroundColor(.white)
+                                    Text(store.trips.isEmpty ? "Trips are saved automatically" : "Change the search, period or filters").font(.system(size: 12)).foregroundColor(Theme.dim)
                                 }
                                 Spacer()
                             }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous)).padding(.top, 14)
                         }
                         ForEach(groups(list), id: \.0) { day, items in
-                            HStack(alignment: .bottom) {
-                                Text(day.loc).font(.system(size: 20, weight: .bold)).foregroundColor(.white)
-                                Spacer()
-                                Text(dayLine(items)).font(.system(size: 12.5)).foregroundColor(Theme.dim)
-                            }.padding(.top, 18)
-                            ForEach(items) { t in
-                                SwipeDelete(onDelete: { confirmDelete = t }) {
-                                    NavigationLink { TripDetailView(trip: t) } label: { TripRow(t: t) }.buttonStyle(.plain)
-                                }
-                                    .contextMenu { Button(role: .destructive) { confirmDelete = t } label: { Label("Delete drive", systemImage: "trash") } }
-                            }
+                            Text(day.loc).font(.system(size: 20, weight: .bold)).foregroundColor(.white).padding(.top, 14)
+                            daySummary(items)
+                            ForEach(items) { t in card(t) }
                         }
-                    }.padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 120)
+                    }.padding(.horizontal, 16).padding(.top, 16).padding(.bottom, selecting ? 150 : 120)
                 }.coordinateSpace(name: "scrollSpace")
-                FloatingActions(proxy: proxy) { adding = true }
+                if selecting { selectBar() } else { FloatingActions(proxy: proxy) { adding = true } }
             }
         }
         .background(Theme.bg.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .principal) { BarTitle(title: "Drives", y: scrollY) }
+            ToolbarItem(placement: .principal) { BarTitle(title: "Trips", y: scrollY) }
             ToolbarItemGroup(placement: .navigationBarTrailing) {
-                Button { if let u = exportAll(list) { share = PDFItem(url: u) } } label: { GlassIcon(icon: "square.and.arrow.up", tint: Theme.orange) }
-                Button { adding = true } label: { GlassIcon(icon: "plus", filled: true) }
+                Button { selecting.toggle(); selected = []; note = nil } label: { GlassIcon(icon: "checkmark.circle", tint: selecting ? Theme.acc : .white, filled: selecting) }
+                Button { showFilter = true } label: { GlassIcon(icon: "line.3.horizontal.decrease.circle", tint: query.activeCount > 0 ? Theme.acc : .white, filled: query.activeCount > 0) }
+                Menu {
+                    Button { selecting = true; selected = []; note = "Select two or more trips, then tap Merge." } label: { Label("Merge Trips", systemImage: "figure.walk") }
+                    Button { importing = true } label: { Label("Import GPX", systemImage: "square.and.arrow.down") }
+                    Button { if let u = exportAll(list) { share = PDFItem(url: u) } } label: { Label("Export CSV", systemImage: "square.and.arrow.up") }
+                    Button { adding = true } label: { Label("Add Trip Manually", systemImage: "plus") }
+                } label: { GlassIcon(icon: "ellipsis.circle") }
             }
         }
         .sheet(item: $share) { ShareSheet(items: [$0.url]) }
         .sheet(isPresented: $adding) { NavigationStack { ManualTripView() } }
+        .sheet(isPresented: $showFilter) { TripFilterSheet(q: q, period: $filter, tags: allTags) }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [UTType(filenameExtension: "gpx") ?? .xml, .xml, .data]) { res in
+            if case .success(let u) = res { note = store.importGPX(u) ? "GPX imported as a new trip." : "That file has no usable route." }
+        }
+        .navigationDestination(isPresented: Binding(get: { playing != nil }, set: { if !$0 { playing = nil } })) {
+            if let t = playing { TripReplayView(trip: t, points: store.track(t.id)) }
+        }
         .confirmationDialog("Delete this drive?", isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } }), titleVisibility: .visible) {
             Button("Delete", role: .destructive) { if let t = confirmDelete { store.delete(trip: t) }; confirmDelete = nil }
         } message: { Text(deleteMessage()) }
+        .confirmationDialog("Delete \(selected.count) trips?", isPresented: $confirmBulk, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { for t in store.trips where selected.contains(t.id) { store.delete(trip: t) }; selected = []; selecting = false }
+        }
+    }
+
+    private var allTags: [String] { Array(Set(store.trips.flatMap { $0.tags ?? [] })).sorted() }
+
+    @ViewBuilder private func card(_ t: Trip) -> some View {
+        if selecting {
+            Button { if selected.contains(t.id) { selected.remove(t.id) } else { selected.insert(t.id) } } label: {
+                TripRow(t: t).overlay(alignment: .topTrailing) {
+                    Image(systemName: selected.contains(t.id) ? "checkmark.circle.fill" : "circle").font(.system(size: 24)).foregroundColor(selected.contains(t.id) ? Theme.acc : .white).padding(18)
+                }
+            }.buttonStyle(.plain)
+        } else {
+            SwipeDelete(onDelete: { confirmDelete = t }) {
+                NavigationLink { TripDetailView(trip: t) } label: {
+                    TripRow(t: t, onShare: { if let u = TripExport.gpx(t, store.track(t.id)) { share = PDFItem(url: u) } }, onPlay: { playing = t })
+                }.buttonStyle(.plain)
+            }
+            .contextMenu { Button(role: .destructive) { confirmDelete = t } label: { Label("Delete drive", systemImage: "trash") } }
+        }
+    }
+
+    private func selectBar() -> some View {
+        HStack(spacing: 10) {
+            Button { store.merge(selected); selected = []; selecting = false; note = "Trips merged." } label: { btn(Lf("Merge (%@)", "\(selected.count)"), selected.count > 1 ? Theme.acc : Theme.dim) }.disabled(selected.count < 2)
+            Button { for id in selected { store.edit(id) { $0.fav = !($0.fav ?? false) } }; selected = []; selecting = false } label: { btn("Favorite", Theme.orange) }.disabled(selected.isEmpty)
+            Button { confirmBulk = true } label: { btn("Delete", Theme.bad) }.disabled(selected.isEmpty)
+        }.padding(.horizontal, 16).padding(.bottom, 14).padding(.top, 10).frame(maxWidth: .infinity).background(.ultraThinMaterial)
+    }
+
+    private func daySummary(_ items: [Trip]) -> some View {
+        let km: Double = items.reduce(0.0) { $0 + $1.distanceKm }
+        let secs: Double = items.reduce(0.0) { $0 + $1.durationS }
+        let top: Double = items.map { $0.maxSpeed }.max() ?? 0
+        return VStack(spacing: 6) {
+            HStack {
+                daySt(String(format: "%.1f", Units.dist(km)), Units.distLabel, "DISTANCE"); Spacer()
+                daySt("\(Int(secs / 60))m", "", "DURATION"); Spacer()
+                daySt(String(format: "%.0f", Units.speed(top)), Units.speedLabel, "TOP SPEED")
+            }
+            HStack { Rectangle().fill(Color.white.opacity(0.1)).frame(height: 1); Text(Lf(items.count == 1 ? "%@ trip" : "%@ trips", "\(items.count)")).font(.system(size: 10.5, weight: .semibold)).foregroundColor(Theme.acc).padding(.horizontal, 8).padding(.vertical, 2).background(Theme.acc.opacity(0.15)).clipShape(Capsule()); Rectangle().fill(Color.white.opacity(0.1)).frame(height: 1) }
+        }.padding(.bottom, 4)
+    }
+    private func daySt(_ v: String, _ u: String, _ cap: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 2) { Text(v).font(.system(size: 18, weight: .bold)).foregroundColor(.white); Text(u).font(.system(size: 9.5)).foregroundColor(Theme.dim) }
+            Text(cap.loc).font(.system(size: 9.5, weight: .semibold)).foregroundColor(Theme.dim)
+        }
     }
 
     private func hoursText(_ l: [Trip]) -> String { let h: Double = l.reduce(0.0) { $0 + $1.durationS } / 3600; return String(format: "%.0f h", h) }
@@ -234,7 +300,7 @@ struct TripsView: View {
     private func econText(_ km: Double, _ l: Double) -> String { l > 0 ? Units.econText(km / l) : "--" }
     private func moneyText(_ v: Double) -> String { store.vehicle.currency + String(format: "%.0f", v) }
 
-    private func filtered(_ r: (Date, Date)) -> [Trip] { store.trips.filter { $0.start >= r.0 && $0.start < r.1 }.sorted { $0.start > $1.start } }
+    private func filtered(_ r: (Date, Date), _ q: TripQuery) -> [Trip] { q.apply(store.trips.filter { $0.start >= r.0 && $0.start < r.1 }, search: search, store: store) }
     private func econKm(_ l: [Trip]) -> Double { l.filter { $0.distanceKm > 0.5 && $0.fuelL > 0 }.reduce(0) { $0 + $1.distanceKm } }
     private func econL(_ l: [Trip]) -> Double { l.filter { $0.distanceKm > 0.5 && $0.fuelL > 0 }.reduce(0) { $0 + $1.fuelL } }
 

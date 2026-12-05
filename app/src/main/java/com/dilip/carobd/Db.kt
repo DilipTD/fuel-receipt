@@ -334,6 +334,9 @@ object Db {
         query("SELECT id, vid, start, data FROM trips WHERE id=?", arrayOf(id.toString())) { tripFrom(it) }.firstOrNull()
 
     @Synchronized
+    /** Moves the recorded events of one drive to another (used when drives are merged). */
+    fun reassignEvents(from: Long, to: Long) { db.execSQL("UPDATE events SET trip=? WHERE trip=?", arrayOf<Any>(to, from)) }
+
     fun deleteTrip(id: Long) {
         val a = arrayOf(id.toString())
         db.delete("trips", "id=?", a)

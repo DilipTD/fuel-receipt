@@ -382,6 +382,7 @@ class MainActivity : Activity() {
         }
         if (requestCode == TripTools.REQ_PHOTO) { if (resultCode == RESULT_OK) TripTools(this, ui).photoResult(data?.data); (pages["TripDetail"] as? TripDetailPage)?.onShow(); return }
         if (requestCode == 95) { (pages["TripDetail"] as? TripDetailPage)?.onShow(); return }
+        if (requestCode == TripListTools.REQ_GPX) { if (resultCode == RESULT_OK) (pages["Trips"] as? TripsPage)?.gpxPicked(data?.data); return }
         if (requestCode == FuelPage.REQ_EXPORT) { if (resultCode == RESULT_OK) (pages["Fuel"] as FuelPage).exportPicked(data?.data); return }
         if (requestCode == FuelPage.REQ_IMPORT) { if (resultCode == RESULT_OK) (pages["Fuel"] as FuelPage).importPicked(data?.data); return }
         if (requestCode == DocsPage.REQ_CAM || requestCode == DocsPage.REQ_PICK) {

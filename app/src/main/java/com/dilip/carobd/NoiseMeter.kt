@@ -21,15 +21,15 @@ object TrackKeys {
 object NoiseMeter {
     @Volatile var db: Double? = null
     @Volatile private var at = 0L
-    @Volatile var active = false
+    @Volatile private var on = false
     private var thread: Thread? = null
 
     fun latest(now: Long): Double? = if (now - at < 12_000) db else null
 
     /** Call every second while a trip is recording; starts/stops the sampling thread. */
-    fun setActive(on: Boolean) {
-        active = on
-        if (on && thread?.isAlive != true) {
+    fun setActive(want: Boolean) {
+        on = want
+        if (want && thread?.isAlive != true) {
             if (ObdManager.app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
             thread = Thread { loop() }.apply { isDaemon = true; start() }
         }
@@ -39,7 +39,7 @@ object NoiseMeter {
         val rate = 16000
         val buf = ShortArray(rate / 4)
         val min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
-        while (active) {
+        while (on) {
             try {
                 val r = AudioRecord(MediaRecorder.AudioSource.MIC, rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(min, buf.size * 2))
                 if (r.state == AudioRecord.STATE_INITIALIZED) {

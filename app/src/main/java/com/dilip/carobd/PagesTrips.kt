@@ -32,6 +32,8 @@ object Geo {
         }
     }
 
+    fun endsCached(id: Long) = ends[id]
+
     class Route(val pts: List<Pair<Double, Double>>, val speeds: List<Double>, val tp: List<TrackPoint> = emptyList()) {
         /** Speed limit on every point (grey where none is set), same rule as the driving replay. */
         fun limits(): List<Int?> = tp.map { RoadData.effectiveAt(it.wid, it.lim, it.lat, it.lon)?.takeIf { v -> v > 0 } }
@@ -47,6 +49,12 @@ object Geo {
             if (r != null) { routes[tripId] = r; ends[tripId] = r.pts.first() to r.pts.last() }
             main.post { cb(r) }
         }
+    }
+
+    /** Place name if it is already known (no lookup). */
+    fun cached(ctx: android.content.Context, lat: Double, lon: Double): String? {
+        val key = "%.3f,%.3f".format(Locale.US, lat, lon)
+        return cache[key] ?: ctx.getSharedPreferences("geo_cache", android.content.Context.MODE_PRIVATE).getString(key, null)
     }
 
     fun name(ctx: android.content.Context, lat: Double, lon: Double, cb: (String) -> Unit) {
@@ -74,63 +82,69 @@ object Geo {
 class TripsPage(a: MainActivity) : Page(a) {
     private lateinit var cur: TextView
     private lateinit var hist: LinearLayout
-    private lateinit var sumDist: TextView
-    private lateinit var sumTime: TextView
-    private lateinit var sumN: TextView
-    private lateinit var sumEcon: TextView
-    private lateinit var sumCost: TextView
-    private lateinit var filterTv: TextView
+    private lateinit var chips: LinearLayout
+    private lateinit var noteTv: TextView
+    private lateinit var selBar: LinearLayout
     private var histSig = ""
-    private lateinit var rangeTv: TextView
     private var filter = Prefs.tripFilter
+    private var query = TripQuery.load()
+    private var search = ""
+    private var selecting = false
+    private val selected = LinkedHashSet<Long>()
+    private val tools get() = TripListTools(a, ui)
+
+    private fun circle(txt: String, on: Boolean, click: (View) -> Unit) = ui.tv(txt, 17f, if (on) Ui.ACC else Ui.WHITE, true).apply {
+        gravity = android.view.Gravity.CENTER
+        background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(if (on) Ui.alpha(Ui.ACC, 50) else Color.parseColor("#1AFFFFFF")) }
+        setOnClickListener { click(it) }; ui.pressAnim(this)
+    }
 
     override fun build(): View {
         val c = ui.col()
-        // filter dropdown
-        filterTv = ui.tv("All time ▾", 22f, Ui.WHITE, true).apply {
-            setOnClickListener { v ->
+        // toolbar: select, filter & sort, more
+        c.addView(LinearLayout(a).apply {
+            gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
+            val sz = ui.dp(40)
+            addView(circle("✓", false) { selecting = !selecting; selected.clear(); noteTv.visibility = View.GONE; histSig = ""; refresh() }, LinearLayout.LayoutParams(sz, sz).apply { rightMargin = ui.dp(8) })
+            addView(circle("☰", false) { openFilter() }, LinearLayout.LayoutParams(sz, sz).apply { rightMargin = ui.dp(8) })
+            addView(circle("⋯", false) { v ->
                 val pm = android.widget.PopupMenu(a, v)
-                TripFilter.names.forEachIndexed { i, f -> pm.menu.add(0, i, i, f).apply { isCheckable = true; isChecked = i == filter } }
-                pm.menu.setGroupCheckable(0, true, true)
-                pm.setOnMenuItemClickListener { filter = it.itemId; Prefs.tripFilter = filter; histSig = ""; refresh(); true }
+                pm.menu.add(0, 1, 0, "Merge Trips"); pm.menu.add(0, 2, 1, "Import GPX"); pm.menu.add(0, 3, 2, "Export"); pm.menu.add(0, 4, 3, "Add Trip Manually")
+                pm.setOnMenuItemClickListener {
+                    when (it.itemId) {
+                        1 -> { selecting = true; selected.clear(); note("Select two or more trips, then tap Merge."); histSig = ""; refresh() }
+                        2 -> tools.pickGpx()
+                        3 -> exportAll()
+                        4 -> manualTrip()
+                    }; true
+                }
                 pm.show()
-            }
+            }, LinearLayout.LayoutParams(sz, sz))
+        }, ui.lp(2))
+        // search
+        val se = ui.edit("Search by name, city, date, note, tag...", "").apply {
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun afterTextChanged(s: android.text.Editable?) { search = s.toString(); histSig = ""; refresh() }
+                override fun beforeTextChanged(s: CharSequence?, x: Int, y: Int, z: Int) {}
+                override fun onTextChanged(s: CharSequence?, x: Int, y: Int, z: Int) {}
+            })
         }
-        c.addView(filterTv, ui.lp(4))
-        rangeTv = ui.tv("", 12f, Ui.DIM)
-        c.addView(rangeTv, ui.lp(0))
-        sumDist = ui.tv("0 km", 26f, Ui.WHITE, true)
-        sumTime = ui.tv("0 h", 26f, Ui.WHITE, true)
-        c.addView(ui.row(
-            LinearLayout(a).apply {
-                orientation = LinearLayout.VERTICAL
-                addView(LinearLayout(a).apply {
-                    gravity = android.view.Gravity.CENTER_VERTICAL
-                    addView(ui.iconView(Ic.CAR, Ui.ACC, 18), LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)).apply { rightMargin = ui.dp(6) })
-                    addView(ui.tv("Total distance", 13f, Ui.DIM))
-                }); addView(sumDist)
-            },
-            LinearLayout(a).apply {
-                orientation = LinearLayout.VERTICAL
-                addView(LinearLayout(a).apply {
-                    gravity = android.view.Gravity.CENTER_VERTICAL
-                    addView(ui.iconView(Ic.CLOCK, Ui.ACC, 18), LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)).apply { rightMargin = ui.dp(6) })
-                    addView(ui.tv("Driving time", 13f, Ui.DIM))
-                }); addView(sumTime)
-            }
-        ), ui.lp(10))
-        val (n1, t1) = ui.stat(Ic.ROUTE, "Drives", Ui.CYAN); sumN = t1
-        val (n2, t2) = ui.stat(Ic.LEAF, "Avg economy", Ui.GOOD); sumEcon = t2
-        val (n3, t3) = ui.stat(Ic.FUEL, "Fuel cost", Ui.ORANGE); sumCost = t3
-        c.addView(ui.row(n1, n2, n3), ui.lp(10))
+        c.addView(se, ui.lp(8))
+        chips = LinearLayout(a)
+        c.addView(android.widget.HorizontalScrollView(a).apply { isHorizontalScrollBarEnabled = false; addView(chips) }, ui.lp(8))
+        noteTv = ui.tv("", 12.5f, Ui.ACC).apply { visibility = View.GONE }
+        c.addView(noteTv, ui.lp(6))
+        selBar = LinearLayout(a).apply {
+            visibility = View.GONE
+            addView(ui.btn("Merge") { doMerge() }); addView(ui.btn("Favorite", Ui.ORANGE) { favSel() }); addView(ui.btn("Delete", Ui.BAD) { delSel() })
+        }
+        c.addView(selBar, ui.lp(8))
         cur = ui.card("", 13f).apply { visibility = View.GONE; setOnClickListener { } }
-        c.addView(cur, ui.lp(12))
+        c.addView(cur, ui.lp(8))
         c.addView(ui.row(
             ui.btn("Start", Ui.GOOD) { ObdManager.stopTrip(); ObdManager.startTrip(); histSig = "" },
-            ui.btn("Stop", Ui.BAD) { ObdManager.stopTrip(); histSig = "" },
-            ui.btn("Export", Ui.CARD) { exportAll() }
+            ui.btn("Stop", Ui.BAD) { ObdManager.stopTrip(); histSig = "" }
         ), ui.lp(8))
-        c.addView(ui.tv("Swipe a drive to the left to delete it", 11.5f, Ui.DIM), ui.lp(4))
         hist = ui.vbox()
         c.addView(hist)
         val sv = ui.scroll(c)
@@ -150,6 +164,33 @@ class TripsPage(a: MainActivity) : Page(a) {
             addView(sv, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
             addView(fabs, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, android.view.Gravity.END or android.view.Gravity.BOTTOM).apply { rightMargin = ui.dp(18); bottomMargin = ui.dp(104) })
         }
+    }
+
+    private fun note(s: String) { noteTv.text = s; noteTv.visibility = View.VISIBLE }
+
+    private fun openFilter() {
+        val allTags = Db.trips(ObdManager.vehicle.id, 0, 2000).flatMap { it.tags.split(',') }.map { it.trim() }.filter { it.isNotEmpty() }.distinct().sorted()
+        tools.filterDialog(query, filter, { filter = it; Prefs.tripFilter = it }, allTags) { histSig = ""; refresh() }
+    }
+
+    /** Called from MainActivity with the chosen GPX file. */
+    fun gpxPicked(uri: android.net.Uri?) {
+        note(if (tools.importGpx(uri)) "GPX imported as a new trip." else "That file has no usable route.")
+        histSig = ""; refresh()
+    }
+
+    private fun doMerge() {
+        if (selected.size < 2) { ui.toast("Select two or more trips"); return }
+        AlertDialog.Builder(a).setTitle("Merge ${selected.size} trips?").setMessage("They become one drive with the routes joined. The originals are removed.")
+            .setPositiveButton("Merge") { _, _ -> tools.merge(selected.toSet()); selected.clear(); selecting = false; note("Trips merged."); histSig = ""; refresh() }
+            .setNegativeButton("Cancel", null).show()
+    }
+    private fun favSel() { for (id in selected) Db.trip(id)?.let { it.fav = !it.fav; Db.updateTrip(it) }; selected.clear(); selecting = false; histSig = ""; refresh() }
+    private fun delSel() {
+        if (selected.isEmpty()) return
+        AlertDialog.Builder(a).setTitle("Delete ${selected.size} trips?").setMessage("They will be removed with their routes.")
+            .setPositiveButton("Delete") { _, _ -> for (id in selected) Db.deleteTrip(id); selected.clear(); selecting = false; TripMetrics.clear(); histSig = ""; refresh() }
+            .setNegativeButton("Cancel", null).show()
     }
 
     private fun manualTrip() {
@@ -190,6 +231,13 @@ class TripsPage(a: MainActivity) : Page(a) {
         } to t
     }
 
+    private fun chip(ic: String, text: String) = ui.tv("$ic  $text", 11.5f, Ui.ACC, true).apply {
+        background = ui.rounded(Ui.alpha(Ui.ACC, 40), 8); setPadding(ui.dp(9), ui.dp(5), ui.dp(9), ui.dp(5))
+        layoutParams = LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { rightMargin = ui.dp(8) }
+    }
+
+    private fun daySt(v: String, cap: String) = ui.vbox().apply { addView(ui.tv(v, 18f, Ui.WHITE, true)); addView(ui.tv(cap, 9.5f, Ui.DIM, true)) }
+
     override fun refresh() {
         val m = ObdManager
         val t = m.engine.current
@@ -198,79 +246,82 @@ class TripsPage(a: MainActivity) : Page(a) {
             cur.text = "● Recording   ${ui.dist(t.distanceKm, 2)} · ${ui.hms(t.durationS)} · ${ui.econ(t.kmpl)}\n" +
                     "${ui.vol(t.fuel, 2)} · ${ui.money(t.cost)} · max ${ui.spd(t.maxSpeed, 0)} · score ${t.score}"
         }
-        val (since, until) = TripFilter.range(filter, m.vehicle.id)
-        val trips = Db.trips(m.vehicle.id, since, 2000).filter { it.start < until }
-        val s = filter.toString() + ":" + trips.size + ":" + (trips.firstOrNull()?.id ?: 0)
+        selBar.visibility = if (selecting) View.VISIBLE else View.GONE
+        val vid = if (query.vehicle != 0L) query.vehicle else m.vehicle.id
+        val (since, until) = TripFilter.range(filter, vid)
+        val base = Db.trips(vid, since, 2000).filter { it.start < until }
+        val trips = query.apply(a, base, search)
+        val s = filter.toString() + ":" + base.size + ":" + (base.firstOrNull()?.id ?: 0) + ":" + search + ":" + selecting + ":" + selected.size + ":" + query.sort + query.activeCount + ":" + vid + ":" + (base.firstOrNull()?.name ?: "") + base.count { it.fav } + trips.size
         if (s == histSig) return
         histSig = s
-        filterTv.text = TripFilter.names[filter.coerceIn(0, TripFilter.names.size - 1)] + " ▾"
-        rangeTv.text = TripFilter.describe(filter, since, until, trips.size)
-        sumDist.text = "%,.0f km".format(trips.sumOf { it.distanceKm })
-        sumTime.text = "%,.0f h".format(trips.sumOf { it.durationS } / 3600.0)
-        sumN.text = trips.size.toString()
-        val ec = trips.filter { it.distanceKm > 0.5 && it.fuel > 0 }
-        sumEcon.text = if (ec.isEmpty()) "--" else ui.econ(ec.sumOf { it.distanceKm } / ec.sumOf { it.fuel })
-        sumCost.text = ui.money(trips.sumOf { it.cost })
-        val perDay = trips.groupBy { ui.date(it.start, "EEE/MMM/dd") }
+        chips.removeAllViews()
+        chips.addView(chip("↕", TripQuery.SORTS[query.sort])); chips.addView(chip("◷", TripFilter.names[filter.coerceIn(0, TripFilter.names.size - 1)]))
+        if (query.favOnly) chips.addView(chip("★", "Favorites"))
+        if (query.tags.isNotEmpty()) chips.addView(chip("#", query.tags.joinToString(" ")))
+        if (query.moreCount > 0) chips.addView(chip("⚙", "More filters"))
         hist.removeAllViews()
         if (trips.isEmpty()) {
-            hist.addView(ui.iconCard(Ic.ROUTE, Ui.ACC, if (filter == 0) "No drives yet" else "No drives in this period", if (filter == 0) "Trips are saved automatically" else "Choose another period above"), ui.lp(14)); return
+            hist.addView(ui.iconCard(Ic.ROUTE, Ui.ACC, if (base.isEmpty()) "No drives yet" else "No trips match", if (base.isEmpty()) "Trips are saved automatically" else "Change the search, period or filters"), ui.lp(14)); return
         }
+        val perDay = trips.groupBy { ui.date(it.start, "EEE/MMM/dd") }
         var day = ""
         for (tr in trips) {
             val d = ui.date(tr.start, "EEE/MMM/dd")
             if (d != day) {
                 day = d
                 val g = perDay[d].orEmpty()
-                hist.addView(LinearLayout(a).apply {
-                    gravity = android.view.Gravity.BOTTOM
-                    addView(ui.tv(d, 20f, Ui.WHITE, true), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-                    addView(ui.tv("${g.size} drive${if (g.size == 1) "" else "s"} · ${ui.dist(g.sumOf { it.distanceKm }, 1)}", 12.5f, Ui.DIM))
-                }, ui.lp(18))
+                hist.addView(ui.tv(d, 20f, Ui.WHITE, true), ui.lp(16))
+                hist.addView(ui.row(daySt("%.1f %s".format(Units.km(g.sumOf { it.distanceKm }), Units.distLabel), "DISTANCE"), daySt("${(g.sumOf { it.durationS } / 60).toInt()}m", "DURATION"), daySt("%.0f %s".format(Units.spd(g.maxOf { it.maxSpeed }), Units.spdLabel), "TOP SPEED")), ui.lp(6))
+                hist.addView(ui.tv("${g.size} trip${if (g.size == 1) "" else "s"}", 10.5f, Ui.ACC, true).apply { gravity = android.view.Gravity.CENTER }, ui.lp(6))
             }
-            val (tg, tc) = tag(tr.score)
-            val (startRow, startTv) = flagRow(Ic.FLAG, Ui.ACC, "…")
-            val (endRow, endTv) = flagRow(Ic.FLAG, Ui.BAD, "…")
-            for ((row, tv, odo) in listOf(Triple(startRow, startTv, tr.odoStart), Triple(endRow, endTv, tr.odoStart + tr.distanceKm))) {
-                tv.maxLines = 1; tv.ellipsize = android.text.TextUtils.TruncateAt.END
-                row.addView(ui.tv(if (tr.odoStart > 0) ui.dist(odo, 0) else "–", 13.5f, Ui.GOOD, true).apply { setPadding(ui.dp(8), 0, 0, 0) })
+            val startTv = ui.tv("…", 12.5f, Ui.DIM).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+            val endTv = ui.tv("…", 12.5f, Ui.DIM).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+            fun place(col: Int, tv: TextView) = LinearLayout(a).apply {
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                addView(View(a).apply { background = ui.rounded(col, 20) }, LinearLayout.LayoutParams(ui.dp(7), ui.dp(7)).apply { rightMargin = ui.dp(8) })
+                addView(tv, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             }
-            val mins = (tr.durationS / 60).toInt()
+            fun stat(v: String, cap: String) = ui.vbox().apply { addView(ui.tv(v, 20f, Ui.WHITE, true)); addView(ui.tv(cap, 9.5f, Ui.DIM, true)) }
+            fun glass(txt: String, click: () -> Unit) = ui.tv(txt, 15f, Ui.WHITE, true).apply {
+                gravity = android.view.Gravity.CENTER
+                background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(Color.parseColor("#99222B36")) }
+                setOnClickListener { click() }
+            }
+            val mapV = TileMapView(a, true).apply {
+                lazyLoader = { mv -> Geo.route(tr.id) { r -> if (r != null) { mv.setRoute(r.pts, r.speeds); mv.setLimits(r.limits()) } else mv.post { mv.visibility = View.GONE } } }
+            }
+            val sel = tr.id in selected
+            val mapFrame = FrameLayout(a).apply {
+                addView(mapV, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+                addView(ui.tv("◷ " + ui.date(tr.start, "h:mm a") + " - " + ui.date(if (tr.end > 0) tr.end else tr.start, "h:mm a"), 11.5f, Ui.WHITE, true).apply {
+                    background = ui.rounded(Color.parseColor("#99222B36"), 14); setPadding(ui.dp(9), ui.dp(5), ui.dp(9), ui.dp(5))
+                }, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, android.view.Gravity.TOP or android.view.Gravity.START).apply { topMargin = ui.dp(8); leftMargin = ui.dp(8) })
+                if (!selecting) {
+                    addView(LinearLayout(a).apply {
+                        addView(glass("⇪") { shareGpx(tr) }, LinearLayout.LayoutParams(ui.dp(34), ui.dp(34)).apply { rightMargin = ui.dp(8) })
+                        addView(glass("▶") { a.selectedTripId = tr.id; a.show("TripReplay") }, LinearLayout.LayoutParams(ui.dp(34), ui.dp(34)))
+                    }, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, android.view.Gravity.BOTTOM or android.view.Gravity.END).apply { bottomMargin = ui.dp(8); rightMargin = ui.dp(8) })
+                } else {
+                    addView(ui.tv(if (sel) "●" else "○", 24f, if (sel) Ui.ACC else Ui.WHITE, true), FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, android.view.Gravity.TOP or android.view.Gravity.END).apply { topMargin = ui.dp(6); rightMargin = ui.dp(10) })
+                }
+            }
             val card = LinearLayout(a).apply {
                 orientation = LinearLayout.VERTICAL
                 background = ui.rounded(Ui.CARD, 20)
-                setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(14))
-                addView(TileMapView(a, true).apply {
-                    lazyLoader = { mv -> Geo.route(tr.id) { r -> if (r != null) { mv.setRoute(r.pts, r.speeds); mv.setLimits(r.limits()) } else mv.post { mv.visibility = View.GONE } } }
-                }, LinearLayout.LayoutParams(Ui.MATCH, ui.dp(130)).apply { bottomMargin = ui.dp(10) })
-                addView(LinearLayout(a).apply {
-                    gravity = android.view.Gravity.BOTTOM
-                    addView(ui.tv("%.2f".format(tr.distanceKm), 30f, Ui.ACC, true))
-                    addView(ui.tv(" " + Units.distLabel, 20f, Ui.DIM, true), LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { bottomMargin = ui.dp(2) })
-                    addView(View(a), LinearLayout.LayoutParams(0, 1, 1f))
-                    addView(ui.tv(ui.econ(tr.kmpl) + " · " + ui.money(tr.cost), 12.5f, Ui.DIM))
-                })
-                addView(LinearLayout(a).apply {
-                    gravity = android.view.Gravity.CENTER_VERTICAL
-                    addView(ui.iconView(Ic.CLOCK, Ui.DIM, 18), LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)).apply { rightMargin = ui.dp(10) })
-                    addView(ui.tv("${ui.date(tr.start, "HH:mm")} ~ ${ui.date(if (tr.end > 0) tr.end else tr.start, "HH:mm")} (${mins}min)", 14.5f, Ui.WHITE))
-                }, ui.lp(8))
-                addView(startRow, ui.lp(8)); addView(endRow, ui.lp(8))
-                addView(LinearLayout(a).apply {
-                    gravity = android.view.Gravity.CENTER_VERTICAL
-                    addView(ui.iconView(Ic.FLAG, tc, 18), LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)).apply { rightMargin = ui.dp(10) })
-                    addView(ui.tv(tg, 14.5f, tc, true))
-                    addView(View(a), LinearLayout.LayoutParams(0, 1, 1f))
-                    addView(ui.tv("${tr.score}", 14f, tc, true).apply {
-                        gravity = android.view.Gravity.CENTER
-                        background = ui.rounded(Ui.alpha(tc, 40), 12); setPadding(ui.dp(10), ui.dp(2), ui.dp(10), ui.dp(2))
-                    })
-                }, ui.lp(8))
-                setOnClickListener { a.selectedTripId = tr.id; a.show("TripDetail") }
+                setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14))
+                addView(mapFrame, LinearLayout.LayoutParams(Ui.MATCH, ui.dp(130)).apply { bottomMargin = ui.dp(10) })
+                addView(ui.tv((if (tr.fav) "★ " else "") + (if (tr.name.isNotBlank()) tr.name else "Trip " + ui.date(tr.start, "dd MMM yy HH:mm")), 16f, Ui.WHITE, true).apply { maxLines = 1 })
+                addView(place(Ui.GOOD, startTv), ui.lp(6)); addView(place(Ui.BAD, endTv), ui.lp(4))
+                addView(ui.row(stat("%.1f %s".format(Units.km(tr.distanceKm), Units.distLabel), "DISTANCE"), stat("${(tr.durationS / 60).toInt()}m", "DURATION"), stat("%.0f %s".format(Units.spd(tr.maxSpeed), Units.spdLabel), "MAX")), ui.lp(8))
+                setOnClickListener {
+                    if (selecting) { if (!selected.add(tr.id)) selected.remove(tr.id); histSig = ""; refresh() }
+                    else { a.selectedTripId = tr.id; a.show("TripDetail") }
+                }
             }
             ui.pressAnim(card)
-            hist.addView(ui.swipeDelete(card, "Delete this drive?", "${ui.date(tr.start, "EEE dd MMM, HH:mm")} · ${"%.1f".format(tr.distanceKm)} km will be removed with its route.") {
-                Db.deleteTrip(tr.id); histSig = ""; refresh()
+            if (selecting) hist.addView(card, ui.lp(8))
+            else hist.addView(ui.swipeDelete(card, "Delete this drive?", "${ui.date(tr.start, "EEE dd MMM, HH:mm")} · ${"%.1f".format(tr.distanceKm)} km will be removed with its route.") {
+                Db.deleteTrip(tr.id); TripMetrics.clear(); histSig = ""; refresh()
             }, ui.lp(8))
             Geo.endpoints(tr.id) { ep ->
                 if (ep == null) { startTv.text = "No GPS"; endTv.text = "No GPS"; return@endpoints }
@@ -278,6 +329,16 @@ class TripsPage(a: MainActivity) : Page(a) {
                 Geo.name(a, ep.second.first, ep.second.second) { endTv.text = it }
             }
         }
+    }
+
+    private fun shareGpx(t: Trip) {
+        val g = Db.track(t.id).filter { it.lat != null && it.lon != null }
+        if (g.size < 2) { ui.toast("No GPS route to share"); return }
+        val s = g.first(); val e = g.last()
+        val txt = "Drive ${ui.date(t.start, "EEE dd MMM yyyy")}\n${ui.date(t.start, "HH:mm")} → ${ui.date(if (t.end > 0) t.end else t.start, "HH:mm")} · " +
+                "${ui.dist(t.distanceKm, 2)} · ${(t.durationS / 60).toInt()} min\n" +
+                "https://www.google.com/maps/dir/?api=1&origin=${s.lat},${s.lon}&destination=${e.lat},${e.lon}\n— ${AppInfo.NAME}"
+        a.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, txt), "Share drive"))
     }
 
     private fun exportAll() {
