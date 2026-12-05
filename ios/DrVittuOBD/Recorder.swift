@@ -257,6 +257,7 @@ final class Recorder: ObservableObject {
         t.fuelPrice = store.vehicle.fuelPrice; t.co2PerUnit = store.vehicle.co2PerUnit
         t.score = t.countersScore
         store.add(trip: t, track: points)
+        AutoExport.run(t, points, store)
     }
 
     private var obdSpeed: Double? {

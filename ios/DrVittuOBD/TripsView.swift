@@ -6,6 +6,7 @@
 // ═══════════════════════════════════════════════════════════
 
 import SwiftUI
+import UniformTypeIdentifiers
 import MapKit
 import Charts
 import CoreLocation

@@ -144,6 +144,10 @@ object Prefs {
         set(v) = putB("autoDtc", v)
     var tripNotify: Boolean get() = b("tripNotify", true)
         set(v) = putB("tripNotify", v)
+    var autoExport: Boolean get() = b("autoExport", false)
+        set(v) = putB("autoExport", v)
+    var autoExportFmt: String get() = sp.getString("autoExportFmt", "csv,gpx") ?: "csv,gpx"
+        set(v) { sp.edit().putString("autoExportFmt", v).apply() }
 
     // v3 – alerts
     var alertNotify: Boolean get() = b("alertNotify", true)

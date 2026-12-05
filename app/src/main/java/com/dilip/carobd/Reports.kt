@@ -121,14 +121,14 @@ class PdfBuilder(private val title: String, private val sub: String) {
     }
 
     /** Writes the report as PDF, Excel or both, depending on the format chosen on the Reports page. Returns the saved path(s). */
-    fun save(ctx: Context, name: String, xHeaders: List<String>? = null, xRows: List<List<String>>? = null): String? {
+    fun save(ctx: Context, name: String, xHeaders: List<String>? = null, xRows: List<List<String>>? = null, only: String? = null): String? {
         val base = name.removeSuffix(".pdf")
         val out = ArrayList<String>()
-        if (ReportFmt.xlsx()) {
+        if (only != "pdf" && ReportFmt.xlsx()) {
             val xo = if (xHeaders != null && xRows != null) listOf(Op(3, headers = xHeaders, rows = xRows)) else ops
             ReportFmt.writeXlsx(ctx, "$base.xlsx", title, sub, xo)?.let { out += it }
         }
-        if (ReportFmt.pdf()) savePdf(ctx, name)?.let { out += it } else try { doc?.close() } catch (_: Exception) {}
+        if (only == "pdf" || ReportFmt.pdf()) savePdf(ctx, name)?.let { out += it } else try { doc?.close() } catch (_: Exception) {}
         return if (out.isEmpty()) null else out.joinToString("  +  ")
     }
 

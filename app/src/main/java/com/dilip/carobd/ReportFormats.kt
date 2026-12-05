@@ -42,7 +42,7 @@ object ReportFmt {
     }
 
     /** Saves a table (first row = headers) in the chosen format(s). Wide tables are split over several PDF tables. */
-    fun exportTable(ctx: Context, base: String, title: String, sub: String, headers: List<String>, rows: List<List<String>>): String? {
+    fun exportTable(ctx: Context, base: String, title: String, sub: String, headers: List<String>, rows: List<List<String>>, only: String? = null): String? {
         val b = PdfBuilder(title, sub)
         b.text("${rows.size} row${if (rows.size == 1) "" else "s"}")
         if (headers.size <= 7) b.table(headers, rows)
@@ -56,7 +56,7 @@ object ReportFmt {
                 from = to
             }
         }
-        return b.save(ctx, "$base.pdf", headers, rows)
+        return b.save(ctx, "$base.pdf", headers, rows, only)
     }
 
     fun exportCsvText(ctx: Context, base: String, title: String, sub: String, csv: String): String? {

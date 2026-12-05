@@ -56,6 +56,7 @@ struct MoreView: View {
                     ("gearshape.fill", "Settings", Theme.violet, AnyView(SettingsView())),
                     ("steeringwheel", "Driving", Theme.cyan, AnyView(DrivingSettingsView())),
                     ("externaldrive.badge.checkmark", "Backup", Theme.violet, AnyView(BackupView())),
+                    ("square.and.arrow.up.fill", "Export Data", Theme.cyan, AnyView(ExportDataView())),
                     ("lock.shield.fill", "Permissions", Theme.orange, AnyView(PermissionsView())),
                     ("questionmark.circle.fill", "Help", Theme.warn, AnyView(HelpView())),
                     ("hand.raised.fill", "Privacy & legal", Theme.good, AnyView(LegalView())),
