@@ -121,9 +121,9 @@ class IconDrawable(private val ic: Ic, color: Int, private val sizePx: Int) : Dr
                 poly(12.5f, 9f, 9.5f, 12.5f, 13.5f, 12.5f, 11f, 16f)
             }
             Ic.TIMER -> { circ(12f, 13.5f, 7.5f); ln(10f, 2.5f, 14f, 2.5f); ln(12f, 13.5f, 12f, 9f); ln(18.2f, 7.8f, 19.6f, 6.4f) }
-            Ic.CAR -> {
-                poly(3f, 16f, 3f, 12f, 6f, 8f, 15f, 8f, 19f, 12f, 21f, 13f, 21f, 16f, close = true)
-                poly(7.5f, 12f, 9f, 9.5f, 14f, 9.5f, 16.5f, 12f, close = true)
+            Ic.CAR -> {   // compact SUV side view
+                poly(2.5f, 16f, 2.5f, 12.5f, 5.5f, 10.5f, 8f, 7.5f, 15f, 7.5f, 18.5f, 10.5f, 21.5f, 12f, 21.5f, 16f, close = true)
+                poly(8.5f, 10.5f, 9.5f, 8.8f, 14.2f, 8.8f, 16.5f, 10.5f, close = true)
                 circ(7.5f, 16.5f, 2.2f); circ(16.5f, 16.5f, 2.2f)
             }
             Ic.GEAR -> {

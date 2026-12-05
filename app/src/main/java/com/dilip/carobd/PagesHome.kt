@@ -16,7 +16,7 @@ import java.util.Calendar
 @SuppressLint("SetTextI18n")
 class HomePage(a: MainActivity) : Page(a) {
     private lateinit var box: LinearLayout
-    private var statusTv: TextView? = null
+    private var heroView: CarHeroView? = null
     private var gen = 0
     private var carView: SmartCarView? = null
     private var roadTv: TextView? = null
@@ -41,10 +41,19 @@ class HomePage(a: MainActivity) : Page(a) {
         fuelTv?.text = ui.f(m.values[0x2F], 0, " %")
         rangeTv?.text = ui.dist(m.rangeKm(), 0)
         battTv?.text = if (conn) ui.f(m.batteryV, 1, " V") else "--"
-        statusTv?.text = when (m.state) {
-            ObdManager.State.CONNECTED -> "Connected · ${m.deviceName}" + if (m.engineOn) " · ${ui.f(m.batteryV, 1, " V")}" else " · ignition off"
-            ObdManager.State.CONNECTING -> m.status
-            else -> "Offline · tap to open gauges"
+        heroView?.let { hv ->
+            val vh = m.vehicle
+            hv.title = vh.name
+            hv.subtitle = when (m.state) {
+                ObdManager.State.CONNECTED -> if (m.engineOn) "Connected · ${m.deviceName}" else "Connected · ignition on, engine off"
+                ObdManager.State.CONNECTING -> m.status
+                else -> "Offline · tap to connect to the adapter"
+            }
+            hv.state = when (m.state) { ObdManager.State.CONNECTED -> if (m.engineOn) 2 else 3; ObdManager.State.CONNECTING -> 1; else -> 0 }
+            hv.speed = m.values[0x0D] ?: 0.0
+            hv.linkIc = if (conn) Ic.BOLT else Ic.BLUETOOTH
+            hv.chips = listOf(Ic.GAUGE to ui.dist(vh.odoKm, 0), Ic.FUEL to vh.fuel)
+            hv.invalidate()
         }
     }
 
@@ -61,24 +70,13 @@ class HomePage(a: MainActivity) : Page(a) {
         val v = m.vehicle
         val now = System.currentTimeMillis()
 
-        // greeting + vehicle header
+        // greeting + vehicle hero card (same as the iPhone app)
         val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         box.addView(ui.tv(when { h < 12 -> "Good morning"; h < 17 -> "Good afternoon"; else -> "Good evening" } + " · " +
                 ui.date(now, "EEE, dd MMM"), 13f, Ui.DIM), ui.lp(0))
-        statusTv = ui.tv("", 12f, Ui.DIM)
-        box.addView(LinearLayout(a).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            background = ui.rounded(Ui.CARD, 20); setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14))
-            addView(ui.badge(Ic.CAR, Ui.ACC, 48), LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)).apply { rightMargin = ui.dp(12) })
-            addView(ui.vbox().apply {
-                addView(ui.tv(v.name, 17f, Ui.WHITE, true))
-                addView(statusTv)
-                addView(ui.tv(ui.dist(v.odoKm, 0) + " · " + v.fuel, 12f, Ui.DIM))
-            }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-            addView(roundBtn(Ic.GAUGE) { a.show("Dash") }, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)))
-            setOnClickListener { a.show("Dash") }
-            ui.pressAnim(this)
-        }, ui.lp(6))
+        val hv = CarHeroView(a).apply { setOnClickListener { a.show("Connect") } }
+        heroView = hv
+        box.addView(hv, ui.lp(10))
         refresh()
 
         // AI status with animated car

@@ -17,7 +17,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Illustrated car with a live link status:
+ * Illustrated compact SUV with a live link status:
  *  state 0 = offline (grey car), 1 = connecting (amber, radio waves), 2 = connected (blue, lights on,
  *  wheels turn with speed), 3 = connected but ignition off (teal, dim).
  */
@@ -125,12 +125,13 @@ class CarHeroView(ctx: Context, private val compact: Boolean = false) : View(ctx
         val dark = Color.argb(255, 12, 15, 19)
 
         // body silhouette
+        // compact SUV: short raked bonnet, upright cabin, gently sloping roof and tailgate
         path.reset()
-        path.moveTo(3f, 31f); path.lineTo(3f, 23.5f)
-        path.cubicTo(3f, 20f, 5f, 18.2f, 9f, 17.6f); path.lineTo(22f, 16f)
-        path.cubicTo(27f, 10.5f, 31f, 7.2f, 37f, 6.5f); path.lineTo(60f, 6.5f)
-        path.cubicTo(66f, 6.9f, 71f, 12f, 76f, 16.2f); path.lineTo(90f, 18.6f)
-        path.cubicTo(95f, 19.6f, 97.6f, 21.3f, 97.6f, 25f); path.lineTo(97.6f, 31f); path.close()
+        path.moveTo(3f, 31f); path.lineTo(3f, 21f)
+        path.cubicTo(3f, 18f, 4f, 16f, 6f, 15f); path.lineTo(16f, 8.2f)
+        path.cubicTo(20f, 6.6f, 24f, 5.6f, 28f, 5.6f); path.lineTo(62f, 5.4f)
+        path.cubicTo(70f, 5.6f, 76f, 10f, 80f, 14.4f); path.lineTo(90f, 17.2f)
+        path.cubicTo(94.5f, 18f, 97.6f, 19.6f, 97.6f, 22.5f); path.lineTo(97.6f, 31f); path.close()
         body.shader = LinearGradient(0f, 6f, 0f, 31f, intArrayOf(blend(c1, Color.WHITE, 0.25f), c1, mid, c2),
             floatArrayOf(0f, 0.25f, 0.62f, 1f), Shader.TileMode.CLAMP)
         c.drawPath(path, body)
@@ -152,52 +153,44 @@ class CarHeroView(ctx: Context, private val compact: Boolean = false) : View(ctx
         glass.shader = LinearGradient(0f, 7.8f, 0f, 16f, Color.parseColor("#E3F6FF"), Color.parseColor("#2F5D86"), Shader.TileMode.CLAMP)
         glass.alpha = if (state == 0) 120 else 235
         path.reset()
-        path.moveTo(25f, 15.6f); path.cubicTo(29f, 11f, 32f, 8.6f, 37.4f, 7.9f); path.lineTo(47.4f, 7.9f); path.lineTo(47.4f, 15.6f); path.close()
+        path.moveTo(14.5f, 15.6f); path.lineTo(19.6f, 9.4f); path.lineTo(22f, 8.4f); path.lineTo(45.6f, 8.4f); path.lineTo(45.6f, 15.6f); path.close()
         c.drawPath(path, glass)
         path.reset()
-        path.moveTo(50.4f, 7.9f); path.lineTo(60f, 7.9f); path.cubicTo(65f, 8.3f, 68.6f, 12.3f, 72.2f, 15.6f); path.lineTo(50.4f, 15.6f); path.close()
+        path.moveTo(49.2f, 8.4f); path.lineTo(63f, 8.4f); path.cubicTo(69f, 8.8f, 74f, 12f, 77.5f, 15.6f); path.lineTo(49.2f, 15.6f); path.close()
         c.drawPath(path, glass)
         glass.shader = null
-        // sky reflection streak on glass
         line.color = Color.argb(70, 255, 255, 255); line.strokeWidth = 0.9f
-        c.drawLine(52f, 14.5f, 59f, 8.8f, line); c.drawLine(31f, 14.5f, 36f, 9.2f, line)
-        // B pillar, roof rail, beltline chrome
-        fill.color = dark; rect.set(47.4f, 7.2f, 50.4f, 16f); c.drawRect(rect, fill)
-        line.color = Color.argb(200, 190, 200, 210); line.strokeWidth = 0.7f
-        c.drawLine(36f, 6.6f, 60f, 6.6f, line)
-        line.color = Color.argb(170, 215, 225, 235); line.strokeWidth = 0.55f
-        c.drawLine(24f, 16.2f, 74f, 16.5f, line)
-        // door cuts, handles, mirror, fuel flap
-        line.color = Color.argb(150, 0, 0, 0); line.strokeWidth = 0.45f
-        c.drawLine(28f, 16.4f, 29f, 27.4f, line); c.drawLine(49f, 16f, 49f, 27.5f, line); c.drawLine(73f, 16.8f, 72f, 27.4f, line)
-        line.color = Color.argb(230, 235, 240, 245); line.strokeWidth = 0.9f
-        c.drawLine(41f, 19.3f, 45f, 19.3f, line); c.drawLine(62f, 19.4f, 66f, 19.5f, line)
-        fill.color = blend(c1, dark, 0.3f); path.reset()
-        path.moveTo(70.5f, 15.2f); path.lineTo(75.5f, 15.8f); path.lineTo(75f, 17.6f); path.lineTo(70.8f, 17.2f); path.close(); c.drawPath(path, fill)
-        // side character crease
-        line.color = Color.argb(90, 255, 255, 255); line.strokeWidth = 0.5f
-        c.drawLine(8f, 22.8f, 92f, 22.2f, line)
-        line.color = Color.argb(110, 0, 0, 0); line.strokeWidth = 0.5f
-        c.drawLine(8f, 24.4f, 92f, 24f, line)
+        c.drawLine(52f, 14.8f, 60f, 9.2f, line); c.drawLine(27f, 14.8f, 33f, 9.2f, line)
+        // B pillar, dark roof band, roof rail, beltline
+        fill.color = dark; rect.set(45.6f, 7.4f, 49.2f, 16f); c.drawRect(rect, fill)
+        line.color = dark; line.strokeWidth = 1.5f; c.drawLine(17f, 6.6f, 66f, 6.0f, line)
+        line.color = Color.argb(242, 190, 200, 210); line.strokeWidth = 0.9f; c.drawLine(22f, 4.6f, 62f, 4.4f, line)
+        line.color = Color.argb(140, 215, 225, 235); line.strokeWidth = 0.5f; c.drawLine(10f, 16.4f, 79f, 16.4f, line)
+        // door cuts, handles
+        line.color = Color.argb(165, 0, 0, 0); line.strokeWidth = 0.5f
+        c.drawLine(24f, 16f, 24f, 27.4f, line); c.drawLine(47.4f, 16f, 47.4f, 27.5f, line); c.drawLine(72.5f, 16.8f, 72.5f, 27.4f, line)
+        line.color = Color.argb(237, 237, 237, 237); line.strokeWidth = 0.9f
+        c.drawLine(37f, 19.4f, 42f, 19.4f, line); c.drawLine(60f, 19.6f, 65f, 19.6f, line)
+        // side character line
+        line.color = Color.argb(82, 255, 255, 255); line.strokeWidth = 0.5f; c.drawLine(8f, 22.4f, 91f, 20.6f, line)
+        line.color = Color.argb(110, 0, 0, 0); c.drawLine(8f, 24f, 91f, 22.2f, line)
 
-        // headlight cluster with DRL, fog lamp, grille hint
+        // split headlamp: slim daytime strip above, lamp below, skid plate
         val on = state == 2
-        path.reset(); path.moveTo(88.5f, 19.4f); path.lineTo(96.6f, 21.4f); path.lineTo(96.8f, 24.2f); path.lineTo(89f, 22.6f); path.close()
+        path.reset(); path.moveTo(90.6f, 18.4f); path.lineTo(96.8f, 19.8f); path.lineTo(96.8f, 21.8f); path.lineTo(91.4f, 20.6f); path.close()
         fill.color = if (on) Color.parseColor("#FFF9C4") else Color.parseColor("#B8C4CC"); c.drawPath(path, fill)
-        line.color = if (on) Color.WHITE else Color.parseColor("#7C8B96"); line.strokeWidth = 0.6f
-        c.drawLine(89.5f, 23.4f, 96.7f, 25f, line)
-        fill.color = Color.parseColor("#11161B"); rect.set(94f, 26.3f, 97.4f, 28f); c.drawRoundRect(rect, 0.8f, 0.8f, fill)
-        fill.color = if (on) Color.parseColor("#FFE082") else Color.parseColor("#55616B"); c.drawCircle(95.6f, 27.2f, 0.7f, fill)
-        // tail lamp LED bar
-        path.reset(); path.moveTo(3f, 19.8f); path.lineTo(7.2f, 19.1f); path.lineTo(7.4f, 22.8f); path.lineTo(3f, 23.6f); path.close()
+        fill.color = if (on) Color.parseColor("#FFE082") else Color.parseColor("#55616B"); rect.set(93.4f, 23.6f, 97.4f, 25.6f); c.drawRoundRect(rect, 0.8f, 0.8f, fill)
+        fill.color = Color.parseColor("#4A5560"); rect.set(91.5f, 27.6f, 97.6f, 30.2f); c.drawRoundRect(rect, 0.8f, 0.8f, fill)
+        // tail light
+        path.reset(); path.moveTo(3.1f, 17.8f); path.lineTo(5.2f, 15.8f); path.lineTo(6.6f, 17.6f); path.lineTo(3.2f, 21.4f); path.close()
         fill.color = if (on) Color.parseColor("#FF3030") else Color.parseColor("#7A3C3C"); c.drawPath(path, fill)
-        // rear bumper reflector + exhaust-less lower trim
-        fill.color = Color.parseColor("#8E2B2B"); rect.set(3.4f, 28.4f, 7.5f, 29.4f); c.drawRect(rect, fill)
 
         // wheels with arches, tyres, dual-spoke alloys, brake discs
         val ang = if (state == 2) ((t * speed * 9.0) % 360.0).toFloat() else 0f
         for (wx in listOf(22f, 77f)) {
-            fill.color = Color.parseColor("#06080A"); c.drawCircle(wx, 29f, 9.4f, fill)            // arch
+            fill.color = Color.parseColor("#07090B"); c.drawCircle(wx, 29f, 11.2f, fill)           // wheel arch
+            line.color = Color.parseColor("#2A3037"); line.strokeWidth = 0.8f; line.style = Paint.Style.STROKE; c.drawCircle(wx, 29f, 11.2f, line)
+            fill.color = Color.parseColor("#06080A"); c.drawCircle(wx, 29f, 9.4f, fill)
             fill.color = Color.parseColor("#14181C"); c.drawCircle(wx, 29f, 8.0f, fill)            // tyre
             line.color = Color.parseColor("#2A3037"); line.strokeWidth = 0.7f
             line.style = Paint.Style.STROKE; c.drawCircle(wx, 29f, 7.2f, line)                      // sidewall ring
