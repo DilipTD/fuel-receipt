@@ -33,6 +33,7 @@ struct LBase: Codable { var n = 0; var mean = 0.0; var m2 = 0.0; var sd: Double 
 @MainActor
 enum SpecEngine {
     nonisolated static let BATT = -1
+    nonisolated static let SOOT = -2
     static let BASE_READY = 150
     static let rpmLimitPetrol = 6000.0, rpmLimitDiesel = 4500.0
 
@@ -99,6 +100,8 @@ enum SpecEngine {
             if !c.running { return nil }
             return c.idle ? LSpec(lo: 5, hi: 22, wLo: 0, wHi: 30, barMin: -10, barMax: 60, note: "idle") : LSpec(lo: -5, hi: 45, wLo: -10, wHi: 55, barMin: -10, barMax: 60, note: "driving")
         case 0x42, BATT: return voltSpec(c)
+        case SOOT: return c.diesel ? LSpec(lo: 0, hi: 70, wLo: 0, wHi: 90, barMin: 0, barMax: 100, note: "estimate; a regeneration is due near 100") : nil
+        case 0x7A: return nil
         case 0x2F, 0x5B: return LSpec(lo: 25, hi: 100, wLo: veh.lowFuelPct, wHi: 100, barMin: 0, barMax: 100)
         case 0x33: return LSpec(lo: 85, hi: 105, wLo: 70, wHi: 110, barMin: 60, barMax: 110, note: "altitude dependent")
         case 0x3C, 0x3D, 0x3E: return c.warm ? LSpec(lo: 250, hi: 850, wLo: 150, wHi: 950, barMin: 0, barMax: 1000, note: "warm engine") : nil
@@ -193,7 +196,7 @@ enum SpecEngine {
     static func baselineCount() -> Int { bases.values.filter { $0.n >= BASE_READY }.count }
     static func learnable(_ pid: Int) -> Bool { [0x0C, 0x05, 0x42, 0x07, 0x04, 0x0B, 0x10, 0x0E, 0x11].contains(pid) }
 
-    static func unitOf(_ pid: Int) -> String { pid == BATT ? "V" : (Pids.byId[UInt8(truncatingIfNeeded: pid)]?.unit ?? "") }
+    static func unitOf(_ pid: Int) -> String { pid == SOOT ? "%" : pid == BATT ? "V" : (Pids.byId[UInt8(truncatingIfNeeded: pid)]?.unit ?? "") }
 
     /// Value converted to the display unit (miles / °F) and its label.
     static func conv(_ unit: String, _ v: Double) -> (Double, String) {
@@ -246,12 +249,12 @@ enum SpecEngine {
     }
 
     static func fmt(_ pid: Int, _ v: Double) -> String {
-        let d = pid == BATT ? 2 : (Pids.byId[UInt8(truncatingIfNeeded: pid)]?.decimals ?? 1)
+        let d = pid == SOOT ? 0 : pid == BATT ? 2 : (Pids.byId[UInt8(truncatingIfNeeded: pid)]?.decimals ?? 1)
         let (cv, lb) = conv(unitOf(pid), v)
         return String(format: "%.\(d)f %@", cv, lb).trimmingCharacters(in: .whitespaces)
     }
 
-    static func nameOf(_ pid: Int) -> String { pid == BATT ? "Battery voltage" : Pids.nameOf(UInt8(truncatingIfNeeded: pid)) }
+    static func nameOf(_ pid: Int) -> String { pid == SOOT ? "Soot load (estimate)" : pid == BATT ? "Battery voltage" : Pids.nameOf(UInt8(truncatingIfNeeded: pid)) }
 
     private static func log(_ pid: Int, _ v: Double, _ st: LStatus) {
         events.append(LEv(t: Date(), pid: pid, name: nameOf(pid), level: 2, text: fmt(pid, v) + " · " + st.label))

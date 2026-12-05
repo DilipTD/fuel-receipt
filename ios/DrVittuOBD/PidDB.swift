@@ -99,6 +99,7 @@ enum Pids {
         P(0x79, "Exhaust gas temp B2 (sensor 1)", "°C", "thermometer.high", 0) { b12($0).map { $0 / 10 - 40 } },
         P(0x7A, "Particulate filter B1 delta pressure", "kPa", "aqi.medium", 2) { b12($0).map { $0 / 100 } },
         P(0x7C, "Particulate filter B1 inlet temp", "°C", "thermometer.high", 0) { b12($0).map { $0 / 10 - 40 } },
+        P(0x83, "NOx sensor B1 (sensor 1)", "ppm", "smoke", 0) { b12($0) },
         P(0x8E, "Engine friction torque", "%", "gearshape", 0) { a($0).map { $0 - 125 } },
         P(0xA4, "Transmission actual gear", "", "gearshift.layout.sixspeed", 0) { b in b.count >= 4 ? Double(Int(b[2]) * 256 + Int(b[3])) / 1000 : nil },
         P(0xA6, "Odometer", "km", "road.lanes", 1) { b in b.count >= 4 ? Double((Int(b[0]) << 24) + (Int(b[1]) << 16) + (Int(b[2]) << 8) + Int(b[3])) / 10 : nil },

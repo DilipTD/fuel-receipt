@@ -53,7 +53,7 @@ struct LiveEntry: Identifiable, Equatable {
     let cat: String
     let pid: Int?
     var id: String { key }
-    var specPid: Int? { pid ?? (key == "calc:batt" ? SpecEngine.BATT : nil) }
+    var specPid: Int? { pid ?? (key == "calc:batt" ? SpecEngine.BATT : key == "calc:soot" ? SpecEngine.SOOT : nil) }
 }
 
 struct LiveView: View {
@@ -73,8 +73,10 @@ struct LiveView: View {
     @AppStorage("livePins") private var pinsRaw = ""
     @AppStorage("liveSortIssues") private var sortIssues = false
 
-    private let cats = ["Issues", "Pinned", "All", "Engine", "Fuel", "Air", "Temp", "Electrical", "Emission", "Custom"]
-    private let groups = ["Engine", "Fuel", "Air", "Temp", "Electrical", "Emission", "Custom"]
+    private var dieselCar: Bool { store.vehicle.diesel }
+    private var cats: [String] { ["Issues", "Pinned", "All"] + (dieselCar ? ["Diesel"] : []) + ["Engine", "Fuel", "Air", "Temp", "Electrical", "Emission", "Custom"] }
+    private var groups: [String] { (dieselCar ? ["Diesel"] : []) + ["Engine", "Fuel", "Air", "Temp", "Electrical", "Emission", "Custom"] }
+    @State private var sootEst: Double?
     private let cols = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
 
     private var pins: Set<String> { Set(pinsRaw.split(separator: ",").map(String.init)) }
@@ -90,20 +92,21 @@ struct LiveView: View {
         case 0x0F, 0x10, 0x0B, 0x33, 0x46, 0x68, 0x6B: return "Air"
         case 0x42, 0x43, 0x4D, 0x4E: return "Electrical"
         case 0x03, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x22, 0x23, 0x2F, 0x51, 0x52, 0x5E, 0x2D: return "Fuel"
-        case 0x13...0x1B, 0x24...0x2B, 0x34...0x3B, 0x2C, 0x2E, 0x78, 0x79: return "Emission"
+        case 0x78, 0x79, 0x7A, 0x7C, 0x83: return dieselCar ? "Diesel" : "Emission"
+        case 0x13...0x1B, 0x24...0x2B, 0x34...0x3B, 0x2C, 0x2E: return "Emission"
         default: return "Engine"
         }
     }
     private func catColor(_ c: String) -> Color {
         switch c {
         case "Fuel": return Theme.orange; case "Air": return Theme.cyan; case "Temp": return Theme.bad; case "Electrical": return Theme.warn
-        case "Emission": return Theme.good; case "Custom": return Theme.pink; default: return Theme.acc
+        case "Emission": return Theme.good; case "Diesel": return Theme.warn; case "Custom": return Theme.pink; default: return Theme.acc
         }
     }
     private func catIcon(_ c: String) -> String {
         switch c {
         case "Fuel": return "fuelpump.fill"; case "Air": return "wind"; case "Temp": return "thermometer.medium"; case "Electrical": return "battery.100"
-        case "Emission": return "leaf.fill"; case "Custom": return "chevron.left.forwardslash.chevron.right"; case "Pinned": return "pin.fill"; default: return "engine.combustion.fill"
+        case "Emission": return "leaf.fill"; case "Diesel": return "smoke.fill"; case "Custom": return "chevron.left.forwardslash.chevron.right"; case "Pinned": return "pin.fill"; default: return "engine.combustion.fill"
         }
     }
 
@@ -116,6 +119,12 @@ struct LiveView: View {
             LiveEntry(key: "calc:acc", name: "Acceleration", unit: "g", cat: "Engine", pid: nil),
             LiveEntry(key: "calc:batt", name: "Battery (pin 16)", unit: "V", cat: "Electrical", pid: nil),
         ]
+        if dieselCar {
+            l.append(LiveEntry(key: "calc:soot", name: "Soot load (estimate)", unit: "%", cat: "Diesel", pid: nil))
+            l.append(LiveEntry(key: "calc:regen", name: "DPF regeneration", unit: "", cat: "Diesel", pid: nil))
+        } else if obd.supported.contains(0x06) && obd.supported.contains(0x07) {
+            l.append(LiveEntry(key: "calc:trim", name: "Total fuel trim (B1)", unit: "%", cat: "Fuel", pid: nil))
+        }
         for p in obd.supported.sorted() where !Pids.isBitmap(p) {
             let d = Pids.byId[p]
             l.append(LiveEntry(key: "p\(p)", name: d?.name ?? Pids.nameOf(p), unit: d?.unit ?? "", cat: category(Int(p)), pid: Int(p)))
@@ -138,8 +147,26 @@ struct LiveView: View {
         case "calc:fuel": return fuelRate()
         case "calc:econ": return econNow()
         case "calc:acc": return accG
+        case "calc:soot": return sootEst
+        case "calc:regen": return regenActive().map { $0 ? 1 : 0 }
+        case "calc:trim": if let a = obd.values[0x06], let b = obd.values[0x07] { return a + b } else { return nil }
         default: return nil
         }
+    }
+
+    /// DPF regeneration shows as a very hot filter inlet / exhaust; nil when the car reports neither temperature.
+    private func regenActive() -> Bool? {
+        if let t = obd.values[0x7C] { return t > 500 }
+        if let t = obd.values[0x78] { return t > 600 }
+        return nil
+    }
+
+    /// Soot estimate from the pressure drop across the filter per unit of air flow (clean about 0.02, full about 0.20 kPa per g/s).
+    /// Only updated while the engine breathes enough air for the figure to mean something; smoothed.
+    private func updateSoot() {
+        guard dieselCar, let dp = obd.values[0x7A], let maf = obd.values[0x10], maf >= 8, (obd.values[0x0C] ?? 0) > 1200 else { return }
+        let x = min(max((dp / maf - 0.02) / 0.18, 0), 1) * 100
+        sootEst = sootEst.map { $0 * 0.9 + x * 0.1 } ?? x
     }
 
     private func text(_ e: LiveEntry) -> String {
@@ -154,6 +181,9 @@ struct LiveView: View {
         case "calc:econ": return econNow().map { String(format: "%.1f", $0) } ?? "--"
         case "calc:acc": return String(format: "%+.2f", accG)
         case "calc:batt": return obd.batteryV.map { String(format: "%.2f", $0) } ?? "--"
+        case "calc:soot": return sootEst.map { String(format: "%.0f", $0) } ?? "--"
+        case "calc:regen": return regenActive().map { $0 ? "Active".loc : "Idle".loc } ?? "--"
+        case "calc:trim": return raw(e).map { String(format: "%+.1f", $0) } ?? "--"
         default: return "…"
         }
     }
@@ -193,6 +223,9 @@ struct LiveView: View {
         if let r = fuelRate() { push("calc:fuel", r) }
         if let e = econNow() { push("calc:econ", e) }
         push("calc:acc", accG)
+        updateSoot()
+        if let s = sootEst { push("calc:soot", s) }
+        if let t = raw(LiveEntry(key: "calc:trim", name: "", unit: "", cat: "", pid: nil)) { push("calc:trim", t) }
         if let b = obd.batteryV { push("calc:batt", b) }
         hist = h
         tick += 1
