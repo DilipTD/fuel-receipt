@@ -130,7 +130,7 @@ enum FuelStats {
 extension Store {
     /// Prices every drive with the fill-up made before it started (like the Android app).
     func repriceTrips() {
-        let fills = fuel.filter { $0.litres > 0 && $0.cost > 0 }.sorted { $0.date < $1.date }
+        let fills = fuel.filter { $0.gas != true && $0.litres > 0 && $0.cost > 0 }.sorted { $0.date < $1.date }
         guard let firstFill = fills.first else { return }
         var changed = false
         var ts = trips
@@ -151,6 +151,7 @@ struct FuelView: View {
     @State private var edit: FuelLog?
     @AppStorage("fuelMode") private var mode = 0
     @AppStorage("fuelStatTab") private var statTab = 0
+    @AppStorage("fuelTab") private var fuelTab = 0
     @State private var importing = false
     @State private var share: PDFItem?
     @State private var pending: FuelImport.Parsed?
@@ -162,10 +163,22 @@ struct FuelView: View {
     private func money2(_ v: Double?) -> String { v.map { cur + String(format: "%.2f", $0) } ?? "--" }
 
     var body: some View {
-        let info = FuelStats.infos(store.fuel, store.trips, store.vehicle.fuelPrice)
+        let gasView = store.vehicle.isDual && fuelTab == 1
+        let logs = store.vehicle.isDual ? store.fuel.filter { ($0.gas ?? false) == gasView } : store.fuel
+        let info = FuelStats.infos(logs, gasView ? [] : store.trips, gasView ? store.vehicle.gasPrice : store.vehicle.fuelPrice)
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 header
+                if store.vehicle.isDual {
+                    HStack(spacing: 8) {
+                        ForEach(Array([("Petrol", "fuelpump.fill"), (store.vehicle.gasName, "leaf.fill")].enumerated()), id: \.offset) { i, o in
+                            Label(LocalizedStringKey(i == 0 ? (store.vehicle.diesel ? "Diesel" : "Petrol") : o.0), systemImage: o.1).font(.system(size: 14, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 10)
+                                .background(fuelTab == i ? Theme.orange : Theme.card).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
+                                .onTapGesture { fuelTab = i }
+                        }
+                    }
+                    if gasView { Text("Gas fill-ups are counted separately: kg for CNG, litres for LPG.").font(.system(size: 12)).foregroundColor(Theme.dim) }
+                }
                 modeBar
                 if info.isEmpty {
                     Button { showAdd = true } label: {
@@ -688,6 +701,7 @@ struct FuelAddView: View {
     @State private var cost = ""
     @State private var full = true
     @State private var missed = false
+    @State private var gas = false
     @State private var note = ""
     @State private var station = ""
     @State private var lat: Double?
@@ -719,6 +733,13 @@ struct FuelAddView: View {
                     Button { save() } label: { btn(editing == nil ? "Save" : "Update", Theme.good) }
                 }
                 Text(editing == nil ? "New fill-up" : "Edit fill-up").font(.system(size: 26, weight: .bold)).foregroundColor(.white).padding(.top, 4)
+                if store.vehicle.isDual {
+                    Picker("Tank", selection: $gas) {
+                        Text(store.vehicle.diesel ? "Diesel" : "Petrol").tag(false)
+                        Text(LocalizedStringKey(store.vehicle.gasName)).tag(true)
+                    }.pickerStyle(.segmented)
+                    if gas { Text("Enter kg for CNG, litres for LPG.").font(.system(size: 12)).foregroundColor(Theme.dim) }
+                }
                 amountCard
                 SectionTitle(text: "Date", icon: "calendar")
                 HStack {
@@ -905,7 +926,7 @@ struct FuelAddView: View {
             qty = String(format: "%.2f", e.litres)
             cost = String(format: "%.2f", e.cost)
             price = e.litres > 0 ? String(format: "%.2f", e.cost / e.litres) : ""
-            full = e.full; missed = e.missed ?? false; note = e.note ?? ""; station = e.station
+            gas = e.gas ?? false; full = e.full; missed = e.missed ?? false; note = e.note ?? ""; station = e.station
             lat = e.lat; lon = e.lon
             if let la = e.lat, let lo = e.lon { Places.name(la, lo) { address = $0 } }
             if let n = e.receipt { receiptName = n; receipt = Receipts.load(n) }
@@ -924,17 +945,17 @@ struct FuelAddView: View {
         let entered: Double? = num(odo).map { Units.miles ? $0 / 0.621371 : $0 }
         let o: Double = tripMeter ? lastOdo + (entered ?? 0) : (entered ?? store.vehicle.odoKm)
         var f = FuelLog(date: date, odo: o, litres: q, cost: c, full: full, station: station.trimmingCharacters(in: .whitespaces))
-        f.lat = lat; f.lon = lon
+        f.lat = lat; f.lon = lon; f.gas = (store.vehicle.isDual && gas) ? true : nil
         let n = note.trimmingCharacters(in: .whitespaces)
         f.note = n.isEmpty ? nil : n
         f.missed = missed ? true : nil
         if let r = receipt { f.receipt = receiptName ?? Receipts.save(r) }
         if let e = editing, let old = e.receipt, old != f.receipt { Receipts.delete(old) }
         if let e = editing, let i = store.fuel.firstIndex(where: { $0.id == e.id }) { f.id = e.id; store.fuel[i] = f } else { store.fuel.append(f) }
-        if c > 0 { store.vehicle.fuelPrice = c / q }
+        if c > 0 { if f.gas == true { store.vehicle.gasPrice = c / q } else { store.vehicle.fuelPrice = c / q } }
         if o > store.vehicle.odoKm { store.vehicle.odoKm = o }
         store.repriceTrips()
-        if full { store.autoCalibrate() }
+        if full && f.gas != true { store.autoCalibrate() }
         dismiss()
     }
 }

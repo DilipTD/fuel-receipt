@@ -80,7 +80,7 @@ struct HomeView: View {
                                 subtitle: obd.connected ? (obd.engineOn ? "Connected · " + obd.adapterName : "Connected · ignition on, engine off") : obd.state == .connecting ? obd.status : "Offline · tap to connect to the adapter",
                                 speed: obd.speed ?? rec.liveSpeed,
                                 linkIcon: obd.connected ? "bolt.horizontal.fill" : "dot.radiowaves.left.and.right",
-                                chips: [("speedometer", Units.distText(store.vehicle.odoKm, 0)), ("fuelpump.fill", store.vehicle.diesel ? "Diesel" : "Petrol")])
+                                chips: [("speedometer", Units.distText(store.vehicle.odoKm, 0)), (store.vehicle.fuelInfo.icon, store.vehicle.fuelInfo.name)])
                 }.buttonStyle(.plain)
 
                 aiCard

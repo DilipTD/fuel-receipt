@@ -7,6 +7,11 @@ struct Vehicle: Codable {
     var fuelPrice = 100.0
     var dispL = 1.2
     var diesel = false
+    /// See FuelType. Keeps `diesel` in step for the older code that only knows petrol/diesel.
+    var fuelType = "petrol" { didSet { diesel = FuelType.isDiesel(fuelType) } }
+    /// Second (gas) tank for bi-fuel cars: size in kg (CNG) or litres (LPG) and its price per kg / litre.
+    var gasTank = 0.0
+    var gasPrice = 0.0
     var speedAlert = 100
     var odoKm = 0.0
     var currency = "₹"
@@ -24,12 +29,14 @@ struct Vehicle: Codable {
         let c = try d.container(keyedBy: K.self)
         func get<T: Decodable>(_ k: K, _ def: T) -> T { (try? c.decodeIfPresent(T.self, forKey: k)) ?? def }
         name = get(.name, name); tankL = get(.tankL, tankL); fuelPrice = get(.fuelPrice, fuelPrice); dispL = get(.dispL, dispL)
-        diesel = get(.diesel, diesel); speedAlert = get(.speedAlert, speedAlert); odoKm = get(.odoKm, odoKm); currency = get(.currency, currency)
+        diesel = get(.diesel, diesel)
+        fuelType = get(.fuelType, diesel ? "diesel" : "petrol"); gasTank = get(.gasTank, gasTank); gasPrice = get(.gasPrice, gasPrice)
+        speedAlert = get(.speedAlert, speedAlert); odoKm = get(.odoKm, odoKm); currency = get(.currency, currency)
         miles = get(.miles, miles); wifiHost = get(.wifiHost, wifiHost); wifiPort = get(.wifiPort, wifiPort)
         coolantMax = get(.coolantMax, coolantMax); lowFuelPct = get(.lowFuelPct, lowFuelPct); fuelCorr = get(.fuelCorr, fuelCorr)
         autoStartKmh = get(.autoStartKmh, autoStartKmh); autoEndMin = get(.autoEndMin, autoEndMin)
     }
-    enum K: String, CodingKey { case name, tankL, fuelPrice, dispL, diesel, speedAlert, odoKm, currency, miles, wifiHost, wifiPort, coolantMax, lowFuelPct, fuelCorr, autoStartKmh, autoEndMin }
+    enum K: String, CodingKey { case name, tankL, fuelPrice, dispL, diesel, fuelType, gasTank, gasPrice, speedAlert, odoKm, currency, miles, wifiHost, wifiPort, coolantMax, lowFuelPct, fuelCorr, autoStartKmh, autoEndMin }
 }
 
 struct MaintItem: Codable, Identifiable {
@@ -172,6 +179,41 @@ struct DtcSeen: Codable, Identifiable {
     var date: Date
 }
 
+/// Fuel / drivetrain choices sold on the market, including bi-fuel (petrol + gas) cars.
+struct FuelType: Identifiable {
+    let id: String
+    let name: String
+    let icon: String
+    let gas: String?          // second fuel of a bi-fuel car ("CNG", "LPG") or nil
+    let diesel: Bool
+    static let all: [FuelType] = [
+        FuelType(id: "petrol", name: "Petrol", icon: "fuelpump.fill", gas: nil, diesel: false),
+        FuelType(id: "diesel", name: "Diesel", icon: "fuelpump.fill", gas: nil, diesel: true),
+        FuelType(id: "petrol_cng", name: "Petrol + CNG (bi-fuel)", icon: "leaf.fill", gas: "CNG", diesel: false),
+        FuelType(id: "petrol_lpg", name: "Petrol + LPG (bi-fuel)", icon: "flame.fill", gas: "LPG", diesel: false),
+        FuelType(id: "diesel_cng", name: "Diesel + CNG (dual fuel)", icon: "leaf.fill", gas: "CNG", diesel: true),
+        FuelType(id: "cng", name: "CNG only", icon: "leaf.fill", gas: nil, diesel: false),
+        FuelType(id: "lpg", name: "LPG only (autogas)", icon: "flame.fill", gas: nil, diesel: false),
+        FuelType(id: "flex", name: "Flex fuel (petrol / ethanol E85)", icon: "drop.fill", gas: nil, diesel: false),
+        FuelType(id: "hybrid", name: "Hybrid (petrol)", icon: "bolt.car.fill", gas: nil, diesel: false),
+        FuelType(id: "hybrid_diesel", name: "Hybrid (diesel)", icon: "bolt.car.fill", gas: nil, diesel: true),
+        FuelType(id: "phev", name: "Plug-in hybrid (petrol)", icon: "powerplug.fill", gas: nil, diesel: false),
+        FuelType(id: "cng_hybrid", name: "Hybrid + CNG", icon: "bolt.car.fill", gas: "CNG", diesel: false),
+    ]
+    static func get(_ id: String) -> FuelType { all.first { $0.id == id } ?? all[0] }
+    static func isDiesel(_ id: String) -> Bool { get(id).diesel }
+}
+
+extension Vehicle {
+    var fuelInfo: FuelType { FuelType.get(fuelType) }
+    var isDual: Bool { fuelInfo.gas != nil }
+    var gasName: String { fuelInfo.gas ?? "Gas" }
+    /// kg CO2 per litre (per kg for CNG) of the main fuel.
+    var co2PerUnit: Double {
+        switch fuelType { case "diesel", "hybrid_diesel", "diesel_cng": return 2.68; case "cng": return 2.75; case "lpg": return 1.51; case "flex": return 1.9; default: return 2.31 }
+    }
+}
+
 struct FuelLog: Codable, Identifiable {
     var id = UUID()
     var date: Date
@@ -185,6 +227,8 @@ struct FuelLog: Codable, Identifiable {
     var lon: Double? = nil
     var note: String? = nil
     var missed: Bool? = nil
+    /// true when this fill-up went into the gas tank (CNG / LPG) of a bi-fuel car
+    var gas: Bool? = nil
 }
 
 /// Local database: JSON files in the app's Documents folder.
@@ -282,10 +326,10 @@ final class Store: ObservableObject {
     /// the previous full tank and updates the fuel correction factor (on by default, like the Android app).
     func autoCalibrate() {
         guard UserDefaults.standard.object(forKey: "autoCal") as? Bool ?? true else { return }
-        let fulls = fuel.filter { $0.full }.sorted { $0.date < $1.date }
+        let fulls = fuel.filter { $0.full && $0.gas != true }.sorted { $0.date < $1.date }
         guard fulls.count >= 2 else { return }
         let last = fulls[fulls.count - 1], prev = fulls[fulls.count - 2]
-        let real = fuel.filter { $0.date > prev.date && $0.date <= last.date }.reduce(0) { $0 + $1.litres }
+        let real = fuel.filter { $0.gas != true && $0.date > prev.date && $0.date <= last.date }.reduce(0) { $0 + $1.litres }
         let app = trips.filter { $0.start >= prev.date && $0.start < last.date }.reduce(0) { $0 + $1.fuelL }
         guard app > 2, real > 2 else { return }
         let f = min(3, max(0.3, real / app * vehicle.fuelCorr))

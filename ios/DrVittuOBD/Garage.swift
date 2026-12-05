@@ -647,7 +647,7 @@ struct AddVehicleView: View {
         var v = Vehicle()
         let mk = make?.name ?? "", md = model?.name ?? ""
         v.name = nick.trimmingCharacters(in: .whitespaces).isEmpty ? "\(mk) \(md)".trimmingCharacters(in: .whitespaces) : nick
-        v.diesel = fuel.contains("Diesel")
+        v.fuelType = fuel.contains("Diesel") ? (fuel.contains("Hybrid") ? "hybrid_diesel" : "diesel") : fuel.contains("CNG") ? "petrol_cng" : fuel.contains("LPG") ? "petrol_lpg" : fuel.contains("E85") ? "flex" : fuel.contains("Plug-in") ? "phev" : fuel.contains("Hybrid") ? "hybrid" : "petrol"
         v.dispL = Double(disp.replacingOccurrences(of: ",", with: ".")) ?? 1.2
         v.tankL = Double(tank.replacingOccurrences(of: ",", with: ".")) ?? 40
         v.odoKm = Double(odo) ?? 0

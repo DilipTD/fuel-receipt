@@ -115,7 +115,8 @@ enum AndroidImport {
             if dbl(o["rpm"]) > 1000 { UserDefaults.standard.set(dbl(o["rpm"]), forKey: "rpmLimit") }
             v.odoKm = dbl(o["odo"])
             if int(o["spd"]) > 0 { v.speedAlert = Int(int(o["spd"])) }
-            v.diesel = str(o["fuel"]).lowercased().contains("diesel")
+            let af = str(o["fuel"]).lowercased()
+            v.fuelType = af.contains("diesel") ? "diesel" : af.contains("cng") ? "petrol_cng" : af.contains("lpg") ? "petrol_lpg" : "petrol"
             v.currency = store.vehicle.currency; v.miles = store.vehicle.miles
 
             var trips: [Trip] = []

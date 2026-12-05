@@ -81,6 +81,8 @@ struct SettingsView: View {
     @State private var price = ""
     @State private var disp = ""
     @State private var odo = ""
+    @State private var gtank = ""
+    @State private var gprice = ""
     @State private var corr = ""
     @State private var share: PDFItem?
     @State private var restoring = false
@@ -131,7 +133,15 @@ struct SettingsView: View {
                     field("Odometer (\(Units.distLabel))", $odo) { store.vehicle.odoKm = (Units.miles ? $0 / 0.621371 : $0) }
                     field("Tank size (litres)", $tank) { store.vehicle.tankL = $0 }
                     field("Engine size (litres)", $disp) { store.vehicle.dispL = $0 }
-                    Toggle("Diesel engine", isOn: $store.vehicle.diesel)
+                    HStack {
+                        Label("Fuel type", systemImage: store.vehicle.fuelInfo.icon)
+                        Spacer()
+                        Picker("", selection: $store.vehicle.fuelType) { ForEach(FuelType.all) { Text(LocalizedStringKey($0.name)).tag($0.id) } }.pickerStyle(.menu)
+                    }
+                    if store.vehicle.isDual {
+                        field("\(store.vehicle.gasName) tank size (\(store.vehicle.gasName == "CNG" ? "kg" : "litres"))", $gtank) { store.vehicle.gasTank = $0 }
+                        field("\(store.vehicle.gasName) price per \(store.vehicle.gasName == "CNG" ? "kg" : "litre")", $gprice) { store.vehicle.gasPrice = $0 }
+                    }
                 } header: { Label("Vehicle", systemImage: "car.fill") }
                 }
                 tile("paintbrush.fill", "Display & units", Theme.violet) {
@@ -251,6 +261,7 @@ struct SettingsView: View {
             tank = String(format: "%g", store.vehicle.tankL); price = String(format: "%g", store.vehicle.fuelPrice)
             disp = String(format: "%g", store.vehicle.dispL); odo = String(format: "%.0f", Units.dist(store.vehicle.odoKm))
             corr = String(format: "%.2f", store.vehicle.fuelCorr)
+            gtank = String(format: "%g", store.vehicle.gasTank); gprice = String(format: "%g", store.vehicle.gasPrice)
         }
         .sheet(item: $share) { ShareSheet(items: [$0.url]) }
         .fileImporter(isPresented: $restoring, allowedContentTypes: [.json, .zip, .data, .item]) { r in

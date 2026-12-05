@@ -6,7 +6,7 @@ struct SetupView: View {
     @AppStorage("setupDone") private var done = false
     @State private var step = 0
     @State private var name = ""
-    @State private var diesel = false
+    @State private var fuelType = "petrol"
     @State private var tank = "40"
     @State private var disp = "1.2"
     @State private var odo = ""
@@ -67,7 +67,13 @@ struct SetupView: View {
         VStack(spacing: 12) {
             hero("gearshape.fill", "Your car", "Used for range, fuel use and service reminders.")
             input("Car name", $name, decimal: false)
-            CardBox { Toggle("Diesel engine", isOn: $diesel).foregroundColor(.white) }
+            CardBox {
+                HStack {
+                    Label("Fuel type", systemImage: "fuelpump.fill").foregroundColor(.white)
+                    Spacer()
+                    Picker("", selection: $fuelType) { ForEach(FuelType.all) { Text(LocalizedStringKey($0.name)).tag($0.id) } }.pickerStyle(.menu)
+                }
+            }
             input("Engine size (litres)", $disp)
             input("Odometer (\(Units.miles ? "mi" : "km"))", $odo)
         }
@@ -97,7 +103,7 @@ struct SetupView: View {
         if step < 3 { step += 1; return }
         var v = store.vehicle
         if !name.trimmingCharacters(in: .whitespaces).isEmpty { v.name = name }
-        v.diesel = diesel; v.miles = miles; v.currency = currency.isEmpty ? "₹" : String(currency.prefix(4))
+        v.fuelType = fuelType; v.miles = miles; v.currency = currency.isEmpty ? "₹" : String(currency.prefix(4))
         if let x = num(tank), x > 5 { v.tankL = x }
         if let x = num(disp), x > 0 { v.dispL = x }
         if let x = num(price), x >= 0 { v.fuelPrice = x }
