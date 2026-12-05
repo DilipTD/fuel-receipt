@@ -346,11 +346,9 @@ final class Store: ObservableObject {
 
     /// Distance and litres between consecutive full tanks give the real economy.
     func fuelEconomy() -> Double? {
-        let full = fuel.filter { $0.full }.sorted { $0.odo < $1.odo }
-        guard full.count >= 2 else { return nil }
-        let km = full.last!.odo - full.first!.odo
-        let l = full.dropFirst().reduce(0) { $0 + $1.litres }
-        return l > 0 && km > 0 ? km / l : nil
+        // petrol/diesel fill-ups only (gas fill-ups are in kg and tracked separately), full-to-full, honouring "missed fill-up"
+        let e = FuelStats.infos(fuel.filter { $0.gas != true }, [], 0).compactMap { $0.econ }
+        return e.isEmpty ? nil : e.reduce(0, +) / Double(e.count)
     }
 
     func avgEconomy() -> Double? {

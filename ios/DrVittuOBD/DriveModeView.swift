@@ -88,8 +88,8 @@ struct DriveModeView: View {
             let g = [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)]
             LazyVGrid(columns: g, spacing: 6) {
                 block("arrow.triangle.swap", "Range", obd.rangeKm(store: store).map { Units.distText($0, 0) } ?? "--", Theme.good)
-                block("leaf.fill", "Economy now", now.map { String(format: "%.1f km/l", $0) } ?? "--", Theme.good)
-                block("gauge", "Trip economy", store.avgEconomy().map { String(format: "%.1f km/l", $0) } ?? "--", Theme.good)
+                block("leaf.fill", "Economy now", now.map { Units.econText($0, 1) } ?? "--", Theme.good)
+                block("gauge", "Trip economy", store.avgEconomy().map { Units.econText($0, 1) } ?? "--", Theme.good)
                 block("fuelpump.fill", "Fuel rate", rate.map { String(format: "%.1f L/h", $0) } ?? "--", Theme.orange)
                 block("point.topleft.down.curvedto.point.bottomright.up", "Trip dist", Units.distText(tripKm, 1), Theme.acc)
                 block("timer", "Trip time", String(format: "%d:%02d", Int(secs) / 3600, Int(secs) / 60 % 60), Theme.acc)

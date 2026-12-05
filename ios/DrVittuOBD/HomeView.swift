@@ -120,7 +120,7 @@ struct HomeView: View {
                 HStack(spacing: 10) {
                     StatTile(icon: "point.topleft.down.curvedto.point.bottomright.up", label: "Distance", value: Units.distText(km, 0), color: Theme.acc)
                     StatTile(icon: "car.fill", label: "Drives", value: String(trips.count), color: Theme.cyan)
-                    StatTile(icon: "leaf.fill", label: "Economy", value: litres > 0.1 ? String(format: "%.1f km/l", km / litres) : "--", color: Theme.good)
+                    StatTile(icon: "leaf.fill", label: "Economy", value: litres > 0.1 ? Units.econText(km / litres, 1) : "--", color: Theme.good)
                 }
                 HStack(spacing: 10) {
                     StatTile(icon: "creditcard.fill", label: "Fuel spend", value: money(spend), color: Theme.violet)

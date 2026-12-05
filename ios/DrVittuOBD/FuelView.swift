@@ -416,7 +416,7 @@ struct FuelView: View {
             if !l.station.isEmpty || l.lat != nil { infoRow("mappin.and.ellipse", Theme.orange, l.station.isEmpty ? "Location saved" : l.station) }
             if let n = l.note, !n.isEmpty { infoRow("note.text", Theme.dim, n, Theme.dim) }
             if l.receipt != nil { Pill(text: "📄 Receipt attached", color: Theme.good) }
-            infoRow("point.topleft.down.curvedto.point.bottomright.up", Theme.cyan, afterLine(f), f.afterN > 0 ? Theme.cyan : Theme.dim)
+            if !(l.gas ?? false) { infoRow("point.topleft.down.curvedto.point.bottomright.up", Theme.cyan, afterLine(f), f.afterN > 0 ? Theme.cyan : Theme.dim) }
         }
         .padding(14).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .contentShape(Rectangle())
