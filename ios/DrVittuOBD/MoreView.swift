@@ -70,6 +70,9 @@ struct Backup: Codable {
     var fuel: [FuelLog]
     var maint: [MaintItem]
     var records: [MaintRecord]
+    var dtc: [DtcSeen]? = nil
+    var tracks: [String: [TrackPoint]]? = nil
+    var created: Date? = nil
 }
 
 struct SettingsView: View {
@@ -214,6 +217,9 @@ struct SettingsView: View {
                 MqttSettingsSection()
                 }
                 tile("externaldrive.fill", "Backup & data", Theme.warn) {
+                Section {
+                    NavigationLink { BackupView() } label: { Label("Advanced backup", systemImage: "externaldrive.badge.checkmark") }
+                } footer: { Text("Choose what to include, protect with a password, schedule automatic copies, keep several versions and merge or replace on restore.") }
                 Section {
                     Button("Create backup") { makeBackup() }
                     Button("Restore from backup (iPhone or Android .carobd)") { restoring = true }
