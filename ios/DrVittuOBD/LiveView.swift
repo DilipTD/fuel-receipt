@@ -77,6 +77,23 @@ struct LiveView: View {
     private var cats: [String] { ["Issues", "Pinned", "All"] + (dieselCar ? ["Diesel"] : []) + ["Engine", "Fuel", "Air", "Temp", "Electrical", "Emission", "Custom"] }
     private var groups: [String] { (dieselCar ? ["Diesel"] : []) + ["Engine", "Fuel", "Air", "Temp", "Electrical", "Emission", "Custom"] }
     @State private var sootEst: Double?
+    @State private var open: Set<String> = []
+
+    /// A collapsed section: one tappable row, content only when opened.
+    @ViewBuilder private func fold<C: View>(_ k: String, _ title: String, _ icon: String, @ViewBuilder _ content: () -> C) -> some View {
+        let on = open.contains(k)
+        VStack(alignment: .leading, spacing: 10) {
+            Button { withAnimation(.easeInOut(duration: 0.2)) { if on { open.remove(k) } else { open.insert(k) } } } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: icon).foregroundColor(Theme.acc).frame(width: 22)
+                    Text(title.loc).font(.system(size: 15, weight: .semibold)).foregroundColor(.white)
+                    Spacer()
+                    Image(systemName: "chevron.down").font(.system(size: 12, weight: .bold)).foregroundColor(Theme.dim).rotationEffect(.degrees(on ? 180 : 0))
+                }.padding(14).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }.buttonStyle(.plain)
+            if on { content() }
+        }
+    }
     private let cols = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
 
     private var pins: Set<String> { Set(pinsRaw.split(separator: ",").map(String.init)) }
@@ -238,23 +255,15 @@ struct LiveView: View {
         let list = shown(c)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 10) {
-                Text("\(obd.supported.filter { !Pids.isBitmap($0) }.count) signals · \(obd.cycleMs) ms cycle").font(.system(size: 12)).foregroundColor(Theme.dim)
                 summary(c)
-                SectionTitle(text: "AI suggestions", icon: "shield.fill")
-                suggestionsView(c)
-                SectionTitle(text: "Readings", icon: "square.grid.2x2.fill")
                 catBar(c)
-                Text("Tap a card to graph it · ⓘ or long-press for range, history and explanation").font(.system(size: 11)).foregroundColor(Theme.dim)
                 readings(list, c)
-                SectionTitle(text: "Graph", icon: "chart.xyaxis.line")
-                graphs
-                SectionTitle(text: "More analysis", icon: "waveform.path.ecg")
-                insightsView
-                SectionTitle(text: "Out-of-spec log", icon: "flag.fill")
-                eventLog
-                SectionTitle(text: "Record & share", icon: "square.and.arrow.down")
-                recordButtons
-                Text("Ranges are typical values for a healthy car, not factory data for one model. Treat them as a guide.").font(.system(size: 11)).foregroundColor(Theme.dim).padding(.top, 4)
+                fold("suggest", "AI suggestions", "shield.fill") { suggestionsView(c) }
+                fold("graph", "Graph", "chart.xyaxis.line") { graphs }
+                fold("more", "More analysis", "waveform.path.ecg") { insightsView }
+                fold("log", "Out-of-spec log", "flag.fill") { eventLog }
+                fold("rec", "Record & share", "square.and.arrow.down") { recordButtons }
+                Text("\(obd.supported.filter { !Pids.isBitmap($0) }.count) signals · \(obd.cycleMs) ms cycle · ranges are typical values, not factory data").font(.system(size: 11)).foregroundColor(Theme.dim).padding(.top, 4)
             }.padding(16)
         }
         .background(Theme.bg.ignoresSafeArea())
@@ -318,12 +327,6 @@ struct LiveView: View {
                         }
                     }.frame(height: 5).clipShape(Capsule())
                 }
-                HStack(spacing: 8) {
-                    Pill(text: "\(h.ok) OK", color: Theme.good)
-                    Pill(text: "\(h.watch) watch", color: Theme.warn)
-                    Pill(text: "\(h.out) out", color: Theme.bad)
-                }
-                Text(learnLine()).font(.system(size: 11.5)).foregroundColor(Theme.dim)
             }
             .padding(14).background(Theme.card)
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(col.opacity(0.6), lineWidth: 2))
