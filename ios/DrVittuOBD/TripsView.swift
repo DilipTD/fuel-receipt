@@ -197,7 +197,7 @@ struct TripsView: View {
                                     .contextMenu { Button(role: .destructive) { confirmDelete = t } label: { Label("Delete drive", systemImage: "trash") } }
                             }
                         }
-                    }.padding(16)
+                    }.padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 120)
                 }.coordinateSpace(name: "scrollSpace")
                 FloatingActions(proxy: proxy) { adding = true }
             }

@@ -209,7 +209,7 @@ struct FuelView: View {
                         }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                     }.buttonStyle(.plain).padding(.top, 8)
                 } else if mode == 0 { list(info) } else if mode == 1 { stats(info) } else { charts(info) }
-            }.padding(16)
+            }.padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 120)
         }.coordinateSpace(name: "scrollSpace")
         FloatingActions(proxy: proxy) { showAdd = true }
         }
