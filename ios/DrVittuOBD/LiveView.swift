@@ -272,7 +272,7 @@ struct LiveView: View {
                 fold("more", "More analysis", "waveform.path.ecg") { insightsView }
                 fold("log", "Out-of-spec log", "flag.fill") { eventLog }
                 fold("rec", "Record & share", "square.and.arrow.down") { recordButtons }
-                Text("\(obd.supported.filter { !Pids.isBitmap($0) }.count) signals · \(obd.cycleMs) ms cycle · ranges are typical values, not factory data").font(.system(size: 11)).foregroundColor(Theme.dim).padding(.top, 4)
+                Text(Lf("%@ signals · %@ ms cycle · ranges are typical values, not factory data", "\(obd.supported.filter { !Pids.isBitmap($0) }.count)", "\(obd.cycleMs)")).font(.system(size: 11)).foregroundColor(Theme.dim).padding(.top, 4)
             }.padding(16)
         }
         .background(Theme.bg.ignoresSafeArea())
@@ -323,7 +323,7 @@ struct LiveView: View {
                     IconBadge(icon: lvl == 0 ? "checkmark.circle.fill" : "exclamationmark.triangle.fill", color: col, size: 38)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(healthTitle(h)).font(.system(size: 16, weight: .bold)).foregroundColor(.white)
-                        Text(contextLabel(c) + " · \(h.total) readings checked").font(.system(size: 12)).foregroundColor(Theme.dim)
+                        Text(contextLabel(c).loc + " · " + Lf("%@ readings checked", "\(h.total)")).font(.system(size: 12)).foregroundColor(Theme.dim)
                     }
                     Spacer()
                 }
@@ -382,7 +382,7 @@ struct LiveView: View {
                 ForEach(cats, id: \.self) { cn in
                     let on = cn == cat
                     let col: Color = cn == "Issues" && n > 0 ? Theme.bad : Theme.acc
-                    Text(cn == "Issues" && n > 0 ? "Issues \(n)" : cn).font(.system(size: 13, weight: on ? .bold : .regular))
+                    Text(cn == "Issues" && n > 0 ? Lf("Issues %@", "\(n)") : cn.loc).font(.system(size: 13, weight: on ? .bold : .regular))
                         .foregroundColor(on ? .white : Theme.dim).padding(.horizontal, 14).padding(.vertical, 8)
                         .background(on ? col : Theme.card).clipShape(Capsule())
                         .onTapGesture { cat = cn }
@@ -554,7 +554,7 @@ struct LiveView: View {
         }
         let n = obd.supported.filter { !Pids.isBitmap($0) }.count
         let ups: Double = obd.cycleMs > 0 ? 1000 / Double(obd.cycleMs) : 0
-        out.append(Insight(icon: "timer", status: obd.cycleMs > 0 && obd.cycleMs <= 400 ? 0 : 1, title: "Refresh \(obd.cycleMs) ms", body: String(format: "%.1f updates/s · %d signals", ups, n)))
+        out.append(Insight(icon: "timer", status: obd.cycleMs > 0 && obd.cycleMs <= 400 ? 0 : 1, title: Lf("Refresh %@ ms", "\(obd.cycleMs)"), body: Lf("%@ updates/s · %@ signals", String(format: "%.1f", ups), "\(n)")))
         return out
     }
 
@@ -580,7 +580,7 @@ struct LiveView: View {
 
     private var recordButtons: some View {
         VStack(spacing: 8) {
-            Button { toggleRecord() } label: { wideBtn(SpecEngine.recording ? "Stop & save (\(SpecEngine.recordingSeconds()) s)" : "Record session", Theme.bad) }
+            Button { toggleRecord() } label: { wideBtn(SpecEngine.recording ? Lf("Stop & save (%@ s)", "\(SpecEngine.recordingSeconds())") : "Record session".loc, Theme.bad) }
             HStack(spacing: 8) {
                 Button { snapshot() } label: { wideBtn("Snapshot CSV", Theme.card) }
                 Button { report() } label: { wideBtn("Report PDF", Theme.card) }

@@ -632,3 +632,132 @@
 631|Viajes
 632|Solución de problemas
 633|Comando de voz
+634|Velocidad y combustible
+635|Alertas y voz
+636|Eventos de conducción
+637|Panel web
+638|Copia y datos
+639|Métrico
+640|Imperial
+641|Sistema de unidades
+642|Servicio próximo: %@
+643|Vence el %@.
+644|%@ vence en 30 días
+645|%@ vence el %@.
+646|%@ vence en 7 días
+647|Monitores de preparación (%@/%@ listos)
+648|Rutas GPS (archivo más grande)
+649|Servicio y registros
+650|Historial de códigos de falla
+651|Hacer copia ahora
+652|Hacer copia y compartir / guardar en Archivos
+653|Los ajustes de tu vehículo siempre se incluyen. Una contraseña cifra el archivo (AES-256). Guárdala bien: una contraseña perdida no se puede recuperar.
+654|Desactivado
+655|Diaria
+656|Semanal
+657|Copia automática
+658|Programación
+659|Las copias automáticas se hacen al abrir la app y no tienen contraseña. Permanecen en este iPhone; comparte una a Archivos o iCloud Drive para guardarla fuera del teléfono.
+660|Aún no hay copias guardadas.
+661|Restaurar
+662|Copias guardadas
+663|Al restaurar
+664|Combinar (conservar datos actuales)
+665|Reemplazar todo
+666|Restaurar desde un archivo
+667|Combinar solo añade lo que falta, así que nada se duplica. Reemplazar sustituye todos los viajes, repostajes y datos de servicio por la copia. Funciona con copias de iPhone y archivos .carobd de Android.
+668|Copia avanzada
+669|Esta copia está protegida. Introduce su contraseña.
+670|Conservar las últimas %@ copias
+671|estado
+672|Instalada el
+673|Edad de la batería: %@ a %@ m
+674|Cerca de la vida típica (~%@ años): planifica un reemplazo pronto.
+675|La vida típica es de unos %@ años.
+676|%@ arranque(s) registrado(s)
+677|Puntuación de carga %@ / 100
+678|Basado en %@ lecturas con el motor en marcha.
+679|Piezas: %@ · %@
+680|Visto %@ día(s) · primero %@ · último %@
+681|FTB = byte de tipo de falla. 'history' = guardado pero sin fallar ahora. Los módulos ABS, airbag y carrocería de muchos coches usan otras direcciones.
+682|%@ de %@ pruebas ejecutadas · %@ OK · %@ atención · %@ problema · 
+683|Vence el
+684|Este viaje se grabó antes de añadir los contadores de conducción; restaura la copia de Android o conduce de nuevo para llenarlos.
+685|puntos
+686|eventos
+687|Todo el tiempo
+688|Últimos %@ días
+689|%@ viajes · ponderado por distancia
+690|Límite %@ · %@
+691|Los repostajes de gas se cuentan aparte: kg para GNC, litros para GLP.
+692|gastado
+693|Depósito
+694|Introduce kg para GNC, litros para GLP.
+695|Paso 2 de 3 · modelo %@
+696|Año: %@
+697|Depósito %@ (%@)
+698|iOS permite Bluetooth clásico solo para adaptadores MFi (Made for iPhone), por ejemplo OBDLink MX+ / LX y algunos modelos Kiwi. Los clones ELM327 clásicos comunes nunca aparecen en un iPhone: ninguna app puede usarlos; usa un adaptador Bluetooth LE o WiFi.
+699|Primero únete a la red WiFi del adaptador en Ajustes del iPhone (suele llamarse OBDII o WiFi_OBDII, sin internet). Dirección típica 192.168.0.10, puerto 35000.
+700|%@ min
+701|+ %@ más · abrir Diagnóstico
+702|%@ dBm
+703|%@ códigos de falla más
+704|%@ alerta(s) requieren atención
+705|CSV de instantánea
+706|Informe PDF
+707|Restablecer normas aprendidas
+708|Comparar
+709|Activo
+710|Ralentí
+711|Grabar sesión
+712|%@ señales · ciclo de %@ ms · los rangos son valores típicos, no datos de fábrica
+713|%@ lecturas comprobadas
+714|Problemas %@
+715|Actualizar %@ ms
+716|%@ actualizaciones/s · %@ señales
+717|Detener y guardar (%@ s)
+718|km (0 = ninguno)
+719|días (0 = ninguno)
+720|Intervalo km (0 = ninguno)
+721|Intervalo días (0 = ninguno)
+722|Última vez realizado el
+723|Odómetro (%@)
+724|cada %@
+725|cada %@ días
+726|Costo (%@)
+727|Tipo de combustible
+728|Cambiar todo: Métrico ⇄ Imperial
+729|Elige cada unidad de su lista. El precio del combustible sigue siendo por litro.
+730|Multiplica el combustible que estima la app, para que el consumo del viaje coincida con el surtidor. 1.00 = sin corrección.
+731|Como en la app de Android, un viaje se graba cuando el adaptador OBD está conectado y el motor funciona; se guarda 90 s después de parar el motor o 20 s después de que el adaptador deje de responder. Las paradas más cortas que el tiempo de unión (gasolinera, semáforo) continúan el mismo viaje. Los viajes solo GPS están desactivados salvo que se activen aquí.
+732|Elige qué incluir, protege con contraseña, programa copias automáticas, guarda varias versiones y combina o reemplaza al restaurar.
+733|Retardo de sondeo extra: %@ ms
+734|Puerto: %@
+735|Unir paradas de menos de %@ min
+736|Alerta de velocidad: %@ %@
+737|Aviso de refrigerante: %@ %@
+738|Poco combustible: %@ %%
+739|Ralentí largo: %@ s
+740|Exceso de revoluciones sobre: %@ rpm
+741|est.
+742|Lee señales de límite de velocidad, semáforos y personas delante; fotos de peligros
+743|No conectado
+744|visto %@×
+745|%@ lecturas en vivo
+746|PIDs compatibles (%@)
+747|Conduce un rato en cada marcha a velocidad constante y toca el botón una vez por marcha (primero la 1.ª). Aprendidas: %@ marcha(s).
+748|Peligros que reportaste (%@)
+749|Límites de velocidad que fijaste (%@)
+750|Toca un evento para saltar a él en la reproducción. Los marcadores del mapa lo señalan; toca un marcador para ver su nombre.
+751|Eventos de este viaje (%@)
+752|%@ de %@ seleccionados · ordenados por más solicitudes
+753|Solicitudes: %@
+754|Sobre el límite durante %@ (%@ %% del tiempo)
+755|Velocidad máxima sobre el límite: +%@ %@
+756|Ciudad hasta %@
+757|Carretera hasta %@
+758|Margen permitido sobre el límite: %@
+759|Se puede hacer uno mismo
+760|taller
+761|%@ viaje
+762|%@ viajes

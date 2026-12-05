@@ -171,7 +171,7 @@ struct SettingsView: View {
                 tile("antenna.radiowaves.left.and.right", "Connection", Theme.cyan) {
                 Section {
                     Picker("OBD protocol", selection: $proto) { ForEach(protos, id: \.0) { Text($0.1).tag($0.0) } }
-                    Stepper("Extra poll delay: \(Int(pollDelay)) ms", value: $pollDelay, in: 0...2000, step: 50)
+                    Stepper(Lf("Extra poll delay: %@ ms", "\(Int(pollDelay))"), value: $pollDelay, in: 0...2000, step: 50)
                     Toggle("Auto-connect to the last adapter when the app opens", isOn: $autoConn)
                     Toggle("Auto-reconnect if the link drops", isOn: $autoRe)
                     Toggle("Keep screen on while connected", isOn: $keepOn)
@@ -179,7 +179,7 @@ struct SettingsView: View {
                 } header: { Label("Protocol & speed", systemImage: "antenna.radiowaves.left.and.right") } footer: { Text("Auto works for nearly every car. A poll delay helps slow clone adapters. Protocol changes apply the next time you connect.") }
                 Section { 
                     TextField("Address", text: $store.vehicle.wifiHost).autocorrectionDisabled().keyboardType(.numbersAndPunctuation)
-                    Stepper("Port: \(store.vehicle.wifiPort)", value: $store.vehicle.wifiPort, in: 1...65535)
+                    Stepper(Lf("Port: %@", "\(store.vehicle.wifiPort)"), value: $store.vehicle.wifiPort, in: 1...65535)
                 } header: { Label("WiFi adapter address", systemImage: "wifi") }
                 }
                 }
@@ -200,7 +200,7 @@ struct SettingsView: View {
                 } header: { Label("Trip logging", systemImage: "road.lanes") }
                 Section {
                     Toggle("Record a trip from GPS when the adapter is not connected (moving 8 km/h or more)", isOn: $gpsTrips)
-                    Stepper("Merge stops shorter than \(Int(mergeMin)) min", value: $mergeMin, in: 0...60, step: 1)
+                    Stepper(Lf("Merge stops shorter than %@ min", "\(Int(mergeMin))"), value: $mergeMin, in: 0...60, step: 1)
                 } header: { Label("Automatic trip logging", systemImage: "location.fill") } footer: { Text("Like the Android app, a trip is recorded when the OBD adapter is connected and the engine runs; it is saved 90 s after the engine stops or 20 s after the adapter stops answering. Stops shorter than the merge time (fuel stop, traffic light) continue the same trip. GPS-only trips are off unless switched on here.") }
                 }
                 tile("bell.badge.fill", "Alerts & voice", Theme.bad) {
@@ -212,9 +212,9 @@ struct SettingsView: View {
                     Button("Test notification") { Notify.ask(); Notify.post(title: "Test alert", body: "Notifications are working. Dr. Vittu OBDII Pro – software developed by Dilip Kumar TD", id: "test\(Date().timeIntervalSince1970)") }
                 } header: { Label("Notifications & voice", systemImage: "bell.badge.fill") } footer: { Text("Lead-acid defaults 13.2 / 14.8 V. For an LFP starter battery try 13.4 / 14.8 V.") }
                 Section { 
-                    Stepper("Speed alert: \(Int(Units.speed(Double(store.vehicle.speedAlert)))) \(Units.speedLabel)", value: $store.vehicle.speedAlert, in: 40...250, step: 5)
-                    Stepper("Coolant warning: \(Int(Units.temp(store.vehicle.coolantMax))) \(Units.tempLabel)", value: $store.vehicle.coolantMax, in: 90...125, step: 1)
-                    Stepper("Low fuel: \(Int(store.vehicle.lowFuelPct)) %", value: $store.vehicle.lowFuelPct, in: 5...30, step: 1)
+                    Stepper(Lf("Speed alert: %@ %@", "\(Int(Units.speed(Double(store.vehicle.speedAlert))))", "\(Units.speedLabel)"), value: $store.vehicle.speedAlert, in: 40...250, step: 5)
+                    Stepper(Lf("Coolant warning: %@ %@", "\(Int(Units.temp(store.vehicle.coolantMax)))", "\(Units.tempLabel)"), value: $store.vehicle.coolantMax, in: 90...125, step: 1)
+                    Stepper(Lf("Low fuel: %@ %%", "\(Int(store.vehicle.lowFuelPct))"), value: $store.vehicle.lowFuelPct, in: 5...30, step: 1)
                 } header: { Label("Alert limits", systemImage: "exclamationmark.triangle.fill") }
                 }
                 }
@@ -225,8 +225,8 @@ struct SettingsView: View {
                     Stepper(String(format: "Hard braking: %.2f g", brakeG), value: $brakeG, in: 0.1...1.0, step: 0.01)
                     Stepper(String(format: "Sudden braking: %.2f g", suddenG), value: $suddenG, in: 0.2...1.2, step: 0.01)
                     Stepper(String(format: "Harsh cornering: %.2f g", cornerG), value: $cornerG, in: 0.1...1.0, step: 0.01)
-                    Stepper("Long idle: \(Int(longIdle)) s", value: $longIdle, in: 30...1800, step: 30)
-                    Stepper("Over-rev above: \(Int(rpmLimit)) rpm", value: $rpmLimit, in: 2000...9000, step: 250)
+                    Stepper(Lf("Long idle: %@ s", "\(Int(longIdle))"), value: $longIdle, in: 30...1800, step: 30)
+                    Stepper(Lf("Over-rev above: %@ rpm", "\(Int(rpmLimit))"), value: $rpmLimit, in: 2000...9000, step: 250)
                 } header: { Label("Driving-event thresholds", systemImage: "gauge.with.dots.needle.67percent") } footer: { Text("Defaults 0.22 g and 0.24 g follow published telematics calibration (about 7.8 and 8.5 km/h per second).") }
                 }
                 tile("network", "Web dashboard", Theme.cyan) {

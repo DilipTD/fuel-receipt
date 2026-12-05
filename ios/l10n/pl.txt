@@ -623,3 +623,141 @@
 631|Przejazdy
 632|Rozwiązywanie problemów
 633|Polecenie głosowe
+5|ADAS
+6|AI
+13|ATRV
+77|Bluetooth LE
+168|Dr. Vittu OBD
+234|GPS
+550|🛡 AI
+591|HUD
+593|Home Assistant
+634|Prędkość i paliwo
+635|Alerty i głos
+636|Zdarzenia jazdy
+637|Panel WWW
+638|Kopia i dane
+639|Metryczny
+640|Imperialny
+641|System jednostek
+642|Wkrótce serwis: %@
+643|Termin: %@.
+644|%@ wygasa za 30 dni
+645|%@ wygasa %@.
+646|%@ wygasa za 7 dni
+647|Monitory gotowości (%@/%@ gotowe)
+648|Ślady GPS (większy plik)
+649|Serwis i zapisy
+650|Historia kodów usterek
+651|Utwórz kopię teraz
+652|Utwórz kopię i udostępnij / zapisz w Plikach
+653|Ustawienia pojazdu są zawsze uwzględnione. Hasło szyfruje plik (AES-256). Przechowuj je bezpiecznie – utraconego hasła nie można odzyskać.
+654|Wyłączone
+655|Codziennie
+656|Co tydzień
+657|Automatyczna kopia
+658|Harmonogram
+659|Automatyczne kopie powstają po otwarciu aplikacji i nie są chronione hasłem. Zostają na tym iPhonie; udostępnij jedną do Plików lub iCloud Drive, aby przechowywać ją poza telefonem.
+660|Brak zapisanych kopii.
+661|Przywróć
+662|Zapisane kopie
+663|Podczas przywracania
+664|Scal (zachowaj bieżące dane)
+665|Zastąp wszystko
+666|Przywróć z pliku
+667|Scalanie dodaje tylko to, czego brakuje, więc nic się nie dubluje. Zastąpienie zamienia wszystkie przejazdy, tankowania i dane serwisowe na kopię. Działa z kopiami iPhone i plikami Android .carobd.
+668|Zaawansowana kopia
+669|Ta kopia jest chroniona. Wpisz jej hasło.
+670|Zachowaj ostatnie %@ kopie
+671|stan
+672|Zamontowano
+673|Wiek akumulatora: %@ l %@ m
+674|Blisko typowej żywotności (~%@ lat) – zaplanuj wkrótce wymianę.
+675|Typowa żywotność to około %@ lat.
+676|Zapisano uruchomień: %@
+677|Wynik ładowania %@ / 100
+678|Na podstawie %@ odczytów przy pracującym silniku.
+679|Części: %@ · %@
+680|Widziano przez %@ dni · pierwszy %@ · ostatni %@
+681|FTB = bajt typu usterki. 'history' = zapisany, ale obecnie nie występuje. Moduły ABS, poduszek i nadwozia w wielu autach używają innych adresów.
+682|Wykonano %@ z %@ testów · %@ OK · %@ uwaga · %@ problem · 
+683|Wygasa
+684|Ten przejazd nagrano przed dodaniem liczników jazdy; przywróć kopię z Androida lub jedź ponownie, aby je wypełnić.
+685|wynik
+686|zdarzenia
+687|Cały czas
+688|Ostatnie %@ dni
+689|Przejazdy: %@ · ważone dystansem
+690|Limit %@ · %@
+691|Tankowania gazu liczone są osobno: kg dla CNG, litry dla LPG.
+692|wydano
+693|Zbiornik
+694|Wpisz kg dla CNG, litry dla LPG.
+695|Krok 2 z 3 · model %@
+696|Rok: %@
+697|Zbiornik %@ (%@)
+698|iOS zezwala na klasyczny Bluetooth tylko dla adapterów MFi (Made for iPhone), np. OBDLink MX+ / LX i niektórych modeli Kiwi. Zwykłe klasyczne klony ELM327 nigdy nie pojawiają się na iPhonie – żadna aplikacja ich nie obsłuży; użyj adaptera Bluetooth LE lub WiFi.
+699|Najpierw połącz się z siecią WiFi adaptera w Ustawieniach iPhone'a (zwykle OBDII lub WiFi_OBDII, bez internetu). Typowy adres 192.168.0.10, port 35000.
+700|%@ min
+701|+ jeszcze %@ · otwórz Diagnostykę
+702|%@ dBm
+703|jeszcze %@ kodów usterek
+704|Alertów wymagających uwagi: %@
+705|Migawka CSV
+706|Raport PDF
+707|Zresetuj wyuczone normy
+708|Porównaj
+709|Aktywne
+710|Bieg jałowy
+711|Nagraj sesję
+712|%@ sygnałów · cykl %@ ms · zakresy to typowe wartości, nie dane fabryczne
+713|Sprawdzono odczytów: %@
+714|Problemy %@
+715|Odświeżanie %@ ms
+716|%@ aktualizacji/s · %@ sygnałów
+717|Zatrzymaj i zapisz (%@ s)
+718|km (0 = brak)
+719|dni (0 = brak)
+720|Interwał km (0 = brak)
+721|Interwał dni (0 = brak)
+722|Ostatnio wykonano
+723|Licznik (%@)
+724|co %@
+725|co %@ dni
+726|Koszt (%@)
+727|Rodzaj paliwa
+728|Przełącz wszystko: Metryczny ⇄ Imperialny
+729|Wybierz każdą jednostkę z jej listy. Cena paliwa pozostaje za litr.
+730|Mnoży paliwo szacowane przez aplikację, aby zużycie w przejeździe zgadzało się z dystrybutorem. 1.00 = brak korekty.
+731|Tak jak w aplikacji na Androida, przejazd jest nagrywany, gdy adapter OBD jest połączony i silnik pracuje; zapisuje się 90 s po zatrzymaniu silnika lub 20 s po tym, jak adapter przestanie odpowiadać. Postoje krótsze niż czas scalania (tankowanie, światła) kontynuują ten sam przejazd. Przejazdy tylko z GPS są wyłączone, chyba że włączysz je tutaj.
+732|Wybierz, co uwzględnić, chroń hasłem, zaplanuj automatyczne kopie, trzymaj kilka wersji i scalaj lub zastępuj przy przywracaniu.
+733|Dodatkowe opóźnienie odpytywania: %@ ms
+734|Port: %@
+735|Scalaj postoje krótsze niż %@ min
+736|Alert prędkości: %@ %@
+737|Ostrzeżenie o płynie chłodzącym: %@ %@
+738|Mało paliwa: %@ %%
+739|Długi bieg jałowy: %@ s
+740|Przekroczenie obrotów powyżej: %@ obr/min
+741|szac.
+742|Odczytuje znaki ograniczenia prędkości, światła i osoby z przodu; zdjęcia zagrożeń
+743|Niepołączono
+744|widziano %@×
+745|Odczytów na żywo: %@
+746|Obsługiwane PID (%@)
+747|Jedź chwilę na każdym biegu ze stałą prędkością i raz na bieg dotknij przycisku (najpierw 1.). Wyuczone biegi: %@.
+748|Zagrożenia zgłoszone przez Ciebie (%@)
+749|Ustawione przez Ciebie limity prędkości (%@)
+750|Dotknij zdarzenia, aby przejść do niego w odtwarzaniu. Pinezki na mapie je oznaczają; dotknij pinezki, aby zobaczyć nazwę.
+751|Zdarzenia tego przejazdu (%@)
+752|Wybrano %@ z %@ · wg największej liczby zgłoszeń
+753|Zgłoszenia: %@
+754|Powyżej limitu przez %@ (%@ %% czasu)
+755|Najwyższa prędkość ponad limit: +%@ %@
+756|Miasto do %@
+757|Droga do %@
+758|Dozwolony margines ponad limit: %@
+759|Można zrobić samemu
+760|warsztat
+761|%@ przejazd
+762|%@ przejazdów

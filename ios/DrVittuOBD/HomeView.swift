@@ -204,7 +204,7 @@ struct HomeView: View {
                 Text(String(format: "%.2f", Units.dist(t.distanceKm))).font(.system(size: 26, weight: .bold)).foregroundColor(Theme.acc)
                 Text(Units.distLabel.loc).font(.system(size: 16, weight: .bold)).foregroundColor(Theme.dim).padding(.bottom, 2)
                 Spacer()
-                Text(t.start.text("EEE dd MMM · HH:mm") + " · \(Int(t.durationS / 60)) min").font(.system(size: 12.5)).foregroundColor(Theme.dim)
+                Text(t.start.text("EEE dd MMM · HH:mm") + " · " + Lf("%@ min", "\(Int(t.durationS / 60))")).font(.system(size: 12.5)).foregroundColor(Theme.dim)
             }
             HStack(spacing: 10) {
                 HStack(spacing: 6) { Image(systemName: "flag.fill").font(.system(size: 13)).foregroundColor(Theme.acc); Text(dep.loc).font(.system(size: 13)).foregroundColor(.white).lineLimit(1) }.frame(maxWidth: .infinity, alignment: .leading)
@@ -247,7 +247,7 @@ struct HomeView: View {
                     NavigationLink { page(al.page) } label: { alertRow(al) }.buttonStyle(.plain)
                 }
                 if st.alerts.count > 3 {
-                    NavigationLink { DiagView() } label: { Text("+ \(st.alerts.count - 3) more · open Diagnose").font(.system(size: 12)).foregroundColor(Theme.dim) }.buttonStyle(.plain)
+                    NavigationLink { DiagView() } label: { Text(Lf("+ %@ more · open Diagnose", "\(st.alerts.count - 3)")).font(.system(size: 12)).foregroundColor(Theme.dim) }.buttonStyle(.plain)
                 }
             }
             ForEach(Array(ins.prefix(2).enumerated()), id: \.offset) { _, x in
@@ -341,7 +341,7 @@ struct ConnectView: View {
                             Button {
                                 obd.connectBLE(id: d.id, name: d.name); dismiss()
                             } label: {
-                                HStack { Text(d.name.loc); Spacer(); Text("\(d.rssi) dBm").font(.caption).foregroundColor(.secondary) }
+                                HStack { Text(d.name.loc); Spacer(); Text(Lf("%@ dBm", "\(d.rssi)")).font(.caption).foregroundColor(.secondary) }
                             }
                         }
                     }
@@ -422,14 +422,14 @@ enum HomeAi {
         for cd in codes.prefix(3) {
             alerts.append(Alert(sev: 2, icon: "exclamationmark.triangle.fill", zone: "Codes", title: cd + " – " + DtcDb.describe(cd), detail: "Tap for AI root-cause analysis and repair steps.", page: "Diag"))
         }
-        if codes.count > 3 { alerts.append(Alert(sev: 2, icon: "exclamationmark.triangle.fill", zone: "Codes", title: "\(codes.count - 3) more fault codes", detail: "Open Diagnose for the full AI analysis.", page: "Diag")) }
+        if codes.count > 3 { alerts.append(Alert(sev: 2, icon: "exclamationmark.triangle.fill", zone: "Codes", title: Lf("%@ more fault codes", "\(codes.count - 3)"), detail: "Open Diagnose for the full AI analysis.", page: "Diag")) }
         var seen = Set<String>()
         let sorted = alerts.filter { seen.insert($0.title).inserted }.sorted { $0.sev > $1.sev }
         var zones: [String: Int] = [:]
         for a in sorted where !a.zone.isEmpty { zones[a.zone] = max(zones[a.zone] ?? 0, a.sev) }
         let worst = sorted.map { $0.sev }.max() ?? 0
         let headline: String
-        if worst >= 2 { headline = "\(sorted.filter { $0.sev >= 2 }.count) alert(s) need attention" }
+        if worst >= 2 { headline = Lf("%@ alert(s) need attention", "\(sorted.filter { $0.sev >= 2 }.count)") }
         else if worst == 1 { headline = "\(sorted.count) thing(s) to watch" }
         else if !obd.connected { headline = "AI watching · connect for live checks" }
         else { headline = "All systems healthy" }

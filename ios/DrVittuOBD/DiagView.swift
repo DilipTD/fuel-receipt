@@ -282,7 +282,7 @@ struct DiagView: View {
                 Text(verdict.loc).font(.system(size: 17, weight: .bold)).foregroundColor(c)
                 Spacer()
             }
-            Text("\(res.filter { $0.status >= 0 }.count) of \(res.count) tests ran · \(res.filter { $0.status == 0 }.count) OK · \(res.filter { $0.status == 1 }.count) attention · \(res.filter { $0.status == 2 }.count) problem · " + (obd.suiteTime?.text("dd MMM HH:mm") ?? ""))
+            Text(Lf("%@ of %@ tests ran · %@ OK · %@ attention · %@ problem · ", "\(res.filter { $0.status >= 0 }.count)", "\(res.count)", "\(res.filter { $0.status == 0 }.count)", "\(res.filter { $0.status == 1 }.count)", "\(res.filter { $0.status == 2 }.count)") + (obd.suiteTime?.text("dd MMM HH:mm") ?? ""))
                 .font(.system(size: 11.5)).foregroundColor(Theme.dim)
             if !acts.isEmpty {
                 Text("What to do").font(.system(size: 13, weight: .bold)).foregroundColor(.white).padding(.top, 6)

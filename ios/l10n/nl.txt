@@ -622,3 +622,142 @@
 631|Ritten
 632|Probleemoplossing
 633|Spraakopdracht
+5|ADAS
+6|AI
+13|ATRV
+77|Bluetooth LE
+80|Bus
+168|Dr. Vittu OBD
+234|GPS
+550|🛡 AI
+591|HUD
+593|Home Assistant
+634|Snelheid & brandstof
+635|Meldingen & spraak
+636|Rijgebeurtenissen
+637|Webdashboard
+638|Back-up & gegevens
+639|Metrisch
+640|Brits
+641|Eenhedenstelsel
+642|Onderhoud binnenkort: %@
+643|Vervalt op %@.
+644|%@ verloopt over 30 dagen
+645|%@ verloopt op %@.
+646|%@ verloopt over 7 dagen
+647|Gereedheidsmonitoren (%@/%@ gereed)
+648|GPS-sporen (groter bestand)
+649|Onderhoud en gegevens
+650|Foutcodegeschiedenis
+651|Nu back-up maken
+652|Back-up maken en delen / opslaan in Bestanden
+653|Je voertuiginstellingen worden altijd meegenomen. Een wachtwoord versleutelt het bestand (AES-256). Bewaar het goed – een kwijtgeraakt wachtwoord kan niet worden hersteld.
+654|Uit
+655|Dagelijks
+656|Wekelijks
+657|Automatische back-up
+658|Schema
+659|Automatische kopieën worden gemaakt bij het openen van de app en zijn niet met een wachtwoord beveiligd. Ze blijven op deze iPhone; deel er een naar Bestanden of iCloud Drive om hem buiten de telefoon te bewaren.
+660|Nog geen opgeslagen back-ups.
+661|Herstellen
+662|Opgeslagen back-ups
+663|Bij het herstellen
+664|Samenvoegen (huidige gegevens behouden)
+665|Alles vervangen
+666|Herstellen vanuit bestand
+667|Samenvoegen voegt alleen toe wat ontbreekt, dus niets wordt dubbel. Vervangen ruilt alle ritten, tankbeurten en onderhoudsgegevens om voor de back-up. Werkt met iPhone-back-ups en Android .carobd-bestanden.
+668|Geavanceerde back-up
+669|Deze back-up is beveiligd. Voer het wachtwoord in.
+670|Laatste %@ kopieën bewaren
+671|gezondheid
+672|Geplaatst op
+673|Leeftijd accu: %@ j %@ m
+674|Dicht bij de typische levensduur (~%@ jaar) – plan binnenkort vervanging.
+675|De typische levensduur is ongeveer %@ jaar.
+676|%@ start(s) vastgelegd
+677|Laadscore %@ / 100
+678|Gebaseerd op %@ metingen met draaiende motor.
+679|Onderdelen: %@ · %@
+680|Gezien op %@ dag(en) · eerste %@ · laatste %@
+681|FTB = foutsoortbyte. 'history' = opgeslagen maar nu niet falend. ABS-, airbag- en carrosseriemodules van veel auto's gebruiken andere adressen.
+682|%@ van %@ tests uitgevoerd · %@ OK · %@ aandacht · %@ probleem · 
+683|Verloopt op
+684|Deze rit is opgenomen voordat de rijtellers werden toegevoegd; herstel de Android-back-up of rij opnieuw om ze te vullen.
+685|score
+686|gebeurtenissen
+687|Altijd
+688|Laatste %@ dagen
+689|%@ ritten · gewogen op afstand
+690|Limiet %@ · %@
+691|Gastankbeurten worden apart geteld: kg voor CNG, liter voor LPG.
+692|uitgegeven
+693|Tank
+694|Voer kg in voor CNG, liter voor LPG.
+695|Stap 2 van 3 · %@-model
+696|Jaar: %@
+697|%@-tank (%@)
+698|iOS staat klassieke Bluetooth alleen toe voor MFi-adapters (Made for iPhone), zoals OBDLink MX+ / LX en sommige Kiwi-modellen. Gewone klassieke ELM327-klonen verschijnen nooit op een iPhone – geen enkele app kan ze gebruiken; gebruik een Bluetooth LE- of WiFi-adapter.
+699|Maak eerst verbinding met het WiFi-netwerk van de adapter in iPhone-instellingen (meestal OBDII of WiFi_OBDII, geen internet). Typisch adres 192.168.0.10, poort 35000.
+700|%@ min
+701|+ nog %@ · open Diagnose
+702|%@ dBm
+703|nog %@ foutcodes
+704|%@ melding(en) vragen aandacht
+705|Momentopname-CSV
+706|Rapport PDF
+707|Geleerde normen resetten
+708|Vergelijken
+709|Actief
+710|Stationair
+711|Sessie opnemen
+712|%@ signalen · %@ ms cyclus · bereiken zijn typische waarden, geen fabrieksgegevens
+713|%@ metingen gecontroleerd
+714|Problemen %@
+715|Verversen %@ ms
+716|%@ updates/s · %@ signalen
+717|Stoppen en opslaan (%@ s)
+718|km (0 = geen)
+719|dagen (0 = geen)
+720|Interval km (0 = geen)
+721|Interval dagen (0 = geen)
+722|Laatst gedaan op
+723|Kilometerteller (%@)
+724|elke %@
+725|elke %@ dagen
+726|Kosten (%@)
+727|Brandstofsoort
+728|Alles omschakelen: Metrisch ⇄ Brits
+729|Kies elke eenheid uit de eigen lijst. De brandstofprijs blijft per liter.
+730|Vermenigvuldigt de door de app geschatte brandstof, zodat het ritverbruik bij de pomp past. 1.00 = geen correctie.
+731|Net als in de Android-app wordt een rit opgenomen als de OBD-adapter is verbonden en de motor draait; hij wordt opgeslagen 90 s nadat de motor stopt of 20 s nadat de adapter niet meer antwoordt. Stops korter dan de samenvoegtijd (tankstop, stoplicht) zetten dezelfde rit voort. Alleen-GPS-ritten staan uit tenzij hier ingeschakeld.
+732|Kies wat je wilt opnemen, beveilig met een wachtwoord, plan automatische kopieën, bewaar meerdere versies en voeg samen of vervang bij herstel.
+733|Extra pollvertraging: %@ ms
+734|Poort: %@
+735|Stops korter dan %@ min samenvoegen
+736|Snelheidswaarschuwing: %@ %@
+737|Koelvloeistofwaarschuwing: %@ %@
+738|Weinig brandstof: %@ %%
+739|Lang stationair: %@ s
+740|Overtoeren boven: %@ tpm
+741|gesch.
+742|Leest snelheidsbordjes, stoplichten en mensen voor je; foto's van gevaren
+743|Niet verbonden
+744|%@× gezien
+745|%@ live metingen
+746|Ondersteunde PID's (%@)
+747|Rijd even in elke versnelling met constante snelheid en tik per versnelling één keer op de knop (eerst 1e). Geleerd: %@ versnelling(en).
+748|Gevaren die je meldde (%@)
+749|Snelheidslimieten die je instelde (%@)
+750|Tik op een gebeurtenis om ernaartoe te springen in de herhaling. Spelden op de kaart markeren ze; tik op een speld voor de naam.
+751|Gebeurtenissen van deze rit (%@)
+752|%@ van %@ geselecteerd · gesorteerd op meeste verzoeken
+753|Verzoeken: %@
+754|Boven de limiet gedurende %@ (%@ %% van de tijd)
+755|Hoogste snelheid boven de limiet: +%@ %@
+756|Stad tot %@
+757|Weg tot %@
+758|Toegestane marge boven de limiet: %@
+759|Zelf te doen
+760|garage
+761|%@ rit
+762|%@ ritten

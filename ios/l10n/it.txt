@@ -632,3 +632,132 @@
 631|Viaggi
 632|Risoluzione problemi
 633|Comando vocale
+634|Velocità e carburante
+635|Avvisi e voce
+636|Eventi di guida
+637|Dashboard web
+638|Backup e dati
+639|Metrico
+640|Imperiale
+641|Sistema di unità
+642|Tagliando in scadenza: %@
+643|Scade il %@.
+644|%@ scade tra 30 giorni
+645|%@ scade il %@.
+646|%@ scade tra 7 giorni
+647|Monitor di prontezza (%@/%@ pronti)
+648|Tracce GPS (file più grande)
+649|Manutenzione e documenti
+650|Cronologia codici guasto
+651|Esegui backup ora
+652|Esegui backup e condividi / salva in File
+653|Le impostazioni del veicolo sono sempre incluse. Una password cifra il file (AES-256). Conservala con cura: una password persa non può essere recuperata.
+654|Disattivato
+655|Giornaliero
+656|Settimanale
+657|Backup automatico
+658|Pianificazione
+659|Le copie automatiche vengono create all'apertura dell'app e non sono protette da password. Restano su questo iPhone; condividine una in File o iCloud Drive per tenerla fuori dal telefono.
+660|Nessun backup salvato.
+661|Ripristina
+662|Backup salvati
+663|Durante il ripristino
+664|Unisci (mantieni i dati attuali)
+665|Sostituisci tutto
+666|Ripristina da file
+667|Unisci aggiunge solo ciò che manca, quindi nulla viene duplicato. Sostituisci scambia tutti i viaggi, i rifornimenti e i dati di manutenzione con il backup. Funziona con backup iPhone e file .carobd di Android.
+668|Backup avanzato
+669|Questo backup è protetto. Inserisci la sua password.
+670|Mantieni le ultime %@ copie
+671|salute
+672|Installata il
+673|Età della batteria: %@ a %@ m
+674|Vicina alla durata tipica (~%@ anni): pianifica presto una sostituzione.
+675|La durata tipica è di circa %@ anni.
+676|%@ avviamento/i registrato/i
+677|Punteggio di ricarica %@ / 100
+678|Basato su %@ letture a motore acceso.
+679|Parti: %@ · %@
+680|Visto in %@ giorno/i · primo %@ · ultimo %@
+681|FTB = byte del tipo di guasto. 'history' = memorizzato ma ora non in guasto. I moduli ABS, airbag e carrozzeria di molte auto usano altri indirizzi.
+682|%@ di %@ test eseguiti · %@ OK · %@ attenzione · %@ problema · 
+683|Scade il
+684|Questo viaggio è stato registrato prima dell'aggiunta dei contatori di guida; ripristina il backup Android o guida di nuovo per riempirli.
+685|punteggio
+686|eventi
+687|Sempre
+688|Ultimi %@ giorni
+689|%@ viaggi · ponderato per distanza
+690|Limite %@ · %@
+691|I rifornimenti di gas sono contati a parte: kg per metano, litri per GPL.
+692|speso
+693|Serbatoio
+694|Inserisci kg per metano, litri per GPL.
+695|Passo 2 di 3 · modello %@
+696|Anno: %@
+697|Serbatoio %@ (%@)
+698|iOS consente il Bluetooth classico solo per adattatori MFi (Made for iPhone), ad esempio OBDLink MX+ / LX e alcuni modelli Kiwi. I normali cloni ELM327 classici non compaiono mai su iPhone: nessuna app può usarli; usa un adattatore Bluetooth LE o WiFi.
+699|Prima unisciti alla rete WiFi dell'adattatore nelle Impostazioni dell'iPhone (di solito OBDII o WiFi_OBDII, senza internet). Indirizzo tipico 192.168.0.10, porta 35000.
+700|%@ min
+701|+ altri %@ · apri Diagnosi
+702|%@ dBm
+703|altri %@ codici guasto
+704|%@ avviso/i richiedono attenzione
+705|CSV istantanea
+706|Report PDF
+707|Reimposta norme apprese
+708|Confronta
+709|Attivo
+710|Minimo
+711|Registra sessione
+712|%@ segnali · ciclo %@ ms · gli intervalli sono valori tipici, non dati di fabbrica
+713|%@ letture controllate
+714|Problemi %@
+715|Aggiornamento %@ ms
+716|%@ aggiornamenti/s · %@ segnali
+717|Ferma e salva (%@ s)
+718|km (0 = nessuno)
+719|giorni (0 = nessuno)
+720|Intervallo km (0 = nessuno)
+721|Intervallo giorni (0 = nessuno)
+722|Ultima volta eseguito il
+723|Contachilometri (%@)
+724|ogni %@
+725|ogni %@ giorni
+726|Costo (%@)
+727|Tipo di carburante
+728|Cambia tutto: Metrico ⇄ Imperiale
+729|Scegli ogni unità dalla sua lista. Il prezzo del carburante resta al litro.
+730|Moltiplica il carburante stimato dall'app, così il consumo del viaggio corrisponde alla pompa. 1.00 = nessuna correzione.
+731|Come nell'app Android, un viaggio viene registrato quando l'adattatore OBD è connesso e il motore è acceso; viene salvato 90 s dopo lo spegnimento del motore o 20 s dopo che l'adattatore smette di rispondere. Le soste più brevi del tempo di unione (rifornimento, semaforo) proseguono lo stesso viaggio. I viaggi solo GPS sono disattivati salvo attivazione qui.
+732|Scegli cosa includere, proteggi con password, pianifica copie automatiche, mantieni più versioni e unisci o sostituisci al ripristino.
+733|Ritardo di polling extra: %@ ms
+734|Porta: %@
+735|Unisci soste inferiori a %@ min
+736|Avviso velocità: %@ %@
+737|Avviso refrigerante: %@ %@
+738|Carburante basso: %@ %%
+739|Minimo prolungato: %@ s
+740|Fuorigiri oltre: %@ giri/min
+741|stima
+742|Legge cartelli di limite di velocità, semafori e persone davanti; foto di pericoli
+743|Non connesso
+744|visto %@×
+745|%@ letture in tempo reale
+746|PID supportati (%@)
+747|Guida un po' in ogni marcia a velocità costante e tocca il pulsante una volta per marcia (prima la 1ª). Apprese: %@ marcia/e.
+748|Pericoli segnalati da te (%@)
+749|Limiti di velocità impostati da te (%@)
+750|Tocca un evento per saltarci nella riproduzione. I segnaposto sulla mappa li indicano; tocca un segnaposto per vedere il nome.
+751|Eventi di questo viaggio (%@)
+752|%@ di %@ selezionati · ordinati per più richieste
+753|Richieste: %@
+754|Oltre il limite per %@ (%@ %% del tempo)
+755|Velocità massima oltre il limite: +%@ %@
+756|Città fino a %@
+757|Strada fino a %@
+758|Margine consentito oltre il limite: %@
+759|Fai da te
+760|officina
+761|%@ viaggio
+762|%@ viaggi

@@ -129,12 +129,12 @@ enum Notify {
             Task { @MainActor in
                 for d in store.dueList() {
                     guard d.item.intervalDays > 0, let due = Calendar.current.date(byAdding: .day, value: d.item.intervalDays, to: d.item.lastDate) else { continue }
-                    schedule(id: "svc-\(d.item.id)", title: "Service due soon: \(d.item.name)", body: "Due on \(due.text("dd MMM yyyy")).", at: due.addingTimeInterval(-7 * 86400))
+                    schedule(id: "svc-\(d.item.id)", title: Lf("Service due soon: %@", d.item.name), body: Lf("Due on %@.", due.text("dd MMM yyyy")), at: due.addingTimeInterval(-7 * 86400))
                 }
                 for doc in Docs.load() {
                     guard let exp = doc.expiry else { continue }
-                    schedule(id: "doc-\(doc.id)-30", title: "\(doc.kind) renews in 30 days", body: "\(doc.title) expires on \(exp.text("dd MMM yyyy")).", at: exp.addingTimeInterval(-30 * 86400))
-                    schedule(id: "doc-\(doc.id)-7", title: "\(doc.kind) renews in 7 days", body: "\(doc.title) expires on \(exp.text("dd MMM yyyy")).", at: exp.addingTimeInterval(-7 * 86400))
+                    schedule(id: "doc-\(doc.id)-30", title: Lf("%@ renews in 30 days", doc.kind), body: Lf("%@ expires on %@.", doc.title, exp.text("dd MMM yyyy")), at: exp.addingTimeInterval(-30 * 86400))
+                    schedule(id: "doc-\(doc.id)-7", title: Lf("%@ renews in 7 days", doc.kind), body: Lf("%@ expires on %@.", doc.title, exp.text("dd MMM yyyy")), at: exp.addingTimeInterval(-7 * 86400))
                 }
             }
         }
@@ -253,7 +253,7 @@ struct EmissionView: View {
                     Spacer()
                 }.padding(14).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 if !r.monitors.isEmpty {
-                    SectionTitle(text: "Readiness monitors (\(r.monitors.filter { $0.ready }.count)/\(r.monitors.count) ready)", icon: "checklist")
+                    SectionTitle(text: Lf("Readiness monitors (%@/%@ ready)", "\(r.monitors.filter { $0.ready }.count)", "\(r.monitors.count)"), icon: "checklist")
                     ForEach(r.monitors) { m in
                         HStack {
                             Image(systemName: m.ready ? "checkmark.circle.fill" : "clock.fill").foregroundColor(m.ready ? Theme.good : Theme.warn)

@@ -56,7 +56,7 @@ struct CodeDetailView: View {
                             HStack { Text(c.name.loc).font(.system(size: 14, weight: .semibold)).foregroundColor(.white); Spacer(); Text("\(c.prob) %").bold().foregroundColor(Theme.acc) }
                             if let w = c.why { Text("Why: " + w).font(.system(size: 11)).foregroundColor(Theme.warn) }
                             ForEach(Array(c.steps.enumerated()), id: \.offset) { i, st in Text("\(i + 1). \(st)").font(.system(size: 12)).foregroundColor(Theme.dim) }
-                            if !c.parts.isEmpty { Text("Parts: \(c.parts) · \(c.diy ? "DIY possible" : "workshop")").font(.system(size: 11)).foregroundColor(Theme.dim) }
+                            if !c.parts.isEmpty { Text(Lf("Parts: %@ · %@", "\(c.parts)", (c.diy ? "DIY possible" : "workshop").loc)).font(.system(size: 11)).foregroundColor(Theme.dim) }
                         }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 14))
                     }
                 }
@@ -80,7 +80,7 @@ struct CodeDetailView: View {
                 CardBox {
                     if seen.isEmpty { Text("Not seen on this car before.").font(.system(size: 13)).foregroundColor(Theme.dim) }
                     else {
-                        Text("Seen on \(seen.count) day\(seen.count == 1 ? "" : "s") · first \(seen.last!.text("dd MMM yyyy")) · last \(seen.first!.text("dd MMM yyyy"))").font(.system(size: 13)).foregroundColor(.white)
+                        Text(Lf("Seen on %@ day(s) · first %@ · last %@", "\(seen.count)", "\(seen.last!.text("dd MMM yyyy"))", "\(seen.first!.text("dd MMM yyyy"))")).font(.system(size: 13)).foregroundColor(.white)
                         if seen.count >= 3 { Text("Keeps coming back: clearing it will not fix it – repair the cause.").font(.system(size: 12)).foregroundColor(Theme.warn) }
                     }
                 }

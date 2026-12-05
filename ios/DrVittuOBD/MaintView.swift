@@ -42,7 +42,7 @@ struct MaintView: View {
             VStack(spacing: 10) {
                 SectionTitle(text: "Maintenance – " + store.vehicle.name, icon: "wrench.and.screwdriver.fill")
                 HStack(spacing: 10) {
-                    TextField("Odometer (\(Units.distLabel))", text: $odo).keyboardType(.decimalPad).padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 12)).foregroundColor(.white)
+                    TextField(Lf("Odometer (%@)", "\(Units.distLabel)"), text: $odo).keyboardType(.decimalPad).padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 12)).foregroundColor(.white)
                     Button("Update") { if let v = num(odo) { store.vehicle.odoKm = Units.miles ? v / 0.621371 : v } }
                         .font(.system(size: 14, weight: .semibold)).padding(.horizontal, 16).padding(.vertical, 12).background(Theme.acc).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
                 }
@@ -57,7 +57,7 @@ struct MaintView: View {
                 }
                 ForEach(due) { d in
                     let (ic, col) = Maint.icon(d.item.name)
-                    let interval = [d.item.intervalKm > 0 ? "every " + Units.distText(d.item.intervalKm, 0) : nil, d.item.intervalDays > 0 ? "every \(d.item.intervalDays) days" : nil].compactMap { $0 }.joined(separator: " / ")
+                    let interval = [d.item.intervalKm > 0 ? Lf("every %@", Units.distText(d.item.intervalKm, 0)) : nil, d.item.intervalDays > 0 ? Lf("every %@ days", "\(d.item.intervalDays)") : nil].compactMap { $0 }.joined(separator: " / ")
                     HStack(spacing: 12) {
                         IconBadge(icon: ic, color: d.overdue ? .white : col, size: 40)
                         VStack(alignment: .leading, spacing: 2) {
@@ -145,8 +145,8 @@ private struct DoneSheet: View {
     @State private var note = ""
     var body: some View {
         Form {
-            TextField("Odometer (\(Units.distLabel))", text: $odo).keyboardType(.decimalPad)
-            TextField("Cost (\(store.vehicle.currency))", text: $cost).keyboardType(.decimalPad)
+            TextField(Lf("Odometer (%@)", "\(Units.distLabel)"), text: $odo).keyboardType(.decimalPad)
+            TextField(Lf("Cost (%@)", "\(store.vehicle.currency)"), text: $cost).keyboardType(.decimalPad)
             TextField("Workshop / parts / note", text: $note)
             Button("Save") {
                 let o0 = Double(odo.replacingOccurrences(of: ",", with: ".")) ?? Units.dist(store.vehicle.odoKm)

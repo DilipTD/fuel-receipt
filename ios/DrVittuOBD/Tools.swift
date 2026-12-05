@@ -60,7 +60,7 @@ struct AiDiagnosisView: View {
                 Text(r.code.loc).font(.system(size: 18, weight: .heavy, design: .monospaced)).foregroundColor(.white)
                 Text(r.urgencyText.loc).font(.system(size: 11, weight: .bold)).padding(.horizontal, 8).padding(.vertical, 3).background(col).foregroundColor(.white).clipShape(Capsule())
                 Spacer()
-                if r.repeats >= 2 { Text("seen \(r.repeats)×").font(.system(size: 11)).foregroundColor(Theme.warn) }
+                if r.repeats >= 2 { Text(Lf("seen %@×", "\(r.repeats)")).font(.system(size: 11)).foregroundColor(Theme.warn) }
             }
             Text(r.desc.loc).font(.system(size: 13)).foregroundColor(Theme.dim)
             ForEach(r.causes.prefix(4)) { c in cause(c) }
@@ -80,7 +80,7 @@ struct AiDiagnosisView: View {
             if let w = c.why { Text("Why: " + w).font(.system(size: 11)).foregroundColor(Theme.warn) }
             if isOpen {
                 ForEach(Array(c.steps.enumerated()), id: \.offset) { i, s in Text("\(i + 1). \(s)").font(.system(size: 12)).foregroundColor(.white) }
-                if !c.parts.isEmpty { Text("Parts: \(c.parts) · \(c.diy ? "DIY possible" : "workshop")").font(.system(size: 11)).foregroundColor(Theme.dim) }
+                if !c.parts.isEmpty { Text(Lf("Parts: %@ · %@", "\(c.parts)", (c.diy ? "DIY possible" : "workshop").loc)).font(.system(size: 11)).foregroundColor(Theme.dim) }
                 Text(c.rc.loc).font(.system(size: 10, design: .monospaced)).foregroundColor(Theme.dim)
             }
         }
@@ -100,9 +100,9 @@ struct ObdDataView: View {
                 ForEach(Pids.all.filter { obd.values[$0.id] != nil }, id: \.id) { p in
                     row(String(format: "01 %02X", p.id), p.name, String(format: "%.\(p.decimals)f", obd.values[p.id] ?? 0), p.unit)
                 }
-            } header: { Text(obd.connected ? "\(obd.values.count) live readings" : "Not connected") }
+            } header: { Text(obd.connected ? Lf("%@ live readings", "\(obd.values.count)") : "Not connected".loc) }
             if !obd.supported.isEmpty {
-                Section("Supported PIDs (\(obd.supported.count))") {
+                Section(Lf("Supported PIDs (%@)", "\(obd.supported.count)")) {
                     Text(obd.supported.sorted().map { String(format: "%02X", $0) }.joined(separator: " ")).font(.system(size: 12, design: .monospaced))
                 }
             }
@@ -347,7 +347,7 @@ struct SmartGaugesView: View {
                 }.frame(width: 240, height: 240).frame(maxWidth: .infinity).padding(10).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 Text(String(format: "Now %.2f g · peak %.2f g  (mount the phone upright, screen facing you)", (g.x * g.x + g.y * g.y).squareRoot(), g.peak)).font(.system(size: 11)).foregroundColor(Theme.dim)
                 Button("Learn gears from this drive") { learnGear() }.font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.acc)
-                Text("Drive a short while in each gear at a steady speed and tap the button once per gear (1st first). Learned: \(ratios.count) gear(s).").font(.system(size: 11)).foregroundColor(Theme.dim)
+                Text(Lf("Drive a short while in each gear at a steady speed and tap the button once per gear (1st first). Learned: %@ gear(s).", "\(ratios.count)")).font(.system(size: 11)).foregroundColor(Theme.dim)
                 if !ratios.isEmpty { Button("Forget learned gears") { ratios = []; UserDefaults.standard.set(ratios, forKey: "gearRatios") }.font(.system(size: 12)).foregroundColor(Theme.dim) }
             }.padding(16)
         }
@@ -379,7 +379,7 @@ struct MapReviewView: View {
                 }
             }.frame(height: 280)
             List {
-                Section("Hazards you reported (\(hz.count))") {
+                Section(Lf("Hazards you reported (%@)", "\(hz.count)")) {
                     if hz.isEmpty { Text("None yet – report hazards from Road assistant, Drive vision or by voice.").foregroundColor(.secondary) }
                     ForEach(hz) { h in
                         HStack {
@@ -389,7 +389,7 @@ struct MapReviewView: View {
                         .onTapGesture { region = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: h.lat, longitude: h.lon), span: MKCoordinateSpan(latitudeDelta: 0.01, longitudeDelta: 0.01)) }
                     }.onDelete { idx in for i in idx { road.deleteMine(hz[i].id) } }
                 }
-                Section("Speed limits you set (\(road.fixCount))") {
+                Section(Lf("Speed limits you set (%@)", "\(road.fixCount)")) {
                     if road.fixCount == 0 { Text("None yet – tap the limit sign in Road assistant to correct a road's limit.").foregroundColor(.secondary) }
                     else { Button("Remove all my speed-limit corrections", role: .destructive) { road.clearFixes() } }
                 }

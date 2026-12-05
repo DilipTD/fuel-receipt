@@ -623,3 +623,141 @@
 631|Resor
 632|Felsökning
 633|Röstkommando
+5|ADAS
+6|AI
+13|ATRV
+77|Bluetooth LE
+168|Dr. Vittu OBD
+234|GPS
+550|🛡 AI
+591|HUD
+593|Home Assistant
+634|Hastighet & bränsle
+635|Aviseringar & röst
+636|Körhändelser
+637|Webbpanel
+638|Säkerhetskopia & data
+639|Metriskt
+640|Brittiskt
+641|Enhetssystem
+642|Service snart: %@
+643|Förfaller %@.
+644|%@ går ut om 30 dagar
+645|%@ går ut %@.
+646|%@ går ut om 7 dagar
+647|Beredskapsmonitorer (%@/%@ klara)
+648|GPS-spår (större fil)
+649|Service och journaler
+650|Felkodshistorik
+651|Säkerhetskopiera nu
+652|Säkerhetskopiera och dela / spara i Filer
+653|Dina fordonsinställningar ingår alltid. Ett lösenord krypterar filen (AES-256). Förvara det säkert – ett förlorat lösenord kan inte återställas.
+654|Av
+655|Dagligen
+656|Veckovis
+657|Automatisk säkerhetskopia
+658|Schema
+659|Automatiska kopior skapas när appen öppnas och är inte lösenordsskyddade. De stannar på denna iPhone; dela en till Filer eller iCloud Drive för att förvara den utanför telefonen.
+660|Inga sparade säkerhetskopior än.
+661|Återställ
+662|Sparade säkerhetskopior
+663|Vid återställning
+664|Slå ihop (behåll nuvarande data)
+665|Ersätt allt
+666|Återställ från fil
+667|Sammanslagning lägger bara till det som saknas, så inget dubbleras. Ersätt byter ut alla resor, tankningar och servicedata mot säkerhetskopian. Fungerar med iPhone-kopior och Android .carobd-filer.
+668|Avancerad säkerhetskopia
+669|Denna säkerhetskopia är skyddad. Ange dess lösenord.
+670|Behåll senaste %@ kopiorna
+671|hälsa
+672|Monterat
+673|Batteriets ålder: %@ å %@ m
+674|Nära typisk livslängd (~%@ år) – planera byte snart.
+675|Typisk livslängd är cirka %@ år.
+676|%@ start(er) registrerade
+677|Laddningspoäng %@ / 100
+678|Baserat på %@ mätvärden med motorn igång.
+679|Delar: %@ · %@
+680|Sågs %@ dag(ar) · första %@ · senaste %@
+681|FTB = feltypsbyte. 'history' = lagrat men fungerar nu. ABS-, krockkuddes- och karossmoduler i många bilar använder andra adresser.
+682|%@ av %@ tester kördes · %@ OK · %@ uppmärksamhet · %@ problem · 
+683|Går ut
+684|Denna resa spelades in innan körräknarna lades till; återställ Android-kopian eller kör igen för att fylla dem.
+685|poäng
+686|händelser
+687|Hela tiden
+688|Senaste %@ dagarna
+689|%@ resor · viktat efter sträcka
+690|Gräns %@ · %@
+691|Gastankningar räknas separat: kg för CNG, liter för LPG.
+692|spenderat
+693|Tank
+694|Ange kg för CNG, liter för LPG.
+695|Steg 2 av 3 · %@-modell
+696|År: %@
+697|%@-tank (%@)
+698|iOS tillåter klassisk Bluetooth endast för MFi-adaptrar (Made for iPhone), till exempel OBDLink MX+ / LX och vissa Kiwi-modeller. Vanliga klassiska ELM327-kloner visas aldrig på en iPhone – ingen app kan använda dem; använd en Bluetooth LE- eller WiFi-adapter.
+699|Anslut först till adapterns WiFi-nätverk i iPhone-inställningar (oftast OBDII eller WiFi_OBDII, inget internet). Typisk adress 192.168.0.10, port 35000.
+700|%@ min
+701|+ %@ till · öppna Diagnos
+702|%@ dBm
+703|%@ felkoder till
+704|%@ avisering(ar) behöver uppmärksamhet
+705|Ögonblicksbild-CSV
+706|Rapport PDF
+707|Återställ inlärda normer
+708|Jämför
+709|Aktiv
+710|Tomgång
+711|Spela in session
+712|%@ signaler · %@ ms cykel · intervall är typiska värden, inte fabriksdata
+713|%@ mätvärden kontrollerade
+714|Problem %@
+715|Uppdatera %@ ms
+716|%@ uppdateringar/s · %@ signaler
+717|Stoppa & spara (%@ s)
+718|km (0 = ingen)
+719|dagar (0 = ingen)
+720|Intervall km (0 = ingen)
+721|Intervall dagar (0 = ingen)
+722|Senast gjort
+723|Vägmätare (%@)
+724|var %@
+725|var %@:e dag
+726|Kostnad (%@)
+727|Bränsletyp
+728|Växla allt: Metriskt ⇄ Brittiskt
+729|Välj varje enhet i sin lista. Bränslepriset förblir per liter.
+730|Multiplicerar bränslet appen uppskattar så att reseförbrukningen stämmer med pumpen. 1.00 = ingen korrigering.
+731|Precis som i Android-appen spelas en resa in när OBD-adaptern är ansluten och motorn går; den sparas 90 s efter att motorn stannat eller 20 s efter att adaptern slutat svara. Stopp kortare än sammanslagningstiden (bensinstopp, trafikljus) fortsätter samma resa. Endast-GPS-resor är av om de inte slås på här.
+732|Välj vad som ska ingå, skydda med lösenord, schemalägg automatiska kopior, behåll flera versioner och slå ihop eller ersätt vid återställning.
+733|Extra pollfördröjning: %@ ms
+734|Port: %@
+735|Slå ihop stopp kortare än %@ min
+736|Hastighetsvarning: %@ %@
+737|Kylvätskevarning: %@ %@
+738|Lite bränsle: %@ %%
+739|Lång tomgång: %@ s
+740|Övervarvning över: %@ varv/min
+741|uppsk.
+742|Läser hastighetsskyltar, trafikljus och personer framför; faro-foton
+743|Inte ansluten
+744|sedd %@×
+745|%@ liveavläsningar
+746|PID som stöds (%@)
+747|Kör en kort stund i varje växel i jämn hastighet och tryck på knappen en gång per växel (1:an först). Inlärt: %@ växel/växlar.
+748|Faror du rapporterat (%@)
+749|Hastighetsgränser du satt (%@)
+750|Tryck på en händelse för att hoppa till den i uppspelningen. Nålar på kartan markerar dem; tryck på en nål för namnet.
+751|Händelser på denna resa (%@)
+752|%@ av %@ valda · sorterade efter flest förfrågningar
+753|Förfrågningar: %@
+754|Över gränsen i %@ (%@ %% av tiden)
+755|Högsta hastighet över gränsen: +%@ %@
+756|Stad upp till %@
+757|Väg upp till %@
+758|Tillåten marginal över gränsen: %@
+759|Gör det själv
+760|verkstad
+761|%@ resa
+762|%@ resor

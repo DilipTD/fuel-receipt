@@ -57,7 +57,7 @@ struct DriveLogView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack { Text(e.t.text("dd MMM HH:mm:ss")).font(.caption).foregroundColor(.secondary); Spacer(); Text("\(Int(Units.speed(e.speed))) \(Units.speedLabel)").font(.caption).bold() }
                     Text(e.road.isEmpty ? "Unknown road" : e.road).font(.system(size: 14, weight: .semibold))
-                    Text("Limit \(e.limit.map { String($0) } ?? "–") · \(e.basis)").font(.system(size: 12)).foregroundColor(.secondary)
+                    Text(Lf("Limit %@ · %@", "\(e.limit.map { String($0) } ?? "–")", "\(e.basis)")).font(.system(size: 12)).foregroundColor(.secondary)
                 }
             }
         }

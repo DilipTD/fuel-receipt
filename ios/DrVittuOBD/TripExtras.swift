@@ -521,7 +521,7 @@ struct TripReplayView: View {
 
     @ViewBuilder private var eventsList: some View {
         let evs = events
-        SectionTitle(text: "Events on this drive (\(evs.count))", icon: "flag.fill")
+        SectionTitle(text: Lf("Events on this drive (%@)", "\(evs.count)"), icon: "flag.fill")
         if evs.isEmpty {
             evRow("checkmark.circle.fill", Theme.good, "Smooth drive", "No over-speed, harsh braking or rapid acceleration events.")
         } else {
@@ -604,7 +604,7 @@ struct DataPicker: View {
                     .onTapGesture { imperial.toggle() }
             }
             TextField("Search", text: $q).padding(10).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 10)).foregroundColor(.white)
-            Text("Selected \(chosen.count) of \(ReplaySig.MAX) · sorted by most requests" + (note.isEmpty ? "" : " · " + note)).font(.system(size: 12)).foregroundColor(Theme.dim)
+            Text(Lf("Selected %@ of %@ · sorted by most requests", "\(chosen.count)", "\(ReplaySig.MAX)") + (note.isEmpty ? "" : " · " + note)).font(.system(size: 12)).foregroundColor(Theme.dim)
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(sigs.filter { q.isEmpty || $0.name.lowercased().contains(q.lowercased()) }) { sg in
@@ -613,7 +613,7 @@ struct DataPicker: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(sg.group.loc).font(.system(size: 12)).foregroundColor(Theme.acc)
                                     Text(sg.name.loc).font(.system(size: 16)).foregroundColor(.white)
-                                    Text("Requests:\(sg.count)").font(.system(size: 12)).foregroundColor(Theme.dim)
+                                    Text(Lf("Requests:%@", "\(sg.count)")).font(.system(size: 12)).foregroundColor(Theme.dim)
                                 }
                                 Spacer()
                                 Image(systemName: chosen.contains(sg.key) ? "checkmark.square.fill" : "square").font(.system(size: 22)).foregroundColor(chosen.contains(sg.key) ? Theme.acc : Theme.dim)

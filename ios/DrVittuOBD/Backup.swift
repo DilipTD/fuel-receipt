@@ -170,7 +170,7 @@ struct BackupView: View {
                 Picker(selection: $auto) {
                     Text("Off").tag("off"); Text("Daily").tag("daily"); Text("Weekly").tag("weekly")
                 } label: { Label("Automatic backup", systemImage: "clock.arrow.circlepath") }
-                Stepper("Keep last \(keep) copies", value: $keep, in: 3...30)
+                Stepper(Lf("Keep last %@ copies", "\(keep)"), value: $keep, in: 3...30)
             } header: { Label("Schedule", systemImage: "calendar") } footer: { Text("Automatic copies are made when the app opens and are not password protected. They stay on this iPhone; share one to Files or iCloud Drive to keep it off the phone.") }
 
             Section {

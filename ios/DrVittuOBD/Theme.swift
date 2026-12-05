@@ -313,3 +313,9 @@ struct GlassIcon: View {
             .shadow(color: (filled ? Theme.acc : Color.black).opacity(0.35), radius: 5, y: 2)
     }
 }
+
+/// Localised string with values: the key is the English text with %@ where each value goes (a literal % is written %%).
+/// Translators may reorder values with %1$@, %2$@ …
+func Lf(_ key: String, _ args: String...) -> String {
+    String(format: NSLocalizedString(key, comment: ""), arguments: args)
+}

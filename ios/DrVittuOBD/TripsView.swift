@@ -229,7 +229,7 @@ struct TripsView: View {
     private func dayLine(_ items: [Trip]) -> String {
         let km: Double = items.reduce(0.0) { $0 + $1.distanceKm }
         let n = items.count
-        return "\(n) drive" + (n == 1 ? "" : "s") + " · " + Units.distText(km, 1)
+        return Lf(n == 1 ? "%@ drive" : "%@ drives", "\(n)") + " · " + Units.distText(km, 1)
     }
     private func econText(_ km: Double, _ l: Double) -> String { l > 0 ? Units.econText(km / l) : "--" }
     private func moneyText(_ v: Double) -> String { store.vehicle.currency + String(format: "%.0f", v) }
@@ -498,9 +498,9 @@ struct TripDetailView: View {
             } else if known <= 0 {
                 Text(sec[3] > 0 ? "No road speed-limit data was found for this drive. Turn on the Road assistant before driving to compare your speed with the limit." : "Not enough moving data on this drive.").font(.system(size: 13)).foregroundColor(Theme.dim).padding(.top, 8)
             } else {
-                Text(over < 1 ? "You stayed within the limit" : "Over the limit for \(hms(over)) (\(Int(over * 100 / known)) % of the time)")
+                Text(over < 1 ? "You stayed within the limit" : Lf("Over the limit for %@ (%@ %% of the time)", hms(over), "\(Int(over * 100 / known))"))
                     .font(.system(size: 15, weight: .bold)).foregroundColor(over < 1 ? Theme.good : sec[2] > 0 ? Theme.bad : Theme.warn).padding(.top, 8)
-                if maxOver > 0 { Text("Highest speed above the limit: +\(Int(Units.speed(maxOver))) \(Units.speedLabel)").font(.system(size: 12.5)).foregroundColor(Theme.dim).padding(.top, 2) }
+                if maxOver > 0 { Text(Lf("Highest speed above the limit: +%@ %@", "\(Int(Units.speed(maxOver)))", "\(Units.speedLabel)")).font(.system(size: 12.5)).foregroundColor(Theme.dim).padding(.top, 2) }
                 bar(sec, cols).padding(.vertical, 10)
                 ForEach(0..<4, id: \.self) { i in
                     if sec[i] > 0 {
@@ -640,9 +640,9 @@ struct SpeedBandsView: View {
     var body: some View {
         Form {
             Section("Speed profile limits (km/h)") {
-                Stepper("City up to \(cityMax)", value: $cityMax, in: 10...200, step: 5)
-                Stepper("Road up to \(roadMax)", value: $roadMax, in: 20...250, step: 5)
-                Stepper("Allowed margin over the limit: \(margin)", value: $margin, in: 0...30)
+                Stepper(Lf("City up to %@", "\(cityMax)"), value: $cityMax, in: 10...200, step: 5)
+                Stepper(Lf("Road up to %@", "\(roadMax)"), value: $roadMax, in: 20...250, step: 5)
+                Stepper(Lf("Allowed margin over the limit: %@", "\(margin)"), value: $margin, in: 0...30)
             }
         }
         .navigationTitle("Speed bands").navigationBarTitleDisplayMode(.inline)

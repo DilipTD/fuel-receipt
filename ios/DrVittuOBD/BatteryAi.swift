@@ -108,7 +108,7 @@ enum BatteryAi {
         if lfp { f.append(Finding(icon: "info.circle.fill", title: "LFP starter battery", text: "Keep the alternator current limited so the LFP is not over-charged; cranking should stay above ~11.5 V. Cold weather below 0 °C reduces cranking power.", level: 0)) }
         if let a = ageM {
             let life = lfp ? 96 : 54
-            f.append(Finding(icon: "calendar", title: "Battery age: \(a / 12) y \(a % 12) m", text: Double(a) > Double(life) * 0.85 ? "Near the typical life (~\(life / 12) years) – plan a replacement soon." : "Typical life is about \(life / 12) years.", level: Double(a) > Double(life) * 0.85 ? 1 : 0))
+            f.append(Finding(icon: "calendar", title: Lf("Battery age: %@ y %@ m", "\(a / 12)", "\(a % 12)"), text: Double(a) > Double(life) * 0.85 ? Lf("Near the typical life (~%@ years) – plan a replacement soon.", "\(life / 12)") : Lf("Typical life is about %@ years.", "\(life / 12)"), level: Double(a) > Double(life) * 0.85 ? 1 : 0))
         }
         var score = 100
         for x in f { score -= x.level == 2 ? 25 : x.level == 1 ? 10 : 0 }
@@ -139,7 +139,7 @@ struct BatteryView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Battery AI").font(.system(size: 20, weight: .bold)).foregroundColor(.white)
                         Text(obd.batteryV.map { String(format: "%.2f V now", $0) } ?? "Connect to read the voltage").font(.system(size: 14)).foregroundColor(Theme.acc)
-                        Text("\(r.crankN) start(s) recorded").font(.system(size: 12)).foregroundColor(Theme.dim)
+                        Text(Lf("%@ start(s) recorded", "\(r.crankN)")).font(.system(size: 12)).foregroundColor(Theme.dim)
                     }
                     Spacer()
                 }.padding(14).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -228,8 +228,8 @@ struct ChargingView: View {
                 }
                 if let r {
                     CardBox {
-                        Text("Charging score \(r.score) / 100").font(.system(size: 18, weight: .bold)).foregroundColor(.white)
-                        Text("Based on \(r.n) readings with the engine running.").font(.system(size: 12)).foregroundColor(Theme.dim)
+                        Text(Lf("Charging score %@ / 100", "\(r.score)")).font(.system(size: 18, weight: .bold)).foregroundColor(.white)
+                        Text(Lf("Based on %@ readings with the engine running.", "\(r.n)")).font(.system(size: 12)).foregroundColor(Theme.dim)
                     }
                     HStack(spacing: 10) {
                         StatTile(icon: "bolt.fill", label: "Average", value: String(format: "%.2f V", r.avg), color: Theme.good)

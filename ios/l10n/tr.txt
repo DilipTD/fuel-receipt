@@ -624,3 +624,140 @@
 631|Sürüşler
 632|Sorun giderme
 633|Sesli komut
+5|ADAS
+13|ATRV
+77|Bluetooth LE
+168|Dr. Vittu OBD
+234|GPS
+535|WiFi
+591|HUD
+593|Home Assistant
+634|Hız ve yakıt
+635|Uyarılar ve ses
+636|Sürüş olayları
+637|Web panosu
+638|Yedek ve veri
+639|Metrik
+640|İmparatorluk
+641|Birim sistemi
+642|Servis yakında: %@
+643|Son tarih: %@.
+644|%@ 30 gün içinde yenilenecek
+645|%@ süresi %@ tarihinde doluyor.
+646|%@ 7 gün içinde yenilenecek
+647|Hazırlık monitörleri (%@/%@ hazır)
+648|GPS izleri (büyük dosya)
+649|Servis ve kayıtlar
+650|Arıza kodu geçmişi
+651|Şimdi yedekle
+652|Yedekle ve paylaş / Dosyalar'a kaydet
+653|Araç ayarlarınız her zaman dahildir. Parola dosyayı şifreler (AES-256). Güvenle saklayın; kaybedilen parola kurtarılamaz.
+654|Kapalı
+655|Günlük
+656|Haftalık
+657|Otomatik yedek
+658|Zamanlama
+659|Otomatik kopyalar uygulama açılınca alınır ve parola korumalı değildir. Bu iPhone'da kalırlar; telefon dışında tutmak için birini Dosyalar veya iCloud Drive'a paylaşın.
+660|Henüz kayıtlı yedek yok.
+661|Geri yükle
+662|Kayıtlı yedekler
+663|Geri yüklerken
+664|Birleştir (mevcut verileri koru)
+665|Her şeyi değiştir
+666|Dosyadan geri yükle
+667|Birleştirme yalnızca eksik olanı ekler, böylece hiçbir şey kopyalanmaz. Değiştirme tüm yolculukları, yakıt dolumlarını ve servis verilerini yedekle değiştirir. iPhone yedekleri ve Android .carobd dosyalarıyla çalışır.
+668|Gelişmiş yedek
+669|Bu yedek korumalı. Parolasını girin.
+670|Son %@ kopyayı sakla
+671|sağlık
+672|Takılma tarihi
+673|Akü yaşı: %@ y %@ a
+674|Tipik ömre yakın (~%@ yıl) – yakında değişim planlayın.
+675|Tipik ömür yaklaşık %@ yıldır.
+676|%@ çalıştırma kaydedildi
+677|Şarj puanı %@ / 100
+678|Motor çalışırken %@ okumaya dayalı.
+679|Parçalar: %@ · %@
+680|%@ gün görüldü · ilk %@ · son %@
+681|FTB = arıza türü baytı. 'history' = kayıtlı ama şu an arızalı değil. Birçok araçta ABS, hava yastığı ve gövde modülleri başka adresler kullanır.
+682|%@ / %@ test çalıştı · %@ iyi · %@ dikkat · %@ sorun · 
+683|Bitiş tarihi
+684|Bu yolculuk sürüş sayaçları eklenmeden önce kaydedildi; doldurmak için Android yedeğini geri yükleyin veya yeniden sürün.
+685|puan
+686|olaylar
+687|Tüm zamanlar
+688|Son %@ gün
+689|%@ yolculuk · mesafeye göre ağırlıklı
+690|Sınır %@ · %@
+691|Gaz dolumları ayrı sayılır: CNG için kg, LPG için litre.
+692|harcanan
+693|Depo
+694|CNG için kg, LPG için litre girin.
+695|Adım 2 / 3 · %@ modeli
+696|Yıl: %@
+697|%@ depo (%@)
+698|iOS klasik Bluetooth'a yalnızca MFi (Made for iPhone) adaptörler için izin verir, örneğin OBDLink MX+ / LX ve bazı Kiwi modelleri. Sıradan klasik ELM327 klonları iPhone'da hiç görünmez – hiçbir uygulama kullanamaz; Bluetooth LE veya WiFi adaptör kullanın.
+699|Önce iPhone Ayarları'nda adaptörün WiFi ağına katılın (genelde OBDII veya WiFi_OBDII, internet yok). Tipik adres 192.168.0.10, port 35000.
+700|%@ dk
+701|+ %@ daha · Teşhis'i aç
+702|%@ dBm
+703|%@ arıza kodu daha
+704|%@ uyarı dikkat gerektiriyor
+705|Anlık görüntü CSV
+706|Rapor PDF
+707|Öğrenilen normları sıfırla
+708|Karşılaştır
+709|Etkin
+710|Rölanti
+711|Oturumu kaydet
+712|%@ sinyal · %@ ms döngü · aralıklar tipik değerlerdir, fabrika verisi değil
+713|%@ okuma kontrol edildi
+714|Sorunlar %@
+715|Yenileme %@ ms
+716|%@ güncelleme/sn · %@ sinyal
+717|Durdur ve kaydet (%@ sn)
+718|km (0 = yok)
+719|gün (0 = yok)
+720|Aralık km (0 = yok)
+721|Aralık gün (0 = yok)
+722|Son yapıldığı tarih
+723|Kilometre sayacı (%@)
+724|her %@
+725|her %@ günde
+726|Maliyet (%@)
+727|Yakıt türü
+728|Tümünü değiştir: Metrik ⇄ İmparatorluk
+729|Her birimi kendi listesinden seçin. Yakıt fiyatı litre başına kalır.
+730|Uygulamanın tahmin ettiği yakıtı çarpar, böylece yolculuk tüketimi pompayla eşleşir. 1.00 = düzeltme yok.
+731|Android uygulaması gibi, OBD adaptörü bağlı ve motor çalışırken yolculuk kaydedilir; motor durduktan 90 sn veya adaptör yanıt vermeyi bıraktıktan 20 sn sonra kaydedilir. Birleştirme süresinden kısa duruşlar (yakıt molası, trafik ışığı) aynı yolculuğa devam eder. Yalnızca GPS yolculukları burada açılmadıkça kapalıdır.
+732|Nelerin dahil olacağını seçin, parolayla koruyun, otomatik kopyaları zamanlayın, birden çok sürüm tutun ve geri yüklerken birleştirin veya değiştirin.
+733|Ek yoklama gecikmesi: %@ ms
+734|Port: %@
+735|%@ dakikadan kısa duruşları birleştir
+736|Hız uyarısı: %@ %@
+737|Soğutma suyu uyarısı: %@ %@
+738|Düşük yakıt: %@ %%
+739|Uzun rölanti: %@ sn
+740|Aşırı devir: %@ dev/dk üstü
+741|tah.
+742|Hız sınırı levhalarını, trafik ışıklarını ve öndeki kişileri okur; tehlike fotoğrafları
+743|Bağlı değil
+744|%@× görüldü
+745|%@ canlı okuma
+746|Desteklenen PID'ler (%@)
+747|Her viteste sabit hızla kısa süre sürün ve vites başına düğmeye bir kez dokunun (önce 1.). Öğrenilen: %@ vites.
+748|Bildirdiğiniz tehlikeler (%@)
+749|Belirlediğiniz hız sınırları (%@)
+750|Tekrar oynatmada olaya gitmek için dokunun. Haritadaki iğneler onları gösterir; adı görmek için bir iğneye dokunun.
+751|Bu sürüşteki olaylar (%@)
+752|%@ / %@ seçildi · en çok isteğe göre sıralı
+753|İstekler: %@
+754|%@ süreyle sınırın üzerinde (zamanın %@ %%)
+755|Sınırın üzerindeki en yüksek hız: +%@ %@
+756|Şehir %@ kadar
+757|Yol %@ kadar
+758|Sınırın üzerinde izin verilen pay: %@
+759|Kendin yapabilirsin
+760|servis
+761|%@ yolculuk
+762|%@ yolculuk

@@ -258,7 +258,7 @@ struct DrivingStyleView: View {
                 }.frame(width: 64, height: 64)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(store.vehicle.name.loc).font(.system(size: 15, weight: .bold)).foregroundColor(.white).lineLimit(1)
-                    Text((days == 0 ? "All time" : "Last \(days) days") + " · \(ts.count) trips · distance-weighted").font(.system(size: 11)).foregroundColor(Theme.dim)
+                    Text((days == 0 ? "All time".loc : Lf("Last %@ days", "\(days)")) + " · " + Lf("%@ trips · distance-weighted", "\(ts.count)")).font(.system(size: 11)).foregroundColor(Theme.dim)
                 }
                 Spacer(minLength: 0)
             }

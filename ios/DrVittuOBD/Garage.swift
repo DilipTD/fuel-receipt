@@ -615,7 +615,7 @@ struct AddVehicleView: View {
                     Button("Continue with this name") { make = CatalogMake(name: manualMake, vclass: "Car", models: []); step = 1 }.disabled(manualMake.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             case 1:
-                Section("Step 2 of 3 · \(make?.name ?? "") model") {
+                Section(Lf("Step 2 of 3 · %@ model", "\(make?.name ?? "")")) {
                     TextField("Search", text: $q)
                     ForEach((make?.models ?? []).filter { q.isEmpty || $0.name.lowercased().contains(q.lowercased()) }) { m in
                         Button { choose(m) } label: { Text(m.name.loc).foregroundColor(.primary) }
@@ -630,10 +630,10 @@ struct AddVehicleView: View {
             default:
                 Section("Step 3 of 3 · Specification") {
                     Picker("Fuel", selection: $fuel) { ForEach(fuelOptions, id: \.self) { Text(LocalizedStringKey($0)).tag($0) } }
-                    Stepper("Year: \(String(year))", value: $year, in: 1980...2030)
+                    Stepper(Lf("Year: %@", "\(String(year))"), value: $year, in: 1980...2030)
                     if !fuel.hasPrefix("Electric") { HStack { Text("Engine (litres)"); Spacer(); TextField("1.2", text: $disp).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 90) } }
                     HStack { Text(fuel.hasPrefix("Electric") ? "Battery (kWh)" : "Tank (litres)"); Spacer(); TextField("40", text: $tank).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 90) }
-                    if let g = chosenType?.gas { HStack { Text(LocalizedStringKey("\(g) tank (\(g == "CNG" ? "kg" : "litres"))")); Spacer(); TextField("0", text: $gtank).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 90) } }
+                    if let g = chosenType?.gas { HStack { Text(LocalizedStringKey(Lf("%@ tank (%@)", "\(g)", "\(g == "CNG" ? "kg" : "litres")"))); Spacer(); TextField("0", text: $gtank).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 90) } }
                     HStack { Text("Odometer (km)"); Spacer(); TextField("0", text: $odo).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 110) }
                     TextField("Nickname (optional)", text: $nick)
                 }
