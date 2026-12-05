@@ -7,6 +7,7 @@ struct RadarChart: View {
     let labels: [String]
     let values: [Double]
     var color: Color = Theme.violet
+    var height: CGFloat = 240
     var body: some View {
         GeometryReader { g in
             let c = CGPoint(x: g.size.width / 2, y: g.size.height / 2)
@@ -28,7 +29,7 @@ struct RadarChart: View {
                     }.position(RadarChart.pt(c, r + 20, i, n, 1))
                 }
             }
-        }.frame(height: 240)
+        }.frame(height: height)
     }
     static func pt(_ c: CGPoint, _ r: CGFloat, _ i: Int, _ n: Int, _ f: Double) -> CGPoint {
         let a = -Double.pi / 2 + 2 * Double.pi * Double(i) / Double(n)
@@ -157,13 +158,16 @@ struct TripBehaviourCard: View {
     }
 }
 
-/// Driving style / analysis page (same content as the Android AnalysisPage).
+/// Driving style / analysis page (same content as the Android AnalysisPage, laid out compactly).
 struct DrivingStyleView: View {
     @EnvironmentObject var store: Store
     @AppStorage("styleDays") private var days = 30
     @State private var share: PDFItem?
+    @State private var chart = 0
 
     private var cur: String { store.vehicle.currency }
+    private let grid3 = [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)]
+    private let grid2 = [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)]
 
     private func trips() -> [Trip] {
         let since: Date = days == 0 ? .distantPast : Date().addingTimeInterval(-Double(days) * 86400)
@@ -173,113 +177,196 @@ struct DrivingStyleView: View {
     var body: some View {
         let ts = trips()
         ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    ForEach([(7, "7 days"), (30, "30 days"), (90, "90 days"), (0, "All")], id: \.0) { d, l in
-                        Text(LocalizedStringKey(l)).font(.system(size: 14, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 10)
-                            .background(days == d ? Theme.acc : Theme.card).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
-                            .onTapGesture { days = d }
-                    }
-                }
-                SectionTitle(text: store.vehicle.name + " – " + (days == 0 ? "all time" : "last \(days) days"), icon: "car.fill")
+            VStack(alignment: .leading, spacing: 8) {
+                Picker("", selection: $days) {
+                    Text("7 days").tag(7); Text("30 days").tag(30); Text("90 days").tag(90); Text("All").tag(0)
+                }.pickerStyle(.segmented)
                 if ts.isEmpty {
-                    Text("No trips in this period yet.").font(.system(size: 13)).foregroundColor(Theme.dim)
+                    Text("No trips in this period yet.").font(.system(size: 13)).foregroundColor(Theme.dim).padding(.top, 8)
                 } else {
-                    summary(ts)
-                    perDay
-                    trend(ts)
                     let s = StyleTotals(ts)
-                    SectionTitle(text: "Driving profile", icon: "waveform.path.ecg")
-                    CardBox { RadarChart(labels: StyleTotals.axes, values: s.radar) }
-                    CardBox { DonutChart(parts: s.donut, center: "\(s.events)", caption: "events") }
-                    heatmap
-                    achievements(ts, s)
-                    Button { report(ts, s) } label: {
-                        Text("Save monthly PDF report").font(.system(size: 15, weight: .bold)).frame(maxWidth: .infinity).padding(.vertical, 12).background(Theme.acc).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
-                    }.padding(.top, 4)
-                    SectionTitle(text: "Driving behaviour (per 100 km)", icon: "list.bullet")
-                    CardBox { behaviour(s) }
-                    SectionTitle(text: "Suggestions", icon: "lightbulb.fill")
-                    CardBox {
-                        ForEach(Array(tips(ts, s).enumerated()), id: \.offset) { _, t in
-                            Text("• " + t).font(.system(size: 13)).foregroundColor(.white).padding(.vertical, 3)
-                        }
-                    }
+                    summary(ts, s)
+                    charts(ts)
+                    profile(s)
+                    behaviour(s)
+                    activity(ts, s)
+                    tipsCard(ts, s)
                     fuelPurchases
+                    Button { report(ts, s) } label: {
+                        Label("Save monthly PDF report", systemImage: "doc.richtext").font(.system(size: 14, weight: .bold)).frame(maxWidth: .infinity).padding(.vertical, 10)
+                            .background(Theme.acc).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
                 }
-            }.padding(16)
+            }.padding(.horizontal, 12).padding(.vertical, 10)
         }
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle("Driving style").navigationBarTitleDisplayMode(.inline)
         .sheet(item: $share) { ShareSheet(items: [$0.url]) }
     }
 
-    // MARK: sections
+    // MARK: compact pieces
 
-    private func fact(_ k: String, _ v: String) -> some View {
-        HStack { Text(LocalizedStringKey(k)).font(.system(size: 13)).foregroundColor(Theme.dim); Spacer(); Text(v).font(.system(size: 13, weight: .semibold)).foregroundColor(.white) }.padding(.vertical, 2)
+    private func head(_ t: String, _ icon: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: icon).font(.system(size: 13)).foregroundColor(Theme.acc)
+            Text(LocalizedStringKey(t)).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
+            Spacer()
+        }
     }
 
-    private func summary(_ ts: [Trip]) -> some View {
-        let km: Double = ts.reduce(0.0) { $0 + $1.distanceKm }
+    private func box<C: View>(@ViewBuilder _ c: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 6) { c() }.padding(10).frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    private func tile(_ v: String, _ l: String, _ c: Color = .white) -> some View {
+        VStack(spacing: 1) {
+            Text(v).font(.system(size: 14, weight: .bold)).foregroundColor(c).lineLimit(1).minimumScaleFactor(0.6)
+            Text(LocalizedStringKey(l)).font(.system(size: 10)).foregroundColor(Theme.dim).lineLimit(1).minimumScaleFactor(0.7)
+        }.frame(maxWidth: .infinity).padding(.vertical, 6).background(Color.white.opacity(0.04)).clipShape(RoundedRectangle(cornerRadius: 9))
+    }
+
+    private func scoreColor(_ s: Int) -> Color { s >= 85 ? Theme.good : (s >= 65 ? Theme.acc : Theme.bad) }
+
+    private func summary(_ ts: [Trip], _ s: StyleTotals) -> some View {
+        let km: Double = s.km
         let fuel: Double = ts.reduce(0.0) { $0 + $1.fuelL }
         let cost: Double = ts.reduce(0.0) { $0 + $1.cost(store.vehicle.fuelPrice) }
-        let hours: Double = ts.reduce(0.0) { $0 + $1.durationS } / 3600
-        let idle: Double = ts.reduce(0.0) { $0 + $1.idleS } / 3600
         let idleFuel: Double = ts.reduce(0.0) { $0 + ($1.idleFuel ?? 0) }
         let co2: Double = ts.reduce(0.0) { $0 + $1.co2Kg }
         let wsum: Double = ts.reduce(0.0) { $0 + Double($1.driveScore) * $1.distanceKm }
-        let score: Double = wsum / max(km, 0.1)
+        let score = Int(wsum / max(km, 0.1))
         let b100: Double? = ts.compactMap { $0.best0100 }.filter { $0 > 0 }.min()
-        return CardBox {
-            fact("Trips", "\(ts.count)")
-            fact("Distance", Units.distText(km, 1))
-            fact("Driving time", String(format: "%.1f h (idle %.0f%%)", hours, idle / max(hours, 0.01) * 100))
-            fact("Fuel used", String(format: "%.1f L (idle %.2f L)", fuel, idleFuel))
-            fact("Economy", fuel > 0 ? String(format: "%.1f km/L", km / fuel) : "--")
-            fact("Fuel cost", cur + String(format: "%.0f (%@%.2f/km)", cost, cur, km > 0 ? cost / km : 0))
-            fact("CO2", String(format: "%.1f kg", co2))
-            fact("Avg speed", String(format: "%.1f %@", Units.speed(km / max(hours, 0.01)), Units.speedLabel))
-            fact("Max speed", String(format: "%.0f %@", Units.speed(ts.map { $0.maxSpeed }.max() ?? 0), Units.speedLabel))
-            fact("Driver score", "\(Int(score))/100 (distance-weighted)")
-            if let b = b100 { fact("Best 0-100", String(format: "%.1f s", b)) }
+        let idlePct: Double = s.idleH / max(s.hours, 0.01) * 100
+        return box {
+            HStack(alignment: .center, spacing: 10) {
+                ZStack {
+                    Circle().stroke(Color.white.opacity(0.08), lineWidth: 6)
+                    Circle().trim(from: 0, to: CGFloat(score) / 100).stroke(scoreColor(score), style: StrokeStyle(lineWidth: 6, lineCap: .round)).rotationEffect(.degrees(-90))
+                    VStack(spacing: 0) {
+                        Text("\(score)").font(.system(size: 20, weight: .bold)).foregroundColor(.white)
+                        Text("score").font(.system(size: 9)).foregroundColor(Theme.dim)
+                    }
+                }.frame(width: 64, height: 64)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(store.vehicle.name).font(.system(size: 15, weight: .bold)).foregroundColor(.white).lineLimit(1)
+                    Text((days == 0 ? "All time" : "Last \(days) days") + " · \(ts.count) trips · distance-weighted").font(.system(size: 11)).foregroundColor(Theme.dim)
+                }
+                Spacer(minLength: 0)
+            }
+            LazyVGrid(columns: grid3, spacing: 6) {
+                tile(Units.distText(km, 0), "Distance")
+                tile(String(format: "%.1f h", s.hours), "Driving time")
+                tile(String(format: "%.0f%%", idlePct), "Idle share", idlePct > 15 ? Theme.warn : .white)
+                tile(String(format: "%.1f L", fuel), "Fuel used")
+                tile(fuel > 0 ? String(format: "%.1f km/L", km / fuel) : "--", "Economy", Theme.good)
+                tile(cur + String(format: "%.0f", cost), "Fuel cost")
+                tile(String(format: "%@%.2f", cur, km > 0 ? cost / km : 0), "Cost / km")
+                tile(String(format: "%.2f L", idleFuel), "Idle fuel")
+                tile(String(format: "%.1f kg", co2), "CO2")
+                tile(String(format: "%.0f %@", Units.speed(km / max(s.hours, 0.01)), Units.speedLabel), "Avg speed")
+                tile(String(format: "%.0f %@", Units.speed(ts.map { $0.maxSpeed }.max() ?? 0), Units.speedLabel), "Max speed")
+                tile(b100.map { String(format: "%.1f s", $0) } ?? "--", "Best 0-100")
+            }
         }
     }
 
-    private var perDay: some View {
+    private func dayRows() -> [(String, Double)] {
         let cal = Calendar.current
         let today = cal.startOfDay(for: Date())
-        let rows: [(String, Double)] = (0..<14).reversed().map { i in
-            let s = cal.date(byAdding: .day, value: -i, to: today) ?? today
-            let e = s.addingTimeInterval(86400)
-            let km: Double = store.trips.filter { $0.start >= s && $0.start < e }.reduce(0.0) { $0 + $1.distanceKm }
-            return (s.text("d"), km)
+        return (0..<14).reversed().map { i in
+            let st = cal.date(byAdding: .day, value: -i, to: today) ?? today
+            let e = st.addingTimeInterval(86400)
+            let km: Double = store.trips.filter { $0.start >= st && $0.start < e }.reduce(0.0) { $0 + $1.distanceKm }
+            return (st.text("d"), km)
         }
-        return VStack(alignment: .leading, spacing: 6) {
-            Text("Distance per day (last 14 days, km)").font(.system(size: 14, weight: .bold)).foregroundColor(.white)
-            Chart(Array(rows.enumerated()), id: \.offset) { i, r in
-                BarMark(x: .value("d", "\(i)·" + r.0), y: .value("km", r.1)).foregroundStyle(Theme.acc).cornerRadius(3)
+    }
+
+    private func charts(_ ts: [Trip]) -> some View {
+        box {
+            Picker("", selection: $chart) { Text("km / day").tag(0); Text("Economy").tag(1); Text("Score").tag(2) }.pickerStyle(.segmented)
+            if chart == 0 {
+                let rows = dayRows()
+                Chart(Array(rows.enumerated()), id: \.offset) { i, r in
+                    BarMark(x: .value("d", "\(i)·" + r.0), y: .value("km", r.1)).foregroundStyle(Theme.acc).cornerRadius(2)
+                }
+                .chartXAxis { AxisMarks { v in AxisValueLabel { if let x = v.as(String.self) { Text(x.components(separatedBy: "·").last ?? x).font(.system(size: 8)) } } } }
+                .frame(height: 110)
+            } else {
+                let d: [Double] = chart == 1 ? ts.compactMap { $0.kmpl } : ts.map { Double($0.driveScore) }
+                let c: Color = chart == 1 ? Theme.good : Theme.warn
+                if d.count >= 2 {
+                    Chart(Array(d.enumerated()), id: \.offset) { i, v in
+                        LineMark(x: .value("n", i), y: .value("v", v)).foregroundStyle(c).interpolationMethod(.monotone)
+                        PointMark(x: .value("n", i), y: .value("v", v)).foregroundStyle(c).symbolSize(14)
+                    }.chartXAxis(.hidden).frame(height: 110)
+                } else { Text("Needs two or more drives.").font(.system(size: 12)).foregroundColor(Theme.dim).frame(height: 40) }
             }
-            .chartXAxis { AxisMarks { v in AxisValueLabel { if let s = v.as(String.self) { Text(s.components(separatedBy: "·").last ?? s).font(.system(size: 9)) } } } }
-            .frame(height: 140)
-        }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
     }
 
-    private func line(_ title: String, _ d: [Double], _ c: Color) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(LocalizedStringKey(title)).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
-            if d.count >= 2 {
-                Chart(Array(d.enumerated()), id: \.offset) { i, v in
-                    LineMark(x: .value("n", i), y: .value("v", v)).foregroundStyle(c).interpolationMethod(.monotone)
-                    PointMark(x: .value("n", i), y: .value("v", v)).foregroundStyle(c)
-                }.chartXAxis(.hidden).frame(height: 130)
-            } else { Text("Needs two or more drives.").font(.system(size: 12)).foregroundColor(Theme.dim) }
-        }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+    private func profile(_ s: StyleTotals) -> some View {
+        box {
+            head("Driving profile", "waveform.path.ecg")
+            HStack(alignment: .center, spacing: 6) {
+                RadarChart(labels: StyleTotals.axes, values: s.radar, height: 190).frame(maxWidth: .infinity)
+                VStack(alignment: .leading, spacing: 3) {
+                    ZStack {
+                        let total: Double = s.donut.reduce(0.0) { $0 + $1.1 }
+                        Circle().stroke(Color.white.opacity(0.08), lineWidth: 10)
+                        ForEach(Array(s.donut.enumerated()), id: \.offset) { i, p in
+                            let a: Double = total > 0 ? s.donut.prefix(i).reduce(0.0) { $0 + $1.1 } / total : 0
+                            Circle().trim(from: a, to: total > 0 ? a + p.1 / total : 0).stroke(p.2, lineWidth: 10).rotationEffect(.degrees(-90))
+                        }
+                        VStack(spacing: 0) {
+                            Text("\(s.events)").font(.system(size: 15, weight: .bold)).foregroundColor(.white)
+                            Text("events").font(.system(size: 8)).foregroundColor(Theme.dim)
+                        }
+                    }.frame(width: 70, height: 70).frame(maxWidth: .infinity)
+                    ForEach(Array(s.donut.enumerated()), id: \.offset) { _, p in
+                        HStack(spacing: 4) {
+                            Circle().fill(p.2).frame(width: 6, height: 6)
+                            Text(LocalizedStringKey(p.0)).font(.system(size: 9.5)).foregroundColor(Theme.dim).lineLimit(1)
+                            Spacer(minLength: 2)
+                            Text(String(format: "%.0f", p.1)).font(.system(size: 9.5, weight: .bold)).foregroundColor(.white)
+                        }
+                    }
+                }.frame(width: 120)
+            }
+        }
     }
 
-    @ViewBuilder private func trend(_ ts: [Trip]) -> some View {
-        line("Economy per trip", ts.compactMap { $0.kmpl }, Theme.good)
-        line("Driver score per trip", ts.map { Double($0.driveScore) }, Theme.warn)
+    private func bTile(_ icon: String, _ c: Color, _ name: String, _ n: Int, _ sub: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: icon).font(.system(size: 12)).foregroundColor(c).frame(width: 22, height: 22).background(c.opacity(0.15)).clipShape(RoundedRectangle(cornerRadius: 6))
+            VStack(alignment: .leading, spacing: 0) {
+                Text(LocalizedStringKey(name)).font(.system(size: 11)).foregroundColor(Theme.dim).lineLimit(1).minimumScaleFactor(0.7)
+                HStack(spacing: 4) {
+                    Text("\(n)").font(.system(size: 14, weight: .bold)).foregroundColor(.white)
+                    Text(sub).font(.system(size: 10)).foregroundColor(Theme.dim).lineLimit(1).minimumScaleFactor(0.7)
+                }
+            }
+            Spacer(minLength: 0)
+        }.padding(6).background(Color.white.opacity(0.04)).clipShape(RoundedRectangle(cornerRadius: 9))
+    }
+
+    private func per(_ n: Int, _ p: Double) -> String { String(format: "%.1f/100km", Double(n) * p) }
+
+    private func behaviour(_ s: StyleTotals) -> some View {
+        let p = s.p100
+        return box {
+            head("Driving behaviour", "list.bullet")
+            LazyVGrid(columns: grid2, spacing: 6) {
+                bTile("bolt.fill", Theme.orange, "Rapid acceleration", s.ra, per(s.ra, p))
+                bTile("exclamationmark.triangle.fill", Theme.warn, "Hard braking", s.hb, per(s.hb, p))
+                bTile("exclamationmark.octagon.fill", Theme.bad, "Sudden braking", s.sb, per(s.sb, p))
+                bTile("arrow.triangle.turn.up.right.diamond.fill", Theme.violet, "Harsh cornering", s.co, per(s.co, p))
+                bTile("gauge.with.needle", Theme.pink, "Overspeed", s.os, hms(s.osS))
+                bTile("gauge.with.dots.needle.100percent", Theme.cyan, "Over-rev", s.orv, "")
+                bTile("snowflake", Theme.acc, "Cold high-RPM", s.cr, "")
+                bTile("timer", Theme.dim, "Long idle", s.li, "")
+            }
+        }
     }
 
     private func heatCells() -> ([Double], Int) {
@@ -294,67 +381,61 @@ struct DrivingStyleView: View {
         return (arr, wd)
     }
 
-    private var heatmap: some View {
-        let (arr, offset) = heatCells()
-        let mx = max(arr.max() ?? 1, 1)
-        let cells: [Double?] = Array(repeating: nil, count: offset) + arr.map { Optional($0) }
-        let cols = Int((Double(cells.count) / 7).rounded(.up))
-        return VStack(alignment: .leading, spacing: 6) {
-            SectionTitle(text: "Activity – last 12 weeks", icon: "calendar")
-            HStack(alignment: .top, spacing: 3) {
-                ForEach(0..<cols, id: \.self) { c in
-                    VStack(spacing: 3) {
-                        ForEach(0..<7, id: \.self) { r in
-                            let k = c * 7 + r
-                            RoundedRectangle(cornerRadius: 3).fill(heatColor(k < cells.count ? cells[k] : nil, mx)).frame(width: 18, height: 18)
-                        }
-                    }
-                }
-            }.padding(12).frame(maxWidth: .infinity).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        }
-    }
-
     private func heatColor(_ v: Double?, _ mx: Double) -> Color {
         guard let v = v else { return .clear }
         if v <= 0 { return Color.white.opacity(0.06) }
         return Theme.good.opacity(0.25 + 0.75 * min(1, v / mx))
     }
 
-    private func achievements(_ ts: [Trip], _ s: StyleTotals) -> some View {
-        let (arr, _) = heatCells()
+    private func chips(_ ts: [Trip], _ s: StyleTotals, _ arr: [Double]) -> [(String, String, Color)] {
         var streak = 0
         var i = arr[83] > 0 ? 83 : 82
         while i >= 0 && arr[i] > 0 { streak += 1; i -= 1 }
         let active = arr.filter { $0 > 0 }.count
-        let km = s.km
         let wsum: Double = ts.reduce(0.0) { $0 + Double($1.driveScore) * $1.distanceKm }
-        let score = wsum / max(km, 0.1)
-        var chips: [(String, String, Color)] = [("\(streak)-day streak", "flag.fill", streak >= 3 ? Theme.orange : Theme.dim), ("\(active) active days", "calendar", Theme.acc)]
-        if score >= 85 && km > 50 { chips.append(("Smooth operator", "shield.fill", Theme.good)) }
-        if s.idleH / max(s.hours, 0.01) < 0.10 && km > 50 { chips.append(("Idle-free", "leaf.fill", Theme.cyan)) }
-        if Double(s.hb + s.sb) * s.p100 < 1 && km > 50 { chips.append(("Calm braker", "checkmark.circle.fill", Theme.violet)) }
-        if km >= 1000 { chips.append(("1000 km club", "road.lanes", Theme.pink)) }
-        return VStack(alignment: .leading, spacing: 6) {
-            SectionTitle(text: "Achievements", icon: "rosette")
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                ForEach(Array(chips.enumerated()), id: \.offset) { _, c in
-                    Label(c.0, systemImage: c.1).font(.system(size: 13, weight: .semibold)).foregroundColor(c.2)
-                        .frame(maxWidth: .infinity).padding(.vertical, 8).background(c.2.opacity(0.15)).clipShape(Capsule())
+        let score = wsum / max(s.km, 0.1)
+        var out: [(String, String, Color)] = [("\(streak)-day streak", "flag.fill", streak >= 3 ? Theme.orange : Theme.dim), ("\(active) active days", "calendar", Theme.acc)]
+        if score >= 85 && s.km > 50 { out.append(("Smooth operator", "shield.fill", Theme.good)) }
+        if s.idleH / max(s.hours, 0.01) < 0.10 && s.km > 50 { out.append(("Idle-free", "leaf.fill", Theme.cyan)) }
+        if Double(s.hb + s.sb) * s.p100 < 1 && s.km > 50 { out.append(("Calm braker", "checkmark.circle.fill", Theme.violet)) }
+        if s.km >= 1000 { out.append(("1000 km club", "road.lanes", Theme.pink)) }
+        return out
+    }
+
+    private func activity(_ ts: [Trip], _ s: StyleTotals) -> some View {
+        let (arr, offset) = heatCells()
+        let mx = max(arr.max() ?? 1, 1)
+        let cells: [Double?] = Array(repeating: nil, count: offset) + arr.map { Optional($0) }
+        let cols = Int((Double(cells.count) / 7).rounded(.up))
+        let ch = chips(ts, s, arr)
+        return box {
+            head("Activity – last 12 weeks", "calendar")
+            HStack(alignment: .top, spacing: 2) {
+                ForEach(0..<cols, id: \.self) { c in
+                    VStack(spacing: 2) {
+                        ForEach(0..<7, id: \.self) { r in
+                            let k = c * 7 + r
+                            RoundedRectangle(cornerRadius: 2).fill(heatColor(k < cells.count ? cells[k] : nil, mx)).frame(height: 13).frame(maxWidth: .infinity)
+                        }
+                    }
+                }
+            }
+            LazyVGrid(columns: grid2, spacing: 5) {
+                ForEach(Array(ch.enumerated()), id: \.offset) { _, c in
+                    Label(c.0, systemImage: c.1).font(.system(size: 11, weight: .semibold)).foregroundColor(c.2).lineLimit(1).minimumScaleFactor(0.7)
+                        .frame(maxWidth: .infinity).padding(.vertical, 5).background(c.2.opacity(0.15)).clipShape(Capsule())
                 }
             }
         }
     }
 
-    @ViewBuilder private func behaviour(_ s: StyleTotals) -> some View {
-        let p = s.p100
-        BehaviourRow(icon: "bolt.fill", color: Theme.orange, name: "Rapid acceleration", count: "\(s.ra)", rate: String(format: "%.1f / 100 km", Double(s.ra) * p))
-        BehaviourRow(icon: "exclamationmark.triangle.fill", color: Theme.warn, name: "Hard braking", count: "\(s.hb)", rate: String(format: "%.1f / 100 km", Double(s.hb) * p))
-        BehaviourRow(icon: "exclamationmark.octagon.fill", color: Theme.bad, name: "Sudden braking", count: "\(s.sb)", rate: String(format: "%.1f / 100 km", Double(s.sb) * p))
-        BehaviourRow(icon: "arrow.triangle.turn.up.right.diamond.fill", color: Theme.violet, name: "Harsh cornering", count: "\(s.co)", rate: String(format: "%.1f / 100 km", Double(s.co) * p))
-        BehaviourRow(icon: "gauge.with.needle", color: Theme.pink, name: "Overspeed", count: "\(s.os)", rate: hms(s.osS) + " total")
-        BehaviourRow(icon: "gauge.with.dots.needle.100percent", color: Theme.cyan, name: "Over-rev", count: "\(s.orv)", rate: nil)
-        BehaviourRow(icon: "snowflake", color: Theme.acc, name: "Cold high-RPM", count: "\(s.cr)", rate: nil)
-        BehaviourRow(icon: "timer", color: Theme.dim, name: "Long idle", count: "\(s.li)", rate: nil)
+    private func tipsCard(_ ts: [Trip], _ s: StyleTotals) -> some View {
+        box {
+            head("Suggestions", "lightbulb.fill")
+            ForEach(Array(tips(ts, s).enumerated()), id: \.offset) { _, t in
+                Text("• " + t).font(.system(size: 12)).foregroundColor(.white)
+            }
+        }
     }
 
     private func tips(_ ts: [Trip], _ s: StyleTotals) -> [String] {
@@ -379,10 +460,13 @@ struct DrivingStyleView: View {
         if !logs.isEmpty {
             let q: Double = logs.reduce(0.0) { $0 + $1.litres }
             let c: Double = logs.reduce(0.0) { $0 + $1.cost }
-            SectionTitle(text: "Fuel purchases", icon: "fuelpump.fill")
-            CardBox {
-                Text("\(logs.count) refuels · " + String(format: "%.1f L · %@%.0f", q, cur, c)).font(.system(size: 13)).foregroundColor(.white)
-                Text("Avg price " + String(format: "%@%.2f/L", cur, c / max(q, 0.01))).font(.system(size: 13)).foregroundColor(Theme.dim)
+            box {
+                head("Fuel purchases", "fuelpump.fill")
+                LazyVGrid(columns: grid3, spacing: 6) {
+                    tile("\(logs.count)", "Refuels")
+                    tile(String(format: "%.1f L", q), "Fuel")
+                    tile(String(format: "%@%.2f/L", cur, c / max(q, 0.01)), "Avg price")
+                }
             }
         }
     }

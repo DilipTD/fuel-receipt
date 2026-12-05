@@ -112,6 +112,7 @@ enum AndroidImport {
             v.tankL = dbl(o["tank"]) > 0 ? dbl(o["tank"]) : v.tankL
             if dbl(o["price"]) > 0 { v.fuelPrice = dbl(o["price"]) }
             if dbl(o["corr"]) > 0.3 { v.fuelCorr = dbl(o["corr"]) }
+            if dbl(o["rpm"]) > 1000 { UserDefaults.standard.set(dbl(o["rpm"]), forKey: "rpmLimit") }
             v.odoKm = dbl(o["odo"])
             if int(o["spd"]) > 0 { v.speedAlert = Int(int(o["spd"])) }
             v.diesel = str(o["fuel"]).lowercased().contains("diesel")

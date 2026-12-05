@@ -151,6 +151,8 @@ enum Prefs {
     static var suddenG: Double { d("suddenG", 0.40) }
     static var cornerG: Double { d("cornerG", 0.30) }
     static var longIdleS: Double { d("longIdleS", 300) }
+    /// Over-rev limit of the vehicle (Android Vehicle.rpmLimit, default 4500).
+    static var rpmLimit: Double { d("rpmLimit", 4500) }
     static var speedCorrPct: Double { d("speedCorrPct", 0) }
     static var speedSource: String { u.string(forKey: "speedSource") ?? "car" }
     static var protocolCode: String { u.string(forKey: "obdProtocol") ?? "0" }

@@ -107,6 +107,7 @@ struct SettingsView: View {
     @AppStorage("suddenG") private var suddenG = 0.40
     @AppStorage("cornerG") private var cornerG = 0.30
     @AppStorage("longIdleS") private var longIdle = 300.0
+    @AppStorage("rpmLimit") private var rpmLimit = 4500.0
     @State private var clearAlerts = false
 
     private let protos: [(String, String)] = [("0", "Auto"), ("6", "6 · CAN 11-bit 500k"), ("8", "8 · CAN 11-bit 250k"), ("7", "7 · CAN 29-bit 500k"), ("9", "9 · CAN 29-bit 250k"),
@@ -163,6 +164,7 @@ struct SettingsView: View {
                 Stepper(String(format: "Sudden braking: %.2f g", suddenG), value: $suddenG, in: 0.2...1.2, step: 0.01)
                 Stepper(String(format: "Harsh cornering: %.2f g", cornerG), value: $cornerG, in: 0.1...1.0, step: 0.01)
                 Stepper("Long idle: \(Int(longIdle)) s", value: $longIdle, in: 30...1800, step: 30)
+                Stepper("Over-rev above: \(Int(rpmLimit)) rpm", value: $rpmLimit, in: 2000...9000, step: 250)
             } header: { Text("Driving-event thresholds") } footer: { Text("Defaults 0.22 g and 0.24 g follow published telematics calibration (about 7.8 and 8.5 km/h per second).") }
             }
             Group {

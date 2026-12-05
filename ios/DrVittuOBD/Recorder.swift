@@ -81,6 +81,7 @@ final class Recorder: ObservableObject {
         overS = 0; maxRpm = 0; maxCool = 0; idleFuel = 0; fuelStart = obd.fuelLevel; rpmSum = 0; rpmN = 0
         best0100 = 0; launchAt = nil; prevSpeed = 0; prevT = nil; prevCourse = nil
         wasOver = false; wasOverRev = false; wasCold = false; idleRun = 0; longIdleCounted = false
+        resetEngine()
     }
 
     /// Stops shorter than the merge time (fuel stop, traffic light) continue the last trip, like the Android app.
@@ -103,50 +104,97 @@ final class Recorder: ObservableObject {
         if let a = last.avgRpm { rpmN = 1; rpmSum = a }
         launchAt = nil; prevSpeed = 0; prevT = nil; prevCourse = nil
         wasOver = false; wasOverRev = false; wasCold = false; idleRun = 0; longIdleCounted = false
+        resetEngine()
         return true
     }
 
-    /// Same thresholds as the Android trip engine: 0.22 g rapid acceleration, 0.24 g hard braking, 0.40 g sudden braking, 0.30 g cornering.
-    private func counters(_ speed: Double, _ l: CLLocation?, _ now: Date, _ dt: Double) {
-        let v = obd.values, rpm = v[0x0C] ?? 0
-        if let pt = prevT {
-            let d = now.timeIntervalSince(pt)
-            if d >= 0.5 && d <= 3 && now.timeIntervalSince(lastEventAt) > 3 {
-                let a = (speed - prevSpeed) / 3.6 / d / 9.81
-                if a >= Prefs.accelG { cRapid += 1; lastEventAt = now }
-                else if a <= -Prefs.suddenG { cSudden += 1; lastEventAt = now }
-                else if a <= -Prefs.brakeG { cHard += 1; lastEventAt = now }
-                if let l = l, let pc = prevCourse, l.course >= 0, speed > 20 {
-                    var dc = abs(l.course - pc); if dc > 180 { dc = 360 - dc }
-                    let lat = speed / 3.6 * (dc * .pi / 180 / d) / 9.81
-                    if lat >= Prefs.cornerG { cCorner += 1; lastEventAt = now }
-                }
-            }
-        }
-        prevSpeed = speed; prevT = now
-        if let l = l, l.course >= 0 { prevCourse = l.course }
-        let lim = Double(store.vehicle.speedAlert)
-        let over = speed > lim
-        if over { overS += dt; if !wasOver { cOver += 1 } }
-        wasOver = over
-        let revLimit = store.vehicle.diesel ? 4500.0 : 6000.0
-        let isOverRev = rpm > revLimit
-        if isOverRev && !wasOverRev { cOverRev += 1 }
-        wasOverRev = isOverRev
-        let cold = (v[0x05] ?? 90) < 60 && rpm > 3000
-        if cold && !wasCold { cCold += 1 }
-        wasCold = cold
-        if speed < 2 && rpm > 400 {
-            idleRun += dt
+    // Android TripEngine state: episodes are counted once, at their end, with hysteresis (re-arm at 60 % of the threshold)
+    private var spdHist: [(Date, Double)] = []
+    private var inAcc = false, inBrk = false, accPeak = 0.0, brkPeak = 0.0
+    private var osStart: Date?, osPeak = 0.0
+    private var revArmed = true, lastColdRev = Date.distantPast
+    private var idleStart: Date?
+    private var zeroT: Date?
+    private var cornerArmed = true
+    private var cornerFix: CLLocation?
+
+    private func resetEngine() {
+        spdHist = []; inAcc = false; inBrk = false; accPeak = 0; brkPeak = 0
+        osStart = nil; osPeak = 0; revArmed = true; idleStart = nil; zeroT = nil; cornerArmed = true; cornerFix = nil
+    }
+
+    /// Same rules as the Android TripEngine.update(): rapid acceleration / hard and sudden braking over a ~1 s window,
+    /// overspeed episodes of 3 s or more, over-rev with re-arm 500 rpm below the limit, cold high RPM at most once a minute,
+    /// long idle counted when the idle ends, 0–100 km/h timing.
+    private func counters(_ speed: Double, _ now: Date, _ dt: Double) {
+        let v = obd.values
+        let rpm = v[0x0C] ?? 0
+        let running = rpm > 300
+        // idle
+        if speed < 1 && running {
+            if idleStart == nil { idleStart = now }
             if let r = FuelMath.rateLph(v, store.vehicle) { idleFuel += r * dt / 3600 * store.vehicle.fuelCorr }
-            if idleRun > Prefs.longIdleS && !longIdleCounted { cLongIdle += 1; longIdleCounted = true }
-        } else { idleRun = 0; longIdleCounted = false }
+        } else { finishIdle(now) }
         if rpm > 300 { maxRpm = max(maxRpm, rpm); rpmSum += rpm; rpmN += 1 }
         if let c = v[0x05] { maxCool = max(maxCool, c) }
-        if speed < 1 { launchAt = now } else if speed >= 100, let la = launchAt { let t = now.timeIntervalSince(la); if t > 2 && t < 60 && (best0100 == 0 || t < best0100) { best0100 = t }; launchAt = nil }
+        // longitudinal acceleration
+        spdHist.append((now, speed))
+        while spdHist.count > 2, let f = spdHist.first, now.timeIntervalSince(f.0) > 3 { spdHist.removeFirst() }
+        if let ref = spdHist.last(where: { now.timeIntervalSince($0.0) >= 0.9 }) {
+            let span = now.timeIntervalSince(ref.0)
+            let acc: Double = (speed - ref.1) / 3.6 / span / 9.81
+            if acc >= Prefs.accelG { inAcc = true; accPeak = max(accPeak, acc) }
+            else if inAcc && acc < Prefs.accelG * 0.6 { cRapid += 1; lastEventAt = now; inAcc = false; accPeak = 0 }
+            let dec = -acc
+            if dec >= Prefs.brakeG { inBrk = true; brkPeak = max(brkPeak, dec) }
+            else if inBrk && dec < Prefs.brakeG * 0.6 {
+                if brkPeak >= Prefs.suddenG { cSudden += 1 } else { cHard += 1 }
+                lastEventAt = now; inBrk = false; brkPeak = 0
+            }
+        }
+        // overspeed
+        let lim = Double(store.vehicle.speedAlert)
+        if speed > lim {
+            if osStart == nil { osStart = now; osPeak = speed }
+            osPeak = max(osPeak, speed)
+            overS += dt
+        } else if speed < lim - 2 { finishOverspeed(now) }
+        // over-rev and cold engine high RPM
+        let rl = Prefs.rpmLimit
+        if rpm > rl && revArmed { revArmed = false; cOverRev += 1 } else if rpm < rl - 500 { revArmed = true }
+        if let c = v[0x05], c < 60, rpm > 3000, now.timeIntervalSince(lastColdRev) > 60 { lastColdRev = now; cCold += 1 }
+        // 0–100 km/h
+        if speed <= 1 { zeroT = now }
+        else if let z = zeroT {
+            let el = now.timeIntervalSince(z)
+            if el > 30 { zeroT = nil }
+            else if speed >= 100 && el > 3 { if best0100 == 0 || el < best0100 { best0100 = el }; zeroT = nil }
+        }
+    }
+
+    private func finishOverspeed(_ now: Date) {
+        if let s = osStart { if now.timeIntervalSince(s) >= 3 { cOver += 1 }; osStart = nil }
+    }
+
+    private func finishIdle(_ now: Date) {
+        if let s = idleStart { if now.timeIntervalSince(s) > Prefs.longIdleS { cLongIdle += 1 }; idleStart = nil }
+    }
+
+    /// Harsh cornering from the GPS bearing rate between fixes (Android TripEngine.onGps).
+    private func cornering(_ l: CLLocation) {
+        let p = cornerFix
+        cornerFix = l
+        guard let p = p, l.speed >= 0, l.horizontalAccuracy <= 25 else { return }
+        let dt = l.timestamp.timeIntervalSince(p.timestamp)
+        guard dt > 0, dt <= 4, l.course >= 0, p.course >= 0, l.speed > 5.5 else { return }
+        let signed = (l.course - p.course + 540).truncatingRemainder(dividingBy: 360) - 180
+        let lat: Double = l.speed * abs(signed) * .pi / 180 / dt / 9.81
+        if lat >= Prefs.cornerG && cornerArmed { cornerArmed = false; cCorner += 1; lastEventAt = Date() }
+        else if lat < Prefs.cornerG * 0.6 { cornerArmed = true }
     }
 
     private func endTrip() {
+        finishOverspeed(Date()); finishIdle(Date())
         active = false
         manualGps = false; zeroRpmSince = nil; lostSince = nil; obdT = nil
         if let l = lastLocation { UserDefaults.standard.set([l.coordinate.latitude, l.coordinate.longitude, Date().timeIntervalSince1970], forKey: "parkSpot") }
@@ -183,6 +231,7 @@ final class Recorder: ObservableObject {
         liveSpeed = speed
         lastLocation = l
         RoadAssist.shared.onLocation(l, speedKmh: speed)
+        if active { cornering(l) }
         let now = Date()
         if active && source == .obd {
             // the adapter drives distance and counters; GPS only adds the route
@@ -219,7 +268,7 @@ final class Recorder: ObservableObject {
         lastFix = l
         if kmh > 2 { movingS += dt; stillSince = nil } else { idleS += dt; if stillSince == nil { stillSince = now } }
         maxSpeed = max(maxSpeed, kmh)
-        counters(kmh, l, now, dt)
+        counters(kmh, now, dt)
         if points.isEmpty || l.timestamp.timeIntervalSince1970 - (points.last?.t ?? 0) >= 1 {
             points.append(point(l.timestamp.timeIntervalSince1970, l.coordinate.latitude, l.coordinate.longitude, kmh, gps: kmh))
         }
@@ -252,9 +301,9 @@ final class Recorder: ObservableObject {
             if let sp = obdSpeed {
                 liveSpeed = sp
                 if obd.speed != nil { km += sp * dt / 3600 }
-                if sp > 2 { movingS += dt } else if running { idleS += dt }
+                if sp >= 1 { movingS += dt } else if running { idleS += dt }
                 maxSpeed = max(maxSpeed, sp)
-                counters(sp, lastLocation, now, dt)
+                counters(sp, now, dt)
                 if lastLocation == nil || now.timeIntervalSince(lastLocation!.timestamp) > 5 {
                     if points.isEmpty || now.timeIntervalSince1970 - (points.last?.t ?? 0) >= 1 {
                         let c = lastLocation?.coordinate
