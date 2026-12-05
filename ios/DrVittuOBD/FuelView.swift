@@ -224,10 +224,8 @@ struct FuelView: View {
         HStack(spacing: 8) {
             Text("Fill-ups").font(.system(size: 30, weight: .bold)).foregroundColor(.white)
             Spacer()
-            Menu {
-                Button { exportXlsx() } label: { Label("Export fuel log", systemImage: "square.and.arrow.up") }
-                Button { importing = true } label: { Label("Import fuel log", systemImage: "square.and.arrow.down") }
-            } label: { roundLabel("square.and.arrow.up") }
+            Button { importing = true } label: { roundLabel("square.and.arrow.down") }
+            Button { exportXlsx() } label: { roundLabel("square.and.arrow.up") }
             Button { showAdd = true } label: {
                 Image(systemName: "plus").font(.system(size: 20, weight: .bold)).frame(width: 48, height: 48).background(Theme.acc).foregroundColor(.white).clipShape(Circle())
             }
