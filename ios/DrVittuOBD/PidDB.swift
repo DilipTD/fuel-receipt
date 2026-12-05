@@ -12,31 +12,126 @@ struct PidInfo {
 enum Pids {
     private static func a(_ b: [UInt8]) -> Double? { b.first.map(Double.init) }
     private static func ab(_ b: [UInt8]) -> Double? { b.count >= 2 ? Double(Int(b[0]) * 256 + Int(b[1])) : nil }
+    private static func pct(_ b: [UInt8]) -> Double? { a(b).map { $0 * 100 / 255 } }
+    private static func trim(_ b: [UInt8]) -> Double? { a(b).map { ($0 - 128) * 100 / 128 } }
+    private static func temp(_ b: [UInt8]) -> Double? { a(b).map { $0 - 40 } }
+    private static func lam(_ b: [UInt8]) -> Double? { ab(b).map { $0 * 2 / 65536 } }
+    private static func b1t(_ b: [UInt8]) -> Double? { b.count >= 2 ? Double(b[1]) - 40 : nil }
+    private static func b12(_ b: [UInt8]) -> Double? { b.count >= 3 ? Double(Int(b[1]) * 256 + Int(b[2])) : nil }
+    private static func P(_ id: UInt8, _ name: String, _ unit: String, _ icon: String, _ dec: Int, _ d: @escaping ([UInt8]) -> Double?) -> PidInfo {
+        PidInfo(id: id, name: name, unit: unit, icon: icon, decimals: dec, decode: d)
+    }
 
     static let all: [PidInfo] = [
-        PidInfo(id: 0x0D, name: "Vehicle speed", unit: "km/h", icon: "speedometer", decimals: 0) { a($0) },
-        PidInfo(id: 0x0C, name: "Engine speed", unit: "rpm", icon: "gauge.with.dots.needle.67percent", decimals: 0) { ab($0).map { $0 / 4 } },
-        PidInfo(id: 0x05, name: "Coolant temperature", unit: "°C", icon: "thermometer.medium", decimals: 0) { a($0).map { $0 - 40 } },
-        PidInfo(id: 0x04, name: "Engine load", unit: "%", icon: "gearshape.2", decimals: 0) { a($0).map { $0 * 100 / 255 } },
-        PidInfo(id: 0x11, name: "Throttle position", unit: "%", icon: "arrow.up.forward.circle", decimals: 0) { a($0).map { $0 * 100 / 255 } },
-        PidInfo(id: 0x2F, name: "Fuel level", unit: "%", icon: "fuelpump", decimals: 0) { a($0).map { $0 * 100 / 255 } },
-        PidInfo(id: 0x42, name: "Control module voltage", unit: "V", icon: "bolt.car", decimals: 1) { ab($0).map { $0 / 1000 } },
-        PidInfo(id: 0x10, name: "Air flow (MAF)", unit: "g/s", icon: "wind", decimals: 1) { ab($0).map { $0 / 100 } },
-        PidInfo(id: 0x0B, name: "Intake pressure", unit: "kPa", icon: "arrow.down.to.line", decimals: 0) { a($0) },
-        PidInfo(id: 0x0F, name: "Intake air temperature", unit: "°C", icon: "thermometer.snowflake", decimals: 0) { a($0).map { $0 - 40 } },
-        PidInfo(id: 0x06, name: "Short fuel trim", unit: "%", icon: "slider.horizontal.3", decimals: 1) { a($0).map { ($0 - 128) * 100 / 128 } },
-        PidInfo(id: 0x07, name: "Long fuel trim", unit: "%", icon: "slider.horizontal.below.rectangle", decimals: 1) { a($0).map { ($0 - 128) * 100 / 128 } },
-        PidInfo(id: 0x0E, name: "Ignition advance", unit: "°", icon: "bolt", decimals: 1) { a($0).map { $0 / 2 - 64 } },
-        PidInfo(id: 0x5C, name: "Oil temperature", unit: "°C", icon: "drop.degreesign", decimals: 0) { a($0).map { $0 - 40 } },
-        PidInfo(id: 0x46, name: "Ambient temperature", unit: "°C", icon: "cloud.sun", decimals: 0) { a($0).map { $0 - 40 } },
-        PidInfo(id: 0x3C, name: "Catalyst temperature", unit: "°C", icon: "thermometer.high", decimals: 0) { ab($0).map { $0 / 10 - 40 } },
-        PidInfo(id: 0x14, name: "O2 sensor B1S1", unit: "V", icon: "waveform.path", decimals: 2) { a($0).map { $0 / 200 } },
-        PidInfo(id: 0x33, name: "Barometric pressure", unit: "kPa", icon: "gauge", decimals: 0) { a($0) },
+        P(0x01, "Monitor status (MIL, DTC count)", "", "checkmark.shield", 0) { a($0) },
+        P(0x03, "Fuel system status", "", "arrow.triangle.2.circlepath", 0) { a($0) },
+        P(0x04, "Calculated engine load", "%", "gearshape.2", 1) { pct($0) },
+        P(0x05, "Coolant temperature", "°C", "thermometer.medium", 0) { temp($0) },
+        P(0x06, "Short term fuel trim B1", "%", "slider.horizontal.3", 1) { trim($0) },
+        P(0x07, "Long term fuel trim B1", "%", "slider.horizontal.below.rectangle", 1) { trim($0) },
+        P(0x08, "Short term fuel trim B2", "%", "slider.horizontal.3", 1) { trim($0) },
+        P(0x09, "Long term fuel trim B2", "%", "slider.horizontal.below.rectangle", 1) { trim($0) },
+        P(0x0A, "Fuel pressure", "kPa", "fuelpump", 0) { a($0).map { $0 * 3 } },
+        P(0x0B, "Intake manifold pressure (MAP)", "kPa", "arrow.down.to.line", 0) { a($0) },
+        P(0x0C, "Engine RPM", "rpm", "gauge.with.dots.needle.67percent", 0) { ab($0).map { $0 / 4 } },
+        P(0x0D, "Vehicle speed", "km/h", "speedometer", 0) { a($0) },
+        P(0x0E, "Ignition timing advance", "°", "bolt", 1) { a($0).map { $0 / 2 - 64 } },
+        P(0x0F, "Intake air temperature", "°C", "thermometer.snowflake", 0) { temp($0) },
+        P(0x10, "MAF air flow", "g/s", "wind", 2) { ab($0).map { $0 / 100 } },
+        P(0x11, "Throttle position", "%", "arrow.up.forward.circle", 1) { pct($0) },
+        P(0x13, "O2 sensors present", "", "sensor", 0) { a($0) },
+        P(0x14, "O2 B1S1 voltage", "V", "waveform.path", 3) { a($0).map { $0 / 200 } },
+        P(0x15, "O2 B1S2 voltage", "V", "waveform.path", 3) { a($0).map { $0 / 200 } },
+        P(0x16, "O2 B1S3 voltage", "V", "waveform.path", 3) { a($0).map { $0 / 200 } },
+        P(0x17, "O2 B1S4 voltage", "V", "waveform.path", 3) { a($0).map { $0 / 200 } },
+        P(0x1C, "OBD standard", "", "doc.text", 0) { a($0) },
+        P(0x1F, "Engine run time", "s", "timer", 0) { ab($0) },
+        P(0x21, "Distance with MIL on", "km", "exclamationmark.triangle", 0) { ab($0) },
+        P(0x22, "Fuel rail pressure (rel.)", "kPa", "fuelpump", 1) { ab($0).map { $0 * 0.079 } },
+        P(0x23, "Fuel rail pressure (gauge)", "kPa", "fuelpump", 0) { ab($0).map { $0 * 10 } },
+        P(0x24, "O2 S1 lambda (wide)", "λ", "waveform.path", 3) { lam($0) },
+        P(0x25, "O2 S2 lambda (wide)", "λ", "waveform.path", 3) { lam($0) },
+        P(0x2C, "Commanded EGR", "%", "arrow.triangle.merge", 1) { pct($0) },
+        P(0x2D, "EGR error", "%", "arrow.triangle.merge", 1) { trim($0) },
+        P(0x2E, "Commanded evap purge", "%", "aqi.medium", 1) { pct($0) },
+        P(0x2F, "Fuel tank level", "%", "fuelpump", 1) { pct($0) },
+        P(0x30, "Warm-ups since codes cleared", "", "flame", 0) { a($0) },
+        P(0x31, "Distance since codes cleared", "km", "road.lanes", 0) { ab($0) },
+        P(0x32, "Evap system vapour pressure", "Pa", "aqi.medium", 1) { ab($0).map { Double(Int16(truncatingIfNeeded: Int($0))) / 4 } },
+        P(0x33, "Barometric pressure", "kPa", "gauge", 0) { a($0) },
+        P(0x34, "O2 S1 lambda (current)", "λ", "waveform.path", 3) { lam($0) },
+        P(0x38, "O2 S5 lambda (current)", "λ", "waveform.path", 3) { lam($0) },
+        P(0x3C, "Catalyst temp B1S1", "°C", "thermometer.high", 0) { ab($0).map { $0 / 10 - 40 } },
+        P(0x3D, "Catalyst temp B2S1", "°C", "thermometer.high", 0) { ab($0).map { $0 / 10 - 40 } },
+        P(0x3E, "Catalyst temp B1S2", "°C", "thermometer.high", 0) { ab($0).map { $0 / 10 - 40 } },
+        P(0x41, "Monitor status this drive", "", "checklist", 0) { a($0) },
+        P(0x42, "Control module voltage", "V", "bolt.car", 2) { ab($0).map { $0 / 1000 } },
+        P(0x43, "Absolute load", "%", "gearshape.2", 1) { ab($0).map { $0 * 100 / 255 } },
+        P(0x44, "Commanded lambda", "λ", "waveform.path", 3) { lam($0) },
+        P(0x45, "Relative throttle position", "%", "arrow.up.forward.circle", 1) { pct($0) },
+        P(0x46, "Ambient air temperature", "°C", "cloud.sun", 0) { temp($0) },
+        P(0x47, "Absolute throttle B", "%", "arrow.up.forward.circle", 1) { pct($0) },
+        P(0x48, "Absolute throttle C", "%", "arrow.up.forward.circle", 1) { pct($0) },
+        P(0x49, "Accelerator pedal D", "%", "shoeprints.fill", 1) { pct($0) },
+        P(0x4A, "Accelerator pedal E", "%", "shoeprints.fill", 1) { pct($0) },
+        P(0x4B, "Accelerator pedal F", "%", "shoeprints.fill", 1) { pct($0) },
+        P(0x4C, "Commanded throttle actuator", "%", "arrow.up.forward.circle", 1) { pct($0) },
+        P(0x4D, "Time run with MIL on", "min", "timer", 0) { ab($0) },
+        P(0x4E, "Time since codes cleared", "min", "timer", 0) { ab($0) },
+        P(0x50, "Max MAF value", "g/s", "wind", 0) { a($0).map { $0 * 10 } },
+        P(0x51, "Fuel type", "", "fuelpump", 0) { a($0) },
+        P(0x52, "Ethanol fuel", "%", "leaf", 1) { pct($0) },
+        P(0x53, "Absolute evap pressure", "kPa", "aqi.medium", 2) { ab($0).map { $0 / 200 } },
+        P(0x55, "Short term O2 trim B1 (sec.)", "%", "slider.horizontal.3", 1) { trim($0) },
+        P(0x56, "Long term O2 trim B1 (sec.)", "%", "slider.horizontal.3", 1) { trim($0) },
+        P(0x59, "Fuel rail absolute pressure", "kPa", "fuelpump", 0) { ab($0).map { $0 * 10 } },
+        P(0x5A, "Relative accelerator pedal", "%", "shoeprints.fill", 1) { pct($0) },
+        P(0x5B, "Hybrid/EV battery remaining (SoC)", "%", "battery.75", 1) { pct($0) },
+        P(0x5C, "Engine oil temperature", "°C", "drop.degreesign", 0) { temp($0) },
+        P(0x5D, "Fuel injection timing", "°", "bolt", 2) { ab($0).map { $0 / 128 - 210 } },
+        P(0x5E, "Engine fuel rate", "L/h", "fuelpump", 2) { ab($0).map { $0 / 20 } },
+        P(0x61, "Driver demand torque", "%", "gearshape", 0) { a($0).map { $0 - 125 } },
+        P(0x62, "Actual engine torque", "%", "gearshape", 0) { a($0).map { $0 - 125 } },
+        P(0x63, "Engine reference torque", "Nm", "gearshape", 0) { ab($0) },
+        P(0x67, "Coolant temp (sensor 1)", "°C", "thermometer.medium", 0) { b1t($0) },
+        P(0x68, "Intake air temp (sensor 1)", "°C", "thermometer.snowflake", 0) { b1t($0) },
+        P(0x78, "Exhaust gas temp B1 (sensor 1)", "°C", "thermometer.high", 0) { b12($0).map { $0 / 10 - 40 } },
+        P(0x79, "Exhaust gas temp B2 (sensor 1)", "°C", "thermometer.high", 0) { b12($0).map { $0 / 10 - 40 } },
+        P(0x7A, "Particulate filter B1 delta pressure", "kPa", "aqi.medium", 2) { b12($0).map { $0 / 100 } },
+        P(0x7C, "Particulate filter B1 inlet temp", "°C", "thermometer.high", 0) { b12($0).map { $0 / 10 - 40 } },
+        P(0x8E, "Engine friction torque", "%", "gearshape", 0) { a($0).map { $0 - 125 } },
+        P(0xA4, "Transmission actual gear", "", "gearshift.layout.sixspeed", 0) { b in b.count >= 4 ? Double(Int(b[2]) * 256 + Int(b[3])) / 1000 : nil },
+        P(0xA6, "Odometer", "km", "road.lanes", 1) { b in b.count >= 4 ? Double((Int(b[0]) << 24) + (Int(b[1]) << 16) + (Int(b[2]) << 8) + Int(b[3])) / 10 : nil },
     ]
 
     static let byId: [UInt8: PidInfo] = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
 
     static func decode(_ pid: UInt8, _ b: [UInt8]) -> Double? { byId[pid]?.decode(b) }
+
+    static func isBitmap(_ p: UInt8) -> Bool { p % 0x20 == 0 }
+    static func nameOf(_ p: UInt8) -> String { byId[p]?.name ?? String(format: "PID %02X", p) }
+
+    private static let fuelSys: [Int: String] = [0: "Off", 1: "Open loop (cold)", 2: "Closed loop (O2)", 4: "Open loop (load/decel)", 8: "Open loop (fault)", 16: "Closed loop (fault)"]
+    private static let fuelTypes: [Int: String] = [0: "Not available", 1: "Petrol", 2: "Methanol", 3: "Ethanol", 4: "Diesel", 5: "LPG", 6: "CNG", 7: "Propane", 8: "Electric",
+        9: "Bifuel petrol", 10: "Bifuel methanol", 11: "Bifuel ethanol", 12: "Bifuel LPG", 13: "Bifuel CNG", 14: "Bifuel propane", 15: "Bifuel electric",
+        16: "Bifuel electric + engine", 17: "Hybrid petrol", 18: "Hybrid ethanol", 19: "Hybrid diesel", 20: "Hybrid electric", 21: "Hybrid mixed fuel", 22: "Hybrid regenerative", 23: "Bifuel diesel"]
+    private static let obdStd: [Int: String] = [1: "OBD-II (CARB)", 2: "OBD (EPA)", 3: "OBD + OBD-II", 6: "EOBD", 7: "EOBD + OBD-II", 9: "EOBD + OBD + OBD-II", 13: "JOBD", 17: "EMD", 30: "BS-VI / other"]
+
+    /// Readings shown as text instead of a number (same as the Android app).
+    static func text(_ p: UInt8, _ b: [UInt8]) -> String? {
+        guard let f = b.first else { return nil }
+        let x = Int(f)
+        switch p {
+        case 0x01: return (x & 0x80 != 0 ? "MIL ON" : "MIL off") + " · \(x & 0x7F) DTC"
+        case 0x03: return fuelSys[x] ?? "Code \(x)"
+        case 0x13: return String(format: "0x%02X", x)
+        case 0x1C: return obdStd[x] ?? "Type \(x)"
+        case 0x41: return b.map { String(format: "%02X", $0) }.joined(separator: " ")
+        case 0x51: return fuelTypes[x] ?? "Type \(x)"
+        case 0xA4: return b.count >= 4 && Int(b[0]) & 0x02 != 0 ? String(format: "Gear ratio %.3f", Double(Int(b[2]) * 256 + Int(b[3])) / 1000) : "n/a"
+        default: return nil
+        }
+    }
 }
 
 enum DtcDb {

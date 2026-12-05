@@ -9,6 +9,18 @@ final class OBDManager: ObservableObject {
     @Published var state: State = .disconnected
     @Published var status = "Not connected"
     @Published var values: [UInt8: Double] = [:]
+    /// Readings shown as text (fuel system status, OBD standard, fuel type…).
+    @Published var texts: [UInt8: String] = [:]
+    /// Time for one polling round in ms.
+    @Published var cycleMs = 0
+    /// RPM samples while standing still with the engine running.
+    var idleRpm: [Double] = []
+    func idleRpmStdDev() -> Double? {
+        guard idleRpm.count >= 20 else { return nil }
+        let m = idleRpm.reduce(0, +) / Double(idleRpm.count)
+        let v = idleRpm.reduce(0.0) { $0 + ($1 - m) * ($1 - m) } / Double(idleRpm.count)
+        return v.squareRoot()
+    }
     @Published var vin = ""
     @Published var supported: Set<UInt8> = []
     @Published var dtcs: [String] = []
@@ -90,13 +102,13 @@ final class OBDManager: ObservableObject {
     func disconnect() {
         pollTask?.cancel(); pollTask = nil
         transport?.close(); transport = nil; link = nil
-        state = .disconnected; status = "Not connected"; values = [:]
+        state = .disconnected; status = "Not connected"; values = [:]; texts = [:]
     }
 
     private func fail(_ msg: String) {
         pollTask?.cancel(); pollTask = nil
         transport?.close(); transport = nil; link = nil
-        state = .disconnected; status = msg; values = [:]
+        state = .disconnected; status = msg; values = [:]; texts = [:]
     }
 
     private func lost() {
@@ -126,24 +138,36 @@ final class OBDManager: ObservableObject {
 
     private func pollLoop(_ l: ELMLink) async {
         let fast: [UInt8] = [0x0D, 0x0C]
-        let slow: [UInt8] = [0x05, 0x04, 0x11, 0x2F, 0x42, 0x10, 0x0F, 0x0B, 0x06, 0x07, 0x5C, 0x0E, 0x46, 0x33, 0x3C, 0x14].filter { supported.contains($0) }
+        let first: [UInt8] = [0x05, 0x04, 0x11, 0x2F, 0x42, 0x10, 0x0F, 0x0B, 0x06, 0x07]
+        var slow: [UInt8] = first.filter { supported.contains($0) }
+        for p in supported.sorted() where !Pids.isBitmap(p) && !fast.contains(p) && !slow.contains(p) && Pids.byId[p] != nil { slow.append(p) }
+        if !slow.contains(0x01) { slow.insert(0x01, at: 0) }
+        SpecEngine.reset()
+        var roundStart = Date()
         var i = 0
         var fails = 0
         var round = 0
         while !Task.isCancelled && state == .connected {
             var batch = fast.filter { supported.contains($0) }
-            if perfMode { batch = [0x0D] } else { for _ in 0..<min(2, slow.count) { batch.append(slow[i % slow.count]); i += 1 } }
+            if perfMode { batch = [0x0D] } else { for _ in 0..<min(3, slow.count) { batch.append(slow[i % slow.count]); i += 1 } }
             for p in batch {
                 if Task.isCancelled || busy { break }
-                if let b = await l.pid(p), let v = Pids.decode(p, b) { values[p] = v; fails = 0 } else { fails += 1 }
+                if let b = await l.pid(p), let v = Pids.decode(p, b) {
+                    values[p] = v; fails = 0
+                    if let t = Pids.text(p, b) { texts[p] = t }
+                    if !perfMode { SpecEngine.feed(Int(p), v, self) }
+                } else if fast.contains(p) { fails += 1 }
             }
             round += 1
-            if perfMode { continue }
-            if !supported.contains(0x42) && round % 8 == 0, !busy, let v = await l.batteryVolts() { values[0x42] = v }
-            if round % 25 == 1, !busy, let b = await l.pid(0x01), b.count >= 4 { monitorRaw = b; milOn = b[0] & 0x80 != 0 }
-            if round % 40 == 2, !busy {
-                for p in [UInt8(0x30), 0x31, 0x4E, 0x21] where supported.contains(p) { if let b = await l.pid(p), b.count >= 1 { values[p] = b.count >= 2 && p != 0x30 ? Double(Int(b[0]) * 256 + Int(b[1])) : Double(b[0]) } }
+            let nowR = Date()
+            cycleMs = Int(nowR.timeIntervalSince(roundStart) * 1000)
+            roundStart = nowR
+            if let r = values[0x0C], r > 400, (values[0x0D] ?? 0) < 1 {
+                idleRpm.append(r); if idleRpm.count > 120 { idleRpm.removeFirst(idleRpm.count - 120) }
             }
+            if perfMode { continue }
+            if !supported.contains(0x42) && round % 8 == 0, !busy, let v = await l.batteryVolts() { values[0x42] = v; SpecEngine.feed(SpecEngine.BATT, v, self) }
+            if round % 25 == 1, !busy, let b = await l.pid(0x01), b.count >= 4 { monitorRaw = b; milOn = b[0] & 0x80 != 0 }
             if let bv = values[0x42], (values[0x0C] ?? 0) > 450 {
                 battHist.append(bv); if battHist.count > 600 { battHist.removeFirst(battHist.count - 600) }
                 altSamples.append((bv, values[0x0C] ?? 0, values[0x04] ?? 0)); if altSamples.count > 900 { altSamples.removeFirst(altSamples.count - 900) }
