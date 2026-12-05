@@ -187,7 +187,8 @@ enum AutoExport {
 
 // MARK: - Screens
 
-struct ExportDataView: View {
+/// Export sections shown inside the combined "Backup & Export" page (Form rows).
+struct ExportSections: View {
     @EnvironmentObject var store: Store
     @State private var share: PDFItem?
     @State private var msg = ""
@@ -195,43 +196,27 @@ struct ExportDataView: View {
     @State private var pickCars = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
-                head("Backup", "externaldrive.fill")
-                VStack(spacing: 0) {
-                    row("doc.fill", "Full Backup", "All trips, GPS data, fuel, maintenance & expenses") {
-                        if let u = store.backupCar(Garage.activeId, tracks: true) { share = PDFItem(url: u) } else { say("Could not create the backup.") }
-                    }
-                    Divider().background(Color.white.opacity(0.08))
-                    row("car.fill", "Vehicle Backup", "Back up selected vehicles and their data") { pickCars = true }
-                }.card()
-                Text("Save all your data to a file you can restore later or move to another device. Restore it from Backup in More.".loc).font(.system(size: 12)).foregroundColor(Theme.dim).padding(.horizontal, 6)
+        Group {
+            Section {
+                Button { if let u = store.backupCar(Garage.activeId, tracks: true) { share = PDFItem(url: u) } else { say("Could not create the backup.") } } label: { Label("Full Backup", systemImage: "doc.fill") }
+                Button { pickCars = true } label: { Label("Vehicle Backup", systemImage: "car.fill") }
+            } header: { Label("Quick backup", systemImage: "externaldrive.fill") } footer: { Text("Full Backup saves all trips, GPS data, fuel, maintenance and expenses. Vehicle Backup lets you pick vehicles.".loc) }
 
-                head("Automatic Export", "clock.arrow.circlepath")
+            Section {
                 NavigationLink { AutoExportView() } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "arrow.triangle.2.circlepath").foregroundColor(Theme.acc).frame(width: 26)
-                        VStack(alignment: .leading, spacing: 2) { Text("Export When a Trip Ends".loc).foregroundColor(.white); Text((AutoExport.on ? "On" : "Off").loc).font(.system(size: 12)).foregroundColor(Theme.dim) }
-                        Spacer(); Image(systemName: "chevron.right").foregroundColor(Theme.dim)
-                    }.padding(14).card()
-                }.buttonStyle(.plain)
-                Text("Save a copy of every trip to a folder the moment it ends, however it ended.".loc).font(.system(size: 12)).foregroundColor(Theme.dim).padding(.horizontal, 6)
-
-                ForEach(ExportKind.allCases) { k in
-                    head(k.title, k.icon)
-                    VStack(spacing: 0) {
-                        row("tablecells", "Export as CSV", nil) { go(k, pdf: false) }
-                        Divider().background(Color.white.opacity(0.08))
-                        row("doc.richtext", "Export as PDF", nil) { go(k, pdf: true) }
-                    }.card()
-                    if k == .obd { Text("Per-trip engine data from your OBD adapter (RPM, load, temps, fuel & fault codes). Only trips recorded with an adapter are included.".loc).font(.system(size: 12)).foregroundColor(Theme.dim).padding(.horizontal, 6) }
+                    HStack { Label("Export When a Trip Ends", systemImage: "arrow.triangle.2.circlepath"); Spacer(); Text((AutoExport.on ? "On" : "Off").loc).foregroundColor(.secondary) }
                 }
-            }.padding(16).padding(.bottom, 40)
+            } header: { Label("Automatic Export", systemImage: "clock.arrow.circlepath") } footer: { Text("Save a copy of every trip to a folder the moment it ends.".loc) }
+
+            ForEach(ExportKind.allCases) { k in
+                Section {
+                    Button { go(k, pdf: false) } label: { Label("Export as CSV", systemImage: "tablecells") }
+                    Button { go(k, pdf: true) } label: { Label("Export as PDF", systemImage: "doc.richtext") }
+                } header: { Label(k.title.loc, systemImage: k.icon) } footer: { if k == .obd { Text("Per-trip engine data from your OBD adapter. Only trips recorded with an adapter are included.".loc) } }
+            }
         }
-        .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Export Data".loc).navigationBarTitleDisplayMode(.inline)
         .sheet(item: $share) { ShareSheet(items: [$0.url]) }
-        .sheet(isPresented: $pickCars) { NavigationStack { CarBackupPicker { urls in pickCars = false; if let u = urls.first, urls.count == 1 { share = PDFItem(url: u) } else if !urls.isEmpty { zipShare(urls) } } } }
+        .sheet(isPresented: $pickCars) { NavigationStack { CarBackupPicker { urls in pickCars = false; if let u = urls.first { share = PDFItem(url: u); if urls.count > 1 { say("Share each file in turn: \(urls.count) backups were created.") } } } } }
         .alert("Export", isPresented: $showMsg) { Button("OK", role: .cancel) {} } message: { Text(msg.loc) }
     }
 
@@ -240,25 +225,7 @@ struct ExportDataView: View {
         let name = "DrVittuOBD_\(k.rawValue)_\(Date().text("yyyyMMdd_HHmm"))"
         if let u = pdf ? DataExport.pdf(t, name: name) : DataExport.csv(t, name: name) { share = PDFItem(url: u) } else { say("Could not create the file.") }
     }
-    private func zipShare(_ urls: [URL]) { share = PDFItem(url: urls[0]); say("Share each file in turn: \(urls.count) backups were created.") }
     private func say(_ s: String) { msg = s; showMsg = true }
-
-    private func head(_ t: String, _ icon: String) -> some View {
-        HStack(spacing: 6) { Image(systemName: icon).foregroundColor(Theme.dim); Text(t.loc).font(.system(size: 15, weight: .semibold)).foregroundColor(Theme.dim) }.padding(.top, 14)
-    }
-    private func row(_ icon: String, _ title: String, _ sub: String?, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                Image(systemName: icon).foregroundColor(Theme.acc).frame(width: 26)
-                VStack(alignment: .leading, spacing: 2) { Text(title.loc).foregroundColor(Theme.acc); if let s = sub { Text(s.loc).font(.system(size: 11.5)).foregroundColor(Theme.dim) } }
-                Spacer()
-            }.padding(14)
-        }
-    }
-}
-
-private extension View {
-    func card() -> some View { self.background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous)) }
 }
 
 struct CarBackupPicker: View {

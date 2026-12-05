@@ -55,8 +55,7 @@ struct MoreView: View {
                 grid([
                     ("gearshape.fill", "Settings", Theme.violet, AnyView(SettingsView())),
                     ("steeringwheel", "Driving", Theme.cyan, AnyView(DrivingSettingsView())),
-                    ("externaldrive.badge.checkmark", "Backup", Theme.violet, AnyView(BackupView())),
-                    ("square.and.arrow.up.fill", "Export Data", Theme.cyan, AnyView(ExportDataView())),
+                    ("externaldrive.badge.checkmark", "Backup & Export", Theme.violet, AnyView(BackupView())),
                     ("lock.shield.fill", "Permissions", Theme.orange, AnyView(PermissionsView())),
                     ("questionmark.circle.fill", "Help", Theme.warn, AnyView(HelpView())),
                     ("hand.raised.fill", "Privacy & legal", Theme.good, AnyView(LegalView())),
@@ -265,7 +264,7 @@ struct SettingsView: View {
                 }
                 tile("externaldrive.fill", "Backup & data", Theme.warn) {
                 Section {
-                    NavigationLink { BackupView() } label: { Label("Advanced backup", systemImage: "externaldrive.badge.checkmark") }
+                    NavigationLink { BackupView() } label: { Label("Backup & Export", systemImage: "externaldrive.badge.checkmark") }
                 } footer: { Text("Choose what to include, protect with a password, schedule automatic copies, keep several versions and merge or replace on restore.") }
                 Section {
                     Button("Create backup") { makeBackup() }

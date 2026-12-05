@@ -155,6 +155,7 @@ struct BackupView: View {
 
     var body: some View {
         Form {
+            ExportSections()
             Section {
                 Toggle(isOn: $parts.drives) { Label("Drives", systemImage: "point.topleft.down.curvedto.point.bottomright.up") }
                 Toggle(isOn: $parts.tracks) { Label("GPS tracks (bigger file)", systemImage: "map") }.disabled(!parts.drives)
@@ -199,7 +200,7 @@ struct BackupView: View {
         }
         .scrollContentBackground(.hidden).background(Theme.bg.ignoresSafeArea())
         .keyboardDone()
-        .navigationTitle("Advanced backup").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Backup & Export").navigationBarTitleDisplayMode(.inline)
         .onAppear { refresh() }
         .sheet(item: $share) { ShareSheet(items: [$0.url]) }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json, .zip, .data, .item]) { r in

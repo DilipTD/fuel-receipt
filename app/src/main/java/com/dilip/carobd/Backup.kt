@@ -263,6 +263,8 @@ class BackupPage(a: MainActivity) : Page(a) {
             if (last > 0) "Last backup ${ui.date(last, "dd MMM, HH:mm")}" else "No backup yet",
             if (last > 0) Prefs.lastBackupWhere else "Link a cloud file below for automatic daily backup"), ui.lp(8))
 
+        (a.pages["ExportData"] as? ExportPage)?.fill(box)
+
         box.addView(ui.section("Cloud (Drive · OneDrive · Dropbox)", Ic.UPLOAD))
         if (Prefs.cloudUri.isEmpty()) {
             box.addView(ui.hint("Choose where to keep your cloud copy. The Android picker lists Google Drive, OneDrive, Dropbox and any other cloud app installed on this phone.", 12.5f))

@@ -123,9 +123,11 @@ class ExportPage(a: MainActivity) : Page(a) {
         }.start()
     }
 
-    override fun refresh() {
-        box.removeAllViews()
-        box.addView(ui.section("Backup", Ic.DATABASE))
+    override fun refresh() { box.removeAllViews(); fill(box) }
+
+    /** Adds the export sections to [box] (used by the combined Backup & Export page). */
+    fun fill(box: LinearLayout) {
+        box.addView(ui.section("Quick backup", Ic.DATABASE))
         box.addView(ui.iconCard(Ic.DATABASE, Ui.VIOLET, "Full Backup", "All trips, GPS data, fuel, maintenance & expenses", Ui.CARD) {
             work("Creating backup…") {
                 val name = Backup.fileName()
@@ -134,7 +136,7 @@ class ExportPage(a: MainActivity) : Page(a) {
             }
         }, ui.lp(6))
         box.addView(ui.iconCard(Ic.CAR, Ui.ACC, "Vehicle Backup", "Back up selected vehicles and their data", Ui.CARD) { vehicleBackup() }, ui.lp(6))
-        box.addView(ui.tv("Save all your data to a file you can restore later. Restore it from Backup & cloud.", 11.5f, Ui.DIM))
+        box.addView(ui.tv("Save all your data to a file you can restore later. Restore it with the options below.", 11.5f, Ui.DIM))
 
         box.addView(ui.section("Automatic Export", Ic.CLOCK))
         box.addView(ui.iconCard(Ic.REFRESH, Ui.GOOD, "Export When a Trip Ends", if (Prefs.autoExport) "On" else "Off", Ui.CARD) { a.show("AutoExport") }, ui.lp(6))
@@ -181,7 +183,7 @@ class ExportPage(a: MainActivity) : Page(a) {
 }
 
 class AutoExportPage(a: MainActivity) : Page(a) {
-    override val parent = "ExportData"
+    override val parent = "Backup"
     private lateinit var box: LinearLayout
     override fun build(): View { box = ui.col(); return ui.scroll(box) }
     override fun onShow() { refresh() }
