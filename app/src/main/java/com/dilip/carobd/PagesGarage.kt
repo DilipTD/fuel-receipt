@@ -45,12 +45,7 @@ class MorePage(a: MainActivity) : Page(a) {
     override fun onShow() {
         box.removeAllViews()
         val v = ObdManager.vehicle
-        val h = CarHeroView(a, true)
-        hero = h
-        h.title = v.title
-        h.subtitle = "${v.fuel} · ${v.dispL} L\nOdometer ${ui.dist(v.odoKm, 0)}" + (if (v.regNo.isNotEmpty()) "\nReg. ${v.regNo}" else "") + (if (v.vin.isNotEmpty()) "\nVIN ${v.vin}" else "")
-        h.linkIc = when (Prefs.lastType) { 1 -> Ic.BLE; 2 -> Ic.WIFI; else -> Ic.BLUETOOTH }
-        box.addView(h, ui.lp(4))
+        hero = null
 
         val due = Maint.dueList(v).filter { it.overdue || it.soon }
         if (due.isNotEmpty()) {
@@ -67,21 +62,6 @@ class MorePage(a: MainActivity) : Page(a) {
                 if (bad) Color.parseColor("#3A1A1D") else Color.parseColor("#3A2C0A")) { a.show("Docs") }, ui.lp(10))
         }
 
-        val cal = Calendar.getInstance().apply { set(Calendar.DAY_OF_MONTH, 1); set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0) }
-        val trips = Db.trips(v.id, cal.timeInMillis)
-        val km = trips.sumOf { it.distanceKm }
-        val fuel = trips.sumOf { it.fuel }
-        val spend = Db.fuelLogs(v.id).filter { it.t >= cal.timeInMillis }.sumOf { it.cost }
-        box.addView(ui.section("This month", Ic.CALENDAR))
-        val (s1, t1) = ui.stat(Ic.ROUTE, "Distance", Ui.GOOD); t1.text = ui.dist(km, 0)
-        val (s2, t2) = ui.stat(Ic.CAR, "Trips", Ui.ACC); t2.text = trips.size.toString()
-        val (s3, t3) = ui.stat(Ic.LEAF, "Economy", Ui.GOOD); t3.text = ui.econ(if (fuel > 0) km / fuel else null)
-        val (s4, t4) = ui.stat(Ic.FUEL, "Fuel used", Ui.ORANGE); t4.text = ui.f(fuel, 1, " ${v.spec.unit}")
-        val (s5, t5) = ui.stat(Ic.DATABASE, "Fuel spend", Ui.VIOLET); t5.text = ui.money(spend)
-        val (s6, t6) = ui.stat(Ic.PULSE, "Avg score", Ui.CYAN); t6.text = if (trips.isNotEmpty()) trips.map { it.score }.average().toInt().toString() else "--"
-        box.addView(ui.row(s1, s2, s3))
-        box.addView(ui.row(s4, s5, s6), ui.lp(8))
-
         val alertN = try { Db.alertCountSince(System.currentTimeMillis() - 7 * 86_400_000L) } catch (_: Exception) { 0 }
         fun menu(title: String, ic: Ic, vararg items: Triple<String, Int, () -> Unit>) {
             box.addView(ui.section(title, ic))
@@ -91,29 +71,35 @@ class MorePage(a: MainActivity) : Page(a) {
                 box.addView(ui.grid(*views.toTypedArray()), ui.lp(8))
             }
         }
-        menu("Tools", Ic.GRID,
+        menu("Car", Ic.CAR,
             Triple("Live data", Ui.ACC) { a.show("Live") },
+            Triple("Drive mode", Ui.CYAN) { a.show("Car") },
+            Triple("Car health", Ui.GOOD) { a.show("Health") },
+            Triple("Battery", Ui.GOOD) { a.show("Battery") },
+            Triple("OBD Data", Ui.CYAN) { a.show("ObdData") },
+            Triple("Performance", Ui.CYAN) { a.show("Perf") },
+            Triple("HUD", Ui.ACC) { a.show("HUD") },
+            Triple("Connect", Ui.GOOD) { a.show("Connect") },
+            Triple("Diagnosis", Ui.PINK) { a.show("Diag") },
+            Triple(if (alertN > 0) "Alerts ($alertN)" else "Alerts", Ui.PINK) { a.show("Alerts") }
+        )
+        menu("AI & analytics", Ic.SHIELD,
             Triple("Road assistant", Ui.GOOD) { a.show("Road") },
             Triple("ADAS", Ui.CYAN) { a.show("Signs") },
             Triple("Drive vision", Ui.GOOD) { a.show("Vision") },
-            Triple("Documents", Ui.CYAN) { a.show("Docs") },
-            Triple("Backup & cloud", Ui.VIOLET) { a.show("Backup") },
-            Triple("Reports", Ui.VIOLET) { a.show("Reports") },
-            Triple("Diagnosis", Ui.PINK) { a.show("Diag") },
-            Triple("Drive mode", Ui.CYAN) { a.show("Car") },
-            Triple("Car health", Ui.GOOD) { a.show("Health") },
-            Triple("Driving style", Ui.VIOLET) { a.show("Analysis") },
-            Triple("Maintenance", Ui.WARN) { a.show("Maint") },
-            Triple("Garage", Ui.ACC) { a.show("Garage") },
-            Triple(if (alertN > 0) "Alerts ($alertN)" else "Alerts", Ui.PINK) { a.show("Alerts") },
             Triple("Review map", Ui.GOOD) { a.show("Review") },
-            Triple("Performance", Ui.CYAN) { a.show("Perf") },
-            Triple("Battery", Ui.GOOD) { a.show("Battery") },
-            Triple("OBD Data", Ui.CYAN) { a.show("ObdData") },
+            Triple("Driving style", Ui.VIOLET) { a.show("Analysis") },
+            Triple("Reports", Ui.VIOLET) { a.show("Reports") }
+        )
+        menu("Garage", Ic.WRENCH,
+            Triple("Garage", Ui.ACC) { a.show("Garage") },
+            Triple("Maintenance", Ui.WARN) { a.show("Maint") },
+            Triple("Documents", Ui.CYAN) { a.show("Docs") },
+            Triple("Parking", Ui.ORANGE) { openParking() }
+        )
+        menu("Tools", Ic.GRID,
+            Triple("Backup & cloud", Ui.VIOLET) { a.show("Backup") },
             Triple("Web dashboard", Ui.CYAN) { a.show("Cloud") },
-            Triple("HUD", Ui.ACC) { a.show("HUD") },
-            Triple("Parking", Ui.ORANGE) { openParking() },
-            Triple("Connect", Ui.GOOD) { a.show("Connect") },
             Triple("Calculator", Ui.GOOD) { a.show("Calc") },
             Triple("Help & FAQ", Ui.CYAN) { a.show("Faq") },
             Triple("Settings", Color.parseColor("#90A4AE")) { a.show("Settings") },

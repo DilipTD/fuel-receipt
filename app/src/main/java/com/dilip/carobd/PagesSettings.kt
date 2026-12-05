@@ -33,6 +33,19 @@ class SettingsPage(a: MainActivity) : Page(a) {
     private lateinit var saveBar: LinearLayout
     private val saves = ArrayList<() -> Unit>()
     private var tab = 0
+    private lateinit var cur: LinearLayout
+    /** Starts a new rounded card for the next settings section; its heading goes inside it. */
+    private fun newCard(header: View) {
+        val c = LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            background = ui.rounded(Ui.CARD, 18)
+            setPadding(ui.dp(14), ui.dp(4), ui.dp(14), ui.dp(12))
+        }
+        body.addView(c, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = ui.dp(12) })
+        header.setPadding(ui.dp(2), ui.dp(12), 0, ui.dp(8))
+        c.addView(header)
+        cur = c
+    }
 
     private val tabDefs = listOf(
         Ic.PLUG to "Connection", Ic.SUN to "Display & units", Ic.SLIDERS to "Corrections", Ic.ROUTE to "Trips", Ic.BELL to "Alerts", Ic.PULSE to "Driving",
@@ -135,7 +148,7 @@ class SettingsPage(a: MainActivity) : Page(a) {
                 setOnClickListener { if (tab != i) { applySaves(); tab = i; populate() } }
             }, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { rightMargin = ui.dp(8) })
         }
-        body.removeAllViews()
+        body.removeAllViews(); cur = body
         saves.clear()
         when (tab) {
             0 -> connection()
@@ -157,7 +170,7 @@ class SettingsPage(a: MainActivity) : Page(a) {
     private fun toggle(label: String, get: () -> Boolean, set: (Boolean) -> Unit): Switch {
         val sw = ui.check(label, get())
         saves += { set(sw.isChecked) }
-        body.addView(sw)
+        cur.addView(sw)
         return sw
     }
 
@@ -184,7 +197,7 @@ class SettingsPage(a: MainActivity) : Page(a) {
     /* ---------- groups ---------- */
 
     private fun connection() {
-        body.addView(ui.section("Adapter type", Ic.PLUG))
+        newCard(ui.section("Adapter type", Ic.PLUG))
         val types = listOf(Triple(Ic.BLUETOOTH, "Bluetooth", "Classic"), Triple(Ic.BLE, "BLE 4.0", "Low energy"), Triple(Ic.WIFI, "WiFi", "TCP"))
         val cards = ArrayList<LinearLayout>()
         val row = LinearLayout(a)
@@ -204,41 +217,41 @@ class SettingsPage(a: MainActivity) : Page(a) {
             row.addView(c, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { if (i > 0) leftMargin = ui.dp(8) })
         }
         paint()
-        body.addView(row)
+        cur.addView(row)
 
         val saved = if (Prefs.lastAddr.isEmpty()) "No adapter chosen yet – pick one on the Connect screen"
         else Prefs.lastAddr
-        body.addView(ui.iconCard(Ic.BLUETOOTH, Ui.ACC, "Saved Bluetooth adapter", saved) { a.show("Connect") }, ui.lp(10))
-        body.addView(ui.iconCard(Ic.PLUG, Ui.GOOD, "Connect / disconnect now", "Pick the adapter once – the app reconnects by itself afterwards") { a.show("Connect") }, ui.lp(8))
+        cur.addView(ui.iconCard(Ic.BLUETOOTH, Ui.ACC, "Saved Bluetooth adapter", saved) { a.show("Connect") }, ui.lp(10))
+        cur.addView(ui.iconCard(Ic.PLUG, Ui.GOOD, "Connect / disconnect now", "Pick the adapter once – the app reconnects by itself afterwards") { a.show("Connect") }, ui.lp(8))
 
-        body.addView(ui.section("WiFi adapter address", Ic.WIFI))
+        newCard(ui.section("WiFi adapter address", Ic.WIFI))
         val host = ui.edit("192.168.0.10", Prefs.wifiHost)
         val port = ui.edit("35000", Prefs.wifiPort.toString(), true)
         saves += {
             Prefs.wifiHost = host.text.toString().trim().ifEmpty { "192.168.0.10" }
             Prefs.wifiPort = port.text.toString().toIntOrNull() ?: 35000
         }
-        body.addView(ui.row(ui.labeled("IP address", host), ui.labeled("Port", port)))
+        cur.addView(ui.row(ui.labeled("IP address", host), ui.labeled("Port", port)))
         hint("Common: 192.168.0.10 : 35000, 192.168.0.123 : 35000, 192.168.4.1 : 35000. Join the adapter's WiFi first.")
 
-        body.addView(ui.section("Protocol & speed", Ic.CODE))
+        newCard(ui.section("Protocol & speed", Ic.CODE))
         val protos = listOf("0" to "Auto", "6" to "6 · CAN 11-bit 500k", "8" to "8 · CAN 11-bit 250k", "7" to "7 · CAN 29-bit 500k",
             "9" to "9 · CAN 29-bit 250k", "5" to "5 · KWP fast", "4" to "4 · KWP 5-baud", "3" to "3 · ISO 9141-2", "1" to "1 · J1850 PWM", "2" to "2 · J1850 VPW")
         val pr = spinner("OBD protocol", protos.map { it.second }, protos.indexOfFirst { it.first == Prefs.protocol }.coerceAtLeast(0)) {
             Prefs.protocol = protos[it].first
         }
         val pd = num("Extra poll delay (ms)", Prefs.pollDelayMs.toString()) { Prefs.pollDelayMs = it.toInt().coerceIn(0, 2000) }
-        body.addView(ui.row(pr, pd))
+        cur.addView(ui.row(pr, pd))
         hint("Auto works for nearly every car. A poll delay helps slow clone adapters.")
 
-        body.addView(ui.section("Power saver", Ic.BATTERY))
+        newCard(ui.section("Power saver", Ic.BATTERY))
         val modes = listOf("Performance – fastest data, most power", "Balanced – recommended", "Eco – lowest power")
-        body.addView(spinner("Power mode", modes, Prefs.powerMode.coerceIn(0, 2)) { Prefs.powerMode = it; ObdService.refreshWake(); ObdManager.wakeNow(1000) })
+        cur.addView(spinner("Power mode", modes, Prefs.powerMode.coerceIn(0, 2)) { Prefs.powerMode = it; ObdService.refreshWake(); ObdManager.wakeNow(1000) })
         hint("Balanced polls fast only on live screens (Dash, Live, Drive mode, HUD, Health) and slows down with the screen off or while parked. " +
             "Eco also checks the car only every few seconds when parked and lets the phone sleep until the engine starts – trips may start up to ~15 s late. " +
             "Use a BLE adapter for the lowest radio power. Auto-connect retries back off (30 s → 5 min) while the car is away.")
 
-        body.addView(ui.section("Behaviour", Ic.GEAR))
+        newCard(ui.section("Behaviour", Ic.GEAR))
         toggle("Auto-connect to the last adapter when the app opens", { Prefs.autoConnect }) { Prefs.autoConnect = it }
         toggle("Auto-reconnect if the link drops", { Prefs.autoReconnect }) { Prefs.autoReconnect = it }
         toggle("Keep screen on while connected", { Prefs.keepScreenOn }) { Prefs.keepScreenOn = it }
@@ -246,65 +259,65 @@ class SettingsPage(a: MainActivity) : Page(a) {
     }
 
     private fun trips() {
-        body.addView(ui.section("Trip logging", Ic.ROUTE))
+        newCard(ui.section("Trip logging", Ic.ROUTE))
         toggle("Auto start/stop trips with the engine", { Prefs.autoTrip }) { Prefs.autoTrip = it }
         toggle("GPS route tracking & cornering detection", { Prefs.gpsEnabled }) { Prefs.gpsEnabled = it }
         toggle("Notification with trip summary", { Prefs.tripNotify }) { Prefs.tripNotify = it }
         toggle("Scan fault codes automatically on connect", { Prefs.autoDtc }) { Prefs.autoDtc = it }
         toggle("Log live data to CSV (Downloads/CarOBD)", { Prefs.csvLogging }) { Prefs.csvLogging = it }
-        body.addView(num("Merge stops shorter than (min)", Prefs.tripMergeMin.toString()) { Prefs.tripMergeMin = it.toInt().coerceIn(0, 60) }, ui.lp(10))
+        cur.addView(num("Merge stops shorter than (min)", Prefs.tripMergeMin.toString()) { Prefs.tripMergeMin = it.toInt().coerceIn(0, 60) }, ui.lp(10))
         hint("Stops shorter than the merge time (fuel stop, traffic light) continue the same trip.")
     }
 
     private fun alerts() {
-        body.addView(ui.section("Notifications & voice", Ic.BELL))
+        newCard(ui.section("Notifications & voice", Ic.BELL))
         toggle("Show alert notifications (overheat, charging, low fuel, check-engine…)", { Prefs.alertNotify }) { Prefs.alertNotify = it }
         toggle("Driving alerts (overspeed, over-rev, braking, faults)", { Prefs.eventAlerts }) { Prefs.eventAlerts = it }
         toggle("Voice alerts (text-to-speech)", { Prefs.voiceAlerts }) { Prefs.voiceAlerts = it }
         toggle("Beep when voice is off", { Prefs.beepAlerts }) { Prefs.beepAlerts = it }
         toggle("Also notify every driving event (hard braking, overspeed…)", { Prefs.notifyDrivingEvents }) { Prefs.notifyDrivingEvents = it }
 
-        body.addView(ui.section("Alert limits", Ic.SLIDERS))
-        body.addView(ui.row(
+        newCard(ui.section("Alert limits", Ic.SLIDERS))
+        cur.addView(ui.row(
             num("Overheat at (°C)", Prefs.coolantMax.toString()) { Prefs.coolantMax = it.coerceIn(85.0, 130.0) },
             num("Low fuel below (%)", Prefs.lowFuelPct.toString()) { Prefs.lowFuelPct = it.coerceIn(0.0, 50.0) }
         ))
-        body.addView(ui.row(
+        cur.addView(ui.row(
             num("Charging min (V)", Prefs.chargeMinV.toString()) { Prefs.chargeMinV = it.coerceIn(11.5, 14.5) },
             num("Charging max (V)", Prefs.chargeMaxV.toString()) { Prefs.chargeMaxV = it.coerceIn(14.0, 16.5) }
         ), ui.lp(10))
-        body.addView(ui.row(
+        cur.addView(ui.row(
             num("Parked battery low (V)", Prefs.parkLowV.toString()) { Prefs.parkLowV = it.coerceIn(10.5, 13.5) },
             num("Weak crank below (V)", Prefs.crankLowV.toString()) { Prefs.crankLowV = it.coerceIn(7.0, 12.5) }
         ), ui.lp(10))
         hint("Lead-acid defaults: 13.0 / 15.2 / 12.2 / 9.6 V. For an LFP starter battery try 13.4 / 14.8 / 13.0 / 11.0 V.")
-        body.addView(ui.btn("Test notification", Ui.CARD) {
+        cur.addView(ui.btn("Test notification", Ui.CARD) {
             AlertCenter.raise(a, "test${System.currentTimeMillis()}", AlertCenter.WARN, "Test alert",
                 "Notifications are working. ${AppInfo.credit}", 0L, "This is a test alert")
         }, ui.lp(12))
     }
 
     private fun driving() {
-        body.addView(ui.section("Driving-event thresholds", Ic.PULSE))
-        body.addView(ui.row(
+        newCard(ui.section("Driving-event thresholds", Ic.PULSE))
+        cur.addView(ui.row(
             num("Rapid acceleration (g)", Prefs.accelG.toString()) { Prefs.accelG = it.coerceIn(0.1, 1.0) },
             num("Hard braking (g)", Prefs.brakeG.toString()) { Prefs.brakeG = it.coerceIn(0.1, 1.0) }
         ))
-        body.addView(ui.row(
+        cur.addView(ui.row(
             num("Sudden braking (g)", Prefs.suddenG.toString()) { Prefs.suddenG = it.coerceIn(0.2, 1.2) },
             num("Harsh cornering (g)", Prefs.cornerG.toString()) { Prefs.cornerG = it.coerceIn(0.1, 1.0) }
         ), ui.lp(10))
-        body.addView(num("Long idle (seconds)", Prefs.longIdleS.toString()) { Prefs.longIdleS = it.toInt().coerceAtLeast(30) }, ui.lp(10))
+        cur.addView(num("Long idle (seconds)", Prefs.longIdleS.toString()) { Prefs.longIdleS = it.toInt().coerceAtLeast(30) }, ui.lp(10))
         hint("Defaults 0.22 g and 0.24 g follow published telematics calibration (about 7.8 and 8.5 km/h per second).")
         val v = ObdManager.vehicle
-        body.addView(ui.section("Vehicle limits", Ic.CAR))
-        body.addView(ui.iconCard(Ic.GAUGE, Ui.ORANGE, "${v.title}", "Speed limit ${v.speedLimit} km/h · RPM limit ${v.rpmLimit}") { a.show("Garage") })
+        newCard(ui.section("Vehicle limits", Ic.CAR))
+        cur.addView(ui.iconCard(Ic.GAUGE, Ui.ORANGE, "${v.title}", "Speed limit ${v.speedLimit} km/h · RPM limit ${v.rpmLimit}") { a.show("Garage") })
         hint("Overspeed and over-rev alerts use the limits set for each vehicle in the Garage.")
     }
 
     private fun automation() {
-        body.addView(ui.section("Automatic trip logging", Ic.BOLT))
-        body.addView(ui.iconCard(Ic.CAR, Ui.CYAN, "How it works",
+        newCard(ui.section("Automatic trip logging", Ic.BOLT))
+        cur.addView(ui.iconCard(Ic.CAR, Ui.CYAN, "How it works",
             "Car on → phone joins the car's Bluetooth → app connects to the OBD adapter in the background → trip starts with the engine → trip saved after it stops."))
         toggle("Keep running after the app is closed (auto-connect and log trips)", { Prefs.backgroundWatch }) {
             Prefs.backgroundWatch = it
@@ -329,7 +342,7 @@ class SettingsPage(a: MainActivity) : Page(a) {
             background = ui.rounded(Ui.CARD, 10)
             setPadding(ui.dp(8), ui.dp(6), ui.dp(8), ui.dp(6))
         }
-        body.addView(ui.labeled("Car Bluetooth device (not the OBD adapter)", sp), ui.lp(8))
+        cur.addView(ui.labeled("Car Bluetooth device (not the OBD adapter)", sp), ui.lp(8))
         saves.removeAt(saves.size - 1)   // replace the generic toggle save with a combined one
         saves += {
             val sel = btList.getOrNull(sp.selectedItemPosition) ?: ("" to "")
@@ -339,21 +352,21 @@ class SettingsPage(a: MainActivity) : Page(a) {
             if (carBt.isChecked && sel.first.isEmpty()) ui.toast("Select the car's Bluetooth device to enable auto-start")
         }
         hint("Keep 'Auto-reconnect' on and allow the app to run without battery restrictions.")
-        body.addView(ui.btn("Allow background running (battery optimisation)", Ui.CARD) {
+        cur.addView(ui.btn("Allow background running (battery optimisation)", Ui.CARD) {
             try { a.startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (_: Exception) {}
         }, ui.lp(10))
     }
 
     private fun data() {
-        body.addView(ui.section("Backup & restore", Ic.DATABASE))
-        body.addView(ui.iconCard(Ic.DATABASE, Ui.VIOLET, "Backup, restore & cloud", "All trips, fuel log, service, settings and parameters", Ui.CARD) { a.show("Backup") })
-        body.addView(ui.section("Clear", Ic.TRASH))
-        body.addView(ui.btn("Clear alert log", Ui.BAD) { Db.clearAlerts(); ui.toast("Alert log cleared") })
+        newCard(ui.section("Backup & restore", Ic.DATABASE))
+        cur.addView(ui.iconCard(Ic.DATABASE, Ui.VIOLET, "Backup, restore & cloud", "All trips, fuel log, service, settings and parameters", Ui.CARD) { a.show("Backup") })
+        newCard(ui.section("Clear", Ic.TRASH))
+        cur.addView(ui.btn("Clear alert log", Ui.BAD) { Db.clearAlerts(); ui.toast("Alert log cleared") })
     }
 
     private fun homeAssistant() {
-        body.addView(ui.section("Home Assistant (MQTT)", Ic.HOME))
-        body.addView(ui.hint("Publishes live car data to your MQTT broker (for example Mosquitto). Home Assistant finds the car by itself through MQTT discovery – no YAML needed.", 12f), ui.lp(4))
+        newCard(ui.section("Home Assistant (MQTT)", Ic.HOME))
+        cur.addView(ui.hint("Publishes live car data to your MQTT broker (for example Mosquitto). Home Assistant finds the car by itself through MQTT discovery – no YAML needed.", 12f), ui.lp(4))
         toggle("Send data to Home Assistant", { Prefs.mqttOn }, { Prefs.mqttOn = it })
         fun text(label: String, hint: String, value: String, pass: Boolean = false, onSave: (String) -> Unit): View {
             val et = ui.edit(hint, value)
@@ -361,25 +374,25 @@ class SettingsPage(a: MainActivity) : Page(a) {
             saves += { onSave(et.text.toString().trim()) }
             return ui.labeled(label, et)
         }
-        body.addView(text("Broker address", "e.g. 192.168.1.10 or homeassistant.local", Prefs.mqttHost) { Prefs.mqttHost = it }, ui.lp(8))
-        body.addView(num("Port (1883 plain, 8883 TLS)", Prefs.mqttPort.toString()) { Prefs.mqttPort = it.toInt().coerceIn(1, 65535) }, ui.lp(6))
+        cur.addView(text("Broker address", "e.g. 192.168.1.10 or homeassistant.local", Prefs.mqttHost) { Prefs.mqttHost = it }, ui.lp(8))
+        cur.addView(num("Port (1883 plain, 8883 TLS)", Prefs.mqttPort.toString()) { Prefs.mqttPort = it.toInt().coerceIn(1, 65535) }, ui.lp(6))
         toggle("Use TLS (encrypted, certificate checked)", { Prefs.mqttTls }, { Prefs.mqttTls = it })
-        body.addView(text("User name", "MQTT user (optional)", Prefs.mqttUser) { Prefs.mqttUser = it }, ui.lp(6))
-        body.addView(text("Password", "MQTT password", Prefs.mqttPass, true) { Prefs.mqttPass = it }, ui.lp(6))
-        body.addView(text("Topic prefix", "carobd", Prefs.mqttBase) { Prefs.mqttBase = it.ifEmpty { "carobd" } }, ui.lp(6))
-        body.addView(text("Discovery prefix", "homeassistant", Prefs.mqttDisc) { Prefs.mqttDisc = it.ifEmpty { "homeassistant" } }, ui.lp(6))
-        body.addView(num("Update every (seconds, 1–60)", Prefs.mqttSec.toString()) { Prefs.mqttSec = it.toInt().coerceIn(1, 60) }, ui.lp(6))
+        cur.addView(text("User name", "MQTT user (optional)", Prefs.mqttUser) { Prefs.mqttUser = it }, ui.lp(6))
+        cur.addView(text("Password", "MQTT password", Prefs.mqttPass, true) { Prefs.mqttPass = it }, ui.lp(6))
+        cur.addView(text("Topic prefix", "carobd", Prefs.mqttBase) { Prefs.mqttBase = it.ifEmpty { "carobd" } }, ui.lp(6))
+        cur.addView(text("Discovery prefix", "homeassistant", Prefs.mqttDisc) { Prefs.mqttDisc = it.ifEmpty { "homeassistant" } }, ui.lp(6))
+        cur.addView(num("Update every (seconds, 1–60)", Prefs.mqttSec.toString()) { Prefs.mqttSec = it.toInt().coerceIn(1, 60) }, ui.lp(6))
         saves += { Mqtt.apply(a) }
-        body.addView(ui.section("Status", Ic.PULSE))
+        newCard(ui.section("Status", Ic.PULSE))
         val st = Mqtt.status
         val col = if (st.startsWith("Connected")) Ui.GOOD else if (st.startsWith("Off")) Ui.DIM else Ui.WARN
-        body.addView(ui.iconCard(Ic.PLUG, col, st, if (Mqtt.sent > 0) "${Mqtt.sent} messages sent · tap to refresh" else "Tap to refresh", Ui.CARD) { populate() }, ui.lp(6))
-        body.addView(ui.row(
+        cur.addView(ui.iconCard(Ic.PLUG, col, st, if (Mqtt.sent > 0) "${Mqtt.sent} messages sent · tap to refresh" else "Tap to refresh", Ui.CARD) { populate() }, ui.lp(6))
+        cur.addView(ui.row(
             ui.btn("Test connection", Ui.GOOD) { applySaves(); ui.toast("Testing…"); Mqtt.test { m -> a.runOnUiThread { ui.toast(m) } } },
             ui.btn("Re-send discovery", Ui.CARD) { applySaves(); Mqtt.resendDiscovery(a); ui.toast("Discovery messages sent") }
         ), ui.lp(8))
-        body.addView(ui.section("What Home Assistant gets", Ic.INFO))
-        body.addView(ui.card("Sensors: speed, engine speed, coolant, intake and ambient temperature, throttle, engine load, fuel level, battery voltage, range, trip distance and economy, instant economy, fuel rate, odometer, driving score, car health score, fault-code count, road speed limit.\n" +
+        newCard(ui.section("What Home Assistant gets", Ic.INFO))
+        cur.addView(ui.card("Sensors: speed, engine speed, coolant, intake and ambient temperature, throttle, engine load, fuel level, battery voltage, range, trip distance and economy, instant economy, fuel rate, odometer, driving score, car health score, fault-code count, road speed limit.\n" +
             "Binary sensors: engine running, OBD adapter connected, check-engine lamp, over-speed.\n" +
             "Device tracker: GPS location of the car.\n\n" +
             "Topics: ${Prefs.mqttBase.ifEmpty { "carobd" }}/${Mqtt.deviceId()}/<sensor>. The app must be running (it keeps running in the background while the road assistant or background watching is on). " +
@@ -388,19 +401,19 @@ class SettingsPage(a: MainActivity) : Page(a) {
 
     private fun about() {
         val logo = LogoView(a)
-        body.addView(LinearLayout(a).apply {
+        cur.addView(LinearLayout(a).apply {
             gravity = Gravity.CENTER
             addView(logo, LinearLayout.LayoutParams(ui.dp(110), ui.dp(110)))
         }, ui.lp(14))
-        body.addView(ui.tv(AppInfo.NAME, 24f, Ui.WHITE, true).apply { gravity = Gravity.CENTER }, ui.lp(8))
-        body.addView(ui.hint("Version ${AppInfo.VERSION} · ${AppInfo.BUILD_DATE}", 13f).apply { gravity = Gravity.CENTER })
-        body.addView(ui.tv("Software developed by ${AppInfo.DEVELOPER}", 15f, Ui.CYAN, true).apply { gravity = Gravity.CENTER }, ui.lp(8))
-        body.addView(ui.card("Universal ELM327 app (Bluetooth / BLE / WiFi). Works with OBD-II/EOBD petrol cars (~2001+), diesel (~2004+) " +
+        cur.addView(ui.tv(AppInfo.NAME, 24f, Ui.WHITE, true).apply { gravity = Gravity.CENTER }, ui.lp(8))
+        cur.addView(ui.hint("Version ${AppInfo.VERSION} · ${AppInfo.BUILD_DATE}", 13f).apply { gravity = Gravity.CENTER })
+        cur.addView(ui.tv("Software developed by ${AppInfo.DEVELOPER}", 15f, Ui.CYAN, true).apply { gravity = Gravity.CENTER }, ui.lp(8))
+        cur.addView(ui.card("Universal ELM327 app (Bluetooth / BLE / WiFi). Works with OBD-II/EOBD petrol cars (~2001+), diesel (~2004+) " +
                 "and all CAN cars (~2008+). Live gauges, trip computer, real mileage, maintenance reminders, driving-behaviour " +
                 "analysis, alerts, performance and battery tests, DTC read/clear (OBD + UDS), GPS routes, HUD.\n" +
                 "Do not operate the app while driving."), ui.lp(14))
-        body.addView(ui.btn("Privacy policy & legal", Ui.CARD) { a.show("Legal") }, ui.lp(10))
-        body.addView(ui.btn("About", Ui.CARD) { a.show("About") }, ui.lp(10))
+        cur.addView(ui.btn("Privacy policy & legal", Ui.CARD) { a.show("Legal") }, ui.lp(10))
+        cur.addView(ui.btn("About", Ui.CARD) { a.show("About") }, ui.lp(10))
     }
 
     private fun backup() {
