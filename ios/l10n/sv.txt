@@ -1,0 +1,625 @@
+0|30 dagar
+1|7 dagar
+2|90 dagar
+3|? tryck för att lära in
+4|En vägledning, ingen garanti – bekräfta med tester innan du byter delar.
+7|AI och analys
+8|AI-uppskattning kallstart
+9|AI-diagnos
+10|Orsaker rangordnade av AI
+11|AI-analys av grundorsak
+12|AI-förslag
+14|Om
+15|Absolut tryck i insugningsröret. Lågt betyder högt vakuum.
+16|Acceleration
+17|Åtgärd
+18|Adapterns adress
+19|Adaptertyp
+20|Adaptrar
+21|Adaptrar i närheten
+22|Lägg till
+23|Lägg till resa manuellt
+24|Lägg till koder, t.ex. P0171 P0300
+25|Lägg till egen post
+26|Lägg till dokument
+27|Lägg till resa
+28|Lägg till tankning
+29|Lägg till post
+30|Lägg till standardserviceschema
+31|Lägg till två eller fler fulltankningar för att se fler diagram.
+32|Lägg till fordon
+33|Adress
+34|Framåt
+35|Varningsgränser
+36|Varningar
+37|Varningar · 7 d
+38|Alla
+39|Alla system
+40|Allt är aktuellt
+41|Tillåt platsåtkomst (välj ”Alltid” för att spela in med skärmen avstängd). Resor startar automatiskt över startfarten i Inställningar och slutar efter inställd stilleståndstid.
+42|Tillåt plats för att spela in rutter
+43|Tillåt plats för att spela in rutten för dina resor
+44|Tillåt plats så att resor spelas in
+45|Generator och laddning
+46|Analysera
+47|Analysera en kod
+48|Uppmätt av appen
+49|Utseende och röst
+50|Använd kalibrering
+51|På tomgång
+52|Lufttryck vid givaren. Sjunker med höjden.
+53|Auto (bil, annars GPS)
+54|Starta/stoppa resor automatiskt med motorn
+55|Auto fungerar på nästan alla bilar. En avfrågningsfördröjning hjälper långsamma klonadaptrar. Protokolländringar gäller vid nästa anslutning.
+56|Anslut automatiskt till senaste adaptern när appen öppnas
+57|Återanslut automatiskt om länken bryts
+58|Automatisk resloggning
+59|Medel
+60|Medelkostnad per dag
+61|Medelkostnad per månad
+62|Medel
+63|Medelförbrukning
+64|Medelsträcka per dag
+65|Medelsträcka per månad
+66|Medelpoäng
+67|Tillbaka
+68|Säkerhetskopia
+69|Säkerhetskopiera och återställ
+70|Batteri
+71|Batteri-AI
+72|Batteridetaljer
+73|Batteriet är svagt
+74|Batteriet är nästan tomt
+75|Bäst resultat: varm motor på tomgång, bilen står still.
+76|Räkningar
+78|Inbromsning
+79|Mäklaradress
+80|Buss
+81|Beräknad motorlast: hur stor del av maximal luft motorn använder.
+82|Kalibrering
+83|Kamera
+84|Avbryt
+85|Bil
+86|Bil (OBD)
+87|Bilvarningar (röst + notis)
+88|Bilens hälsa
+89|Bilens status
+90|Bil använder hastigheten bilen rapporterar via OBD, GPS använder telefonens GPS-hastighet. Använd en positiv korrigering om bilen visar mindre än den verkliga (GPS-)hastigheten, t.ex. med större däck.
+91|Katalysatorn överhettas
+92|Katalysatorns temperatur.
+93|Laddning
+94|Laddar
+95|Laddningen är låg
+96|Laddsystemet OK
+97|Laddspänning OK
+98|Laddspänningen är låg
+99|Laddspänningen är för hög
+100|Motorlampans status och antal sparade koder.
+101|Kontrollerar hastighetsgränser…
+102|Välj en bild på bilen
+103|Klassisk BT
+104|Klassiska Bluetooth-adaptrar fungerar inte på iPhone.
+105|Anslutna klassiska adaptrar
+106|Rensa
+107|Radera DTC
+108|Radera OBD + motor- och växellådsmoduler (UDS)
+109|Rensa varningsloggen
+110|Rensa alla varningar?
+111|Radera alla felkoder och släcka motorlampan?
+112|Radera koder
+113|Rensa vägdata
+114|Rensa varningsloggen?
+115|Stäng
+116|Kodhistorik
+117|Samlar data. Behöver ungefär en minut med motorn igång: först tomgång, varva sedan försiktigt till 2000 rpm och slå på strålkastare och fläkt.
+118|Anslut
+119|Anslut adaptern och slå på tändningen.
+120|Anslut adaptern med motorn igång för att se värdena som hör till denna kod.
+121|Anslut först till adaptern (Hem › tryck på bilkortet).
+122|Anslut till bilen och låt den läsa monitorstatus.
+123|Anslut till bilen för att fylla i liveavläsningar.
+124|Anslut till bilen för att jämföra värden med deras normalområde
+125|Anslut med tändningen PÅ och motorn AV och starta sedan motorn. Appen registrerar lägsta spänningen vid start och beräknar batteriets styrka.
+126|Anslut din adapter från hemskärmen för att läsa livedata.
+127|Fortsätt med detta namn
+128|Rätta denna gräns
+129|Korrigering borttagen
+130|Korrigeringar
+131|Kostnad per km
+132|Kunde inte skriva en tillfällig fil på iPhone.
+133|Start min.
+134|Starten är på gränsen
+135|Starten är stabil
+136|Starten är stark
+137|Startspänningen har förbättrats
+138|Startspänningen sjunker
+139|Skapa säkerhetskopia
+140|Kritisk
+141|Valutasymbol
+142|Data att visa
+143|Datum
+144|Djupskanning (UDS)
+145|Djupskanning – moduler
+146|Standardvärdena 0,22 g och 0,24 g följer publicerad telematikkalibrering (cirka 7,8 och 8,5 km/h per sekund).
+147|Radera
+148|Radera alla resor, tankningar och servicedata
+149|Radera alla resor, tankningar och servicedata? Det går inte att ångra.
+150|Radera resa
+151|Radera allt
+152|Radera post
+153|Radera registrering
+154|Radera nedladdade vägdata?
+155|Radera denna resa?
+156|Radera denna tankning?
+157|Radera denna servicepost?
+158|Diagnos
+159|Dieselmotor
+160|Skillnad mellan begärt och uppmätt EGR-flöde.
+161|Sträcka
+162|Sträcka (km)
+163|Sträcka körd med tänd motorlampa.
+164|Dokument
+165|Dokument
+166|Klar
+167|Klar:
+169|Dr. Vittu OBDII Pro för iPhone
+170|Dr. Vittu OBDII Pro\nProgramvara utvecklad av Dilip Kumar TD
+171|Kördata
+172|Körlogg
+173|Körläge
+174|Resinspelning
+175|Körtid
+176|Körsyn (kamera)
+177|Körsyn läser texten på skyltar. När den ser något av dessa ord utför den åtgärden – till exempel en lokal skylt, en betalstation eller en skola.
+178|Resor
+179|Uppspelning av resa
+180|Körprofil
+181|Körregistreringar
+182|Körstil
+183|Körstil – alla resor
+184|Gränser för körhändelser
+185|Sjunker under last
+186|Varaktighet (minuter)
+187|Varje fordon har egna resor, tankningar, serviceschema och felkodshistorik. Håll in ett fordon för att ta bort det.
+188|Tidigare mätningar
+189|Ekopoäng
+190|Förbrukning
+191|Förbrukning per tankning
+192|Redigera
+193|Redigera:
+194|Redigera körregistrering
+195|Redigera intervall
+196|Redigera ›
+197|Avgasberedskap
+198|Avgasberedskap okänd
+199|Motor
+200|Motor (liter)
+201|Kylvätsketemperatur mätt vid termostathuset. ECU:n använder den för bränsle, fläktstyrning och uppvärmning.
+202|Motorn når inte driftstemperatur
+203|Motoroljans temperatur, oftast beräknad eller från en givare i oljekretsen.
+204|Motorn går varm
+205|Motorvarvtal. Tomgången ska vara jämn när motorn är varm.
+206|Motor, batteri, kylning, bränsle och service övervakas av AI:n på enheten.
+207|Uppsk. CCA
+208|Uppskattningar från spänningen adaptern ser. Använd en riktig belastningstestare innan du byter batteri.
+209|Var 5:e sekund under körning: position, matchad väg, använd gräns och var den kom från (karta, uppskattning, din korrigering eller kameraskylt). Använd för att rapportera eller rätta felaktiga gränser.
+210|Avsluta
+211|Går ut:
+212|Exportera / hantera
+213|Exportera CSV
+214|Exportera offlinekartor
+215|Exportera servicehistorik
+216|Grundorsaksanalys av felkoder
+217|Felkoder
+218|Tankad mängd
+219|Tankningar
+220|Fynd
+221|Glöm inlärda växlar
+222|Frysbild
+223|Bränsle
+224|Bränslekostnad
+225|Bränsleförbrukning
+226|Bränslepris
+227|Bränsleutgifter
+228|Fel i bränslesystemet
+229|Bränslesystemets reglerstatus. Sluten krets använder lambdasonden för att justera blandningen.
+230|Tanknivå (eller laddnivå på elbilar).
+231|Full AI-skanning · alla tester
+232|Full tank
+233|G-mätare
+235|Garage
+236|Garage och verktyg
+237|Växel (inlärd)
+238|Allmänna data
+239|Skapa fullständig rapport (PDF)
+240|Graf
+241|Grönt ljus, kör
+242|HÄLSA
+243|Handsfree ”Hi Vittu” i körläge och ADAS
+244|Har ett utgångsdatum
+245|Hälsa
+246|Hälsoanalys
+247|Hög last
+248|Hjälp
+249|Hög
+250|Hög:
+251|Högre än normalt – håll koll på temperaturen och kontrollera kylvätskenivån.
+252|Historik
+253|Hem
+254|Home Assistant-identifiering
+255|Så förbereder du dig
+256|Jag vet när det monterades
+257|Tomgången pendlar
+258|Tomgångsvarvtalet är högt
+259|Tomgångsvarvtalet är lågt
+260|Tändläge i förhållande till övre dödläget.
+261|Ignorera
+262|Importera
+263|Importera tanklogg
+264|Importera offlinekartor
+265|Importerat från Android
+266|Info
+267|Insugsluft
+268|Insugsluften är varm
+269|Håll skärmen på när ansluten
+270|Spara registreringsbevis, försäkring, avgasintyg och körkort här med foto. Du påminns 30 och 7 dagar före varje utgångsdatum.
+271|Kommer tillbaka: att radera hjälper inte – åtgärda orsaken.
+272|LFP-startbatteri
+273|Språket följer iPhone-inställningen (Inställningar → Dr. Vittu OBD → Språk). ”Hi Vittu” lyssnar bara när körläge eller körsyn är öppet – iOS tillåter inte ständig lyssning.
+274|Senaste 12 månaderna
+275|Senast utfört vid km
+276|Senaste resan
+277|Senaste tankningen
+278|Senaste värde:
+279|Blysyra standard 13,2 / 14,8 V. För ett LFP-startbatteri prova 13,4 / 14,8 V.
+280|Lär in växlar från denna resa
+281|Lär in automatiskt från fulltankningar
+282|Ljust utseende
+283|Troligt luftläckage efter luftmassemätaren
+284|Troliga orsaker och kontroller
+285|Livedata
+286|Last
+287|Läs in standardserviceschema
+288|Plats
+289|Långsiktig bränslekorrigering: den inlärda korrigering ECU:n behåller över tid.
+290|Låg
+291|Lågt luftflöde för denna last
+292|Låg laddspänning
+293|Låg:
+294|MIL PÅ
+295|Underhåll –
+296|Tillverkare
+297|Kartområden
+298|Kartgranskning
+299|Markera som klar
+300|Massan av luft som går in i motorn.
+301|Max
+302|Miles och °F i stället för km och °C
+303|Miles, °F i stället för km, °C
+304|Min
+305|Föregående tankning missad
+306|Blandningen är mager
+307|Blandningen är fet
+308|Modell
+309|Mer
+310|Fler analyser
+311|Fler verktyg
+312|Troligaste gemensamma grundorsak:
+313|Namn
+314|Namn, t.ex. Signalförbud, Skola, Sjukhus
+315|Kräver två eller fler resor.
+316|Nästa service
+317|Smeknamn (valfritt)
+318|Ingen GPS-position än
+319|Ingen GPS-rutt
+320|Inga aktiva koder
+321|Inga varningar än. Överhettning, laddning, lite bränsle, motorlampa och liknande problem loggas här när adaptern är ansluten.
+322|Inga startdata än
+323|Inga resor än
+324|Inga fler analyser än.
+325|Inga felkoder har registrerats än.
+326|Inga felkoder. Läs DTC i Diagnos först eller skriv koder ovan.
+327|Inga tankningar än
+328|Inget fast område gäller just nu (t.ex. motorn är av eller inte varm).
+329|Ingen livedata
+330|Ingen livedata än
+331|Ingen plats bifogad – tryck på ”Använd min plats” vid stationen.
+332|Ingen märkbar förändring vid de senaste starterna.
+333|Inget kvitto bifogat.
+334|Inget schema än
+335|Inga serviceposter.
+336|Inga serviceregistreringar än.
+337|Ingen specifikation för denna signal.
+338|Inga resor under denna period än.
+339|Inga varningar från livedata eller felkoder.
+340|Inga än – rapportera faror från Vägassistenten, Körsyn eller med rösten.
+341|Inga än – tryck på gränsskylten i Vägassistenten för att rätta en vägs gräns.
+342|Inga än. Tryck i ADAS på en ruta märkt ”? tryck för att lära in” för att lära in skylten efter utseendet.
+343|Inga. Parkoppla adaptern i iPhone-inställningar → Bluetooth (eller med knappen ovan) och tryck på Uppdatera.
+344|Normalområde:
+345|Inte listad
+346|Inte skannad än
+347|Aldrig sett på denna bil förut.
+348|Anteckning
+349|Inget utanför området denna resa.
+350|Notiser och röst
+351|Nummer
+352|OBD-data
+353|OBD-protokoll
+354|OK
+355|Mätarställning
+356|Mätarställning (km)
+357|Mätarställning vid avfärd (km)
+358|Avviker från ditt normala
+359|Offline · tryck för att ansluta till adaptern
+360|Regler på enheten för live-ECU-data. En vägledning – bekräfta med tester innan du byter delar.
+361|Endast på avstängd väg eller bana där det är säkert och lagligt. Tidtagningen använder OBD-hastigheten (cirka 5–10 värden per sekund), så räkna med ±0,2 s.
+362|Öppna Diagnos för fullständig AI-analys.
+363|Utanför spec ↑
+364|Utanför spec ↓
+365|Logg utanför spec
+366|Över gränsen
+367|Överladdning
+368|Översikt · denna månad
+369|Lambdasond efter katalysatorn. En frisk katalysator håller den stabil.
+370|Parkoppla en klassisk Bluetooth-adapter
+371|Parkering
+372|Lösenord
+373|Prestanda
+374|Person framför
+375|Bensinstation
+376|Foto
+377|Foto (valfritt)
+378|Bildbibliotek
+379|Anslut en Bluetooth LE- eller wifi-ELM327-adapter
+380|Anslut adaptern, slå på tändningen och skanna sedan.
+381|Port
+382|Möjligt regulatorfel – kan skada batteriet.
+383|Pris per liter
+384|Protokoll och hastighet
+385|Publicerar livevärden, resor, tankningar, service och plats till din MQTT-mäklare och tillämpar inställningar som ändrats i panelen. Gratis publika mäklare delas av alla, så håll ämnesprefixet hemligt.
+386|Snabbåtgärder
+387|Räckvidd
+388|Områdena är typiska värden för en frisk bil, inte fabriksdata för en modell. Se dem som vägledning.
+389|Rangordnar de troliga orsakerna till varje felkod med livedata, din servicehistorik och övriga koder. Körs på telefonen.
+390|Märk-CCA
+391|Råutdata
+392|Läs DTC
+393|Avläsningar
+394|Avläsningarna blir bättre när motorn är varm.
+395|Verklig (pump)
+396|Kvitto
+397|Återanslut till senaste adaptern
+398|Spela in och dela
+399|Spela in resa med GPS när adaptern inte är ansluten (från 8 km/h)
+400|Spelar in resa ·
+401|Rött ljus framåt
+402|Uppdatera
+403|Tanka snart.
+404|Relaterad livedata
+405|Ta bort
+406|Ta bort alla mina hastighetsgränskorrigeringar
+407|Ta bort min korrigering
+408|Ta bort detta kvitto?
+409|Ta bort detta fordon och all data?
+410|Ta bort fordon
+411|Rapportera en fara här
+412|Rapportera fara
+413|Motstånd
+414|Vilospänningen är låg
+415|Vilospänning under 12,0 V – ladda eller byt batteriet.
+416|Återställ från säkerhetskopia (iPhone eller Android .carobd)
+417|Resultat
+418|Uppvarvad
+419|Rippel ±
+420|Väg-AI
+421|Vägassistent
+422|Hastighetsgräns jämfört med faktisk
+423|Vägarbete
+424|Kör ett enskilt test
+425|Spara
+426|Spara och testa anslutning
+427|Spara PDF
+428|Spara fara
+429|Spara månatlig PDF-rapport
+430|Sparat för hela denna väg på varje resa.
+431|Säg
+432|Säg det högt när den syns
+433|Skanna felkoder automatiskt vid anslutning
+434|Poäng
+435|Sök
+436|Välj ▾
+437|Skicka data till webbpanelen
+438|Service
+439|Inställningar
+440|Dela AI-rapport (PDF)
+441|Dela råutdata
+442|Dela rapport
+443|Varningar för skarpa kurvor
+444|Kortsiktig bränslekorrigering: den snabba korrigering ECU:n lägger till eller drar ifrån för att hålla blandningen ideal.
+445|Visa varningsnotiser (överhettning, laddning, lite bränsle, motorlampa…)
+446|Skyltar inlärda efter utseende
+447|Smarta mätare
+448|Lösning:
+449|Hastighet
+450|Hastighetsband
+451|Hastighetsgräns
+452|Hastighetsprofil
+453|Gränser för hastighetsprofil (km/h)
+454|Utgiftsfördelning
+455|Talade varningar
+456|Hälsotillstånd
+457|Status
+458|Stabil över varvtalet
+459|Steg 1 av 3 · Tillverkare
+460|Steg 3 av 3 · Specifikation
+461|Fortfarande öppen krets
+462|Stanna säkert och låt svalna. Kontrollera kylvätskenivån och kylarfläkten.
+463|Föreslagen ×
+464|Förslag visas när motorn går.
+465|Matningsspänning som motorstyrenheten ser.
+466|Svep en resa åt vänster för att radera den
+467|Svep en tankning åt vänster för att radera den
+468|Svep en post åt vänster för att radera den
+469|System
+470|DENNA RESA
+471|Tryck på + för att lägga till den första
+472|Tryck på ett kort för graf · ⓘ eller håll in för område, historik och förklaring
+473|Tryck på en post: klar / redigera intervall / radera.
+474|Tryck för AI-grundorsaksanalys och reparationssteg.
+475|Inlärda skyltar
+476|Lär in en skylt
+477|Temperatur på luften som går in i motorn.
+478|Terminal
+479|Testvarning
+480|Testnotis
+481|Testresultat
+482|Text
+483|Generatorn håller inte 13,2 V när motorn går. Testa generator, rem och batteri.
+484|Säkerhetskopian innehåller ditt fordon, resor, tankningar och serviceposter (inte GPS-spåren). För att flytta Android-historiken: i Android-appen välj Inställningar → Säkerhetskopia, skicka .carobd-filen till iPhone (AirDrop, Filer, WhatsApp, Drive) och tryck på Återställ ovan och välj den.
+485|Kameran minns hur skylten ser ut och namnger den varje gång den ser den igen.
+486|Databasen i säkerhetskopian kunde inte öppnas.
+487|Databasen i säkerhetskopian saknar fordonstabell.
+488|Filen är inte en läsbar zip. Gör säkerhetskopian igen i Android-appen (Inställningar → Säkerhetskopia) och skicka .carobd-filen oförändrad.
+489|Denna resa
+490|Gasspjällets öppning.
+491|Titel (t.ex. företag eller myndighet)
+492|TomTom API-nyckel (valfritt)
+493|Ämne
+494|Ämnesprefix
+495|Total sträcka (km)
+496|Totalt spenderat
+497|Kö framåt
+498|Trend (medel 3 tankningar)
+499|Resdetaljer
+500|Resloggning
+501|Trippmätare
+502|Resor spelas in automatiskt
+503|Lastbil
+504|Typ
+505|Enheter
+506|Ostadig spänning
+507|Uppdatera
+508|Brådska
+509|Använd TLS
+510|Användarnamn
+511|VIN
+512|Fordon
+513|Fordonshastighet från
+514|Fordonshastighet från ECU:n.
+515|Fordonstyp
+516|Version 1.1 · av Dilip Kumar TD
+517|Röstvarningar (text-till-tal)
+518|Röstrapport
+519|Spänning nu
+520|Spänningen stiger med varvtalet
+521|VAD ÄR DETTA?
+522|Väntar på data…
+523|Väntar på livedata
+524|Vill du se exakta data?
+525|Värms upp
+526|Varningar
+527|Endast varningar – uppskattningar från en telefonkamera. Håll blicken på vägen.
+528|Svag start
+529|Webbpanel (MQTT)
+530|Vad det betyder
+531|Vad som ska kontrolleras
+532|Kontrollera:
+533|Vad du ska göra
+534|Varför:
+535|Wifi
+536|Wifi-adapterns adress
+537|Ord på skylten (t.ex. SKOLA)
+538|Verkstad / delar / anteckning
+539|DIN BIL
+540|Ja
+541|Du kan skriva den totala sträckan med redigeringsfunktionen.
+542|byt enhet:
+543|t.ex. ATRV eller 010C
+544|t.ex. kopplingsolja, laddning av vägtullsbricka
+545|iPhone stöder Bluetooth LE- och wifi-ELM327-adaptrar. Klassiska Bluetooth-adaptrar (de billiga blå) kan inte användas på iOS eftersom Apple inte tillåter det.
+546|iPhones kan bara använda Bluetooth LE-adaptrar (till exempel vLinker BLE, Veepeak OBDCheck BLE, Carista, OBDLink CX). Klassiska Bluetooth-kloner syns inte på iOS – använd fliken Klassisk BT bara för MFi-adaptrar.
+547|km / dag
+548|⚡ Räknar ut den 3:e från två
+549|📄 Kvitto bifogat
+551|Varningscenter
+552|Generator
+553|Auto
+554|Medelhastighet
+555|Säkerhetskopia och moln
+556|Mätning av batterispänning
+557|Bäst
+558|Beräkna
+559|Kalkylator
+560|Ansluten
+561|Ansluter…
+562|Anslutning
+563|Förbrukning
+564|Kylvätska
+565|Valuta
+566|Egna PID:ar
+567|Mörkt
+568|Data
+569|Data och integritet
+570|Diagnos
+571|Diagnostik
+572|Frånkopplad
+573|Visning och enheter
+574|Körd sträcka
+575|Körpoäng
+576|Körsyn
+577|Körning
+578|Uppspelning av resa
+579|Förbrukningsenhet
+580|Avgastest
+581|Händelser denna resa
+582|Vanliga frågor
+583|Tankning
+584|Förbrukningskorrigering
+585|Tanklogg
+586|Bränsle som behövs
+587|Bränslevolym
+588|Funktion
+589|Mätare
+590|Allmänt
+592|Hjälp och vanliga frågor
+594|Tomgångstid
+595|Importera tank-CSV
+596|Språk
+597|Ljust
+598|Underhåll
+599|Min bil
+600|Nav
+601|Navigera
+602|Nästa
+603|För hög hastighet
+604|PDF-resrapport
+605|Behörigheter
+606|Tryck
+607|Integritet och juridik
+608|Kraftig acceleration
+609|Kraftig inbromsning (hård broms)
+610|Bränsle som krävs
+611|Återställ
+612|Resultat
+613|Spara inställningar
+614|Servicehistorik
+615|Inställningar sparade
+616|Dela
+617|Hastighetskorrigering
+618|Starta
+619|Stoppa
+620|Plötslig inbromsning
+621|Temperatur
+622|Tema
+623|Tid
+624|Tidsformat
+625|Verktyg
+626|Toppfart
+627|Vridmoment
+628|Total kostnad
+629|Totalt bränsle
+630|Reskostnad
+631|Resor
+632|Felsökning
+633|Röstkommando

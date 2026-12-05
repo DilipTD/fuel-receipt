@@ -1,0 +1,624 @@
+0|30 dagen
+1|7 dagen
+2|90 dagen
+3|? tik om aan te leren
+4|Een richtlijn, geen garantie – bevestig met tests voordat je onderdelen vervangt.
+7|AI & analyse
+8|AI-schatting koude start
+9|AI-diagnose
+10|Oorzaken gerangschikt door AI
+11|AI-oorzaakanalyse
+12|AI-suggesties
+14|Over
+15|Absolute druk in het inlaatspruitstuk. Laag betekent veel onderdruk.
+16|Acceleratie
+17|Actie
+18|Adapteradres
+19|Adaptertype
+20|Adapters
+21|Adapters in de buurt
+22|Toevoegen
+23|Rit handmatig toevoegen
+24|Codes toevoegen, bijv. P0171 P0300
+25|Eigen item toevoegen
+26|Document toevoegen
+27|Rit toevoegen
+28|Tankbeurt toevoegen
+29|Item toevoegen
+30|Standaard onderhoudsschema toevoegen
+31|Voeg twee of meer volle tankbeurten toe voor meer grafieken.
+32|Voertuig toevoegen
+33|Adres
+34|Vooruit
+35|Waarschuwingsgrenzen
+36|Meldingen
+37|Meldingen · 7 d
+38|Alle
+39|Alle systemen
+40|Alles bijgewerkt
+41|Sta locatietoegang toe (kies „Altijd” om ook met het scherm uit op te nemen). Ritten starten vanzelf boven de startsnelheid in Instellingen en stoppen na de ingestelde stilstandtijd.
+42|Sta locatie toe om routes op te nemen
+43|Sta locatie toe om de route van je ritten op te nemen
+44|Sta locatie toe zodat ritten worden opgenomen
+45|Dynamo & laden
+46|Analyseren
+47|Code analyseren
+48|Gemeten door app
+49|Uiterlijk & stem
+50|Kalibratie toepassen
+51|Stationair
+52|Luchtdruk bij de sensor. Daalt met de hoogte.
+53|Auto (auto, anders gps)
+54|Ritten automatisch starten/stoppen met de motor
+55|Auto werkt bij bijna elke auto. Een pollvertraging helpt trage kloonadapters. Protocolwijzigingen gelden bij de volgende verbinding.
+56|Bij openen automatisch verbinden met de laatste adapter
+57|Opnieuw verbinden als de verbinding wegvalt
+58|Automatisch ritten registreren
+59|Gemiddeld
+60|Gemiddelde kosten per dag
+61|Gemiddelde kosten per maand
+62|Gem.
+63|Gem. verbruik
+64|Gem. afstand per dag
+65|Gem. afstand per maand
+66|Gem. score
+67|Terug
+68|Back-up
+69|Back-up & herstel
+70|Accu
+71|Accu-AI
+72|Accudetails
+73|Accu is zwak
+74|Accu is bijna leeg
+75|Beste resultaat: motor warm en stationair, auto stilstaand.
+76|Rekeningen
+78|Remmen
+79|Brokeradres
+81|Berekende motorbelasting: hoeveel van de maximale lucht de motor gebruikt.
+82|Kalibratie
+83|Camera
+84|Annuleer
+85|Auto
+86|Auto (OBD)
+87|Automeldingen (stem + melding)
+88|Gezondheid auto
+89|Status auto
+90|Auto gebruikt de snelheid die de auto via OBD meldt, gps de gps-snelheid van de telefoon. Gebruik een positieve correctie als de auto minder aangeeft dan de echte (gps-)snelheid, bijv. met grotere banden.
+91|Katalysator raakt oververhit
+92|Katalysatortemperatuur.
+93|Lading
+94|Laden
+95|Laden is laag
+96|Laadsysteem OK
+97|Laadspanning OK
+98|Laadspanning is laag
+99|Laadspanning is te hoog
+100|Status van het motorlampje en aantal opgeslagen codes.
+101|Snelheidslimieten worden gecontroleerd…
+102|Kies een foto van de auto
+103|Klassieke BT
+104|Klassieke Bluetooth-adapters werken niet op iPhone.
+105|Klassieke adapters verbonden
+106|Wissen
+107|DTC's wissen
+108|OBD + motor- en versnellingsbakmodules wissen (UDS)
+109|Meldingenlog wissen
+110|Alle meldingen wissen?
+111|Alle foutcodes wissen en het motorlampje uitzetten?
+112|Codes wissen
+113|Weggegevens wissen
+114|Meldingenlog wissen?
+115|Sluit
+116|Codegeschiedenis
+117|Gegevens verzamelen. Ongeveer een minuut met draaiende motor: eerst stationair, dan rustig naar 2000 tpm en zet koplampen en ventilator aan.
+118|Verbinden
+119|Sluit de adapter aan en zet het contact aan.
+120|Verbind de adapter met draaiende motor om de waarden bij deze code te zien.
+121|Verbind eerst met de adapter (Start › tik op de autokaart).
+122|Verbind met de auto en laat de monitorstatus uitlezen.
+123|Verbind met de auto om live waarden in te vullen.
+124|Verbind met de auto om waarden met hun normale bereik te vergelijken
+125|Verbind met contact AAN en motor UIT en start dan de motor. De app legt de laagste spanning bij het starten vast en bepaalt de sterkte van de accu.
+126|Verbind je adapter vanaf het startscherm om live gegevens te lezen.
+127|Doorgaan met deze naam
+128|Deze limiet corrigeren
+129|Correctie verwijderd
+130|Correcties
+131|Kosten per km
+132|Kan geen tijdelijk bestand op de iPhone schrijven.
+133|Start min.
+134|Starten is op het randje
+135|Starten is stabiel
+136|Starten is krachtig
+137|Startspanning verbeterd
+138|Startspanning daalt
+139|Back-up maken
+140|Kritiek
+141|Valutasymbool
+142|Weer te geven gegevens
+143|Datum
+144|Diepe scan (UDS)
+145|Diepe scan – modules
+146|De standaardwaarden 0,22 g en 0,24 g volgen gepubliceerde telematicakalibratie (ongeveer 7,8 en 8,5 km/u per seconde).
+147|Verwijder
+148|Alle ritten, tankbeurten en onderhoudsgegevens verwijderen
+149|Alle ritten, tankbeurten en onderhoudsgegevens verwijderen? Dit kan niet ongedaan worden gemaakt.
+150|Rit verwijderen
+151|Alles verwijderen
+152|Item verwijderen
+153|Record verwijderen
+154|Gedownloade weggegevens verwijderen?
+155|Deze rit verwijderen?
+156|Deze tankbeurt verwijderen?
+157|Dit onderhoudsrecord verwijderen?
+158|Diagnose
+159|Dieselmotor
+160|Verschil tussen gevraagde en gemeten EGR-stroom.
+161|Afstand
+162|Afstand (km)
+163|Gereden afstand met brandend motorlampje.
+164|Document
+165|Documenten
+166|Gereed
+167|Gereed:
+169|Dr. Vittu OBDII Pro voor iPhone
+170|Dr. Vittu OBDII Pro\nSoftware ontwikkeld door Dilip Kumar TD
+171|Ritgegevens
+172|Rittenlog
+173|Rijmodus
+174|Ritregistratie
+175|Rijtijd
+176|Rijzicht (camera)
+177|Rijzicht leest de tekst op borden. Ziet het een van deze woorden, dan voert het de actie uit – bijvoorbeeld een lokaal bord, een tolpoort of een school.
+178|Ritten
+179|Ritweergave
+180|Rijprofiel
+181|Ritrecords
+182|Rijstijl
+183|Rijstijl – alle ritten
+184|Drempels rijgebeurtenissen
+185|Zakt in onder belasting
+186|Duur (minuten)
+187|Elk voertuig heeft eigen ritten, tankbeurten, onderhoudsschema en foutcodegeschiedenis. Houd een voertuig ingedrukt om het te verwijderen.
+188|Eerdere metingen
+189|Ecoscore
+190|Verbruik
+191|Verbruik per tankbeurt
+192|Wijzig
+193|Wijzig:
+194|Ritrecord wijzigen
+195|Interval wijzigen
+196|Wijzig ›
+197|Emissiegereedheid
+198|Emissiegereedheid onbekend
+199|Motor
+200|Motor (liter)
+201|Koelvloeistoftemperatuur gemeten bij het thermostaathuis. De ECU gebruikt die voor brandstof, ventilator en opwarmen.
+202|Motor bereikt geen bedrijfstemperatuur
+203|Motoroliettemperatuur, meestal berekend of van een sensor in het oliecircuit.
+204|Motor wordt te warm
+205|Motortoerental. Stationair moet stabiel zijn als de motor warm is.
+206|Motor, accu, koeling, brandstof en onderhoud worden door de AI op het toestel bewaakt.
+207|Geschatte CCA
+208|Schattingen op basis van de spanning bij de adapter. Gebruik een echte belastingtester voordat je een accu vervangt.
+209|Elke 5 s tijdens het rijden: positie, gevonden weg, gebruikte limiet en de bron (kaart, schatting, jouw correctie of camerabord). Gebruik het om foute limieten te melden of te corrigeren.
+210|Afsluiten
+211|Verloopt:
+212|Exporteren / beheren
+213|CSV exporteren
+214|Offline kaarten exporteren
+215|Onderhoudsgeschiedenis exporteren
+216|Oorzaakanalyse foutcodes
+217|Foutcodes
+218|Getankte hoeveelheid
+219|Tankbeurten
+220|Bevindingen
+221|Geleerde versnellingen vergeten
+222|Freeze frame
+223|Brandstof
+224|Brandstofkosten
+225|Brandstofverbruik
+226|Brandstofprijs
+227|Brandstofuitgaven
+228|Storing brandstofsysteem
+229|Regelkringstatus brandstofsysteem. Gesloten kring gebruikt de lambdasonde om het mengsel bij te stellen.
+230|Tankniveau (of laadtoestand bij EV's).
+231|Volledige AI-scan · alle tests
+232|Volle tank
+233|G-meter
+235|Garage
+236|Garage & tools
+237|Versnelling (geleerd)
+238|Algemene gegevens
+239|Volledig rapport maken (PDF)
+240|Grafiek
+241|Groen licht, rijden
+242|GEZONDHEID
+243|Handsfree „Hi Vittu” in rijmodus en ADAS
+244|Heeft een vervaldatum
+245|Gezondheid
+246|Gezondheidsanalyse
+247|Zware belasting
+248|Help
+249|Hoog
+250|Hoog:
+251|Hoger dan normaal – houd de temperatuur in de gaten en controleer het koelvloeistofpeil.
+252|Geschiedenis
+253|Start
+254|Home Assistant-detectie
+255|Zo bereid je je voor
+256|Ik weet wanneer hij is geplaatst
+257|Stationair schommelt
+258|Stationair toerental is hoog
+259|Stationair toerental is laag
+260|Ontstekingstijdstip ten opzichte van het bovenste dode punt.
+261|Negeren
+262|Importeren
+263|Tanklog importeren
+264|Offline kaarten importeren
+265|Geïmporteerd uit Android
+266|Info
+267|Inlaatlucht
+268|Inlaatlucht is heet
+269|Scherm aan houden tijdens verbinding
+270|Bewaar hier kenteken, verzekering, emissiecertificaat en rijbewijs met een foto. Je krijgt 30 en 7 dagen voor elke vervaldatum een herinnering.
+271|Komt steeds terug: wissen lost het niet op – repareer de oorzaak.
+272|LFP-startaccu
+273|De taal volgt de iPhone-instelling (Instellingen → Dr. Vittu OBD → Taal). „Hi Vittu” luistert alleen als rijmodus of rijzicht open is – iOS staat continu luisteren niet toe.
+274|Afgelopen 12 maanden
+275|Laatst gedaan bij km
+276|Laatste rit
+277|Laatste tankbeurt
+278|Laatste waarde:
+279|Loodzuur standaard 13,2 / 14,8 V. Probeer voor een LFP-startaccu 13,4 / 14,8 V.
+280|Versnellingen leren van deze rit
+281|Automatisch leren van volle tankbeurten
+282|Licht uiterlijk
+283|Waarschijnlijk luchtlek na de luchtmassameter
+284|Waarschijnlijke oorzaken & controles
+285|Live gegevens
+286|Belasting
+287|Standaard onderhoudsschema laden
+288|Locatie
+289|Langetermijn-brandstofcorrectie: de geleerde correctie die de ECU bewaart.
+290|Laag
+291|Weinig luchtstroom voor deze belasting
+292|Lage laadspanning
+293|Laag:
+294|MIL AAN
+295|Onderhoud –
+296|Fabrikant
+297|Kaartgebieden
+298|Kaartcontrole
+299|Markeren als gedaan
+300|Massa van de lucht die de motor binnenkomt.
+301|Max
+302|Mijlen en °F in plaats van km en °C
+303|Mijlen, °F in plaats van km, °C
+304|Min
+305|Vorige tankbeurt gemist
+306|Mengsel is te arm
+307|Mengsel is te rijk
+308|Model
+309|Meer
+310|Meer analyses
+311|Meer tools
+312|Meest waarschijnlijke gezamenlijke oorzaak:
+313|Naam
+314|Naam, bijv. Niet toeteren, School, Ziekenhuis
+315|Twee of meer ritten nodig.
+316|Volgend onderhoud
+317|Bijnaam (optioneel)
+318|Nog geen gps-positie
+319|Geen gps-route
+320|Geen actieve codes
+321|Nog geen meldingen. Oververhitting, laden, weinig brandstof, motorlampje en vergelijkbare problemen worden hier vastgelegd zolang de adapter verbonden is.
+322|Nog geen startgegevens
+323|Nog geen ritten
+324|Nog geen extra analyse.
+325|Er zijn nog geen foutcodes vastgelegd.
+326|Geen foutcodes. Lees eerst DTC's in Diagnose of typ hierboven codes.
+327|Nog geen tankbeurten
+328|Er geldt nu geen vast bereik (bijvoorbeeld motor uit of niet warm).
+329|Geen live gegevens
+330|Nog geen live gegevens
+331|Geen locatie – tik op „Gebruik mijn locatie” bij het tankstation.
+332|Geen noemenswaardige verandering bij de laatste starts.
+333|Geen bon bijgevoegd.
+334|Nog geen schema
+335|Geen onderhoudsitems.
+336|Nog geen onderhoudsrecords.
+337|Geen specificatie voor dit signaal.
+338|Nog geen ritten in deze periode.
+339|Geen waarschuwingen uit live gegevens of foutcodes.
+340|Nog geen – meld gevaren via de Wegassistent, Rijzicht of met je stem.
+341|Nog geen – tik op het limietbord in de Wegassistent om de limiet van een weg te corrigeren.
+342|Nog geen. Tik in ADAS op een vak „? tik om aan te leren” om dat bord aan zijn uiterlijk te leren.
+343|Geen. Koppel de adapter in iPhone-instellingen → Bluetooth (of met de knop hierboven) en tik op Vernieuw.
+344|Normaal bereik:
+345|Niet vermeld
+346|Nog niet gescand
+347|Nog nooit gezien bij deze auto.
+348|Notitie
+349|Niets buiten bereik deze rit.
+350|Meldingen & stem
+351|Nummer
+352|OBD-gegevens
+353|OBD-protocol
+354|OK
+355|Kilometerteller
+356|Kilometerstand (km)
+357|Kilometerstand bij vertrek (km)
+358|Afwijkend van je norm
+359|Offline · tik om met de adapter te verbinden
+360|Regels op het toestel voor live ECU-gegevens. Een richtlijn – bevestig met tests voordat je onderdelen vervangt.
+361|Alleen op een afgesloten weg of circuit, waar het veilig en legaal is. De meting gebruikt de OBD-snelheid (zo'n 5–10 waarden per seconde), dus ±0,2 s.
+362|Open Diagnose voor de volledige AI-analyse.
+363|Buiten specificatie ↑
+364|Buiten specificatie ↓
+365|Log buiten specificatie
+366|Boven de limiet
+367|Overladen
+368|Overzicht · deze maand
+369|Lambdasonde na de katalysator. Een gezonde katalysator houdt deze stabiel.
+370|Klassieke Bluetooth-adapter koppelen
+371|Parkeren
+372|Wachtwoord
+373|Prestaties
+374|Persoon voor je
+375|Tankstation
+376|Foto
+377|Foto (optioneel)
+378|Fotobibliotheek
+379|Sluit een Bluetooth LE- of wifi-ELM327-adapter aan
+380|Sluit de adapter aan, zet het contact aan en scan dan.
+381|Poort
+382|Mogelijk defecte regelaar – kan de accu beschadigen.
+383|Prijs per liter
+384|Protocol & snelheid
+385|Publiceert live waarden, ritten, tankbeurten, onderhoud en locatie naar je MQTT-broker en past in het dashboard gewijzigde instellingen toe. Gratis openbare brokers worden door iedereen gedeeld, houd het topic-voorvoegsel dus geheim.
+386|Snelle acties
+387|Actieradius
+388|Bereiken zijn typische waarden voor een gezonde auto, geen fabrieksgegevens van één model. Gebruik ze als richtlijn.
+389|Rangschikt de waarschijnlijke oorzaken van elke foutcode met live gegevens, je onderhoudsgeschiedenis en de andere codes. Draait op de telefoon.
+390|Nominale CCA
+391|Ruwe uitvoer
+392|DTC's lezen
+393|Waarden
+394|Waarden worden beter zodra de motor warm is.
+395|Echt (pomp)
+396|Bon
+397|Opnieuw verbinden met laatste adapter
+398|Opnemen & delen
+399|Rit via gps opnemen als de adapter niet verbonden is (vanaf 8 km/u)
+400|Rit wordt opgenomen ·
+401|Rood licht vooruit
+402|Vernieuw
+403|Tank binnenkort.
+404|Gerelateerde live gegevens
+405|Verwijder
+406|Al mijn snelheidslimietcorrecties verwijderen
+407|Mijn correctie verwijderen
+408|Deze bon verwijderen?
+409|Dit voertuig en alle gegevens verwijderen?
+410|Voertuig verwijderen
+411|Hier een gevaar melden
+412|Gevaar melden
+413|Weerstand
+414|Rustspanning is laag
+415|Rustspanning onder 12,0 V – laad of vervang de accu.
+416|Herstellen uit back-up (iPhone of Android .carobd)
+417|Resultaten
+418|Opgetoerd
+419|Rimpel ±
+420|Weg-AI
+421|Wegassistent
+422|Snelheidslimiet vs werkelijk
+423|Wegwerkzaamheden
+424|Eén test uitvoeren
+425|Bewaar
+426|Bewaar & test verbinding
+427|PDF bewaren
+428|Gevaar bewaren
+429|Maandelijks PDF-rapport bewaren
+430|Bewaard voor deze hele weg bij elke rit.
+431|Uitspreken
+432|Hardop zeggen wanneer gezien
+433|Foutcodes automatisch scannen bij verbinden
+434|Score
+435|Zoek
+436|Kies ▾
+437|Gegevens naar webdashboard sturen
+438|Onderhoud
+439|Instellingen
+440|AI-rapport delen (PDF)
+441|Ruwe uitvoer delen
+442|Rapport delen
+443|Waarschuwingen scherpe bocht
+444|Kortetermijn-brandstofcorrectie: de snelle correctie die de ECU toevoegt of afhaalt om het mengsel ideaal te houden.
+445|Meldingen tonen (oververhitting, laden, weinig brandstof, motorlampje…)
+446|Borden geleerd op uiterlijk
+447|Slimme meters
+448|Oplossing:
+449|Snelheid
+450|Snelheidsbanden
+451|Snelheidslimiet
+452|Snelheidsprofiel
+453|Grenzen snelheidsprofiel (km/u)
+454|Uitgavenverdeling
+455|Gesproken meldingen
+456|Gezondheidstoestand
+457|Status
+458|Stabiel over het toerental
+459|Stap 1 van 3 · Fabrikant
+460|Stap 3 van 3 · Specificatie
+461|Nog open regelkring
+462|Stop veilig en laat afkoelen. Controleer koelvloeistof en radiatorventilator.
+463|Voorgesteld ×
+464|Suggesties verschijnen zodra de motor draait.
+465|Voedingsspanning gezien door de motorcomputer.
+466|Veeg een rit naar links om te verwijderen
+467|Veeg een tankbeurt naar links om te verwijderen
+468|Veeg een record naar links om te verwijderen
+469|Systeem
+470|DEZE RIT
+471|Tik op + om de eerste toe te voegen
+472|Tik op een kaart voor de grafiek · ⓘ of houd ingedrukt voor bereik, geschiedenis en uitleg
+473|Tik op een item: gedaan / interval wijzigen / verwijderen.
+474|Tik voor AI-oorzaakanalyse en reparatiestappen.
+475|Aangeleerde borden
+476|Bord aanleren
+477|Temperatuur van de lucht die de motor in gaat.
+478|Terminal
+479|Testmelding
+480|Testnotificatie
+481|Testresultaten
+482|Tekst
+483|De dynamo houdt draaiend geen 13,2 V vast. Test dynamo, riem en accu.
+484|De back-up bevat je voertuig, ritten, tankbeurten en onderhoud (niet de gps-sporen). Android-geschiedenis overzetten: kies in de Android-app Instellingen → Back-up, stuur het .carobd-bestand naar de iPhone (AirDrop, Bestanden, WhatsApp, Drive) en tik hierboven op Herstel om het te kiezen.
+485|De camera onthoudt hoe dit bord eruitziet en noemt het elke keer dat hij het weer ziet.
+486|De database in de back-up kon niet worden geopend.
+487|De database in de back-up heeft geen voertuigentabel.
+488|Het bestand is geen leesbare zip. Maak de back-up opnieuw in de Android-app (Instellingen → Back-up) en stuur het .carobd-bestand ongewijzigd.
+489|Deze rit
+490|Opening van de gasklep.
+491|Titel (bijv. bedrijf of instantie)
+492|TomTom API-sleutel (optioneel)
+493|Topic
+494|Topic-voorvoegsel
+495|Totale afstand (km)
+496|Totaal uitgegeven
+497|File vooruit
+498|Trend (gem. 3 tankbeurten)
+499|Ritdetails
+500|Ritregistratie
+501|Dagteller
+502|Ritten worden automatisch opgenomen
+503|Vrachtwagen
+504|Type
+505|Eenheden
+506|Onstabiele spanning
+507|Bijwerken
+508|Urgentie
+509|TLS gebruiken
+510|Gebruikersnaam
+511|VIN
+512|Voertuig
+513|Voertuigsnelheid van
+514|Voertuigsnelheid van de ECU.
+515|Voertuigtype
+516|Versie 1.1 · door Dilip Kumar TD
+517|Gesproken meldingen (tekst-naar-spraak)
+518|Spraakrapport
+519|Spanning nu
+520|Spanning stijgt met toerental
+521|WAT IS DIT?
+522|Wachten op gegevens…
+523|Wachten op live gegevens
+524|Wil je precieze gegevens zien?
+525|Opwarmen
+526|Waarschuwingen
+527|Alleen waarschuwingen – schattingen van één telefooncamera. Houd je ogen op de weg.
+528|Zwak starten
+529|Webdashboard (MQTT)
+530|Wat het betekent
+531|Wat te controleren
+532|Controleer:
+533|Wat te doen
+534|Waarom:
+535|Wifi
+536|Adres wifi-adapter
+537|Woord op het bord (bijv. SCHOOL)
+538|Garage / onderdelen / notitie
+539|JOUW AUTO
+540|Ja
+541|Je kunt de totale afstand invullen met de bewerkfunctie.
+542|eenheid wijzigen:
+543|bijv. ATRV of 010C
+544|bijv. koppelingsolie, tolbadge opwaarderen
+545|De iPhone ondersteunt Bluetooth LE- en wifi-ELM327-adapters. Klassieke Bluetooth-adapters (de goedkope blauwe) werken niet op iOS omdat Apple het niet toestaat.
+546|iPhones kunnen alleen Bluetooth LE-adapters gebruiken (bijvoorbeeld vLinker BLE, Veepeak OBDCheck BLE, Carista, OBDLink CX). Klassieke Bluetooth-klonen verschijnen niet op iOS – gebruik het tabblad Klassieke BT alleen voor MFi-adapters.
+547|km / dag
+548|⚡ Berekent de 3e uit 2 willekeurige
+549|📄 Bon bijgevoegd
+551|Meldingencentrum
+552|Dynamo
+553|Auto
+554|Gem. snelheid
+555|Back-up & cloud
+556|Meting accuspanning
+557|Beste
+558|Bereken
+559|Rekenmachine
+560|Verbonden
+561|Verbinden…
+562|Verbinding
+563|Verbruik
+564|Koelvloeistof
+565|Valuta
+566|Eigen PID's
+567|Donker
+568|Gegevens
+569|Gegevens & privacy
+570|Diagnose
+571|Diagnostiek
+572|Niet verbonden
+573|Weergave & eenheden
+574|Gereden afstand
+575|Rijscore
+576|Rijzicht
+577|Rijden
+578|Ritweergave
+579|Verbruikseenheid
+580|Emissietest
+581|Gebeurtenissen deze rit
+582|Veelgestelde vragen
+583|Tankbeurt
+584|Verbruikscorrectie
+585|Tanklog
+586|Benodigde brandstof
+587|Brandstofvolume
+588|Functie
+589|Meters
+590|Algemeen
+592|Help & FAQ
+594|Stationaire tijd
+595|Tank-CSV importeren
+596|Taal
+597|Licht
+598|Onderhoud
+599|Mijn auto
+600|Nav
+601|Navigeer
+602|Volgende
+603|Te snel
+604|PDF-ritrapport
+605|Toestemmingen
+606|Druk
+607|Privacy & juridisch
+608|Snel optrekken
+609|Snel vertragen (hard remmen)
+610|Benodigde brandstof
+611|Herstel
+612|Resultaat
+613|Instellingen bewaren
+614|Onderhoudsgeschiedenis
+615|Instellingen bewaard
+616|Deel
+617|Snelheidscorrectie
+618|Start
+619|Stop
+620|Plots remmen
+621|Temperatuur
+622|Thema
+623|Tijd
+624|Tijdnotatie
+625|Tools
+626|Topsnelheid
+627|Koppel
+628|Totale kosten
+629|Totale brandstof
+630|Ritkosten
+631|Ritten
+632|Probleemoplossing
+633|Spraakopdracht
