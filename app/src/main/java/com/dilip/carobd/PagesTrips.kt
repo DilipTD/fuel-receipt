@@ -404,6 +404,7 @@ class TripDetailPage(a: MainActivity) : Page(a) {
         tools.segmentsCard(box, t, track) { onShow() }
         if (gpsTrack.size > 1) tools.routeCards(box, track)
         if (Build.VERSION.SDK_INT >= 26 && TripSections.on("health")) TripHealthCards(a, ui).add(box, t, track)
+        if (track.size > 1 && TripSections.on("health")) { val env = TripEnvCards(a, ui); env.noise(box, track); env.elevation(box, track) }
 
         // driving record card
         val tagTxt = when { t.score >= 85 -> "Smooth" to Ui.GOOD; t.score >= 65 -> "Normal" to Ui.ACC; else -> "Aggressive" to Ui.BAD }

@@ -78,13 +78,18 @@ struct TripMenuButton: View {
     var onReplay: () -> Void
     @AppStorage("tripHidden") private var hidden = ""
 
-    @State private var renaming = false, noting = false, tagging = false, configuring = false
+    @State private var renaming = false
+    @State private var noting = false
+    @State private var tagging = false
+    @State private var configuring = false
     @State private var text = ""
     @State private var photoItem: PhotosPickerItem?
     @State private var showPhoto = false
+    @State private var showCamera = false
     @State private var vehicleSheet = false
     @State private var cutKind: CutKind?
-    @State private var delRoute = false, delTrip = false
+    @State private var delRoute = false
+    @State private var delTrip = false
 
     enum CutKind: String, Identifiable { case segment, trim, split; var id: String { rawValue } }
 
@@ -101,6 +106,7 @@ struct TripMenuButton: View {
             Button { text = trip.note ?? ""; noting = true } label: { Label("Add Note", systemImage: "note.text") }
             Button { text = (trip.tags ?? []).joined(separator: ", "); tagging = true } label: { Label("Tags", systemImage: "tag.fill") }
             Menu {
+                Button { showCamera = true } label: { Label("Take a photo", systemImage: "camera") }
                 Button { showPhoto = true } label: { Label("Choose from library", systemImage: "photo") }
                 if trip.photo != nil { Button(role: .destructive) { TripPhoto.remove(trip, store) } label: { Label("Remove photo", systemImage: "trash") } }
             } label: { Label("Add Photo", systemImage: "photo.badge.plus") }
@@ -137,6 +143,7 @@ struct TripMenuButton: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: { Text("Separate tags with commas.") }
+        .fullScreenCover(isPresented: $showCamera) { CameraPicker { img in if let d = img.jpegData(compressionQuality: 0.85) { TripPhoto.save(d, trip, store) } }.ignoresSafeArea() }
         .photosPicker(isPresented: $showPhoto, selection: $photoItem, matching: .images)
         .onChange(of: photoItem) { _, item in
             guard let item else { return }
@@ -425,6 +432,7 @@ struct TripHealthCards: View {
             if !health.noise.isEmpty {
                 NavigationLink { HealthDetailView(kind: .noise, trip: trip, points: points, samples: health.noise, source: health.source) } label: { summary(.noise) }.buttonStyle(.plain)
             }
+            ElevationCard(points: points)
             if health.loaded && health.hr.isEmpty && health.noise.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack { Image(systemName: "heart.fill").foregroundColor(Theme.bad); Text("Heart Rate & Noise").font(.system(size: 15, weight: .semibold)).foregroundColor(.white) }
@@ -626,4 +634,45 @@ struct HealthDetailView: View {
         }
     }
     private func row(_ k: String, _ v: String) -> some View { HStack { Text(k.loc).foregroundColor(Theme.dim); Spacer(); Text(v.loc).foregroundColor(.white).bold() }.font(.system(size: 14)) }
+}
+
+
+/// Elevation & Climb card from the altitude saved with every second of the drive (GPS altitude, key FFA1).
+struct ElevationCard: View {
+    let points: [TrackPoint]
+    var body: some View {
+        let raw = points.compactMap { $0.pids?["FFA1"] }
+        VStack(alignment: .leading, spacing: 10) {
+            HStack { Image(systemName: "mountain.2.fill").foregroundColor(Theme.good); Text("Elevation & Climb").font(.system(size: 15, weight: .semibold)).foregroundColor(.white) }
+            if raw.count < 3 {
+                Text("No altitude was recorded for this drive. Drives recorded from now on include it.").font(.system(size: 12.5)).foregroundColor(Theme.dim)
+            } else {
+                let s = smooth(raw)
+                let (up, down) = climb(s)
+                HStack {
+                    stat(String(format: "%.0f", up), "m", "Climb", Theme.good); Spacer()
+                    stat(String(format: "%.0f", down), "m", "Descent", Theme.bad); Spacer()
+                    stat(String(format: "%.0f", s.max() ?? 0), "m", "Highest", .white); Spacer()
+                    stat(String(format: "%.0f", s.min() ?? 0), "m", "Lowest", .white)
+                }
+                let step = max(1, s.count / 80)
+                let pts = Array(stride(from: 0, to: s.count, by: step).map { s[$0] }.enumerated())
+                Chart { ForEach(Array(pts), id: \.offset) { i, v in LineMark(x: .value("n", i), y: .value("m", v)).foregroundStyle(Theme.good) } }.frame(height: 110)
+            }
+        }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+    private func smooth(_ r: [Double]) -> [Double] {
+        r.indices.map { i in let lo = max(0, i - 2), hi = min(r.count - 1, i + 2); return r[lo...hi].reduce(0, +) / Double(hi - lo + 1) }
+    }
+    private func climb(_ s: [Double]) -> (Double, Double) {
+        var u = 0.0, d = 0.0
+        for i in 1..<s.count { let x = s[i] - s[i - 1]; if x > 0.5 { u += x } else if x < -0.5 { d -= x } }
+        return (u, d)
+    }
+    private func stat(_ v: String, _ u: String, _ c: String, _ col: Color) -> some View {
+        VStack(spacing: 1) {
+            HStack(alignment: .firstTextBaseline, spacing: 2) { Text(v).font(.system(size: 22, weight: .bold)).foregroundColor(col); Text(u).font(.system(size: 10)).foregroundColor(Theme.dim) }
+            Text(c.loc).font(.system(size: 11)).foregroundColor(Theme.dim)
+        }
+    }
 }

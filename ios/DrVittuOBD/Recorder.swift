@@ -51,6 +51,7 @@ final class Recorder: ObservableObject {
     private func point(_ t: Double, _ la: Double, _ lo: Double, _ speed: Double, gps: Double?) -> TrackPoint {
         var m: [String: Double] = [:]
         for p in Recorder.trackPids { if let v = obd.values[p] { m[String(format: "%X", p)] = v } }
+        if let l = lastLocation, l.verticalAccuracy >= 0 { m["FFA1"] = l.altitude }
         var tp = TrackPoint(t: t, lat: la, lon: lo, speed: speed, rpm: obd.values[0x0C] ?? 0)
         if !m.isEmpty { tp.pids = m }
         tp.gps = gps

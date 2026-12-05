@@ -479,6 +479,8 @@ object ObdManager {
                         for (p in TRACK_PIDS) values[p]?.let { extra[p] = it }
                         if (0x23 !in extra) values[0x22]?.let { extra[0x23] = it }
                         if (0x42 !in extra) batteryV?.let { extra[0x42] = it }
+                        g?.takeIf { it.hasAltitude() }?.let { extra[TrackKeys.ALT] = it.altitude }
+                        NoiseMeter.setActive(true); NoiseMeter.latest(now)?.let { extra[TrackKeys.NOISE] = it }
                         Db.insertTrack(tr.id, TrackPoint(now, g?.latitude, g?.longitude, spd ?: 0.0, rpm ?: 0.0,
                             g?.let { if (it.hasSpeed()) it.speed * 3.6 else null }, extra,
                             RoadAssist.info?.takeIf { now - RoadAssist.lastFix < 10_000 }?.limit, RoadAssist.info?.takeIf { now - RoadAssist.lastFix < 10_000 }?.wayId ?: 0L))
@@ -680,7 +682,7 @@ object ObdManager {
         engine.update(kmh, null, null, null)
         if (now - gpsTrackAt >= 1000) {
             gpsTrackAt = now
-            try { Db.insertTrack(engine.current!!.id, TrackPoint(now, l.latitude, l.longitude, kmh, 0.0, kmh, HashMap(), null, 0L)) } catch (_: Exception) {}
+            try { Db.insertTrack(engine.current!!.id, TrackPoint(now, l.latitude, l.longitude, kmh, 0.0, kmh, HashMap<Int, Double>().also { m -> if (l.hasAltitude()) m[TrackKeys.ALT] = l.altitude; NoiseMeter.setActive(true); NoiseMeter.latest(now)?.let { m[TrackKeys.NOISE] = it } }, null, 0L)) } catch (_: Exception) {}
         }
         if (kmh < 2) {
             if (gpsStillSince == 0L) gpsStillSince = now

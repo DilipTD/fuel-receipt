@@ -169,3 +169,50 @@ class HeartDetailPage(a: MainActivity) : Page(a) {
         }, ui.lp(6))
     }
 }
+
+/** Noise level and Elevation & Climb cards, built from what the app recorded during the drive. */
+class TripEnvCards(private val a: MainActivity, private val ui: Ui) {
+    private fun card() = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; background = ui.rounded(Ui.CARD, 20); setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(12)) }
+    private fun head(c: LinearLayout, ic: Ic, color: Int, t: String) = c.addView(LinearLayout(a).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        addView(ui.iconView(ic, color, 18), LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)).apply { rightMargin = ui.dp(8) })
+        addView(ui.tv(t, 15f, Ui.WHITE, true), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+    })
+    private fun stat(v: String, unit: String, cap: String, color: Int = Ui.WHITE) = ui.vbox().apply {
+        gravity = Gravity.CENTER_HORIZONTAL
+        addView(LinearLayout(a).apply { gravity = Gravity.BOTTOM; addView(ui.tv(v, 22f, color, true)); addView(ui.tv(" $unit", 10f, Ui.DIM)) })
+        addView(ui.tv(cap, 11f, Ui.DIM))
+    }
+
+    fun noise(parent: LinearLayout, track: List<TrackPoint>) {
+        val v = track.mapNotNull { it.pids?.get(TrackKeys.NOISE) }
+        val c = card(); head(c, Ic.VOICE, Ui.ACC, "Noise Level")
+        if (v.size < 2) {
+            c.addView(ui.tv("No noise readings for this drive. Allow the microphone and it will measure the loudness (dB) on your next drive; no sound is recorded.", 12.5f, Ui.DIM), ui.lp(6))
+        } else {
+            c.addView(ui.row(stat("%.0f".format(v.average()), "dB", "Average"), stat("%.0f".format(v.max()), "dB", "Loudest", Ui.BAD), stat("%.0f".format(v.min()), "dB", "Quietest")), ui.lp(10))
+            val st = Math.max(1, v.size / 80)
+            c.addView(LineChart(a, 100).apply { set(FloatArray((v.size + st - 1) / st) { v[it * st].toFloat() }, "Noise", "dB", Ui.ACC) }, ui.lp(8))
+            c.addView(ui.tv("Loudness measured by the phone microphone during the drive; it is a relative scale, not a lab reading.", 11f, Ui.DIM), ui.lp(6))
+        }
+        parent.addView(c, ui.lp(10))
+    }
+
+    fun elevation(parent: LinearLayout, track: List<TrackPoint>) {
+        val raw = track.mapNotNull { it.pids?.get(TrackKeys.ALT) }
+        val c = card(); head(c, Ic.ROUTE, Ui.GOOD, "Elevation & Climb")
+        if (raw.size < 3) {
+            c.addView(ui.tv("No altitude was recorded for this drive. Drives recorded from now on include it.", 12.5f, Ui.DIM), ui.lp(6))
+        } else {
+            // light smoothing so GPS noise does not count as climbing
+            val s = raw.indices.map { i -> (maxOf(0, i - 2)..minOf(raw.size - 1, i + 2)).map { raw[it] }.average() }
+            var up = 0.0; var down = 0.0
+            for (i in 1 until s.size) { val d = s[i] - s[i - 1]; if (d > 0.5) up += d else if (d < -0.5) down -= d }
+            c.addView(ui.row(stat("%.0f".format(up), "m", "Climb", Ui.GOOD), stat("%.0f".format(down), "m", "Descent", Ui.BAD)), ui.lp(10))
+            c.addView(ui.row(stat("%.0f".format(s.max()), "m", "Highest"), stat("%.0f".format(s.min()), "m", "Lowest")), ui.lp(10))
+            val st = Math.max(1, s.size / 80)
+            c.addView(LineChart(a, 110).apply { set(FloatArray((s.size + st - 1) / st) { s[it * st].toFloat() }, "Elevation", "m", Ui.GOOD) }, ui.lp(8))
+        }
+        parent.addView(c, ui.lp(10))
+    }
+}

@@ -26,6 +26,9 @@ object VehiclePhoto {
             .setNegativeButton("Cancel") { _, _ -> pending = null }.show()
     }
 
+    /** Opens the camera directly and calls [onPhoto] with the picture. */
+    fun take(a: MainActivity, onPhoto: (Bitmap?) -> Unit) { pending = onPhoto; camera(a) }
+
     private fun camera(a: MainActivity) {
         try {
             val cv = ContentValues().apply {

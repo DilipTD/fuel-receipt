@@ -163,21 +163,26 @@ class TripTools(private val a: MainActivity, private val ui: Ui) {
     // ---------- photo ----------
 
     private fun photoMenu(t: Trip, reload: () -> Unit) {
-        val items = if (t.photo.isNotEmpty()) arrayOf("Choose from gallery", "Remove photo") else arrayOf("Choose from gallery")
-        AlertDialog.Builder(a).setTitle("Add Photo").setItems(items) { _, w ->
-            if (w == 0) {
+        AlertDialog.Builder(a).setTitle("Add Photo").setItems(if (t.photo.isNotEmpty()) arrayOf("Take a photo", "Choose from gallery", "Remove photo") else arrayOf("Take a photo", "Choose from gallery")) { _, w ->
+            if (w <= 1) {
                 photoTrip = t.id; photoDone = reload
-                val i = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(android.content.Intent.CATEGORY_OPENABLE); type = "image/*" }
-                @Suppress("DEPRECATION") a.startActivityForResult(i, REQ_PHOTO)
+                if (w == 0) VehiclePhoto.take(a) { bmp -> if (bmp != null) saveBitmap(bmp) }
+                else {
+                    val i = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(android.content.Intent.CATEGORY_OPENABLE); type = "image/*" }
+                    @Suppress("DEPRECATION") a.startActivityForResult(i, REQ_PHOTO)
+                }
             } else { try { File(t.photo).delete() } catch (_: Exception) {}; t.photo = ""; save(t, reload) }
         }.show()
     }
 
     fun photoResult(uri: android.net.Uri?) {
-        val t = Db.trip(photoTrip) ?: return
         if (uri == null) return
+        try { saveBitmap(a.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } ?: return) } catch (_: Exception) { ui.toast("Could not read that photo") }
+    }
+
+    private fun saveBitmap(bmp: Bitmap) {
+        val t = Db.trip(photoTrip) ?: return
         try {
-            val bmp = a.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } ?: return
             val k = 1600f / max(bmp.width, bmp.height).toFloat()
             val out = if (k < 1f) Bitmap.createScaledBitmap(bmp, (bmp.width * k).toInt(), (bmp.height * k).toInt(), true) else bmp
             val dir = File(a.filesDir, "trip_photos"); dir.mkdirs()

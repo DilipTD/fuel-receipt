@@ -34,7 +34,7 @@ object ReplaySigs {
         for (p in track) p.pids?.keys?.let { ids.addAll(it) }
         for (id in ids.sorted()) {
             val d = Pids.byId[id]
-            out += ReplaySig("p%X".format(id), "Standard OBD-II", d?.name ?: "PID %02X".format(id), d?.unit ?: "", d?.decimals ?: 1) { it.pids?.get(id) }
+            out += ReplaySig("p%X".format(id), "Standard OBD-II", d?.name ?: (if (id == TrackKeys.ALT) "Altitude" else if (id == TrackKeys.NOISE) "Noise level" else "PID %02X".format(id)), d?.unit ?: (if (id == TrackKeys.ALT) "m" else if (id == TrackKeys.NOISE) "dB" else ""), d?.decimals ?: 1) { it.pids?.get(id) }
         }
         for (s in out) s.count = track.count { s.get(it) != null }
         return out.filter { it.count > 0 }.sortedByDescending { it.count }
