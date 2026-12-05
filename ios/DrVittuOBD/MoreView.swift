@@ -14,63 +14,76 @@ struct MoreView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 10) {
-                SectionTitle(text: "Car", icon: "car.fill")
-                row3(
+                SectionTitle(text: "Drive", icon: "steeringwheel")
+                grid([
                     ("chart.xyaxis.line", "Live data", Theme.acc, AnyView(LiveView())),
                     ("gauge.with.dots.needle.67percent", "Drive mode", Theme.cyan, AnyView(DriveModeView())),
-                    ("waveform.path.ecg", "Diagnose", Theme.pink, AnyView(DiagView())))
-                row3(
-                    ("shield.fill", "Car health", Theme.good, AnyView(HealthView())),
-                    ("wrench.and.screwdriver.fill", "Service", Theme.warn, AnyView(MaintView())),
-                    ("fuelpump.fill", "Fill-ups", Theme.orange, AnyView(FuelView())))
-                row3(
-                    ("signpost.right.fill", "Road assistant", Theme.good, AnyView(RoadView())),
-                    ("point.topleft.down.curvedto.point.bottomright.up", "Drives", Theme.cyan, AnyView(TripsView())),
-                    ("gearshape.fill", "Settings", Theme.violet, AnyView(SettingsView())))
-                SectionTitle(text: "AI & analysis", icon: "brain.head.profile")
-                row3(
-                    ("brain.head.profile", "AI diagnosis", Theme.violet, AnyView(AiDiagnosisView())),
-                    ("battery.100.bolt", "Battery AI", Theme.good, AnyView(BatteryView())),
-                    ("leaf.fill", "Emission test", Theme.good, AnyView(EmissionView())))
-                row3(
                     ("gauge.open.with.lines.needle.33percent", "Smart gauges", Theme.cyan, AnyView(SmartGaugesView())),
-                    ("flag.checkered", "Performance", Theme.pink, AnyView(PerformanceView())),
-                    ("bell.badge.fill", "Alerts", Theme.bad, AnyView(AlertsView())))
-                row3(
-                    ("chart.pie.fill", "Driving style", Theme.violet, AnyView(DrivingStyleView())),
-                    ("bolt.car.fill", "Alternator", Theme.warn, AnyView(ChargingView())),
-                    ("list.bullet.rectangle", "Drive log", Theme.acc, AnyView(DriveLogView())))
-                SectionTitle(text: "Garage & tools", icon: "car.2.fill")
-                row3(
-                    ("car.2.fill", "Garage", Theme.acc, AnyView(GarageView())),
-                    ("doc.text.fill", "Documents", Theme.violet, AnyView(DocsView())),
-                    ("map.fill", "Map review", Theme.good, AnyView(MapReviewView())))
-                row3(
-                    ("tablecells", "OBD data", Theme.cyan, AnyView(ObdDataView())),
-                    ("terminal.fill", "Terminal", Theme.dim, AnyView(TerminalView())),
-                    ("camera.viewfinder", "Drive vision", Theme.cyan, AnyView(DriveVisionView())))
-                row3(
-                    ("questionmark.circle.fill", "Help", Theme.warn, AnyView(HelpView())),
-                    ("info.circle.fill", "About", Theme.acc, AnyView(AboutView())),
-                    ("signpost.right.and.left.fill", "Taught signs", Theme.cyan, AnyView(SignLibView())))
-                row3(
-                    ("function", "Calculator", Theme.good, AnyView(CalcView())),
+                    ("signpost.right.fill", "Road assistant", Theme.good, AnyView(RoadView())),
                     ("speedometer", "HUD", Theme.acc, AnyView(HudView())),
-                    ("parkingsign.circle.fill", "Parking", Theme.orange, AnyView(ParkingView())))
-                row3(
-                    ("chart.bar.doc.horizontal.fill", "Reports", Theme.violet, AnyView(ReportsView())),
-                    ("lock.shield.fill", "Permissions", Theme.orange, AnyView(PermissionsView())),
-                    ("hand.raised.fill", "Privacy & legal", Theme.good, AnyView(LegalView())))
-                row3(
+                    ("camera.viewfinder", "Drive vision", Theme.cyan, AnyView(DriveVisionView())),
+                    ("flag.checkered", "Performance", Theme.pink, AnyView(PerformanceView())),
+                    ("signpost.right.and.left.fill", "Taught signs", Theme.cyan, AnyView(SignLibView())),
+                    ("list.bullet.rectangle", "Drive log", Theme.acc, AnyView(DriveLogView()))])
+                SectionTitle(text: "Trips & statistics", icon: "chart.bar.xaxis")
+                grid([
+                    ("point.topleft.down.curvedto.point.bottomright.up", "Drives", Theme.cyan, AnyView(TripsView())),
                     ("chart.bar.xaxis", "Statistics", Theme.cyan, AnyView(StatsHubView())),
                     ("trophy.fill", "Records", Theme.warn, AnyView(SxRecordsView(initial: "max"))),
-                    ("medal.fill", "Achievements", Theme.orange, AnyView(SxAchievementsView())))
+                    ("medal.fill", "Achievements", Theme.orange, AnyView(SxAchievementsView())),
+                    ("chart.pie.fill", "Driving style", Theme.violet, AnyView(DrivingStyleView())),
+                    ("map.fill", "Map review", Theme.good, AnyView(MapReviewView())),
+                    ("chart.bar.doc.horizontal.fill", "Reports", Theme.violet, AnyView(ReportsView()))])
+                SectionTitle(text: "Health & diagnosis", icon: "waveform.path.ecg")
+                grid([
+                    ("waveform.path.ecg", "Diagnose", Theme.pink, AnyView(DiagView())),
+                    ("brain.head.profile", "AI diagnosis", Theme.violet, AnyView(AiDiagnosisView())),
+                    ("shield.fill", "Car health", Theme.good, AnyView(HealthView())),
+                    ("battery.100.bolt", "Battery AI", Theme.good, AnyView(BatteryView())),
+                    ("bolt.car.fill", "Alternator", Theme.warn, AnyView(ChargingView())),
+                    ("leaf.fill", "Emission test", Theme.good, AnyView(EmissionView())),
+                    ("bell.badge.fill", "Alerts", Theme.bad, AnyView(AlertsView())),
+                    ("tablecells", "OBD data", Theme.cyan, AnyView(ObdDataView())),
+                    ("terminal.fill", "Terminal", Theme.dim, AnyView(TerminalView()))])
+                SectionTitle(text: "Ownership", icon: "car.2.fill")
+                grid([
+                    ("fuelpump.fill", "Fill-ups", Theme.orange, AnyView(FuelView())),
+                    ("wrench.and.screwdriver.fill", "Service", Theme.warn, AnyView(MaintView())),
+                    ("doc.text.fill", "Documents", Theme.violet, AnyView(DocsView())),
+                    ("car.2.fill", "Garage", Theme.acc, AnyView(GarageView())),
+                    ("parkingsign.circle.fill", "Parking", Theme.orange, AnyView(ParkingView())),
+                    ("function", "Calculator", Theme.good, AnyView(CalcView()))])
+                SectionTitle(text: "Settings & help", icon: "gearshape.fill")
+                grid([
+                    ("gearshape.fill", "Settings", Theme.violet, AnyView(SettingsView())),
+                    ("externaldrive.badge.checkmark", "Backup", Theme.violet, AnyView(BackupView())),
+                    ("lock.shield.fill", "Permissions", Theme.orange, AnyView(PermissionsView())),
+                    ("questionmark.circle.fill", "Help", Theme.warn, AnyView(HelpView())),
+                    ("hand.raised.fill", "Privacy & legal", Theme.good, AnyView(LegalView())),
+                    ("info.circle.fill", "About", Theme.acc, AnyView(AboutView()))])
                 Text("Dr. Vittu OBDII Pro\nSoftware developed by Dilip Kumar TD").font(.system(size: 12)).foregroundColor(Theme.dim)
                     .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 14)
             }.padding(16)
         }
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle("More").navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func grid(_ items: [(String, String, Color, AnyView)]) -> some View {
+        VStack(spacing: 10) {
+            ForEach(Array(stride(from: 0, to: items.count, by: 3)), id: \.self) { start in
+                HStack(spacing: 10) {
+                    ForEach(0..<3, id: \.self) { k in
+                        if start + k < items.count {
+                            let t = items[start + k]
+                            NavigationLink { t.3 } label: { TileLabel(icon: t.0, title: t.1, color: t.2) }
+                        } else {
+                            Color.clear.frame(maxWidth: .infinity, minHeight: 1)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private func row3(_ a: (String, String, Color, AnyView), _ b: (String, String, Color, AnyView), _ c: (String, String, Color, AnyView)) -> some View {
