@@ -370,6 +370,8 @@ struct TripDetailView: View {
                     }.frame(height: 300).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 }
 
+                if points.count > 1 { TripAnalysisView(part: .top, trip: t, points: points, limits: limits).padding(.top, 4) }
+
                 // driving records
                 HStack(spacing: 10) {
                     IconBadge(icon: "doc.text.fill", color: Theme.acc, size: 28)
@@ -395,6 +397,7 @@ struct TripDetailView: View {
 
                 speedProfile.padding(.top, 6)
                 limitReport.padding(.top, 6)
+                if points.count > 1 { TripAnalysisView(part: .more, trip: t, points: points, limits: limits) }
 
                 SectionTitle(text: "Export / manage", icon: "square.and.arrow.up").padding(.top, 10)
                 HStack(spacing: 8) {

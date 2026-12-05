@@ -386,6 +386,10 @@ class TripDetailPage(a: MainActivity) : Page(a) {
             box.addView(fl, ui.lp(6))
         }
 
+        val an = TripAn(track, track.map { RoadData.effectiveAt(it.wid, it.lim, it.lat, it.lon)?.takeIf { v -> v > 0 } }, Prefs.speedMargin)
+        val anUi = TripAnalysis(a, ui)
+        if (track.size > 1) anUi.top(box, t, an)
+
         // driving record card
         val tagTxt = when { t.score >= 85 -> "Smooth" to Ui.GOOD; t.score >= 65 -> "Normal" to Ui.ACC; else -> "Aggressive" to Ui.BAD }
         val depTv = ui.tv("…", 14f, Ui.DIM); val arrTv = ui.tv("…", 14f, Ui.DIM)
@@ -456,6 +460,7 @@ class TripDetailPage(a: MainActivity) : Page(a) {
 
         box.addView(speedProfile(track), ui.lp(6))
         box.addView(limitReport(track), ui.lp(6))
+        if (track.size > 1) anUi.more(box, t, track, track.map { RoadData.effectiveAt(it.wid, it.lim, it.lat, it.lon)?.takeIf { v -> v > 0 } }, an)
 
         val exportFrom = box.childCount
         box.addView(ui.section("Export / manage"))
