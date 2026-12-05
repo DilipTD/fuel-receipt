@@ -12,7 +12,7 @@ import java.net.URLEncoder
  * the price shown is what you last paid at that station (from your own fill-up log), because no free live price feed exists.
  */
 object Stations {
-    class St(val name: String, val lat: Double, val lon: Double, val dist: Double, var price: Double?)
+    class St(val name: String, val lat: Double, val lon: Double, val dist: Double, var price: Double?, var exact: Boolean = false)
 
     private var cache: List<St> = emptyList()
     private var cacheAt = 0L
@@ -45,7 +45,11 @@ object Stations {
                     break
                 } catch (_: Exception) {}
             }
-            try { val vid = ObdManager.vehicle.id; out.forEach { it.price = lastPrice(vid, it) } } catch (_: Exception) {}
+            try {
+                val vid = ObdManager.vehicle.id
+                val latest = Db.fuelLogs(vid).firstOrNull { it.qty > 0 && it.cost > 0 }?.let { it.cost / it.qty }
+                out.forEach { s -> val p = lastPrice(vid, s); s.price = p ?: latest; s.exact = p != null }
+            } catch (_: Exception) {}
             if (out.isNotEmpty()) { cache = out; cacheAt = System.currentTimeMillis(); cacheLat = lat; cacheLon = lon }
             main.post { cb(out) }
         }.start()

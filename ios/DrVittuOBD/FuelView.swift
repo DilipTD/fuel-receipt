@@ -1051,6 +1051,7 @@ struct NearbyStation: Identifiable {
     let meters: Double
     let item: MKMapItem
     var price: Double?
+    var exact = false
 }
 
 @MainActor
@@ -1081,7 +1082,9 @@ final class NearbyStations: ObservableObject {
                     }
                     return NearbyStation(name: name, meters: l.distance(from: loc), item: it, price: hit.map { $0.cost / $0.litres })
                 }.sorted { $0.meters < $1.meters }
-                Task { @MainActor in self.list = Array(out.prefix(12)); self.state = 1 }
+                let latest = fuel.filter { !($0.gas ?? false) && $0.litres > 0 && $0.cost > 0 }.max { $0.date < $1.date }.map { $0.cost / $0.litres }
+                let filled = out.map { s -> NearbyStation in var x = s; x.exact = s.price != nil; if x.price == nil { x.price = latest }; return x }
+                Task { @MainActor in self.list = Array(filled.prefix(12)); self.state = 1 }
             }
         }
     }
@@ -1120,7 +1123,7 @@ struct NearbyStationsCard: View {
                                             Text(Units.distText(s.meters / 1000, 1)).font(.system(size: 12.5)).foregroundColor(Theme.dim)
                                         }
                                     }
-                                    Text(s.price == nil ? "NEARBY" : "YOUR LAST PRICE").font(.system(size: 10.5)).foregroundColor(Theme.dim)
+                                    Text(s.price == nil ? "NEARBY" : (s.exact ? "PAID HERE LAST" : "YOUR LAST FILL-UP")).font(.system(size: 10.5)).foregroundColor(Theme.dim)
                                 }
                             }.buttonStyle(.plain)
                         }

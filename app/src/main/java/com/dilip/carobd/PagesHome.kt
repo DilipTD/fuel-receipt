@@ -279,7 +279,7 @@ class HomePage(a: MainActivity) : Page(a) {
                         addView(circle, LinearLayout.LayoutParams(ui.dp(52), ui.dp(52)).apply { rightMargin = ui.dp(10) })
                         addView(info)
                     })
-                    addView(ui.tv(if (st.price != null) "YOUR LAST PRICE" else "NEARBY", 10.5f, Ui.DIM).apply { setPadding(0, ui.dp(4), 0, 0) })
+                    addView(ui.tv(if (st.price == null) "NEARBY" else if (st.exact) "PAID HERE LAST" else "YOUR LAST FILL-UP", 10.5f, Ui.DIM).apply { setPadding(0, ui.dp(4), 0, 0) })
                     setOnClickListener {
                         try { a.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("geo:${st.lat},${st.lon}?q=${st.lat},${st.lon}(${android.net.Uri.encode(st.name)})"))) } catch (_: Exception) {}
                     }
