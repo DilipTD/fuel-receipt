@@ -92,6 +92,8 @@ struct SettingsView: View {
     @AppStorage("obdProtocol") private var proto = "0"
     @AppStorage("pollDelayMs") private var pollDelay = 0.0
     @AppStorage("autoTrip") private var autoTrip = true
+    @AppStorage("gpsTrips") private var gpsTrips = false
+    @AppStorage("tripMergeMin") private var mergeMin = 3.0
     @AppStorage("autoDtc") private var autoDtc = false
     @AppStorage("keepScreenOn") private var keepOn = false
     @AppStorage("alertNotify") private var alertNotify = true
@@ -142,7 +144,7 @@ struct SettingsView: View {
                 Toggle("Scan fault codes automatically on connect", isOn: $autoDtc)
             } header: { Text("Protocol & speed") } footer: { Text("Auto works for nearly every car. A poll delay helps slow clone adapters. Protocol changes apply the next time you connect.") }
             Section("Trip logging") {
-                Toggle("Auto start/stop trips", isOn: $autoTrip)
+                Toggle("Auto start/stop trips with the engine", isOn: $autoTrip)
             }
             Section {
                 Toggle("Show alert notifications (overheat, charging, low fuel, check-engine…)", isOn: $alertNotify)
@@ -165,10 +167,10 @@ struct SettingsView: View {
                 Stepper("Coolant warning: \(Int(Units.temp(store.vehicle.coolantMax))) \(Units.tempLabel)", value: $store.vehicle.coolantMax, in: 90...125, step: 1)
                 Stepper("Low fuel: \(Int(store.vehicle.lowFuelPct)) %", value: $store.vehicle.lowFuelPct, in: 5...30, step: 1)
             }
-            Section("Automatic trip logging") {
-                Stepper("Start above \(Int(Units.speed(store.vehicle.autoStartKmh))) \(Units.speedLabel)", value: $store.vehicle.autoStartKmh, in: 3...30, step: 1)
-                Stepper("End after \(Int(store.vehicle.autoEndMin)) min standing still", value: $store.vehicle.autoEndMin, in: 1...15, step: 1)
-            }
+            Section {
+                Toggle("Record a trip from GPS when the adapter is not connected (moving 8 km/h or more)", isOn: $gpsTrips)
+                Stepper("Merge stops shorter than \(Int(mergeMin)) min", value: $mergeMin, in: 0...60, step: 1)
+            } header: { Text("Automatic trip logging") } footer: { Text("Like the Android app, a trip is recorded when the OBD adapter is connected and the engine runs; it is saved 90 s after the engine stops or 20 s after the adapter stops answering. Stops shorter than the merge time (fuel stop, traffic light) continue the same trip. GPS-only trips are off unless switched on here.") }
             Section("WiFi adapter address") {
                 TextField("Address", text: $store.vehicle.wifiHost).autocorrectionDisabled().keyboardType(.numbersAndPunctuation)
                 Stepper("Port: \(store.vehicle.wifiPort)", value: $store.vehicle.wifiPort, in: 1...65535)

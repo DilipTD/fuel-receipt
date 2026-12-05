@@ -156,6 +156,8 @@ enum Prefs {
     static var protocolCode: String { u.string(forKey: "obdProtocol") ?? "0" }
     static var pollDelayMs: Double { d("pollDelayMs", 0) }
     static var autoTrip: Bool { b("autoTrip", true) }
+    static var gpsTrips: Bool { b("gpsTrips", false) }
+    static var tripMergeMin: Double { d("tripMergeMin", 3) }
     static var autoDtc: Bool { b("autoDtc", false) }
     static var keepScreenOn: Bool { b("keepScreenOn", false) }
     static var alertNotify: Bool { b("alertNotify", true) }
