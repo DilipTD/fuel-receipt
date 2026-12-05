@@ -29,8 +29,6 @@ struct MoreView: View {
                 grid([
                     ("point.topleft.down.curvedto.point.bottomright.up", "Drives", Theme.cyan, AnyView(TripsView())),
                     ("chart.bar.xaxis", "Statistics", Theme.cyan, AnyView(StatsHubView())),
-                    ("trophy.fill", "Records", Theme.warn, AnyView(SxRecordsView(initial: "max"))),
-                    ("medal.fill", "Achievements", Theme.orange, AnyView(SxAchievementsView())),
                     ("chart.pie.fill", "Driving style", Theme.violet, AnyView(DrivingStyleView())),
                     ("map.fill", "Map review", Theme.good, AnyView(MapReviewView())),
                     ("chart.bar.doc.horizontal.fill", "Reports", Theme.violet, AnyView(ReportsView()))])

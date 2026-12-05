@@ -90,10 +90,8 @@ class MorePage(a: MainActivity) : Page(a) {
         )
         menu("Health & diagnosis", Ic.PULSE,
             Triple("Diagnose", Ui.PINK) { a.show("Diag") },
-            Triple("AI diagnosis", Ui.VIOLET) { a.show("Diag") },
             Triple("Car health", Ui.GOOD) { a.show("Health") },
             Triple("Battery AI", Ui.GOOD) { a.show("Battery") },
-            Triple("Emission test", Ui.GOOD) { a.show("Diag") },
             Triple(if (alertN > 0) "Alerts ($alertN)" else "Alerts", Ui.BAD) { a.show("Alerts") }
         )
         menu("Ownership", Ic.CAR,
