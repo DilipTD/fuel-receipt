@@ -176,6 +176,7 @@ struct FuelView: View {
     @AppStorage("fuelStatTab") private var statTab = 0
     @AppStorage("fuelTab") private var fuelTab = 0
     @State private var importing = false
+    @State private var exportChoice = false
     @State private var share: PDFItem?
     @State private var pending: FuelImport.Parsed?
     @State private var alertText: String?
@@ -229,13 +230,18 @@ struct FuelView: View {
             ToolbarItem(placement: .principal) { BarTitle(title: "Fill-ups", y: scrollY) }
             ToolbarItemGroup(placement: .navigationBarTrailing) {
                 Button { importing = true } label: { GlassIcon(icon: "square.and.arrow.down", tint: Theme.cyan) }
-                Button { exportXlsx() } label: { GlassIcon(icon: "square.and.arrow.up", tint: Theme.orange) }
+                Button { exportChoice = true } label: { GlassIcon(icon: "square.and.arrow.up", tint: Theme.orange) }
                 Button { showAdd = true } label: { GlassIcon(icon: "plus", filled: true) }
             }
         }
         .sheet(isPresented: $showAdd) { NavigationStack { FuelAddView() } }
         .sheet(item: $edit) { f in NavigationStack { FuelAddView(editing: f) } }
         .sheet(item: $share) { ShareSheet(items: [$0.url]) }
+        .confirmationDialog("Export fuel log", isPresented: $exportChoice, titleVisibility: .visible) {
+            Button("Excel (.xlsx)") { exportFile(csv: false) }
+            Button("CSV (.csv)") { exportFile(csv: true) }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("Both formats can be imported back (also into Fuelio).") }
         .fileImporter(isPresented: $importing, allowedContentTypes: importTypes) { r in picked(r) }
         .alert("Import fuel log", isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } })) {
             if let p = pending, !p.rows.isEmpty {
@@ -262,7 +268,7 @@ struct FuelView: View {
             Text("Fill-ups").font(.system(size: 30, weight: .bold)).foregroundColor(.white)
             Spacer()
             Button { importing = true } label: { roundLabel("square.and.arrow.down") }
-            Button { exportXlsx() } label: { roundLabel("square.and.arrow.up") }
+            Button { exportChoice = true } label: { roundLabel("square.and.arrow.up") }
             Button { showAdd = true } label: {
                 Image(systemName: "plus").font(.system(size: 20, weight: .bold)).frame(width: 48, height: 48).background(Theme.acc).foregroundColor(.white).clipShape(Circle())
             }
@@ -283,10 +289,14 @@ struct FuelView: View {
         Image(systemName: icon).font(.system(size: 17)).frame(width: 44, height: 44).background(Theme.card).foregroundColor(.white).clipShape(Circle())
     }
 
-    private func exportXlsx() {
+    private func exportFile(csv: Bool) {
         guard !store.fuel.isEmpty else { alertText = "No fill-ups to export"; return }
         let name = store.vehicle.name.isEmpty ? "My car" : store.vehicle.name
-        if let u = FuelImport.xlsx(name, store.fuel, "fuel-log-" + Date().text("yyyy-MM-dd")) { share = PDFItem(url: u) } else { alertText = "Could not save the file" }
+        let label = "fuel-log-" + Date().text("yyyy-MM-dd")
+        if csv {
+            let u = FileManager.default.temporaryDirectory.appendingPathComponent(label + ".csv")
+            if (try? FuelImport.csv(name, store.fuel).write(to: u, atomically: true, encoding: .utf8)) != nil { share = PDFItem(url: u) } else { alertText = "Could not save the file" }
+        } else if let u = FuelImport.xlsx(name, store.fuel, label) { share = PDFItem(url: u) } else { alertText = "Could not save the file" }
     }
 
     private func picked(_ r: Result<URL, Error>) {

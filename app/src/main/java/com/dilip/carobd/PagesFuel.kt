@@ -70,17 +70,30 @@ class FuelPage(a: MainActivity) : Page(a) {
     private var exportBytes = ByteArray(0)
     private var exportCount = 0
 
+    private var exportCsv = false
+
+    /** Asks for the format (Excel or CSV), then for the place to save it. */
     private fun pickExport() {
         val v = ObdManager.vehicle
         val logs = Db.fuelLogs(v.id)
         if (logs.isEmpty()) { ui.toast("No fill-ups to export"); return }
+        AlertDialog.Builder(a).setTitle("Export fuel log")
+            .setItems(arrayOf("Excel (.xlsx)", "CSV (.csv)")) { _, which -> exportAs(which == 1) }
+            .setNegativeButton("Cancel", null).show()
+    }
+
+    private fun exportAs(csv: Boolean) {
+        val v = ObdManager.vehicle
+        val logs = Db.fuelLogs(v.id)
         val day = ui.date(System.currentTimeMillis(), "yyyy-MM-dd")
-        exportBytes = FuelImport.exportXlsx(v.name.ifBlank { "My car" }, logs, "fuel-log-$day")
+        exportCsv = csv
+        exportBytes = if (csv) FuelImport.export(v.name.ifBlank { "My car" }, logs).toByteArray(Charsets.UTF_8)
+                      else FuelImport.exportXlsx(v.name.ifBlank { "My car" }, logs, "fuel-log-$day")
         exportCount = logs.size
         val i = android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(android.content.Intent.CATEGORY_OPENABLE)
-            type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            putExtra(android.content.Intent.EXTRA_TITLE, "fuel-log-$day.xlsx")
+            type = if (csv) "text/csv" else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            putExtra(android.content.Intent.EXTRA_TITLE, "fuel-log-$day." + if (csv) "csv" else "xlsx")
         }
         @Suppress("DEPRECATION") a.startActivityForResult(i, REQ_EXPORT)
     }
@@ -95,7 +108,7 @@ class FuelPage(a: MainActivity) : Page(a) {
     private fun pickImport() {
         val i = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(android.content.Intent.CATEGORY_OPENABLE); type = "*/*"
-            putExtra(android.content.Intent.EXTRA_MIME_TYPES, arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/octet-stream", "application/zip"))
+            putExtra(android.content.Intent.EXTRA_MIME_TYPES, arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-excel", "text/csv", "text/comma-separated-values", "text/plain", "application/csv", "application/octet-stream", "application/zip"))
         }
         @Suppress("DEPRECATION") a.startActivityForResult(i, REQ_IMPORT)
     }
@@ -144,8 +157,8 @@ class FuelPage(a: MainActivity) : Page(a) {
         box.addView(LinearLayout(a).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(ui.tv("Fill-ups", 30f, Ui.WHITE, true), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-            addView(round(Ic.DOWNLOAD, "Import fuel log from Excel", "fuel_import") { pickImport() }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)).apply { rightMargin = ui.dp(8) })
-            addView(round(Ic.UPLOAD, "Export fuel log to Excel", "fuel_export") { pickExport() }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)).apply { rightMargin = ui.dp(10) })
+            addView(round(Ic.DOWNLOAD, "Import fuel log from Excel or CSV", "fuel_import") { pickImport() }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)).apply { rightMargin = ui.dp(8) })
+            addView(round(Ic.UPLOAD, "Export fuel log to Excel or CSV", "fuel_export") { pickExport() }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)).apply { rightMargin = ui.dp(10) })
             addView(add, LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)))
         })
         box.addView(ui.row(

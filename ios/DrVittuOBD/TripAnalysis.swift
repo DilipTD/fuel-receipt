@@ -43,7 +43,7 @@ struct TripAn {
         let edges = TripAn.edgesKmh
         func bucket(_ v: Double) -> Int { var b = 0; while b < 5 && v >= edges[b] { b += 1 }; return b }
         var stopStart: Double? = nil
-        var firstMove: Double? = nil, lastMove: Double? = nil
+        var firstMove: Double? = nil
         var accFlag = false, brkFlag = false
         var a060Armed = false, a060T = 0.0, a060Max = 0.0
         var a2060Armed = false, a2060T = 0.0, a2060Max = 0.0
@@ -59,7 +59,7 @@ struct TripAn {
             let dtRaw = b.t - a.t
             let dt = min(5, max(0, dtRaw)), v = b.speed
             if v > maxSpeed { maxSpeed = v; maxIdx = i }
-            if v >= 1 { moveS += dt; if firstMove == nil { firstMove = b.t }; lastMove = b.t } else { idleS += dt }
+            if v >= 1 { moveS += dt; if firstMove == nil { firstMove = b.t }; } else { idleS += dt }
             let km = v * dt / 3600
             distKm += km
             let bk = bucket(v)
