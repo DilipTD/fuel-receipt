@@ -140,8 +140,16 @@ enum AndroidImport {
                 t2.score = t2.countersScore
                 trips.append(t2); tracks.append((t2.id, pts))
             }
-            let fuel = rows(db, "SELECT t, odo, qty, cost, full, note FROM fuel WHERE vid=\(vid) ORDER BY t").map {
-                FuelLog(date: date($0["t"]), odo: dbl($0["odo"]), litres: dbl($0["qty"]), cost: dbl($0["cost"]), full: int($0["full"]) != 0, station: str($0["note"]))
+            let fuel = rows(db, "SELECT * FROM fuel WHERE vid=\(vid) ORDER BY t").map { r -> FuelLog in
+                let rawNote = str(r["note"])
+                var f = FuelLog(date: date(r["t"]), odo: dbl(r["odo"]), litres: dbl(r["qty"]), cost: dbl(r["cost"]), full: int(r["full"]) != 0, station: str(r["station"]))
+                f.missed = rawNote.contains("[missed]") ? true : nil
+                let n = rawNote.replacingOccurrences(of: "[missed]", with: "").trimmingCharacters(in: .whitespaces)
+                f.note = n.isEmpty ? nil : n
+                if dbl(r["slat"]) != 0 { f.lat = dbl(r["slat"]); f.lon = dbl(r["slon"]) }
+                let rc = (str(r["receipt"]) as NSString).lastPathComponent
+                f.receipt = rc.isEmpty ? nil : rc
+                return f
             }
             let maint = rows(db, "SELECT name, ikm, idays, lkm, lt FROM maint WHERE vid=\(vid) AND (enabled IS NULL OR enabled=1)").map {
                 MaintItem(name: str($0["name"]), intervalKm: dbl($0["ikm"]), intervalDays: Int(int($0["idays"])), lastKm: dbl($0["lkm"]), lastDate: int($0["lt"]) > 0 ? date($0["lt"]) : Date())
@@ -163,7 +171,8 @@ enum AndroidImport {
                 let starts = Set(trips.map { Int($0.start.timeIntervalSince1970) })
                 for old in store.trips where starts.contains(Int(old.start.timeIntervalSince1970)) { try? FileManager.default.removeItem(at: Store.dir.appendingPathComponent("track_" + old.id.uuidString + ".json")) }
                 store.trips = (store.trips.filter { !starts.contains(Int($0.start.timeIntervalSince1970)) } + trips).sorted { $0.start > $1.start }
-                store.fuel = merge(store.fuel, fuel) { "\($0.date.timeIntervalSince1970)-\($0.litres)" }
+                let fkeys = Set(fuel.map { "\(Int($0.date.timeIntervalSince1970))-\($0.litres)" })
+                store.fuel = store.fuel.filter { !fkeys.contains("\(Int($0.date.timeIntervalSince1970))-\($0.litres)") } + fuel
                 store.records = merge(store.records, recs) { "\($0.name)-\($0.date.timeIntervalSince1970)" }
                 store.dtcLog = merge(store.dtcLog, codes) { "\($0.code)-\($0.date.timeIntervalSince1970)" }
                 if !maint.isEmpty { store.maint = maint }

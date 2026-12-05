@@ -178,6 +178,8 @@ struct FuelLog: Codable, Identifiable {
     var receipt: String? = nil
     var lat: Double? = nil
     var lon: Double? = nil
+    var note: String? = nil
+    var missed: Bool? = nil
 }
 
 /// Local database: JSON files in the app's Documents folder.

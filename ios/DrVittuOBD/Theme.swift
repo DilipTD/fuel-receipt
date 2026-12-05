@@ -107,3 +107,36 @@ extension Date {
         let d = DateFormatter(); d.dateFormat = f; return d.string(from: self)
     }
 }
+
+/// Swipe a card to the left to show a red Delete button (works inside a ScrollView, unlike swipeActions).
+struct SwipeDelete<Content: View>: View {
+    let onDelete: () -> Void
+    let content: Content
+    @State private var off: CGFloat = 0
+    @State private var base: CGFloat = 0
+    init(onDelete: @escaping () -> Void, @ViewBuilder _ c: () -> Content) { self.onDelete = onDelete; content = c() }
+    var body: some View {
+        ZStack(alignment: .trailing) {
+            if off < -4 {
+                Button {
+                    withAnimation(.spring()) { off = 0; base = 0 }
+                    onDelete()
+                } label: {
+                    VStack(spacing: 4) {
+                        Image(systemName: "trash.fill").font(.system(size: 18, weight: .semibold))
+                        Text("Delete").font(.system(size: 12, weight: .semibold))
+                    }
+                    .foregroundColor(.white).frame(width: 84).frame(maxHeight: .infinity)
+                    .background(Theme.bad).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                }.buttonStyle(.plain)
+            }
+            content.offset(x: off)
+                .gesture(DragGesture(minimumDistance: 22).onChanged { g in
+                    if abs(g.translation.width) > abs(g.translation.height) { off = min(0, max(-120, base + g.translation.width)) }
+                }.onEnded { _ in
+                    withAnimation(.spring()) { off = off < -46 ? -92 : 0 }
+                    base = off < -46 ? -92 : 0
+                })
+        }
+    }
+}

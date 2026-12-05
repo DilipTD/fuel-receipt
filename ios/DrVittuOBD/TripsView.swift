@@ -190,8 +190,9 @@ struct TripsView: View {
                                 Text(dayLine(items)).font(.system(size: 12.5)).foregroundColor(Theme.dim)
                             }.padding(.top, 18)
                             ForEach(items) { t in
-                                NavigationLink { TripDetailView(trip: t) } label: { TripRow(t: t) }.buttonStyle(.plain)
-                                    .swipeActions { Button(role: .destructive) { confirmDelete = t } label: { Label("Delete", systemImage: "trash") } }
+                                SwipeDelete(onDelete: { confirmDelete = t }) {
+                                    NavigationLink { TripDetailView(trip: t) } label: { TripRow(t: t) }.buttonStyle(.plain)
+                                }
                                     .contextMenu { Button(role: .destructive) { confirmDelete = t } label: { Label("Delete drive", systemImage: "trash") } }
                             }
                         }
