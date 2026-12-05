@@ -32,7 +32,7 @@ struct LBase: Codable { var n = 0; var mean = 0.0; var m2 = 0.0; var sd: Double 
 
 @MainActor
 enum SpecEngine {
-    static let BATT = -1
+    nonisolated static let BATT = -1
     static let BASE_READY = 150
     static let rpmLimitPetrol = 6000.0, rpmLimitDiesel = 4500.0
 

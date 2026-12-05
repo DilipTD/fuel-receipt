@@ -1,5 +1,5 @@
 import SwiftUI
-import UserNotifications
+@preconcurrency import UserNotifications
 
 /// One entry in the alert log. level: 0 info, 1 warning, 2 critical.
 struct AlertRec: Codable, Identifiable {
@@ -116,7 +116,7 @@ enum Notify {
         let center = UNUserNotificationCenter.current()
         center.getPendingNotificationRequests { reqs in
             let old = reqs.map { $0.identifier }.filter { $0.hasPrefix("svc-") || $0.hasPrefix("doc-") }
-            center.removePendingNotificationRequests(withIdentifiers: old)
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: old)
             Task { @MainActor in
                 for d in store.dueList() {
                     guard d.item.intervalDays > 0, let due = Calendar.current.date(byAdding: .day, value: d.item.intervalDays, to: d.item.lastDate) else { continue }

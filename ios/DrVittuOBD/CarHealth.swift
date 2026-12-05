@@ -84,9 +84,7 @@ struct CarHealthView: View {
     ]
 
     var body: some View {
-        GeometryReader { g in
-            let w = g.size.width
-            let h = g.size.height
+        GeometryReader { _ in
             ZStack {
                 LinearGradient(colors: [Color(red: 0.05, green: 0.12, blue: 0.16), Color(red: 0.02, green: 0.04, blue: 0.07)], startPoint: .top, endPoint: .bottom)
                 TimelineView(.animation(minimumInterval: 0.05)) { tl in
