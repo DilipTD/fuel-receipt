@@ -576,6 +576,14 @@ struct AddVehicleView: View {
     @State private var manualMake = ""
     @State private var manualModel = ""
     @State private var fuel = "Petrol"
+    @State private var gtank = ""
+    /// Every fuel type, not only what the catalogue lists for the model.
+    private var fuelOptions: [String] {
+        var o: [String] = []
+        for f in (model?.fuels ?? []) + FuelType.all.map({ $0.name }) + ["Electric (EV)", "Hydrogen (fuel cell)"] where !o.contains(f) { o.append(f) }
+        return o
+    }
+    private var chosenType: FuelType? { FuelType.all.first { $0.name == fuel } }
     @State private var year = Calendar.current.component(.year, from: Date())
     @State private var disp = "1.2"
     @State private var tank = "40"
@@ -613,10 +621,11 @@ struct AddVehicleView: View {
                 Section { Button("Back") { step = 0; q = "" } }
             default:
                 Section("Step 3 of 3 · Specification") {
-                    Picker("Fuel", selection: $fuel) { ForEach(model?.fuels ?? ["Petrol"], id: \.self) { Text($0).tag($0) } }
+                    Picker("Fuel", selection: $fuel) { ForEach(fuelOptions, id: \.self) { Text(LocalizedStringKey($0)).tag($0) } }
                     Stepper("Year: \(String(year))", value: $year, in: 1980...2030)
                     if !fuel.hasPrefix("Electric") { HStack { Text("Engine (litres)"); Spacer(); TextField("1.2", text: $disp).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 90) } }
                     HStack { Text(fuel.hasPrefix("Electric") ? "Battery (kWh)" : "Tank (litres)"); Spacer(); TextField("40", text: $tank).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 90) }
+                    if let g = chosenType?.gas { HStack { Text(LocalizedStringKey("\(g) tank (\(g == "CNG" ? "kg" : "litres"))")); Spacer(); TextField("0", text: $gtank).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 90) } }
                     HStack { Text("Odometer (km)"); Spacer(); TextField("0", text: $odo).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 110) }
                     TextField("Nickname (optional)", text: $nick)
                 }
@@ -647,7 +656,8 @@ struct AddVehicleView: View {
         var v = Vehicle()
         let mk = make?.name ?? "", md = model?.name ?? ""
         v.name = nick.trimmingCharacters(in: .whitespaces).isEmpty ? "\(mk) \(md)".trimmingCharacters(in: .whitespaces) : nick
-        v.fuelType = fuel.contains("Diesel") ? (fuel.contains("Hybrid") ? "hybrid_diesel" : "diesel") : fuel.contains("CNG") ? "petrol_cng" : fuel.contains("LPG") ? "petrol_lpg" : fuel.contains("E85") ? "flex" : fuel.contains("Plug-in") ? "phev" : fuel.contains("Hybrid") ? "hybrid" : "petrol"
+        v.fuelType = chosenType?.id ?? (fuel.contains("Diesel") ? (fuel.contains("Hybrid") ? "hybrid_diesel" : "diesel") : fuel.contains("CNG") ? "petrol_cng" : fuel.contains("LPG") ? "petrol_lpg" : fuel.contains("E85") ? "flex" : fuel.contains("Plug-in") ? "phev" : fuel.contains("Hybrid") ? "hybrid" : "petrol")
+        v.gasTank = Double(gtank.replacingOccurrences(of: ",", with: ".")) ?? 0
         v.dispL = Double(disp.replacingOccurrences(of: ",", with: ".")) ?? 1.2
         v.tankL = Double(tank.replacingOccurrences(of: ",", with: ".")) ?? 40
         v.odoKm = Double(odo) ?? 0
