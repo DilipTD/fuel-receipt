@@ -485,8 +485,11 @@ final class RoadAssist: ObservableObject {
     func say(_ s: String) {
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         guard voice else { return }
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .voicePrompt, options: [.duckOthers])
-        try? AVAudioSession.sharedInstance().setActive(true)
+        // while hands-free is listening keep the microphone session (switching to playback would stop the listener)
+        if !(VoiceCmd.shared.wakeOn || VoiceCmd.shared.listening) {
+            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .voicePrompt, options: [.duckOthers])
+            try? AVAudioSession.sharedInstance().setActive(true)
+        }
         let u = AVSpeechUtterance(string: s); u.rate = 0.5
         synth.speak(u)
     }

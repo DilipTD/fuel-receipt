@@ -67,10 +67,37 @@ final class VoiceCmd: ObservableObject {
     private let wakeEngine = AVAudioEngine()
     private var wakeTimer: Timer?
     private var awaiting = false
+    private var awaitBase = ""
     static let wakeWords = ["hi vittu", "hey vittu", "hi vitu", "hey vitu", "hi vitta", "high vittu", "hi with you", "hi bittu", "hey bittu"]
+    /// Words the recogniser should expect, so "Hi Vittu" and the commands are heard correctly.
+    static var hints: [String] { ["Hi Vittu", "Hey Vittu", "Vittu", "speed report", "report pothole", "speed breaker"] + words.map { $0.1 } }
+
+    /// Finds the wake phrase in a transcript, also when the recogniser spells "Vittu" differently
+    /// (vitu, vitthu, vito, bittu, with you, video…). Returns what was said after it.
+    static func afterWake(_ t: String) -> String? {
+        if let w = wakeWords.first(where: { t.contains($0) }), let r = t.range(of: w, options: .backwards) {
+            return String(t[r.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        let toks = t.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
+        let greet: Set<String> = ["hi", "hey", "high", "hai", "hay", "a", "hello", "ok", "okay"]
+        for i in stride(from: toks.count - 1, through: 0, by: -1) {
+            let w = toks[i]
+            let looks = (w.hasPrefix("vit") || w.hasPrefix("vid") || w.hasPrefix("bit") || w.hasPrefix("wit") || w.hasPrefix("vet")) && w.count <= 7
+            let prevGreet = i > 0 && greet.contains(toks[i - 1])
+            if looks && (prevGreet || w.hasPrefix("vit")) {
+                if w == "with", i + 1 < toks.count, toks[i + 1] == "you" { return toks.dropFirst(i + 2).joined(separator: " ") }
+                return toks.dropFirst(i + 1).joined(separator: " ")
+            }
+            if w == "with", i + 1 < toks.count, toks[i + 1] == "you", prevGreet { return toks.dropFirst(i + 2).joined(separator: " ") }
+        }
+        return nil
+    }
+
+    /// Hands-free is on unless you switch it off in Settings.
+    static var handsFree: Bool { UserDefaults.standard.object(forKey: "wakeWord") as? Bool ?? true }
 
     func startWake() {
-        guard UserDefaults.standard.bool(forKey: "wakeWord"), !wakeOn else { return }
+        guard VoiceCmd.handsFree, !wakeOn else { return }
         SFSpeechRecognizer.requestAuthorization { st in
             Task { @MainActor in
                 guard st == .authorized else { return }
@@ -92,6 +119,8 @@ final class VoiceCmd: ObservableObject {
             try s.setCategory(.playAndRecord, mode: .measurement, options: [.duckOthers, .defaultToSpeaker, .mixWithOthers])
             try s.setActive(true)
             let r = SFSpeechAudioBufferRecognitionRequest(); r.shouldReportPartialResults = true
+            r.contextualStrings = VoiceCmd.hints
+            r.taskHint = .confirmation
             if rec.supportsOnDeviceRecognition { r.requiresOnDeviceRecognition = true }
             wakeReq = r
             let input = wakeEngine.inputNode
@@ -113,19 +142,26 @@ final class VoiceCmd: ObservableObject {
     private func restartWake() {
         wakeEngine.stop(); wakeEngine.inputNode.removeTap(onBus: 0)
         wakeReq?.endAudio(); wakeTask?.cancel(); wakeReq = nil; wakeTask = nil
-        if wakeOn { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.wakeRound() } }
+        if wakeOn { DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in self?.wakeRound() } }
     }
 
     private func onWakeText(_ t: String, final: Bool) {
-        guard let w = VoiceCmd.wakeWords.first(where: { t.contains($0) }), let r = t.range(of: w, options: .backwards) else { return }
-        let rest = String(t[r.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+        // "Hi Vittu" alone: say "Yes", then the next words are the command
+        if awaiting, VoiceCmd.afterWake(t) == nil || (VoiceCmd.afterWake(t) ?? "").isEmpty {
+            let cmd = t.replacingOccurrences(of: awaitBase, with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if final || cmd.count > 6 && !cmd.isEmpty { awaiting = false; restartWake(); heard = cmd; done(handle(cmd)); return }
+        }
+        guard let rest = VoiceCmd.afterWake(t) else { return }
         if rest.split(separator: " ").count >= 1 && (final || rest.count > 6) {
             restartWake()
             heard = rest; done(handle(rest))
-        } else if !awaiting {
+        } else if !awaiting && rest.isEmpty {
             awaiting = true
+            awaitBase = t
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+            reply = "Yes? Say a command"
+            RoadAssist.shared.say("Yes")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in
                 guard let self else { return }
                 self.awaiting = false
             }
@@ -144,14 +180,18 @@ final class VoiceCmd: ObservableObject {
         }
     }
 
+    private var resumeWake = false
+
     private func begin() {
         guard let rec = SFSpeechRecognizer(), rec.isAvailable else { done("Speech recognition is not available right now"); return }
+        if wakeOn { resumeWake = true; stopWake() }
         do {
             let s = AVAudioSession.sharedInstance()
             try s.setCategory(.playAndRecord, mode: .measurement, options: [.duckOthers, .defaultToSpeaker])
             try s.setActive(true, options: .notifyOthersOnDeactivation)
             let r = SFSpeechAudioBufferRecognitionRequest()
             r.shouldReportPartialResults = true
+            r.contextualStrings = VoiceCmd.hints
             if rec.supportsOnDeviceRecognition { r.requiresOnDeviceRecognition = true }
             req = r
             let input = engine.inputNode
@@ -177,8 +217,9 @@ final class VoiceCmd: ObservableObject {
         stopTimer?.invalidate()
         engine.stop(); engine.inputNode.removeTap(onBus: 0)
         req?.endAudio(); task?.cancel(); req = nil; task = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        if !resumeWake { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
         done(heard.isEmpty ? "I did not hear a command" : handle(heard))
+        if resumeWake { resumeWake = false; DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { VoiceCmd.shared.startWake() } }
     }
 
     private func done(_ msg: String) {

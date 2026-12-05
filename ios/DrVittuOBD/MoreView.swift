@@ -86,7 +86,7 @@ struct SettingsView: View {
     @State private var showNote = false
     @State private var autoCal = UserDefaults.standard.object(forKey: "autoCal") as? Bool ?? true
     @AppStorage("lightTheme") private var light = false
-    @AppStorage("wakeWord") private var wake = false
+    @AppStorage("wakeWord") private var wake = true
     @AppStorage("speedSource") private var speedSource = "car"
     @AppStorage("speedCorrPct") private var speedCorr = 0.0
     @AppStorage("obdProtocol") private var proto = "0"
@@ -125,7 +125,7 @@ struct SettingsView: View {
             }
             Section {
                 Toggle("Light appearance", isOn: $light)
-                Toggle("Hands-free “Hi Vittu” in Drive mode", isOn: $wake)
+                Toggle("Hands-free “Hi Vittu” in Drive mode and ADAS", isOn: $wake)
             } header: { Text("Appearance & voice") } footer: { Text("Language follows the iPhone setting (Settings → Dr. Vittu OBD → Language): English or Hindi. “Hi Vittu” listens only while Drive mode or Drive vision is open on screen – iOS does not allow always-on listening.") }
             Section("Units") {
                 Toggle("Miles, °F instead of km, °C", isOn: $store.vehicle.miles)
