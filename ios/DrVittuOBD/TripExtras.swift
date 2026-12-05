@@ -151,7 +151,9 @@ struct RouteMap: UIViewRepresentable {
             else { let p = CarPin(); p.coordinate = c; co.pin = p; m.addAnnotation(p) }
             if follow || tilt != co.tilt {
                 co.tilt = tilt
-                let cam = MKMapCamera(lookingAtCenter: c, fromDistance: tilt ? 700 : max(m.camera.centerCoordinateDistance, 400), pitch: tilt ? 60 : 0, heading: tilt ? heading(k) : 0)
+                let dist: Double = tilt ? 700 : (co.followed ? max(m.camera.centerCoordinateDistance, 300) : min(max(m.camera.centerCoordinateDistance, 300), 1500))
+                co.followed = true
+                let cam = MKMapCamera(lookingAtCenter: c, fromDistance: dist, pitch: tilt ? 60 : 0, heading: tilt ? heading(k) : 0)
                 m.setCamera(cam, animated: false)
             }
         }
@@ -172,6 +174,7 @@ struct RouteMap: UIViewRepresentable {
         var endsAdded = false
         var eventsCount = -1
         var tilt = false
+        var followed = false
         var points: [TrackPoint] = []
         var onTap: ((Int) -> Void)?
 
@@ -424,7 +427,7 @@ struct TripReplayView: View {
 
     private var mapFrame: some View {
         ZStack {
-            RouteMap(points: points, marker: idx, follow: tilt, interactive: true, limits: limits, events: events, tilt: tilt) { i in
+            RouteMap(points: points, marker: idx, follow: true, interactive: true, limits: limits, events: events, tilt: tilt) { i in
                 playing = false
                 frac = Double(i) / Double(max(1, points.count - 1))
             }
