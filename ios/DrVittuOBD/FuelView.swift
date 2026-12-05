@@ -14,6 +14,11 @@ struct FillInfo: Identifiable {
     let tripCost: Double
     let tripFuel: Double
     let tripN: Int
+    /// trips driven after this fill-up (until the next fill-up, or now for the latest)
+    var afterN = 0
+    var afterKm = 0.0
+    var afterFuel = 0.0
+    var afterCost = 0.0
 }
 
 struct FuelPeriod { var total = 0.0, thisYear = 0.0, prevYear = 0.0, thisMonth = 0.0, prevMonth = 0.0 }
@@ -56,6 +61,15 @@ enum FuelStats {
             let tf: Double = tr.reduce(0.0) { $0 + $1.fuelL }
             out.append(FillInfo(log: l, sinceKm: since, econ: econ, tripCost: tc, tripFuel: tf, tripN: tr.count))
             prev = l
+        }
+        for i in out.indices {
+            let from = out[i].log.date
+            let to = i + 1 < out.count ? out[i + 1].log.date : Date.distantFuture
+            let af = trips.filter { $0.start >= from && $0.start < to }
+            out[i].afterN = af.count
+            out[i].afterKm = af.reduce(0.0) { $0 + $1.distanceKm }
+            out[i].afterFuel = af.reduce(0.0) { $0 + $1.fuelL }
+            out[i].afterCost = af.reduce(0.0) { $0 + $1.cost(price) }
         }
         return out.reversed()
     }
@@ -352,8 +366,10 @@ struct FuelView: View {
         return String(format: "%@%.3f/%@", cur, f.log.cost / Units.dist(f.sinceKm), Units.distLabel)
     }
 
-    private func tripLine(_ f: FillInfo) -> String {
-        "OBD trips \(f.tripN) · " + String(format: "%.1f L · %@%.0f", f.tripFuel, cur, f.tripCost)
+    private func afterLine(_ f: FillInfo) -> String {
+        if f.afterN == 0 { return "No trips after this fill-up" }
+        let t = f.afterN == 1 ? "1 trip" : "\(f.afterN) trips"
+        return t + " · " + Units.distText(f.afterKm, 1) + " · " + String(format: "%.1f L · %@%.0f", f.afterFuel, cur, f.afterCost)
     }
 
     private func infoRow(_ icon: String, _ c: Color, _ text: String, _ tc: Color = .white) -> some View {
@@ -391,7 +407,7 @@ struct FuelView: View {
             if !l.station.isEmpty || l.lat != nil { infoRow("mappin.and.ellipse", Theme.orange, l.station.isEmpty ? "Location saved" : l.station) }
             if let n = l.note, !n.isEmpty { infoRow("note.text", Theme.dim, n, Theme.dim) }
             if l.receipt != nil { Pill(text: "📄 Receipt attached", color: Theme.good) }
-            if f.tripN > 0 { infoRow("point.topleft.down.curvedto.point.bottomright.up", Theme.cyan, tripLine(f), Theme.cyan) }
+            infoRow("point.topleft.down.curvedto.point.bottomright.up", Theme.cyan, afterLine(f), f.afterN > 0 ? Theme.cyan : Theme.dim)
         }
         .padding(14).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .contentShape(Rectangle())
