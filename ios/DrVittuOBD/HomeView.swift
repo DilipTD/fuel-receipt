@@ -80,6 +80,16 @@ struct HomeView: View {
                 Text(greeting + " · " + Date().text("EEE, dd MMM")).font(.system(size: 13)).foregroundColor(Theme.dim)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
+                // vehicle header card
+                Button { if obd.connected { obd.disconnect() } else { showConnect = true } } label: {
+                    CarHeroView(state: obd.connected ? (obd.engineOn ? 2 : 3) : obd.state == .connecting ? 1 : 0,
+                                title: store.vehicle.name,
+                                subtitle: obd.connected ? (obd.engineOn ? "Connected · " + obd.adapterName : "Connected · ignition on, engine off") : obd.state == .connecting ? obd.status : "Offline · tap to connect to the adapter",
+                                speed: obd.speed ?? rec.liveSpeed,
+                                linkIcon: obd.connected ? "bolt.horizontal.fill" : "dot.radiowaves.left.and.right",
+                                chips: [("speedometer", Units.distText(store.vehicle.odoKm, 0)), (store.vehicle.fuelInfo.icon, store.vehicle.fuelInfo.name)])
+                }.buttonStyle(.plain)
+
                 aiCard
 
                 // live speed / rpm

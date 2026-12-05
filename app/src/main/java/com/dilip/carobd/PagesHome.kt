@@ -75,7 +75,9 @@ class HomePage(a: MainActivity) : Page(a) {
         val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         box.addView(ui.tv(when { h < 12 -> "Good morning"; h < 17 -> "Good afternoon"; else -> "Good evening" } + " · " +
                 ui.date(now, "EEE, dd MMM"), 13f, Ui.DIM), ui.lp(0))
-        heroView = null
+        val hv = CarHeroView(a).apply { setOnClickListener { a.show("Connect") } }
+        heroView = hv
+        box.addView(hv, ui.lp(10))
         refresh()
 
         // AI status with animated car

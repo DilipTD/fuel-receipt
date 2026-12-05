@@ -39,7 +39,7 @@ struct CarHeroView: View {
                             Label(ch.1.loc, systemImage: ch.0).font(.system(size: 11)).foregroundColor(.white)
                                 .padding(.horizontal, 9).padding(.vertical, 5).background(Color.white.opacity(0.24)).clipShape(Capsule())
                         }
-                    }.padding(.bottom, 52)
+                    }.padding(.bottom, 36)
                 }.padding(16).frame(maxWidth: 210, alignment: .leading)
                 // link badge
                 ZStack {
@@ -50,7 +50,7 @@ struct CarHeroView: View {
                 }.frame(maxWidth: .infinity, alignment: .topTrailing).padding(16)
             }
         }
-        .frame(height: 215)
+        .frame(height: 150)
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
@@ -68,6 +68,7 @@ struct CarHeroView: View {
         lane.move(to: CGPoint(x: -off, y: ly)); lane.addLine(to: CGPoint(x: w + 2 * dash, y: ly))
         c.stroke(lane, with: .color(hex(0x55657A)), style: StrokeStyle(lineWidth: 2.5, dash: [dash, dash]))
 
+        if true { return }   // car illustration intentionally hidden
         let carW = w * 0.66, sc = carW / 100
         var g = c
         g.translateBy(x: w - carW - w * 0.05, y: roadTop - 29 * sc + 5 * sc)

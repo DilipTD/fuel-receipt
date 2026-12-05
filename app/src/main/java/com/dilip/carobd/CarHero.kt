@@ -47,7 +47,7 @@ class CarHeroView(ctx: Context, private val compact: Boolean = false) : View(ctx
         (Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t).toInt())
 
     override fun onMeasure(w: Int, h: Int) {
-        setMeasuredDimension(MeasureSpec.getSize(w), ((if (compact) 150 else 215) * d).toInt())
+        setMeasuredDimension(MeasureSpec.getSize(w), (150 * d).toInt())
     }
 
     private fun bodyColors(): Pair<Int, Int> = when (state) {
@@ -105,6 +105,7 @@ class CarHeroView(ctx: Context, private val compact: Boolean = false) : View(ctx
         val cx0 = w - carW - w * 0.05f
         val cy0 = roadTop - 29f * sc + 5 * sc
         c.save()
+        c.clipRect(0f, 0f, 0f, 0f)   // car illustration intentionally hidden: nothing below draws until restore
         c.translate(cx0, cy0)
         c.scale(sc, sc)
 
