@@ -241,9 +241,13 @@ final class Recorder: ObservableObject {
         manualGps = false; zeroRpmSince = nil; lostSince = nil; obdT = nil
         if let l = lastLocation { UserDefaults.standard.set([l.coordinate.latitude, l.coordinate.longitude, Date().timeIntervalSince1970], forKey: "parkSpot") }
         let end = Date()
+        lastTripEnd = end
         defer { points = []; liveKm = 0; liveScore = nil }
         // same rule as the Android app: keep the trip if it moved at least 50 m or lasted more than a minute
         guard km > 0.05 || end.timeIntervalSince(start) > 60 else { return }
+        // "Auto-delete short trips" (Driving settings)
+        if Prefs.drvMinLenMin > 0, end.timeIntervalSince(start) < Prefs.drvMinLenMin * 60 { return }
+        if Prefs.drvMinDistKm > 0, km < Prefs.drvMinDistKm { return }
         var t = Trip(start: start, end: end, distanceKm: km, fuelL: fuelL, maxSpeed: maxSpeed, idleS: idleS, movingS: movingS, odoStart: odoStart)
         t.rapidAcc = cRapid; t.hardBrake = cHard; t.suddenBrake = cSudden; t.corner = cCorner; t.overspeed = cOver; t.overspeedS = overS
         t.overRev = cOverRev; t.coldRev = cCold; t.longIdle = cLongIdle
@@ -296,8 +300,8 @@ final class Recorder: ObservableObject {
         if obd.connected && engineRunning { gpsMoveN = 0; return }
         if !active {
             guard l.horizontalAccuracy <= 30, Prefs.autoTrip else { return }
-            gpsMoveN = kmh >= 8 ? gpsMoveN + 1 : 0
-            if gpsMoveN >= 4 { startTrip(.gps); lastFix = l }
+            gpsMoveN = kmh >= Prefs.drvStartSpeed ? gpsMoveN + 1 : 0
+            if gpsMoveN >= Int(Prefs.drvStartSecs), now.timeIntervalSince(lastTripEnd) >= Prefs.drvCooldownS { startTrip(.gps); lastFix = l }
             return
         }
         guard source == .gps else { return }
@@ -316,10 +320,11 @@ final class Recorder: ObservableObject {
         }
         liveKm = km
         updateScore(now)
-        if let s = stillSince, now.timeIntervalSince(s) > 180, !manualGps { gpsMoveN = 0; endTrip() }
+        if let s = stillSince, now.timeIntervalSince(s) > Prefs.drvEndMin * 60, now.timeIntervalSince(start) > Prefs.drvIgnoreEarlyMin * 60, !manualGps { gpsMoveN = 0; endTrip() }
     }
 
     private var manualGps = false
+    private var lastTripEnd = Date.distantPast
 
     private func updateScore(_ now: Date) {
         guard now.timeIntervalSince(scoreAt) > 10, km > 0.2 else { return }
@@ -360,7 +365,7 @@ final class Recorder: ObservableObject {
             if Prefs.autoTrip {
                 if !running {
                     if zeroRpmSince == nil { zeroRpmSince = now }
-                    if let z = zeroRpmSince, now.timeIntervalSince(z) > 90 { endTrip() }
+                    if let z = zeroRpmSince, now.timeIntervalSince(z) > Prefs.drvOffSecs { endTrip() }
                 } else { zeroRpmSince = nil }
             }
         } else if active && source == .obd {

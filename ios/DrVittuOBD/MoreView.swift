@@ -54,6 +54,7 @@ struct MoreView: View {
                 SectionTitle(text: "Settings & help", icon: "gearshape.fill")
                 grid([
                     ("gearshape.fill", "Settings", Theme.violet, AnyView(SettingsView())),
+                    ("steeringwheel", "Driving", Theme.cyan, AnyView(DrivingSettingsView())),
                     ("externaldrive.badge.checkmark", "Backup", Theme.violet, AnyView(BackupView())),
                     ("lock.shield.fill", "Permissions", Theme.orange, AnyView(PermissionsView())),
                     ("questionmark.circle.fill", "Help", Theme.warn, AnyView(HelpView())),
@@ -779,3 +780,58 @@ struct ReportsView: View {
 }
 
 struct ShareFile: Identifiable { let id = UUID(); let url: URL }
+
+// MARK: - Driving settings (automatic start / end of trips, short-trip clean-up)
+
+struct DrivingSettingsView: View {
+    @EnvironmentObject var rec: Recorder
+    @AppStorage("autoTrip") private var autoTrip = true
+    @AppStorage("gpsTrips") private var gpsTrips = false
+    @AppStorage("drvStartSpeed") private var startSpeed = 8.0
+    @AppStorage("drvStartSecs") private var startSecs = 4.0
+    @AppStorage("drvCooldownS") private var cooldown = 15.0
+    @AppStorage("drvEndMin") private var endMin = 3.0
+    @AppStorage("drvIgnoreEarlyMin") private var ignoreEarly = 0.0
+    @AppStorage("drvOffSecs") private var offSecs = 90.0
+    @AppStorage("tripMergeMin") private var merge = 3.0
+    @AppStorage("drvMinLenMin") private var minLen = 0.0
+    @AppStorage("drvMinDistKm") private var minDist = 0.0
+
+    private func pick(_ title: String, _ sel: Binding<Double>, _ opts: [(Double, String)]) -> some View {
+        Picker(LocalizedStringKey(title), selection: sel) {
+            ForEach(opts, id: \.0) { Text($0.1).tag($0.0) }
+        }
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Auto-start trips with the engine", isOn: $autoTrip)
+                Toggle("Record a trip from GPS without the adapter", isOn: $gpsTrips)
+                    .onChange(of: gpsTrips) { _, _ in rec.applyGpsSetting() }
+                pick("GPS start speed", $startSpeed, [(5, "5 km/h"), (8, "8 km/h"), (12, "12 km/h"), (15, "15 km/h"), (20, "20 km/h"), (30, "30 km/h")])
+                pick("Sustained for", $startSecs, [(2, "2 s"), (3, "3 s"), (4, "4 s"), (5, "5 s"), (8, "8 s"), (10, "10 s")])
+                pick("Restart cooldown", $cooldown, [(0, "Off"), (15, "15 s"), (30, "30 s"), (60, "1 min"), (120, "2 min")])
+            } header: { Text("Auto-start") } footer: {
+                Text("GPS trips begin when the speed stays at or above the start speed for the sustained time. Restart cooldown is a short wait after a trip ends before another can begin on its own.")
+            }
+            Section {
+                pick("GPS trip ends after standing still", $endMin, [(1, "1 min"), (2, "2 min"), (3, "3 min"), (5, "5 min"), (10, "10 min"), (15, "15 min")])
+                pick("Ignore stops in the first", $ignoreEarly, [(0, "Off"), (2, "2 min"), (5, "5 min"), (10, "10 min")])
+                pick("Adapter trip ends after engine off", $offSecs, [(30, "30 s"), (60, "1 min"), (90, "90 s"), (180, "3 min"), (300, "5 min")])
+                pick("Merge stops shorter than", $merge, [(0, "Off"), (1, "1 min"), (3, "3 min"), (5, "5 min"), (10, "10 min"), (15, "15 min")])
+            } header: { Text("Auto-end") } footer: {
+                Text("Stops shorter than the merge time (fuel stop, traffic light) continue the same trip. Ignore early stops keeps a trip alive during stops right after it begins.")
+            }
+            Section {
+                pick("Minimum trip length", $minLen, [(0, "Off"), (1, "1 min"), (2, "2 min"), (5, "5 min"), (10, "10 min")])
+                pick("Minimum trip distance", $minDist, [(0, "Off"), (0.1, "0.1 km"), (0.25, "0.25 km"), (0.5, "0.5 km"), (1, "1 km"), (2, "2 km"), (5, "5 km")])
+            } header: { Text("Auto-delete short trips") } footer: {
+                Text("Trips shorter than the duration or distance limit are discarded automatically when they end, including manual stops. Each limit works independently. Off by default.")
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.bg.ignoresSafeArea())
+        .navigationTitle("Driving").navigationBarTitleDisplayMode(.inline)
+    }
+}

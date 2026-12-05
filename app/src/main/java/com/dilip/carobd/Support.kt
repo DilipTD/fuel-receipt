@@ -336,6 +336,22 @@ object Prefs {
     var carBtName: String
         get() = sp.getString("carBtName", "") ?: ""
         set(v) = sp.edit().putString("carBtName", v).apply()
+    var drvStartSpeed: Int get() = sp.getInt("drvStartSpeed", 8)
+        set(v) = sp.edit().putInt("drvStartSpeed", v).apply()
+    var drvStartSecs: Int get() = sp.getInt("drvStartSecs", 4)
+        set(v) = sp.edit().putInt("drvStartSecs", v).apply()
+    var drvCooldownS: Int get() = sp.getInt("drvCooldownS", 15)
+        set(v) = sp.edit().putInt("drvCooldownS", v).apply()
+    var drvEndMin: Int get() = sp.getInt("drvEndMin", 3)
+        set(v) = sp.edit().putInt("drvEndMin", v).apply()
+    var drvIgnoreEarlyMin: Int get() = sp.getInt("drvIgnoreEarlyMin", 0)
+        set(v) = sp.edit().putInt("drvIgnoreEarlyMin", v).apply()
+    var drvOffSecs: Int get() = sp.getInt("drvOffSecs", 90)
+        set(v) = sp.edit().putInt("drvOffSecs", v).apply()
+    var drvMinLenMin: Int get() = sp.getInt("drvMinLenMin", 0)
+        set(v) = sp.edit().putInt("drvMinLenMin", v).apply()
+    var drvMinDistKm: Float get() = sp.getFloat("drvMinDistKm", 0f)
+        set(v) = sp.edit().putFloat("drvMinDistKm", v).apply()
     var tripMergeMin: Int
         get() = sp.getInt("tripMerge", 3)
         set(v) = sp.edit().putInt("tripMerge", v).apply()

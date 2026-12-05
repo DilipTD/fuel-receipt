@@ -267,6 +267,15 @@ class SettingsPage(a: MainActivity) : Page(a) {
         toggle("Log live data to CSV (Downloads/CarOBD)", { Prefs.csvLogging }) { Prefs.csvLogging = it }
         cur.addView(num("Merge stops shorter than (min)", Prefs.tripMergeMin.toString()) { Prefs.tripMergeMin = it.toInt().coerceIn(0, 60) }, ui.lp(10))
         hint("Stops shorter than the merge time (fuel stop, traffic light) continue the same trip.")
+        newCard(ui.section("Driving automation", Ic.PULSE))
+        cur.addView(num("GPS auto-start speed (km/h)", Prefs.drvStartSpeed.toString()) { Prefs.drvStartSpeed = it.toInt().coerceIn(3, 60) }, ui.lp(10))
+        cur.addView(num("GPS auto-start sustained for (s)", Prefs.drvStartSecs.toString()) { Prefs.drvStartSecs = it.toInt().coerceIn(1, 30) }, ui.lp(10))
+        cur.addView(num("Wait after a trip before the next auto-start (s)", Prefs.drvCooldownS.toString()) { Prefs.drvCooldownS = it.toInt().coerceIn(0, 600) }, ui.lp(10))
+        cur.addView(num("Auto-end a GPS trip after standing still (min)", Prefs.drvEndMin.toString()) { Prefs.drvEndMin = it.toInt().coerceIn(1, 60) }, ui.lp(10))
+        cur.addView(num("Ignore stops in the first (min, 0 = off)", Prefs.drvIgnoreEarlyMin.toString()) { Prefs.drvIgnoreEarlyMin = it.toInt().coerceIn(0, 60) }, ui.lp(10))
+        cur.addView(num("Adapter trips end after engine off for (s)", Prefs.drvOffSecs.toString()) { Prefs.drvOffSecs = it.toInt().coerceIn(15, 900) }, ui.lp(10))
+        cur.addView(num("Auto-delete trips shorter than (min, 0 = off)", Prefs.drvMinLenMin.toString()) { Prefs.drvMinLenMin = it.toInt().coerceIn(0, 60) }, ui.lp(10))
+        cur.addView(num("Auto-delete trips shorter than (km, 0 = off)", Prefs.drvMinDistKm.toString()) { Prefs.drvMinDistKm = it.toFloat().coerceIn(0f, 50f) }, ui.lp(10))
     }
 
     private fun alerts() {

@@ -198,6 +198,14 @@ enum Prefs {
     static var autoTrip: Bool { b("autoTrip", true) }
     static var gpsTrips: Bool { b("gpsTrips", false) }
     static var tripMergeMin: Double { d("tripMergeMin", 3) }
+    static var drvStartSpeed: Double { d("drvStartSpeed", 8) }
+    static var drvStartSecs: Double { d("drvStartSecs", 4) }
+    static var drvCooldownS: Double { d("drvCooldownS", 15) }
+    static var drvEndMin: Double { d("drvEndMin", 3) }
+    static var drvIgnoreEarlyMin: Double { d("drvIgnoreEarlyMin", 0) }
+    static var drvOffSecs: Double { d("drvOffSecs", 90) }
+    static var drvMinLenMin: Double { d("drvMinLenMin", 0) }
+    static var drvMinDistKm: Double { d("drvMinDistKm", 0) }
     static var autoDtc: Bool { b("autoDtc", false) }
     static var keepScreenOn: Bool { b("keepScreenOn", false) }
     static var autoConnect: Bool { b("autoConnect", true) }

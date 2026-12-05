@@ -454,7 +454,7 @@ object ObdManager {
                 if (engine.current != null && Prefs.autoTrip) {
                     if (!running) {
                         if (zeroRpmSince == 0L) zeroRpmSince = now
-                        if (now - zeroRpmSince > 90_000) stopTrip()
+                        if (now - zeroRpmSince > Prefs.drvOffSecs * 1000L) stopTrip()
                     } else zeroRpmSince = 0L
                 }
                 engine.update(spd, rpm, fuelRate(), values[0x05])
@@ -616,8 +616,11 @@ object ObdManager {
     @Synchronized
     fun stopTrip() {
         val t = engine.stop(values[0x2F]) ?: return
+        lastTripEnd = System.currentTimeMillis()
         try {
-            if (t.distanceKm > 0.05 || t.durationS > 60) {
+            val tooShort = (Prefs.drvMinLenMin > 0 && t.durationS < Prefs.drvMinLenMin * 60.0) ||
+                    (Prefs.drvMinDistKm > 0f && t.distanceKm < Prefs.drvMinDistKm)
+            if ((t.distanceKm > 0.05 || t.durationS > 60) && !tooShort) {
                 Db.updateTrip(t)
                 if (!odoFromEcu) {
                     vehicle.odoKm += t.distanceKm - t.odoCounted
@@ -656,6 +659,7 @@ object ObdManager {
 
     // ---- trips from GPS alone, when the adapter is not connected ----
     private var gpsMoveN = 0
+    @Volatile private var lastTripEnd = 0L
     private var gpsStillSince = 0L
     private var gpsTripOn = false
     private var gpsTrackAt = 0L
@@ -668,8 +672,8 @@ object ObdManager {
         if (!l.hasSpeed() || l.accuracy > 30f) return
         val kmh = l.speed * 3.6; val now = System.currentTimeMillis()
         if (engine.current == null) {
-            gpsMoveN = if (kmh >= 8) gpsMoveN + 1 else 0
-            if (gpsMoveN >= 4) { startTrip(); gpsTripOn = engine.current != null; gpsStillSince = 0L; gpsTrackAt = 0L; log("Trip started from GPS (adapter not connected)") }
+            gpsMoveN = if (kmh >= Prefs.drvStartSpeed) gpsMoveN + 1 else 0
+            if (gpsMoveN >= Prefs.drvStartSecs && now - lastTripEnd >= Prefs.drvCooldownS * 1000L) { startTrip(); gpsTripOn = engine.current != null; gpsStillSince = 0L; gpsTrackAt = 0L; log("Trip started from GPS (adapter not connected)") }
             return
         }
         if (!gpsTripOn) return
@@ -680,7 +684,7 @@ object ObdManager {
         }
         if (kmh < 2) {
             if (gpsStillSince == 0L) gpsStillSince = now
-            else if (now - gpsStillSince > 180_000L) { gpsTripOn = false; gpsMoveN = 0; stopTrip(); log("GPS trip saved") }
+            else if (now - gpsStillSince > Prefs.drvEndMin * 60_000L && now - (engine.current?.start ?: now) > Prefs.drvIgnoreEarlyMin * 60_000L) { gpsTripOn = false; gpsMoveN = 0; stopTrip(); log("GPS trip saved") }
         } else gpsStillSince = 0L
     }
 
