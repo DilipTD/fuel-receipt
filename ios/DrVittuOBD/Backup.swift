@@ -68,7 +68,7 @@ enum BackupCenter {
     @discardableResult
     static func save(_ store: Store, _ p: Parts, password: String, auto: Bool = false) -> URL? {
         guard let d = try? encode(make(store, p), password: password) else { return nil }
-        let name = "DrVittuOBD_\(auto ? "auto_" : "")\(Date().text("yyyyMMdd_HHmmss")).\(password.isEmpty ? "json" : "dvbak")"
+        let name = "DrVittuOBD_\(auto ? "auto_" : "")\(Date().text("yyyyMMdd_HHmmss")).carobd"
         let u = dir.appendingPathComponent(name)
         do { try d.write(to: u, options: .atomic) } catch { return nil }
         prune()
@@ -79,9 +79,9 @@ enum BackupCenter {
         let fm = FileManager.default
         let urls = (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey])) ?? []
         return urls.compactMap { u in
-            guard u.lastPathComponent.hasPrefix("DrVittuOBD_") else { return nil }
+            guard u.pathExtension == "carobd" || u.pathExtension == "json" || u.pathExtension == "dvbak", u.lastPathComponent.hasPrefix("DrVittuOBD_") else { return nil }
             let v = try? u.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
-            return Entry(url: u, date: v?.contentModificationDate ?? Date(), size: v?.fileSize ?? 0, encrypted: u.pathExtension == "dvbak")
+            return Entry(url: u, date: v?.contentModificationDate ?? Date(), size: v?.fileSize ?? 0, encrypted: (try? FileHandle(forReadingFrom: u).read(upToCount: 9)) == magic)
         }.sorted { $0.date > $1.date }
     }
 
