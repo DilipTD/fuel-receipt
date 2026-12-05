@@ -146,11 +146,6 @@ class HomePage(a: MainActivity) : Page(a) {
             signView = sg
         }
 
-        // nearby petrol stations with the price you last paid there
-        val near = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; background = ui.rounded(Ui.CARD, 20); setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)) }
-        box.addView(near, ui.lp(10))
-        loadNearby(near)
-
         // overview numbers
         val month = Calendar.getInstance().apply { set(Calendar.DAY_OF_MONTH, 1); set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0) }.timeInMillis
         val trips = Db.trips(v.id, month, 400)
@@ -241,53 +236,6 @@ class HomePage(a: MainActivity) : Page(a) {
             ui.menuTile(Ic.WARN, "Taught signs", Ui.ORANGE) { a.show("Signs") }
         ), ui.lp(10))
         box.addView(ui.hint("${AppInfo.NAME} v${AppInfo.VERSION}\nSoftware developed by ${AppInfo.DEVELOPER}", 12f).apply { gravity = Gravity.CENTER }, ui.lp(22))
-    }
-
-    private fun nearbyHeader(text: String, bold: String = "") = LinearLayout(a).apply {
-        gravity = Gravity.CENTER_VERTICAL
-        addView(ui.iconView(Ic.FUEL, Ui.VIOLET, 22), LinearLayout.LayoutParams(ui.dp(22), ui.dp(22)).apply { rightMargin = ui.dp(10) })
-        if (bold.isNotEmpty()) addView(ui.tv(bold, 16f, Ui.WHITE, true).apply { setPadding(0, 0, ui.dp(6), 0) })
-        addView(ui.tv(text, 16f, Ui.WHITE))
-    }
-
-    private fun loadNearby(near: LinearLayout) {
-        near.removeAllViews()
-        near.addView(nearbyHeader("Petrol stations nearby"))
-        val here = Loc.here(a, false)
-        if (here == null) { near.addView(ui.tv("Turn on location to find petrol stations near you.", 12.5f, Ui.DIM), ui.lp(6)); return }
-        near.addView(ui.tv("Searching…", 12.5f, Ui.DIM), ui.lp(6))
-        Stations.find(here.first, here.second) { list ->
-            if (!near.isAttachedToWindow) return@find
-            near.removeAllViews()
-            if (list.isEmpty()) { near.addView(nearbyHeader("No petrol stations found nearby")); return@find }
-            near.addView(nearbyHeader("Nearby petrol stations", list.size.toString()))
-            val row = LinearLayout(a).apply { setPadding(0, ui.dp(10), 0, 0) }
-            for (st in list) {
-                val circle = android.widget.FrameLayout(a).apply {
-                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.WHITE) }
-                    addView(ui.iconView(Ic.FUEL, Color.parseColor("#6B4FD6"), 26), FrameLayout.LayoutParams(ui.dp(26), ui.dp(26), Gravity.CENTER))
-                }
-                val info = ui.vbox().apply {
-                    addView(ui.tv(st.name, 14f, Ui.WHITE, true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; maxWidth = ui.dp(110) })
-                    addView(ui.tv(st.price?.let { "${Prefs.currency}%.2f/%s".format(java.util.Locale.US, it, ObdManager.vehicle.spec.unit) } ?: "—", 13f, if (st.price != null) Ui.GOOD else Ui.DIM, st.price != null))
-                    addView(ui.tv(ui.dist(st.dist / 1000.0, 1), 12.5f, Ui.DIM))
-                }
-                val item = LinearLayout(a).apply {
-                    orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-                    addView(LinearLayout(a).apply {
-                        gravity = Gravity.CENTER_VERTICAL
-                        addView(circle, LinearLayout.LayoutParams(ui.dp(52), ui.dp(52)).apply { rightMargin = ui.dp(10) })
-                        addView(info)
-                    })
-                    addView(ui.tv(if (st.price == null) "NEARBY" else if (st.exact) "PAID HERE LAST" else "YOUR LAST FILL-UP", 10.5f, Ui.DIM).apply { setPadding(0, ui.dp(4), 0, 0) })
-                    setOnClickListener {
-                        try { a.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("geo:${st.lat},${st.lon}?q=${st.lat},${st.lon}(${android.net.Uri.encode(st.name)})"))) } catch (_: Exception) {}
-                    }
-                }
-                row.addView(item, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { rightMargin = ui.dp(22) })
-            }
-            near.addView(android.widget.HorizontalScrollView(a).apply { isHorizontalScrollBarEnabled = false; addView(row) })
-        }
     }
 }
 
