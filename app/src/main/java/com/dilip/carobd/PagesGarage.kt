@@ -74,40 +74,42 @@ class MorePage(a: MainActivity) : Page(a) {
         menu("Car", Ic.CAR,
             Triple("Live data", Ui.ACC) { a.show("Live") },
             Triple("Drive mode", Ui.CYAN) { a.show("Car") },
+            Triple("Diagnose", Ui.PINK) { a.show("Diag") },
             Triple("Car health", Ui.GOOD) { a.show("Health") },
-            Triple("Battery", Ui.GOOD) { a.show("Battery") },
-            Triple("OBD Data", Ui.CYAN) { a.show("ObdData") },
-            Triple("Performance", Ui.CYAN) { a.show("Perf") },
-            Triple("HUD", Ui.ACC) { a.show("HUD") },
-            Triple("Connect", Ui.GOOD) { a.show("Connect") },
-            Triple("Diagnosis", Ui.PINK) { a.show("Diag") },
-            Triple(if (alertN > 0) "Alerts ($alertN)" else "Alerts", Ui.PINK) { a.show("Alerts") }
-        )
-        menu("AI & analytics", Ic.SHIELD,
+            Triple("Service", Ui.WARN) { a.show("Maint") },
+            Triple("Fill-ups", Ui.ORANGE) { a.show("Fuel") },
             Triple("Road assistant", Ui.GOOD) { a.show("Road") },
-            Triple("ADAS", Ui.CYAN) { a.show("Signs") },
-            Triple("Drive vision", Ui.GOOD) { a.show("Vision") },
-            Triple("Review map", Ui.GOOD) { a.show("Review") },
+            Triple("Drives", Ui.CYAN) { a.show("Trips") },
+            Triple("Settings", Ui.VIOLET) { a.show("Settings") }
+        )
+        menu("AI & analysis", Ic.SHIELD,
+            Triple("AI diagnosis", Ui.VIOLET) { a.show("Diag") },
+            Triple("Battery AI", Ui.GOOD) { a.show("Battery") },
+            Triple("Emission test", Ui.GOOD) { a.show("Diag") },
+            Triple("Performance", Ui.PINK) { a.show("Perf") },
+            Triple(if (alertN > 0) "Alerts ($alertN)" else "Alerts", Ui.BAD) { a.show("Alerts") },
             Triple("Driving style", Ui.VIOLET) { a.show("Analysis") },
+            Triple("ADAS", Ui.CYAN) { a.show("Signs") },
             Triple("Reports", Ui.VIOLET) { a.show("Reports") }
         )
-        menu("Garage", Ic.WRENCH,
+        menu("Garage & tools", Ic.CAR,
             Triple("Garage", Ui.ACC) { a.show("Garage") },
-            Triple("Maintenance", Ui.WARN) { a.show("Maint") },
-            Triple("Documents", Ui.CYAN) { a.show("Docs") },
-            Triple("Parking", Ui.ORANGE) { openParking() }
-        )
-        menu("Tools", Ic.GRID,
+            Triple("Documents", Ui.VIOLET) { a.show("Docs") },
+            Triple("Map review", Ui.GOOD) { a.show("Review") },
+            Triple("OBD Data", Ui.CYAN) { a.show("ObdData") },
+            Triple("Drive vision", Ui.CYAN) { a.show("Vision") },
+            Triple("Parking", Ui.ORANGE) { openParking() },
+            Triple("Connect", Ui.GOOD) { a.show("Connect") },
+            Triple("HUD", Ui.ACC) { a.show("HUD") },
             Triple("Backup & cloud", Ui.VIOLET) { a.show("Backup") },
             Triple("Web dashboard", Ui.CYAN) { a.show("Cloud") },
             Triple("Calculator", Ui.GOOD) { a.show("Calc") },
-            Triple("Help & FAQ", Ui.CYAN) { a.show("Faq") },
-            Triple("Settings", Color.parseColor("#90A4AE")) { a.show("Settings") },
+            Triple("Help", Ui.WARN) { a.show("Faq") },
             Triple("Permissions", Ui.ORANGE) { a.show("Perms") },
             Triple("Setup guide", Ui.GOOD) { a.show("Welcome") },
             Triple("Privacy & legal", Ui.GOOD) { a.show("Legal") },
             Triple("Pro", Color.parseColor("#FFB300")) { a.show("Pro") },
-            Triple("About", Ui.VIOLET) { a.show("About") }
+            Triple("About", Ui.ACC) { a.show("About") }
         )
         box.addView(ui.hint("${AppInfo.NAME} v${AppInfo.VERSION}\nSoftware developed by ${AppInfo.DEVELOPER}", 12f).apply {
             gravity = android.view.Gravity.CENTER
@@ -115,7 +117,7 @@ class MorePage(a: MainActivity) : Page(a) {
     }
 
     private fun iconOf(l: String): Ic = when {
-        l.startsWith("Live") -> Ic.CHART; l.startsWith("ADAS") -> Ic.SCAN; l.startsWith("Road") -> Ic.NAV; l.startsWith("Backup") -> Ic.DATABASE; l.startsWith("Diag") -> Ic.PULSE; l.startsWith("Drive") -> Ic.GAUGE
+        l.startsWith("Live") -> Ic.CHART; l.startsWith("Fill") -> Ic.FUEL; l.startsWith("Service") -> Ic.WRENCH; l.startsWith("AI diag") -> Ic.SHIELD; l.startsWith("Emission") -> Ic.LEAF; l.startsWith("Map review") -> Ic.NAV; l.startsWith("Help") -> Ic.INFO; l.startsWith("ADAS") -> Ic.SCAN; l.startsWith("Road") -> Ic.NAV; l.startsWith("Backup") -> Ic.DATABASE; l.startsWith("Diag") -> Ic.PULSE; l.startsWith("Drive") -> Ic.GAUGE
         l.startsWith("Car health") -> Ic.SHIELD; l.startsWith("Driving") -> Ic.USER; l.startsWith("Maint") -> Ic.WRENCH
         l.startsWith("Garage") -> Ic.CAR; l.startsWith("Setup") -> Ic.CHECK; l.startsWith("Alerts") -> Ic.BELL; l.startsWith("Perf") -> Ic.TIMER
         l.startsWith("OBD Data") -> Ic.DATABASE; l.startsWith("Web dash") -> Ic.CLOUD; l.startsWith("Review") -> Ic.NAV
