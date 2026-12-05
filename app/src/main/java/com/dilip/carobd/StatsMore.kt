@@ -101,7 +101,7 @@ object StatX {
     }
 }
 
-class DonutView(ctx: Context, private val parts: List<Double>, private val center: String, private val sub: String) : View(ctx) {
+class StatDonutView(ctx: Context, private val parts: List<Double>, private val center: String, private val sub: String) : View(ctx) {
     private val colors = intArrayOf(Color.rgb(255, 210, 51), Color.rgb(255, 173, 51), Color.rgb(255, 140, 51), Color.rgb(255, 107, 64), Color.rgb(230, 64, 64))
     private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 40f }
     private val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD }
@@ -162,12 +162,12 @@ internal class StatsMore(private val a: MainActivity, private val box: LinearLay
             val labs = listOf("0–20", "20–40", "40–60", "60–80", "80+")
             host.addView(LinearLayout(a).apply {
                 gravity = Gravity.CENTER_VERTICAL
-                addView(DonutView(a, vals, if (dist) "%.1f".format(Locale.US, Units.km(total)) else StatCalc.dur(total), if (dist) Units.distLabel else "Total"), LinearLayout.LayoutParams(ui.dp(120), ui.dp(120)))
+                addView(StatDonutView(a, vals, if (dist) "%.1f".format(Locale.US, Units.km(total)) else StatCalc.dur(total), if (dist) Units.distLabel else "Total"), LinearLayout.LayoutParams(ui.dp(120), ui.dp(120)))
                 addView(ui.vbox().apply {
                     vals.forEachIndexed { i, v ->
                         addView(LinearLayout(a).apply {
                             gravity = Gravity.CENTER_VERTICAL
-                            addView(View(a).apply { background = ui.rounded(DonutView.dotColors[i], 4) }, LinearLayout.LayoutParams(ui.dp(8), ui.dp(8)).apply { rightMargin = ui.dp(6) })
+                            addView(View(a).apply { background = ui.rounded(StatDonutView.dotColors[i], 4) }, LinearLayout.LayoutParams(ui.dp(8), ui.dp(8)).apply { rightMargin = ui.dp(6) })
                             addView(ui.tv(labs[i], 12f, Ui.WHITE), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
                             addView(ui.tv(if (dist) "%.2f %s".format(Locale.US, Units.km(v), Units.distLabel) else StatCalc.dur(v), 11f, Ui.DIM))
                             addView(ui.tv("  %.0f%%".format(Locale.US, if (total > 0) v / total * 100 else 0.0), 11f, Ui.DIM))

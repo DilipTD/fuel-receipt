@@ -424,6 +424,7 @@ struct StatsHubView: View {
                     SxBox(icon: "pause.fill", label: "IDLE", value: SxFmt.dur(a.idle), color: Theme.warn)
                     SxBox(icon: "flag.fill", label: "MAX SPEED", value: String(format: "%.0f", Units.speed(a.maxSpd)), unit: Units.speedLabel, color: Theme.pink)
                 }
+                SxSpeedCards(trips: all)
                 SxGroup("By time period", "calendar") {
                     SxLink("sun.max.fill", "Daily Stats", Theme.warn) { SxPeriodView(initial: .day) }
                     SxLink("calendar.badge.clock", "Weekly Stats", Theme.acc) { SxPeriodView(initial: .week) }
@@ -431,7 +432,6 @@ struct StatsHubView: View {
                     SxLink("calendar.circle.fill", "Yearly Stats", Theme.orange) { SxPeriodView(initial: .year) }
                     SxLink("calendar.badge.plus", "Custom Date Range", Theme.cyan) { SxPeriodView(initial: .custom) }
                 }
-                SxSpeedCards(trips: all)
                 SxGroup("Records & highlights", "trophy.fill") {
                     SxLink("bolt.fill", "Speed Records", Theme.acc) { SxRecordsView(initial: "max") }
                     SxLink("timer", "Sprint Records", Theme.cyan, trailing: SxSprintView.count(all) > 0 ? "\(SxSprintView.count(all))" : "") { SxSprintView() }
