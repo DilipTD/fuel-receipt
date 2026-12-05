@@ -1,0 +1,626 @@
+0|30 gün
+1|7 gün
+2|90 gün
+3|? öğretmek için dokun
+4|Bir rehberdir, garanti değildir – parça değiştirmeden önce testle doğrulayın.
+6|YZ
+7|YZ ve analiz
+8|YZ soğuk marş tahmini
+9|YZ teşhisi
+10|YZ'nin sıraladığı nedenler
+11|YZ kök neden analizi
+12|YZ önerileri
+14|Hakkında
+15|Emme manifoldundaki mutlak basınç. Düşük değer yüksek vakum demektir.
+16|Hızlanma
+17|Eylem
+18|Adaptör adresi
+19|Adaptör türü
+20|Adaptörler
+21|Yakındaki adaptörler
+22|Ekle
+23|Sürüşü elle ekle
+24|Kod ekleyin, örn. P0171 P0300
+25|Özel öğe ekle
+26|Belge ekle
+27|Sürüş ekle
+28|Yakıt alımı ekle
+29|Öğe ekle
+30|Standart bakım planını ekle
+31|Daha fazla grafik için iki veya daha fazla depo dolumu ekleyin.
+32|Araç ekle
+33|Adres
+34|İleride
+35|Uyarı sınırları
+36|Uyarılar
+37|Uyarılar · 7 g
+38|Tümü
+39|Tüm sistemler
+40|Her şey güncel
+41|Konum erişimine izin verin (ekran kapalıyken kayda devam etmek için «Her Zaman» seçin). Sürüşler Ayarlar'daki başlangıç hızının üstünde kendiliğinden başlar ve belirlenen bekleme süresinden sonra biter.
+42|Rotaları kaydetmek için konum erişimine izin verin
+43|Sürüşlerinizin rotasını kaydetmek için konum erişimine izin verin
+44|Sürüşlerin kaydedilmesi için konuma izin verin
+45|Alternatör ve şarj
+46|Analiz et
+47|Kod analiz et
+48|Uygulama ölçümü
+49|Görünüm ve ses
+50|Kalibrasyonu uygula
+51|Rölantide
+52|Sensördeki atmosfer basıncı. Rakımla düşer.
+53|Otomatik (araç, yoksa GPS)
+54|Sürüşleri motorla otomatik başlat/durdur
+55|Otomatik neredeyse her araçta çalışır. Sorgu gecikmesi yavaş klon adaptörlere yardımcı olur. Protokol değişiklikleri sonraki bağlantıda uygulanır.
+56|Uygulama açılınca son adaptöre otomatik bağlan
+57|Bağlantı koparsa otomatik yeniden bağlan
+58|Otomatik sürüş kaydı
+59|Ortalama
+60|Günlük ortalama maliyet
+61|Aylık ortalama maliyet
+62|Ort.
+63|Ort. tüketim
+64|Günlük ort. mesafe
+65|Aylık ort. mesafe
+66|Ort. puan
+67|Geri
+68|Yedek
+69|Yedekleme ve geri yükleme
+70|Akü
+71|Akü YZ
+72|Akü ayrıntıları
+73|Akü zayıf
+74|Akü neredeyse bitmiş
+75|En iyi sonuç: motor sıcak ve rölantide, araç duruyor.
+76|Faturalar
+78|Frenleme
+79|Broker adresi
+80|Veri yolu
+81|Hesaplanan motor yükü: motorun en fazla havanın ne kadarını kullandığı.
+82|Kalibrasyon
+83|Kamera
+84|Vazgeç
+85|Araç
+86|Araç (OBD)
+87|Araç uyarıları (ses + bildirim)
+88|Araç sağlığı
+89|Araç durumu
+90|Araç, aracın OBD ile bildirdiği hızı; GPS, telefonun GPS hızını kullanır. Araç gerçek (GPS) hızdan az gösteriyorsa, örneğin büyük lastiklerle, pozitif düzeltme kullanın.
+91|Katalitik konvertör aşırı ısınıyor
+92|Katalitik konvertör sıcaklığı.
+93|Şarj
+94|Şarj oluyor
+95|Şarj düşük
+96|Şarj sistemi normal
+97|Şarj voltajı normal
+98|Şarj voltajı düşük
+99|Şarj voltajı çok yüksek
+100|Motor arıza lambası durumu ve kayıtlı kod sayısı.
+101|Yol hız sınırları kontrol ediliyor…
+102|Araç fotoğrafı seçin
+103|Klasik BT
+104|Klasik Bluetooth adaptörler iPhone'da çalışmaz.
+105|Bağlı klasik adaptörler
+106|Temizle
+107|DTC'leri sil
+108|OBD + motor ve şanzıman modüllerini sil (UDS)
+109|Uyarı kaydını temizle
+110|Tüm uyarılar temizlensin mi?
+111|Tüm arıza kodları silinsin ve motor arıza lambası söndürülsün mü?
+112|Kodları sil
+113|Yol verilerini temizle
+114|Uyarı kaydı temizlensin mi?
+115|Kapat
+116|Kod geçmişi
+117|Veri toplanıyor. Motor çalışırken yaklaşık bir dakika gerekir: önce rölanti, sonra yavaşça 2000 dev/dk'ya çıkın ve farları ile fanı açın.
+118|Bağlan
+119|Adaptörü takın ve kontağı açın.
+120|Bu kodla ilgili değerleri görmek için adaptörü motor çalışırken bağlayın.
+121|Önce adaptöre bağlanın (Ana Sayfa › araç kartına dokunun).
+122|Araca bağlanın ve monitör durumunu okumasına izin verin.
+123|Canlı değerleri doldurmak için araca bağlanın.
+124|Değerleri normal aralıklarıyla karşılaştırmak için araca bağlanın
+125|Kontak AÇIK ve motor KAPALIYKEN bağlanın, sonra motoru çalıştırın. Uygulama marş sırasındaki en düşük voltajı kaydeder ve akünün gücünü hesaplar.
+126|Canlı veri okumak için adaptörünüzü Ana Sayfa'dan bağlayın.
+127|Bu adla devam et
+128|Bu sınırı düzelt
+129|Düzeltme kaldırıldı
+130|Düzeltmeler
+131|Km başına maliyet
+132|iPhone'a geçici dosya yazılamadı.
+133|Marş min.
+134|Marş sınırda
+135|Marş kararlı
+136|Marş güçlü
+137|Marş voltajı iyileşti
+138|Marş voltajı düşüyor
+139|Yedek oluştur
+140|Kritik
+141|Para birimi simgesi
+142|Gösterilecek veri
+143|Tarih
+144|Derin tarama (UDS)
+145|Derin tarama – modüller
+146|Varsayılan 0,22 g ve 0,24 g, yayımlanmış telematik kalibrasyonunu izler (saniyede yaklaşık 7,8 ve 8,5 km/s).
+147|Sil
+148|Tüm sürüşleri, yakıt alımlarını ve bakım verilerini sil
+149|Tüm sürüşler, yakıt alımları ve bakım verileri silinsin mi? Bu geri alınamaz.
+150|Sürüşü sil
+151|Her şeyi sil
+152|Öğeyi sil
+153|Kaydı sil
+154|İndirilen yol verileri silinsin mi?
+155|Bu sürüş silinsin mi?
+156|Bu yakıt alımı silinsin mi?
+157|Bu bakım kaydı silinsin mi?
+158|Teşhis
+159|Dizel motor
+160|İstenen ve ölçülen EGR akışı arasındaki fark.
+161|Mesafe
+162|Mesafe (km)
+163|Motor arıza lambası yanarken gidilen mesafe.
+164|Belge
+165|Belgeler
+166|Bitti
+167|Bitti:
+169|iPhone için Dr. Vittu OBDII Pro
+170|Dr. Vittu OBDII Pro\nYazılım: Dilip Kumar TD
+171|Sürüş verileri
+172|Sürüş günlüğü
+173|Sürüş modu
+174|Sürüş kaydı
+175|Sürüş süresi
+176|Sürüş görüşü (kamera)
+177|Sürüş görüşü tabelalardaki yazıyı okur. Bu kelimelerden birini görünce eylemi yapar – örneğin yerel bir tabela, gişe veya okul.
+178|Sürüşler
+179|Sürüş tekrarı
+180|Sürüş profili
+181|Sürüş kayıtları
+182|Sürüş tarzı
+183|Sürüş tarzı – tüm sürüşler
+184|Sürüş olayı eşikleri
+185|Yük altında düşüyor
+186|Süre (dakika)
+187|Her aracın kendi sürüşleri, yakıt alımları, bakım planı ve arıza kodu geçmişi vardır. Kaldırmak için araca uzun basın.
+188|Önceki ölçümler
+189|Eko puanı
+190|Tüketim
+191|Dolum başına tüketim
+192|Düzenle
+193|Düzenle:
+194|Sürüş kaydını düzenle
+195|Aralığı düzenle
+196|Düzenle ›
+197|Emisyon hazırlığı
+198|Emisyon hazırlığı bilinmiyor
+199|Motor
+200|Motor (litre)
+201|Termostat yuvasında ölçülen soğutma suyu sıcaklığı. ECU yakıt, fan ve ısınma için kullanır.
+202|Motor çalışma sıcaklığına ulaşmıyor
+203|Motor yağı sıcaklığı, genellikle hesaplanır veya yağ devresindeki sensörden okunur.
+204|Motor fazla ısınıyor
+205|Motor devri. Motor ısınınca rölanti sabit olmalıdır.
+206|Motor, akü, soğutma, yakıt ve bakım cihazdaki YZ tarafından izleniyor.
+207|Tahm. CCA
+208|Adaptörün gördüğü voltajdan tahminler. Aküyü değiştirmeden önce gerçek bir yük test cihazı kullanın.
+209|Sürüşte her 5 sn: konum, eşleşen yol, kullanılan sınır ve kaynağı (harita, tahmin, sizin düzeltmeniz veya kamera tabelası). Yanlış sınırları bildirmek veya düzeltmek için kullanın.
+210|Çıkış
+211|Bitiş:
+212|Dışa aktar / yönet
+213|CSV dışa aktar
+214|Çevrimdışı haritaları dışa aktar
+215|Bakım geçmişini dışa aktar
+216|Arıza kodu kök neden analizi
+217|Arıza kodları
+218|Dolum miktarı
+219|Yakıt alımları
+220|Bulgular
+221|Öğrenilen vitesleri unut
+222|Dondurulmuş kare
+223|Yakıt
+224|Yakıt maliyeti
+225|Yakıt tüketimi
+226|Yakıt fiyatı
+227|Yakıt harcaması
+228|Yakıt sistemi arızası
+229|Yakıt sistemi döngü durumu. Kapalı döngü karışımı ayarlamak için oksijen sensörünü kullanır.
+230|Yakıt deposu seviyesi (veya elektrikli araçlarda batarya şarjı).
+231|Tam YZ taraması · tüm testler
+232|Depo dolu
+233|G-ölçer
+235|Garaj
+236|Garaj ve araçlar
+237|Vites (öğrenilmiş)
+238|Genel veriler
+239|Tam rapor oluştur (PDF)
+240|Grafik
+241|Yeşil ışık, hareket
+242|SAĞLIK
+243|Sürüş modunda ve ADAS'ta eller serbest «Hi Vittu»
+244|Son kullanma tarihi var
+245|Sağlık
+246|Sağlık analizi
+247|Yüksek yük
+248|Yardım
+249|Yüksek
+250|Yüksek:
+251|Normalden yüksek – sıcaklığı izleyin ve soğutma suyu seviyesini kontrol edin.
+252|Geçmiş
+253|Ana Sayfa
+254|Home Assistant keşfi
+255|Nasıl hazırlanılır
+256|Ne zaman takıldığını biliyorum
+257|Rölanti dalgalanıyor
+258|Rölanti devri yüksek
+259|Rölanti devri düşük
+260|Üst ölü noktaya göre ateşleme zamanlaması.
+261|Yoksay
+262|İçe aktar
+263|Yakıt günlüğünü içe aktar
+264|Çevrimdışı haritaları içe aktar
+265|Android'den içe aktarıldı
+266|Bilgi
+267|Emme havası
+268|Emme havası sıcak
+269|Bağlıyken ekranı açık tut
+270|Ruhsat, sigorta, egzoz muayene belgesi ve ehliyeti fotoğrafla burada saklayın. Her son tarihten 30 ve 7 gün önce hatırlatma alırsınız.
+271|Sürekli geri geliyor: silmek çözmez – nedeni onarın.
+272|LFP marş aküsü
+273|Dil iPhone ayarını izler (Ayarlar → Dr. Vittu OBD → Dil). «Hi Vittu» yalnızca Sürüş modu veya Sürüş görüşü açıkken dinler – iOS sürekli dinlemeye izin vermez.
+274|Son 12 ay
+275|Son yapıldığı km
+276|Son sürüş
+277|Son yakıt alımı
+278|Son değer:
+279|Kurşun-asit varsayılanı 13,2 / 14,8 V. LFP marş aküsü için 13,4 / 14,8 V deneyin.
+280|Bu sürüşten vitesleri öğren
+281|Depo dolumlarından otomatik öğren
+282|Açık görünüm
+283|MAF sensöründen sonra olası hava kaçağı
+284|Olası nedenler ve kontroller
+285|Canlı veri
+286|Yük
+287|Varsayılan bakım planını yükle
+288|Konum
+289|Uzun dönem yakıt düzeltmesi: ECU'nun zamanla öğrenip tuttuğu düzeltme.
+290|Düşük
+291|Bu yük için hava akışı düşük
+292|Düşük şarj voltajı
+293|Düşük:
+294|MIL AÇIK
+295|Bakım –
+296|Üretici
+297|Harita alanları
+298|Harita incelemesi
+299|Yapıldı olarak işaretle
+300|Motora giren hava kütlesi.
+301|Maks
+302|km ve °C yerine mil ve °F
+303|km, °C yerine mil, °F
+304|Min
+305|Önceki dolum kaçırıldı
+306|Karışım fakir
+307|Karışım zengin
+308|Model
+309|Diğer
+310|Diğer analizler
+311|Diğer araçlar
+312|En olası ortak kök neden:
+313|Ad
+314|Ad, örn. Korna yasak, Okul var, Hastane
+315|İki veya daha fazla sürüş gerekir.
+316|Sonraki bakım
+317|Takma ad (isteğe bağlı)
+318|Henüz GPS konumu yok
+319|GPS rotası yok
+320|Etkin kod yok
+321|Henüz uyarı yok. Adaptör bağlıyken aşırı ısınma, şarj, düşük yakıt, motor arıza lambası gibi sorunlar burada kaydedilir.
+322|Henüz marş verisi yok
+323|Henüz sürüş yok
+324|Henüz ek analiz yok.
+325|Henüz arıza kodu kaydedilmedi.
+326|Arıza kodu yok. Önce Teşhis'te DTC'leri okuyun veya yukarıya kod yazın.
+327|Henüz yakıt alımı yok
+328|Mevcut durumda sabit aralık uygulanmıyor (örneğin motor kapalı veya soğuk).
+329|Canlı veri yok
+330|Henüz canlı veri yok
+331|Konum eklenmedi – istasyondayken «Konumumu kullan»a dokunun.
+332|Son marşlarda anlamlı değişiklik yok.
+333|Fiş eklenmedi.
+334|Henüz plan yok
+335|Bakım öğesi yok.
+336|Henüz bakım kaydı yok.
+337|Bu sinyal için spesifikasyon yok.
+338|Bu dönemde henüz sürüş yok.
+339|Canlı veri veya arıza kodlarından uyarı yok.
+340|Henüz yok – tehlikeleri Yol asistanı, Sürüş görüşü veya sesle bildirin.
+341|Henüz yok – bir yolun sınırını düzeltmek için Yol asistanında sınır tabelasına dokunun.
+342|Henüz yok. ADAS'ta «? öğretmek için dokun» kutusuna dokunarak o tabelayı görünüşüyle öğretin.
+343|Yok. Adaptörü iPhone Ayarları → Bluetooth'tan (veya yukarıdaki düğmeyle) eşleyin, ardından Yenile'ye dokunun.
+344|Normal aralık:
+345|Listede yok
+346|Henüz taranmadı
+347|Bu araçta daha önce görülmedi.
+348|Not
+349|Bu sürüşte aralık dışında bir şey yok.
+350|Bildirimler ve ses
+351|Numara
+352|OBD verileri
+353|OBD protokolü
+354|Tamam
+355|Kilometre sayacı
+356|Kilometre (km)
+357|Çıkıştaki kilometre (km)
+358|Normalinizin dışında
+359|Çevrimdışı · adaptöre bağlanmak için dokunun
+360|Canlı ECU verilerinde cihaz içi kurallar. Rehberdir – parça değiştirmeden önce testle doğrulayın.
+361|Yalnızca güvenli ve yasal olan kapalı yolda veya pistte. Ölçüm OBD hızını kullanır (saniyede yaklaşık 5–10 okuma), bu yüzden ±0,2 sn.
+362|Tam YZ analizi için Teşhis'i açın.
+363|Spesifikasyon dışı ↑
+364|Spesifikasyon dışı ↓
+365|Spesifikasyon dışı kaydı
+366|Sınırın üstünde
+367|Aşırı şarj
+368|Genel bakış · bu ay
+369|Katalizör sonrası oksijen sensörü. Sağlıklı katalizör değeri sabit tutar.
+370|Klasik Bluetooth adaptör eşle
+371|Park
+372|Parola
+373|Performans
+374|İleride yaya
+375|Akaryakıt istasyonu
+376|Fotoğraf
+377|Fotoğraf (isteğe bağlı)
+378|Fotoğraf arşivi
+379|Bluetooth LE veya WiFi ELM327 adaptör takın
+380|Adaptörü takın, kontağı açın, sonra tarayın.
+381|Port
+382|Olası regülatör arızası – aküye zarar verebilir.
+383|Litre fiyatı
+384|Protokol ve hız
+385|Canlı değerleri, sürüşleri, yakıt alımlarını, bakımı ve konumu MQTT broker'ınıza yayınlar ve panelden değiştirilen ayarları uygular. Ücretsiz genel broker'lar herkesle paylaşılır, konu önekini gizli tutun.
+386|Hızlı eylemler
+387|Menzil
+388|Aralıklar sağlıklı bir araç için tipik değerlerdir, bir modelin fabrika verileri değildir. Rehber olarak kullanın.
+389|Canlı veri, bakım geçmişiniz ve diğer kodları kullanarak her arıza kodunun olası nedenlerini sıralar. Telefonda çalışır.
+390|Nominal CCA
+391|Ham çıktı
+392|DTC oku
+393|Değerler
+394|Motor ısınınca değerler iyileşir.
+395|Gerçek (pompa)
+396|Fiş
+397|Son adaptöre yeniden bağlan
+398|Kaydet ve paylaş
+399|Adaptör bağlı değilken GPS ile sürüş kaydet (8 km/s ve üzeri)
+400|Sürüş kaydediliyor ·
+401|İleride kırmızı ışık
+402|Yenile
+403|Yakında yakıt alın.
+404|İlgili canlı veriler
+405|Kaldır
+406|Tüm hız sınırı düzeltmelerimi kaldır
+407|Düzeltmemi kaldır
+408|Bu fiş kaldırılsın mı?
+409|Bu araç ve tüm verileri kaldırılsın mı?
+410|Aracı kaldır
+411|Burada tehlike bildir
+412|Tehlike bildir
+413|Direnç
+414|Dinlenme voltajı düşük
+415|Dinlenme voltajı 12,0 V'un altında – aküyü şarj edin veya değiştirin.
+416|Yedekten geri yükle (iPhone veya Android .carobd)
+417|Sonuçlar
+418|Devirli
+419|Dalgalanma ±
+420|Yol YZ
+421|Yol asistanı
+422|Yol hız sınırı ve gerçek
+423|Yol çalışması
+424|Tek test çalıştır
+425|Kaydet
+426|Kaydet ve bağlantıyı test et
+427|PDF kaydet
+428|Tehlikeyi kaydet
+429|Aylık PDF raporunu kaydet
+430|Her sürüşte bu yolun tamamı için kaydedildi.
+431|Söyle
+432|Görünce sesli söyle
+433|Bağlanınca arıza kodlarını otomatik tara
+434|Puan
+435|Ara
+436|Seç ▾
+437|Verileri web paneline gönder
+438|Bakım
+439|Ayarlar
+440|YZ raporunu paylaş (PDF)
+441|Ham çıktıyı paylaş
+442|Raporu paylaş
+443|Keskin viraj uyarıları
+444|Kısa dönem yakıt düzeltmesi: karışımı ideal oranda tutmak için ECU'nun hızlıca eklediği veya çıkardığı düzeltme.
+445|Uyarı bildirimlerini göster (aşırı ısınma, şarj, düşük yakıt, motor arıza…)
+446|Görünüşle öğretilen tabelalar
+447|Akıllı göstergeler
+448|Çözüm:
+449|Hız
+450|Hız aralıkları
+451|Hız sınırı
+452|Hız profili
+453|Hız profili sınırları (km/s)
+454|Harcama dağılımı
+455|Sesli uyarılar
+456|Sağlık durumu
+457|Durum
+458|Devir boyunca sabit
+459|Adım 1/3 · Üretici
+460|Adım 3/3 · Spesifikasyon
+461|Hâlâ açık döngü
+462|Güvenle durun ve soğumasını bekleyin. Soğutma suyunu ve radyatör fanını kontrol edin.
+463|Önerilen ×
+464|Öneriler motor çalışınca görünür.
+465|Motor bilgisayarının gördüğü besleme voltajı.
+466|Silmek için sürüşü sola kaydırın
+467|Silmek için yakıt alımını sola kaydırın
+468|Silmek için kaydı sola kaydırın
+469|Sistem
+470|BU SÜRÜŞ
+471|İlkini eklemek için + simgesine dokunun
+472|Grafik için karta dokunun · aralık, geçmiş ve açıklama için ⓘ veya uzun basın
+473|Bir öğeye dokunun: yapıldı / aralığı düzenle / sil.
+474|YZ kök neden analizi ve onarım adımları için dokunun.
+475|Öğretilen tabelalar
+476|Tabela öğret
+477|Motora giren havanın sıcaklığı.
+478|Terminal
+479|Test uyarısı
+480|Test bildirimi
+481|Test sonuçları
+482|Metin
+483|Alternatör çalışırken 13,2 V'u tutamıyor. Alternatörü, kayışı ve aküyü test edin.
+484|Yedek aracınızı, sürüşlerinizi, yakıt alımlarınızı ve bakım kayıtlarınızı içerir (GPS izleri hariç). Android geçmişini taşımak için: Android uygulamasında Ayarlar → Yedek, .carobd dosyasını iPhone'a gönderin (AirDrop, Dosyalar, WhatsApp, Drive), ardından yukarıdaki Geri Yükle'ye dokunup seçin.
+485|Kamera bu tabelanın görünüşünü hatırlar ve her gördüğünde adını söyler.
+486|Yedekteki veritabanı açılamadı.
+487|Yedekteki veritabanında araç tablosu yok.
+488|Dosya okunabilir bir zip değil. Android uygulamasında yedeği yeniden alın (Ayarlar → Yedek) ve .carobd dosyasını değiştirmeden gönderin.
+489|Bu sürüş
+490|Gaz kelebeği açıklığı.
+491|Başlık (örn. şirket veya kurum)
+492|TomTom API anahtarı (isteğe bağlı)
+493|Konu
+494|Konu öneki
+495|Toplam mesafe (km)
+496|Toplam harcama
+497|İleride trafik sıkışıklığı
+498|Eğilim (3 dolum ortalaması)
+499|Sürüş ayrıntıları
+500|Sürüş kaydı
+501|Kısmi km sayacı
+502|Sürüşler otomatik kaydedilir
+503|Kamyon
+504|Tür
+505|Birimler
+506|Dengesiz voltaj
+507|Güncelle
+508|Aciliyet
+509|TLS kullan
+510|Kullanıcı adı
+511|Şasi no (VIN)
+512|Araç
+513|Araç hızı kaynağı
+514|ECU'dan araç hızı.
+515|Araç türü
+516|Sürüm 1.1 · Dilip Kumar TD
+517|Sesli uyarılar (metin okuma)
+518|Sesli rapor
+519|Şu anki voltaj
+520|Voltaj devirle yükseliyor
+521|BU NE?
+522|Veri bekleniyor…
+523|Canlı veri bekleniyor
+524|Kesin verileri görmek ister misiniz?
+525|Isınıyor
+526|Uyarılar
+527|Yalnızca uyarı – tek telefon kamerasından tahminler. Gözünüzü yoldan ayırmayın.
+528|Zayıf marş
+529|Web paneli (MQTT)
+530|Ne anlama gelir
+531|Neler kontrol edilmeli
+532|Kontrol edin:
+533|Ne yapmalı
+534|Neden:
+536|WiFi adaptör adresi
+537|Tabeladaki kelime (örn. OKUL)
+538|Servis / parça / not
+539|ARACINIZ
+540|Evet
+541|Toplam mesafeyi düzenleme işleviyle yazabilirsiniz.
+542|birimi değiştir:
+543|örn. ATRV veya 010C
+544|örn. debriyaj yağı, HGS yükleme
+545|iPhone, Bluetooth LE ve WiFi ELM327 adaptörleri destekler. Klasik Bluetooth adaptörler (ucuz mavi olanlar) Apple izin vermediği için iOS'ta kullanılamaz.
+546|iPhone'lar yalnızca Bluetooth LE adaptörleri kullanabilir (örn. vLinker BLE, Veepeak OBDCheck BLE, Carista, OBDLink CX). Klasik Bluetooth klonları iOS'ta görünmez – Klasik BT sekmesini yalnızca MFi adaptörler için kullanın.
+547|km / gün
+548|⚡ Herhangi 2 → 3.'yü hesaplar
+549|📄 Fiş eklendi
+550|🛡 YZ
+551|Uyarı merkezi
+552|Alternatör
+553|Otomatik
+554|Ort. hız
+555|Yedek ve bulut
+556|Akü voltajı ölçümü
+557|En iyi
+558|Hesapla
+559|Hesap makinesi
+560|Bağlı
+561|Bağlanıyor…
+562|Bağlantı
+563|Tüketim
+564|Soğutma suyu
+565|Para birimi
+566|Özel PID'ler
+567|Koyu
+568|Veri
+569|Veri ve gizlilik
+570|Teşhis
+571|Teşhisler
+572|Bağlantı kesildi
+573|Ekran ve birimler
+574|Gidilen mesafe
+575|Sürüş puanı
+576|Sürüş görüşü
+577|Sürüş
+578|Sürüş tekrarı
+579|Tüketim birimi
+580|Emisyon testi
+581|Bu sürüşteki olaylar
+582|SSS
+583|Yakıt alımı
+584|Tüketim düzeltmesi
+585|Yakıt günlüğü
+586|Gereken yakıt
+587|Yakıt miktarı
+588|İşlev
+589|Göstergeler
+590|Genel
+592|Yardım ve SSS
+594|Rölanti süresi
+595|Yakıt CSV içe aktar
+596|Dil
+597|Açık
+598|Bakım
+599|Aracım
+600|Nav
+601|Yol tarifi
+602|İleri
+603|Hız aşımı
+604|PDF sürüş raporu
+605|İzinler
+606|Basınç
+607|Gizlilik ve yasal
+608|Ani hızlanma
+609|Ani yavaşlama (sert fren)
+610|Gerekli yakıt
+611|Sıfırla
+612|Sonuç
+613|Ayarları kaydet
+614|Bakım geçmişi
+615|Ayarlar kaydedildi
+616|Paylaş
+617|Hız düzeltmesi
+618|Başlat
+619|Durdur
+620|Ani fren
+621|Sıcaklık
+622|Tema
+623|Saat
+624|Saat biçimi
+625|Araçlar
+626|Azami hız
+627|Tork
+628|Toplam maliyet
+629|Toplam yakıt
+630|Sürüş maliyeti
+631|Sürüşler
+632|Sorun giderme
+633|Sesli komut
