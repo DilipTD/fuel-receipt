@@ -1,3 +1,9 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: Extras.swift
+// WHAT: Drive log (where each speed limit came from), taught road signs, traffic feed card.
+// DEBUG: DriveLog explains wrong speed limits; SignLib stores signs you taught the app.
+// ═══════════════════════════════════════════════════════════
+
 import SwiftUI
 import CoreLocation
 

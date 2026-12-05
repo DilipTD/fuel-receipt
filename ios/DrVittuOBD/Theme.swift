@@ -1,3 +1,11 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: Theme.swift
+// WHAT: Look and feel: colours, cards, pills, gauges, Units (km/mi, °C/°F, economy), floating
+//        buttons, collapsing title.
+// DEBUG: Change colours in Theme. Units.econText/econVal convert economy; always use them
+//        instead of hard-coded km/L.
+// ═══════════════════════════════════════════════════════════
+
 import SwiftUI
 import UIKit
 

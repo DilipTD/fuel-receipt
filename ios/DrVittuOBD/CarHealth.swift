@@ -1,3 +1,11 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: CarHealth.swift
+// WHAT: Car health overview: service, battery, codes and fuel combined into one score with a
+//        drawing.
+// DEBUG: HealthItem is one row; CarHealth builds the list from Store and OBDManager. Wrong
+//        score: look in CarHealth.items.
+// ═══════════════════════════════════════════════════════════
+
 import SwiftUI
 
 struct HealthItem: Identifiable {

@@ -1,3 +1,12 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: FuelView.swift
+// WHAT: Fuel page: fill-up cards, full-to-full economy, monthly stats, trips after each fill-
+//        up, add/edit fill-up and map.
+// DEBUG: FuelStats.infos is the brain (economy, missed fills, trips after fill-up). Wrong
+//        economy: print FuelStats.infos. Gas (CNG/LPG) fills are flagged log.gas and kept out
+//        of petrol economy.
+// ═══════════════════════════════════════════════════════════
+
 import SwiftUI
 import PhotosUI
 import Charts

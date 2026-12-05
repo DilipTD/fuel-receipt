@@ -1,3 +1,9 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: RoadView.swift
+// WHAT: Road page: round limit sign, current road info, manual limit picker.
+// DEBUG: LimitSign draws the sign; data from RoadAssist.
+// ═══════════════════════════════════════════════════════════
+
 import SwiftUI
 import UniformTypeIdentifiers
 

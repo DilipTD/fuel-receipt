@@ -1,3 +1,10 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: TripsView.swift
+// WHAT: Drives page: trip list with filters, manual trip, trip detail and edit, speed bands.
+// DEBUG: Manual trip fuel is estimated from Store.avgEconomy; cost shows 0 until a fill-up
+//        exists.
+// ═══════════════════════════════════════════════════════════
+
 import SwiftUI
 import MapKit
 import Charts

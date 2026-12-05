@@ -1,3 +1,10 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: SmartAi.swift
+// WHAT: Offline expert engine: ranks probable causes of fault codes from knowledge base, live
+//        data and service history.
+// DEBUG: Add a cause by editing the knowledge base table in this file.
+// ═══════════════════════════════════════════════════════════
+
 import Foundation
 
 /// On-device expert engine: ranks probable root causes for fault codes using a knowledge base,

@@ -1,3 +1,10 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: Docs.swift
+// WHAT: Vehicle documents (registration, insurance, emission certificate) with photo and
+//        expiry reminders.
+// DEBUG: VDoc is stored through Store; DocsView lists, DocEditView edits.
+// ═══════════════════════════════════════════════════════════
+
 import SwiftUI
 import PhotosUI
 

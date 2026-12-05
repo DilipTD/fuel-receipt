@@ -1,3 +1,11 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: DriveVision.swift
+// WHAT: Camera based road-sign reading (Vision text + sign classifier) for the speed-limit
+//        display.
+// DEBUG: VisionEngine runs per camera frame; DriveVisionView is the screen. No sign detected?
+//        check VisionEngine.allowed and camera permission.
+// ═══════════════════════════════════════════════════════════
+
 import SwiftUI
 import AVFoundation
 import Vision

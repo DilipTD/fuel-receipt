@@ -1,3 +1,9 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: VoiceCmd.swift
+// WHAT: Hands-free voice commands ("Hi Vittu") with speech recognition.
+// DEBUG: Needs microphone and speech permission; the wake word match is in VoiceCmd.
+// ═══════════════════════════════════════════════════════════
+
 import Foundation
 import UIKit
 import Speech

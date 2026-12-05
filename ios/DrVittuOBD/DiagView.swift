@@ -1,3 +1,11 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: DiagView.swift
+// WHAT: Diagnosis screen (read/clear codes, freeze frame, readiness monitors), PDF share
+//        helpers and the Health view.
+// DEBUG: ShareSheet and PDFItem are used by many screens to share a file. Read/clear codes call
+//        OBDManager.
+// ═══════════════════════════════════════════════════════════
+
 import SwiftUI
 
 struct ShareSheet: UIViewControllerRepresentable {

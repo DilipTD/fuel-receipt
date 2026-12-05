@@ -1,3 +1,10 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: HomeView.swift
+// WHAT: Home screen (stat tiles, car hero, quick links) and the Connect screen.
+// DEBUG: ConnectView starts the adapter connection through OBDManager. HomeAi writes the short
+//        advice lines.
+// ═══════════════════════════════════════════════════════════
+
 import SwiftUI
 import MapKit
 import CoreLocation

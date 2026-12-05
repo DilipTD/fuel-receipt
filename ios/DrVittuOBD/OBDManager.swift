@@ -1,3 +1,12 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: OBDManager.swift
+// WHAT: Heart of the app: connects the adapter, detects supported PIDs, polls values, tracks
+//        trips, battery and ignition.
+// DEBUG: pollLoop is the polling loop (fast: rpm and speed; slow: everything else). values[pid]
+//        holds decoded readings, supported is the PID list. No data: check state and supported
+//        first.
+// ═══════════════════════════════════════════════════════════
+
 import Foundation
 import SwiftUI
 import Combine

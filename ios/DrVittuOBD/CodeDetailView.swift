@@ -1,3 +1,10 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: CodeDetailView.swift
+// WHAT: Detail page of one fault code: meaning, system, urgency, causes, related live data,
+//        history.
+// DEBUG: Text comes from DtcDb (PidDB.swift) and SmartAi.swift.
+// ═══════════════════════════════════════════════════════════
+
 import SwiftUI
 
 /// Per-code analysis: meaning, system, urgency, likely causes, related live data and history.

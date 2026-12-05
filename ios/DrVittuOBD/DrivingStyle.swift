@@ -1,3 +1,11 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: DrivingStyle.swift
+// WHAT: Driving style score, radar and donut charts, per-trip behaviour (harsh braking,
+//        acceleration, speeding).
+// DEBUG: DrivingStyleView aggregates trips; TripBehaviourCard shows one trip. Thresholds are in
+//        this file.
+// ═══════════════════════════════════════════════════════════
+
 import SwiftUI
 import Charts
 import UIKit

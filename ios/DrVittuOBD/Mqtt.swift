@@ -1,3 +1,10 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: Mqtt.swift
+// WHAT: MQTT bridge to Home Assistant: sends live values and discovery messages.
+// DEBUG: MqttBridge publishes; MqttSettingsSection is the settings UI. Not connecting? check
+//        host/port and MqttConn state.
+// ═══════════════════════════════════════════════════════════
+
 import Foundation
 import Network
 import SwiftUI

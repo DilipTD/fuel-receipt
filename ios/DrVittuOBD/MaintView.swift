@@ -1,3 +1,9 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: MaintView.swift
+// WHAT: Service reminders: items due by km or days, history of service done.
+// DEBUG: Due logic is Maint.dueList in Models.swift.
+// ═══════════════════════════════════════════════════════════
+
 import SwiftUI
 
 struct MaintView: View {

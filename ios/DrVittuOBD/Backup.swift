@@ -1,3 +1,10 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: Backup.swift
+// WHAT: Advanced backup and restore of all app data to a .carobd file, and the Backup screen.
+// DEBUG: BackupCenter makes and reads the file; BackupView is the UI. Restore problems: check
+//        the decode step in BackupCenter.
+// ═══════════════════════════════════════════════════════════
+
 import SwiftUI
 import CryptoKit
 import CommonCrypto

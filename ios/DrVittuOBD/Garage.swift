@@ -1,3 +1,11 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: Garage.swift
+// WHAT: Garage: several vehicles, each with its own drives, fill-ups and service data; vehicle
+//        catalogue.
+// DEBUG: Garage switches the active car; Store reloads its data. Add vehicle UI is
+//        AddVehicleView.
+// ═══════════════════════════════════════════════════════════
+
 import SwiftUI
 import PhotosUI
 

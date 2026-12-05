@@ -1,3 +1,12 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: BatteryAi.swift
+// WHAT: Battery AI (CCA estimate, health, state of charge, advice) and the Charging system /
+//        alternator test.
+// DEBUG: Data comes from OBDManager.battHist, altSamples and restV (see OBDManager.pollLoop).
+//        Wrong numbers: print those arrays. BatteryAi.recordCrank stores each engine-start
+//        voltage dip.
+// ═══════════════════════════════════════════════════════════
+
 import SwiftUI
 
 /// On-device battery analysis: estimated CCA, health, state of charge, charging system and advice.

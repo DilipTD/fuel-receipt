@@ -1,3 +1,10 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: TripExtras.swift
+// WHAT: Trip extras: driving events (harsh brake etc.), route map with speed colours, pins,
+//        replay.
+// DEBUG: TripEvents detects events from the track; RouteMap draws the polyline.
+// ═══════════════════════════════════════════════════════════
+
 import SwiftUI
 import MapKit
 import CoreLocation

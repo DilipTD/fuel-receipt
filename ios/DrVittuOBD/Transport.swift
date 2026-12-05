@@ -1,3 +1,10 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: Transport.swift
+// WHAT: Adapter links: Wi-Fi (TCP) and Bluetooth LE.
+// DEBUG: Both feed text into ELMLink. BLE not found: check Bluetooth permission and the service
+//        UUIDs here.
+// ═══════════════════════════════════════════════════════════
+
 import Foundation
 import CoreBluetooth
 import Network

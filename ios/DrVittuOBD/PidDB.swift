@@ -1,3 +1,11 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: PidDB.swift
+// WHAT: Database: PID decode formulas (Pids.all), fault code texts (DtcDb), fuel-rate math
+//        (FuelMath), health findings.
+// DEBUG: Wrong reading? fix the closure in Pids.all. New PID: add one P(id, name, unit, icon,
+//        decimals) { decode } line; it is then polled and shown automatically.
+// ═══════════════════════════════════════════════════════════
+
 import Foundation
 
 struct PidInfo {

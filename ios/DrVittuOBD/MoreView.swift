@@ -1,3 +1,9 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: MoreView.swift
+// WHAT: More tab: tools list, Settings hub (display & units, backup, MQTT), About.
+// DEBUG: Add a new page link here.
+// ═══════════════════════════════════════════════════════════
+
 import SwiftUI
 import UniformTypeIdentifiers
 

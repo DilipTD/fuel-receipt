@@ -1,3 +1,10 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: CarHero.swift
+// WHAT: Illustrated car on Home showing link state (offline, connecting, connected, ignition
+//        off).
+// DEBUG: State is passed in from HomeView; only drawing code lives here.
+// ═══════════════════════════════════════════════════════════
+
 import SwiftUI
 
 /// Illustrated car with a live link status, ported from the Android CarHeroView.

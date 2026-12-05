@@ -1,3 +1,10 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: Recorder.swift
+// WHAT: Records trips (GPS track, speed, events) while driving and saves them.
+// DEBUG: Starts/ends from speed rules (autoStartKmh / autoEndMin). Trip not saved? check the
+//        end conditions here.
+// ═══════════════════════════════════════════════════════════
+
 import Foundation
 import CoreLocation
 import UIKit

@@ -1,3 +1,11 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: LiveSpec.swift
+// WHAT: Live data analysis: typical ranges per reading, idle/driving/warm context, learned
+//        baselines, out-of-spec log, suggestions.
+// DEBUG: SpecEngine.specFor gives the range for a PID (diesel-aware); status() turns a value
+//        into OK/watch/out. Pseudo PIDs: BATT = -1, SOOT = -2 (diesel soot estimate).
+// ═══════════════════════════════════════════════════════════
+
 import Foundation
 
 /// Live data analysis (port of the Android LiveSpec): typical range per reading, context-aware status (idle / driving /

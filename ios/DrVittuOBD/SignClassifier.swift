@@ -1,3 +1,9 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: SignClassifier.swift
+// WHAT: Classifies detected road signs (speed limit values, other signs).
+// DEBUG: Used by DriveVision. SignSeen counts repeats so one wrong read is ignored.
+// ═══════════════════════════════════════════════════════════
+
 import Foundation
 import Vision
 import CoreImage

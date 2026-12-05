@@ -1,3 +1,12 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: LiveView.swift
+// WHAT: Live data page: summary card, category chips, reading cards, collapsible
+//        graph/analysis/log/record.
+// DEBUG: allEntries() lists cards (real PIDs plus calc: entries such as fuel, economy, soot,
+//        regeneration, total trim); category() decides the tab; updateSoot() is the diesel soot
+//        estimate.
+// ═══════════════════════════════════════════════════════════
+
 import SwiftUI
 import Charts
 import UIKit

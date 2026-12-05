@@ -1,3 +1,11 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: ClassicBT.swift
+// WHAT: Classic Bluetooth adapters through Apple's External Accessory framework (MFi adapters
+//        only).
+// DEBUG: iPhone cannot open ordinary classic-BT ELM327 clones; use BLE or Wi-Fi adapters. Needs
+//        the accessory protocol strings in Info.plist.
+// ═══════════════════════════════════════════════════════════
+
 import Foundation
 import ExternalAccessory
 

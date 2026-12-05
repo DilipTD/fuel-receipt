@@ -1,3 +1,12 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: Models.swift
+// WHAT: Core data: Vehicle, service items, Trip, DTC history and the Store that saves
+//        everything.
+// DEBUG: Store.shared is the single source of truth; it saves on every change. FuelType
+//        catalogue and Vehicle.isDual / co2PerUnit live here. Data missing after update? check
+//        the Codable keys.
+// ═══════════════════════════════════════════════════════════
+
 import Foundation
 import SwiftUI
 

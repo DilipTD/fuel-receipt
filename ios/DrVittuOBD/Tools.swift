@@ -1,3 +1,10 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: Tools.swift
+// WHAT: Tools pages: AI diagnosis, OBD data, terminal, performance (0-100), G meter, smart
+//        gauges, map review.
+// DEBUG: Each tool is a struct ending in View. PerfMeter and GMeter hold the measuring logic.
+// ═══════════════════════════════════════════════════════════
+
 import SwiftUI
 import CoreMotion
 import MapKit

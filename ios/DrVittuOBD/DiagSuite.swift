@@ -1,3 +1,10 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: DiagSuite.swift
+// WHAT: Test suite for guided diagnostics (Fnd = finding, TestDef = one test, TestResult =
+//        outcome).
+// DEBUG: Add or change a test in DiagSuite; results are shown by DiagView.
+// ═══════════════════════════════════════════════════════════
+
 import Foundation
 import SwiftUI
 import UIKit

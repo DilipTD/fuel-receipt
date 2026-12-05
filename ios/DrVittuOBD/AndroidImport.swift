@@ -1,3 +1,10 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: AndroidImport.swift
+// WHAT: Imports a backup file made by the Android app (.carobd or its JSON).
+// DEBUG: Import fails? Breakpoint in AndroidImport and check the JSON keys against the Android
+//        export.
+// ═══════════════════════════════════════════════════════════
+
 import Foundation
 import SQLite3
 import Compression

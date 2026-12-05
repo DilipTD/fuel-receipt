@@ -1,3 +1,9 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: Location.swift
+// WHAT: GPS service used for trips, speed limits and fill-up location.
+// DEBUG: Check location permission if speed/route is empty.
+// ═══════════════════════════════════════════════════════════
+
 import Foundation
 import CoreLocation
 import UIKit

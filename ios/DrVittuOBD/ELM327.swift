@@ -1,3 +1,11 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: ELM327.swift
+// WHAT: Low level ELM327 commands: sends AT/OBD text and waits for the '>' prompt, returns
+//        bytes of a PID.
+// DEBUG: Connection fine but no data? print the raw text in ELMLink.send. canProtocol tells
+//        whether CAN is used.
+// ═══════════════════════════════════════════════════════════
+
 import Foundation
 
 /// Sends AT / OBD commands to an ELM327 and waits for the '>' prompt.

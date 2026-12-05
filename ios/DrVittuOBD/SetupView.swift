@@ -1,3 +1,9 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: SetupView.swift
+// WHAT: First-launch welcome and vehicle setup.
+// DEBUG: Shown until a vehicle is saved.
+// ═══════════════════════════════════════════════════════════
+
 import SwiftUI
 
 /// First-launch welcome and vehicle setup.

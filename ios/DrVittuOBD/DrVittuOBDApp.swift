@@ -1,3 +1,10 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: DrVittuOBDApp.swift
+// WHAT: App entry point: tab bar, first-launch setup, glass navigation/tab bar appearance.
+// DEBUG: Start here when the app does not launch or a tab is missing: RootView holds the tabs;
+//        glassBars() sets bar transparency.
+// ═══════════════════════════════════════════════════════════
+
 import SwiftUI
 import UIKit
 

@@ -1,3 +1,12 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: Alerts.swift
+// WHAT: Alert log, notifications and rules (overheat, low battery, speed…), plus the Emission
+//        test screen.
+// DEBUG: AlertCenter.check(obd) runs every poll round; AlertRec is one log entry (level 0 info,
+//        1 warning, 2 critical). Alert not firing? Breakpoint in AlertCenter.check. Emission
+//        page: EmissionAi / EmissionView.
+// ═══════════════════════════════════════════════════════════
+
 import SwiftUI
 @preconcurrency import UserNotifications
 

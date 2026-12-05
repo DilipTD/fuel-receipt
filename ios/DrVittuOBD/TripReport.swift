@@ -1,3 +1,9 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: TripReport.swift
+// WHAT: One-page PDF drive report.
+// DEBUG: Called from TripDetailView share button.
+// ═══════════════════════════════════════════════════════════
+
 import UIKit
 
 /// One-page PDF drive report: summary, route coloured by speed, speed graph and events.

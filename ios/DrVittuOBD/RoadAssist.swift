@@ -1,3 +1,10 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: RoadAssist.swift
+// WHAT: Road assistant: speed limit lookup from map data, hazards ahead, tile cache.
+// DEBUG: RoadNet downloads map tiles; RoadGeo does geometry; RoadAssist combines them. Wrong
+//        limit: see DriveLog in Extras.swift.
+// ═══════════════════════════════════════════════════════════
+
 import Foundation
 import CoreLocation
 import AVFoundation

@@ -1,3 +1,10 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: FuelImport.swift
+// WHAT: Fuel log import/export: Fuelio CSV, any CSV with named columns, and Excel (.xlsx) both
+//        ways.
+// DEBUG: Xlsx is a small reader/writer built in. Import shows wrong dates? see isDateFmt.
+// ═══════════════════════════════════════════════════════════
+
 import Foundation
 
 /// Fuel log import and export, the same as the Android app: Fuelio CSV or any CSV with named columns, and Excel (.xlsx) both ways.
