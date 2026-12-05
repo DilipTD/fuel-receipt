@@ -9,6 +9,7 @@ struct MaintView: View {
     @State private var doneItem: MaintItem?
     @State private var editItem: MaintItem?
     @State private var menuItem: MaintItem?
+    @State private var delRecord: MaintRecord?
 
     private func money(_ v: Double) -> String { store.vehicle.currency + String(format: "%.0f", v) }
     private func num(_ s: String) -> Double? { Double(s.replacingOccurrences(of: ",", with: ".")) }
@@ -81,9 +82,11 @@ struct MaintView: View {
 
                 let recs = store.records.sorted { $0.date > $1.date }
                 SectionTitle(text: historyTitle(recs), icon: "clock.arrow.circlepath")
+                if !recs.isEmpty { Text("Swipe a record to the left to delete it").font(.system(size: 11.5)).foregroundColor(Theme.dim).frame(maxWidth: .infinity, alignment: .leading) }
                 if recs.isEmpty { Text("No service records yet.").font(.system(size: 13)).foregroundColor(Theme.dim).frame(maxWidth: .infinity, alignment: .leading) }
                 ForEach(recs) { r in
                     let (ic, col) = Maint.icon(r.name)
+                    SwipeDelete(onDelete: { delRecord = r }) {
                     HStack(spacing: 12) {
                         IconBadge(icon: ic, color: col, size: 40)
                         VStack(alignment: .leading, spacing: 2) {
@@ -93,7 +96,8 @@ struct MaintView: View {
                         Spacer()
                     }
                     .padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .contextMenu { Button(role: .destructive) { store.records.removeAll { $0.id == r.id } } label: { Label("Delete record", systemImage: "trash") } }
+                    .contextMenu { Button(role: .destructive) { delRecord = r } label: { Label("Delete record", systemImage: "trash") } }
+                    }
                 }
                 if !recs.isEmpty {
                     ShareLink(item: csv(recs)) {
@@ -111,6 +115,9 @@ struct MaintView: View {
             Button("Edit interval") { editItem = menuItem }
             Button("Delete item", role: .destructive) { if let m = menuItem { store.maint.removeAll { $0.id == m.id } } }
         }
+        .confirmationDialog("Delete this service record?", isPresented: Binding(get: { delRecord != nil }, set: { if !$0 { delRecord = nil } }), titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { if let r = delRecord { store.records.removeAll { $0.id == r.id } }; delRecord = nil }
+        } message: { Text(delRecord?.name ?? "") }
         .sheet(item: $doneItem) { it in NavigationStack { DoneSheet(item: it) } }
         .sheet(item: $editItem) { it in NavigationStack { EditSheet(item: it) } }
     }
