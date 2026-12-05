@@ -126,7 +126,7 @@ struct HomeView: View {
                 SectionTitle(text: "Overview · this month", icon: "chart.bar.fill")
                 HStack(spacing: 10) {
                     StatTile(icon: "point.topleft.down.curvedto.point.bottomright.up", label: "Distance", value: Units.distText(km, 0), color: Theme.acc)
-                    StatTile(icon: "car.fill", label: "Drives", value: String(trips.count), color: Theme.cyan)
+                    StatTile(icon: vehicleIcon, label: "Drives", value: String(trips.count), color: Theme.cyan)
                     StatTile(icon: "leaf.fill", label: "Economy", value: litres > 0.1 ? Units.econText(km / litres, 1) : "--", color: Theme.good)
                 }
                 HStack(spacing: 10) {

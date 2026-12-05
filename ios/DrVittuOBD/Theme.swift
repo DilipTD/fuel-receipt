@@ -319,3 +319,6 @@ struct GlassIcon: View {
 func Lf(_ key: String, _ args: String...) -> String {
     String(format: NSLocalizedString(key, comment: ""), arguments: args)
 }
+
+/// Vehicle icon used across the app (SUV silhouette; iOS 16 falls back to the car-side symbol).
+var vehicleIcon: String { if #available(iOS 17.0, *) { return "suv.side.fill" } else { return "car.side.fill" } }

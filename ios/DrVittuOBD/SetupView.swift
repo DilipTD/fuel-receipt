@@ -60,7 +60,7 @@ struct SetupView: View {
 
     private var welcome: some View {
         VStack(spacing: 14) {
-            hero("car.fill", "Dr. Vittu OBDII Pro", "Live engine data, trip logging, fault codes, service reminders and fuel tracking for your car.")
+            hero(vehicleIcon, "Dr. Vittu OBDII Pro", "Live engine data, trip logging, fault codes, service reminders and fuel tracking for your car.")
             CardBox {
                 Label("Plug in a Bluetooth LE or WiFi ELM327 adapter", systemImage: "cable.connector").foregroundColor(.white)
                 Label("Allow location so drives are recorded", systemImage: "location.fill").foregroundColor(.white)

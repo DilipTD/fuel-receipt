@@ -165,7 +165,7 @@ struct TripsView: View {
                         } label: { Text(TripFilter.names[min(filter, TripFilter.names.count - 1)] + " ▾").font(.system(size: 22, weight: .bold)).foregroundColor(.white) }
                         Text(TripFilter.describe(filter, r, list.count)).font(.system(size: 12)).foregroundColor(Theme.dim)
                         HStack {
-                            big("car.fill", "Total distance", String(format: "%.0f %@", Units.dist(km), Units.distLabel))
+                            big(vehicleIcon, "Total distance", String(format: "%.0f %@", Units.dist(km), Units.distLabel))
                             big("clock.fill", "Driving time", hoursText(list))
                         }.padding(.top, 6)
                         HStack(spacing: 10) {
@@ -383,7 +383,7 @@ struct TripDetailView: View {
                     place("mappin.circle.fill", Theme.bad, "Arr.", t.end.text("HH:mm"), arr)
                     Divider().background(Color.white.opacity(0.12)).padding(.vertical, 4)
                     dot("clock", "Time", "\(Int(t.durationS / 60))m")
-                    dot("car.fill", "Dist.", Units.distText(t.distanceKm, 2))
+                    dot(vehicleIcon, "Dist.", Units.distText(t.distanceKm, 2))
                     dot("checkmark.circle.fill", "Odometer on Dep.", t.odoStart > 0 ? Units.distText(t.odoStart, 0) : "- km", Theme.good)
                     dot("checkmark.circle.fill", "Odometer on Arr.", t.odoStart > 0 ? Units.distText(t.odoStart + t.distanceKm, 0) : "- km", Theme.good)
                     Text("You can write the total distance with edit function.").font(.system(size: 12)).foregroundColor(Theme.dim).padding(.top, 4)

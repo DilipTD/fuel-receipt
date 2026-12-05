@@ -552,7 +552,7 @@ struct FuelView: View {
     }
 
     @ViewBuilder private func statDistance(_ r: FuelResult) -> some View {
-        hero("car.fill", "gauge.medium").padding(.top, 4)
+        hero(vehicleIcon, "gauge.medium").padding(.top, 4)
         CardBox { head("Distance driven (first to last fill-up)", dist0(r.distTotal)) }
         CardBox {
             head("Last odo counter value", dist0(r.lastOdo))
@@ -560,7 +560,7 @@ struct FuelView: View {
         }
         CardBox {
             HStack { small("Avg mileage per day"); small("Avg mileage per month") }
-            HStack { cell("car.fill", dist1(r.kmPerDay), ""); cell("car.fill", dist1(r.kmPerMonth), "") }.padding(.top, 8)
+            HStack { cell(vehicleIcon, dist1(r.kmPerDay), ""); cell(vehicleIcon, dist1(r.kmPerMonth), "") }.padding(.top, 8)
         }
     }
 

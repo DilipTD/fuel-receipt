@@ -59,7 +59,7 @@ class Ui(val a: Activity) {
         @JvmField var ORANGE = Color.parseColor("#FF8A3D")
         @JvmField var PINK = Color.parseColor("#FF5C93")
         val WHITE = Color.WHITE
-        @JvmField var RAD = 12
+        @JvmField var RAD = 16
         const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
         const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
 
@@ -157,15 +157,14 @@ class Ui(val a: Activity) {
 
     fun mono(t: String = "", size: Float = 13f) = tv(t, size).apply {
         typeface = Typeface.MONOSPACE
-        background = rounded(CARD, 20)
-        setPadding(dp(14), dp(12), dp(14), dp(12))
+        background = rounded(CARD, 18)
+        setPadding(dp(16), dp(14), dp(16), dp(14))
         setTextIsSelectable(true)
     }
 
     fun rounded(c: Int, r: Int = RAD) = GradientDrawable().apply {
         setColor(c)
         cornerRadius = dp(r).toFloat()
-        if (c == CARD) setStroke(dp(1), STROKE)
     }
 
     fun outlined(fill: Int, stroke: Int, r: Int = RAD, w: Int = 2) = GradientDrawable().apply {
@@ -222,16 +221,13 @@ class Ui(val a: Activity) {
         text = Lang.t(clean(t).ifEmpty { t })
         isAllCaps = false
         setTextColor(WHITE)
-        textSize = 14f
+        textSize = 15f
         typeface = Typeface.DEFAULT_BOLD
         stateListAnimator = null
-        minHeight = dp(46); minimumHeight = dp(46)
-        background = if (color == CARD) pressable(rounded(CARD, 12), outlined(SEL, ACC, 12, 1))
-        else pressable(
-            GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(lighten(color, 1.2f), color)).apply { cornerRadius = dp(12).toFloat() },
-            rounded(darken(color, 0.75f), 12)
-        )
-        setPadding(dp(12), dp(10), dp(12), dp(10))
+        minHeight = dp(52); minimumHeight = dp(52)
+        background = if (color == CARD) pressable(rounded(CARD, 14), rounded(SEL, 14))
+        else pressable(rounded(color, 14), rounded(darken(color, 0.78f), 14))
+        setPadding(dp(16), dp(12), dp(16), dp(12))
         if (ic != null) {
             gravity = Gravity.START or Gravity.CENTER_VERTICAL
             setCompoundDrawablesRelative(icon(ic, WHITE, 18).also { it.setBounds(0, 0, dp(18), dp(18)) }, null, null, null)
@@ -241,12 +237,12 @@ class Ui(val a: Activity) {
         pressAnim(this)
     }
 
-    fun lp(top: Int = 8) = LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(top) }
+    fun lp(top: Int = 10) = LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(top) }
 
     fun row(vararg v: View): LinearLayout = LinearLayout(a).apply {
         orientation = LinearLayout.HORIZONTAL
         v.forEachIndexed { i, x ->
-            addView(x, LinearLayout.LayoutParams(0, WRAP, 1f).apply { if (i > 0) leftMargin = dp(8) })
+            addView(x, LinearLayout.LayoutParams(0, WRAP, 1f).apply { if (i > 0) leftMargin = dp(10) })
         }
     }
 
@@ -255,13 +251,13 @@ class Ui(val a: Activity) {
         orientation = LinearLayout.HORIZONTAL
         isBaselineAligned = false
         v.forEachIndexed { i, x ->
-            addView(x, LinearLayout.LayoutParams(0, MATCH, 1f).apply { if (i > 0) leftMargin = dp(8) })
+            addView(x, LinearLayout.LayoutParams(0, MATCH, 1f).apply { if (i > 0) leftMargin = dp(10) })
         }
     }
 
     fun col(padTop: Int = 4) = LinearLayout(a).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(14), dp(padTop), dp(14), dp(28))
+        setPadding(dp(16), dp(padTop), dp(16), dp(36))
     }
 
     fun vbox() = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
@@ -276,16 +272,14 @@ class Ui(val a: Activity) {
         addView(v)
     }
 
-    /** Section header: round icon badge + title + hairline. */
+    /** Section header (iOS style): accent icon + large bold title, no divider line. */
     fun section(title: String, ic: Ic? = null): LinearLayout = LinearLayout(a).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(0, dp(20), 0, dp(8))
+        setPadding(dp(4), dp(24), 0, dp(10))
         val i = ic ?: iconForTitle(title)
-        if (i != null) addView(badge(i, ACC, 28), LinearLayout.LayoutParams(dp(28), dp(28)).apply { rightMargin = dp(10) })
-        else addView(View(a).apply { background = rounded(ACC, 3) }, LinearLayout.LayoutParams(dp(4), dp(18)).apply { rightMargin = dp(10) })
-        addView(tv(clean(title).ifEmpty { title }, 16f, WHITE, true))
-        addView(View(a).apply { setBackgroundColor(STROKE) }, LinearLayout.LayoutParams(0, dp(1), 1f).apply { leftMargin = dp(10) })
+        if (i != null) addView(iconView(i, ACC, 22), LinearLayout.LayoutParams(dp(22), dp(22)).apply { rightMargin = dp(10) })
+        addView(tv(clean(title).ifEmpty { title }, 19f, WHITE, true))
     }
 
     fun edit(hint: String, value: String, numeric: Boolean = false) = EditText(a).apply {
@@ -293,8 +287,8 @@ class Ui(val a: Activity) {
         this.hint = hint
         setTextColor(WHITE)
         setHintTextColor(DIM)
-        background = rounded(Color.parseColor("#0E151C"), 10).apply { setStroke(dp(1), STROKE) }
-        setPadding(dp(12), dp(11), dp(12), dp(11))
+        background = rounded(Color.parseColor("#0E151C"), 12).apply { setStroke(dp(1), STROKE) }
+        setPadding(dp(14), dp(13), dp(14), dp(13))
         isSingleLine = true
         if (numeric) inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
     }
@@ -310,14 +304,14 @@ class Ui(val a: Activity) {
         text = Lang.t(clean(label).ifEmpty { label })
         isChecked = value
         setTextColor(WHITE)
-        textSize = 14f
+        textSize = 15f
         showText = false
-        background = InsetDrawable(rounded(CARD, 12), 0, dp(3), 0, dp(3))
-        setPadding(dp(14), dp(14), dp(14), dp(14))
+        background = InsetDrawable(rounded(CARD, 16), 0, dp(4), 0, dp(4))
+        setPadding(dp(16), dp(16), dp(16), dp(16))
         thumbTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-            intArrayOf(CYAN, Color.parseColor("#7A8794")))
+            intArrayOf(Color.WHITE, Color.parseColor("#E6EBF0")))
         trackTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-            intArrayOf(alpha(CYAN, 110), Color.parseColor("#2A3541")))
+            intArrayOf(Color.parseColor("#34C759"), Color.parseColor("#39434F")))
         if (ic != null) {
             setCompoundDrawablesRelative(icon(ic, DIM, 20).also { it.setBounds(0, 0, dp(20), dp(20)) }, null, null, null)
             compoundDrawablePadding = dp(12)
@@ -325,21 +319,21 @@ class Ui(val a: Activity) {
     }
 
     fun card(text: String, size: Float = 13f, color: Int = WHITE, bg: Int = CARD) = tv(text, size, color).apply {
-        background = rounded(bg, 20)
-        setPadding(dp(14), dp(12), dp(14), dp(12))
-        setLineSpacing(0f, 1.1f)
+        background = rounded(bg, 18)
+        setPadding(dp(16), dp(14), dp(16), dp(14))
+        setLineSpacing(0f, 1.15f)
     }
 
     /** Card with an icon badge and a two-line text block. */
     fun iconCard(ic: Ic, color: Int, title: String, body: String, bg: Int = CARD, onClick: (() -> Unit)? = null): LinearLayout =
         LinearLayout(a).apply {
             gravity = Gravity.CENTER_VERTICAL
-            background = rounded(bg, 14)
-            setPadding(dp(12), dp(12), dp(14), dp(12))
-            addView(badge(ic, color, 42), LinearLayout.LayoutParams(dp(42), dp(42)).apply { rightMargin = dp(12) })
+            background = rounded(bg, 18)
+            setPadding(dp(14), dp(14), dp(16), dp(14))
+            addView(badge(ic, color, 44), LinearLayout.LayoutParams(dp(44), dp(44)).apply { rightMargin = dp(14) })
             addView(vbox().apply {
-                addView(tv(title, 14.5f, WHITE, true))
-                if (body.isNotEmpty()) addView(tv(body, 12f, DIM))
+                addView(tv(title, 16f, WHITE, true))
+                if (body.isNotEmpty()) addView(tv(body, 13f, DIM))
             }, LinearLayout.LayoutParams(0, WRAP, 1f))
             if (onClick != null) {
                 addView(iconView(Ic.CHEV, DIM, 18))
@@ -352,11 +346,11 @@ class Ui(val a: Activity) {
     fun menuTile(ic: Ic, label: String, color: Int, onClick: () -> Unit): LinearLayout = LinearLayout(a).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
-        background = pressable(rounded(CARD, 20), outlined(SEL, color, 20, 1))
-        setPadding(dp(6), dp(16), dp(6), dp(14))
-        minimumHeight = dp(104)
+        background = pressable(rounded(CARD, 18), rounded(SEL, 18))
+        setPadding(dp(8), dp(18), dp(8), dp(16))
+        minimumHeight = dp(112)
         addView(iconView(ic, color, 36))
-        addView(tv(label, 12.5f, WHITE).apply { gravity = Gravity.CENTER; maxLines = 2 }, lp(10))
+        addView(tv(label, 13.5f, WHITE, true).apply { gravity = Gravity.CENTER; maxLines = 2 }, lp(10))
         setOnClickListener { onClick() }
         pressAnim(this)
     }
@@ -364,8 +358,8 @@ class Ui(val a: Activity) {
     /** Turns "Label    value" text lines into a rounded card of dotted rows (same style as every data list). */
     fun facts(text: String): LinearLayout = LinearLayout(a).apply {
         orientation = LinearLayout.VERTICAL
-        background = rounded(CARD, 20)
-        setPadding(dp(16), dp(8), dp(16), dp(8))
+        background = rounded(CARD, 18)
+        setPadding(dp(18), dp(8), dp(18), dp(8))
         val re = Regex("^(.*?)\\s{2,}(.*)$")
         for (line in text.lines()) {
             if (line.isBlank()) continue
@@ -375,56 +369,51 @@ class Ui(val a: Activity) {
         }
     }
 
-    /** Row "Label ........ value" with a dotted leader line. */
+    /** List row (iOS style): label on the left, value on the right, roomy padding. */
     fun dotRow(label: String, value: String, ic: Ic? = null, color: Int = WHITE): LinearLayout = LinearLayout(a).apply {
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(0, dp(7), 0, dp(7))
-        if (ic != null) addView(iconView(ic, DIM, 18), LinearLayout.LayoutParams(dp(18), dp(18)).apply { rightMargin = dp(8) })
-        addView(tv(label, 14f, Color.parseColor("#C8D3DE")))
-        addView(object : View(a) {
-            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE; strokeWidth = dp(1).toFloat(); this.color = Color.parseColor("#4A5666")
-                pathEffect = DashPathEffect(floatArrayOf(dp(3).toFloat(), dp(4).toFloat()), 0f)
-            }
-            override fun onDraw(c: Canvas) { c.drawLine(0f, height / 2f, width.toFloat(), height / 2f, p) }
-        }, LinearLayout.LayoutParams(0, dp(12), 1f).apply { leftMargin = dp(8); rightMargin = dp(8) })
-        addView(tv(value, 14.5f, color, true))
+        setPadding(0, dp(11), 0, dp(11))
+        if (ic != null) addView(iconView(ic, DIM, 20), LinearLayout.LayoutParams(dp(20), dp(20)).apply { rightMargin = dp(10) })
+        addView(tv(label, 15f, Color.parseColor("#C8D3DE")))
+        addView(View(a), LinearLayout.LayoutParams(0, dp(1), 1f))
+        addView(tv(value, 15.5f, color, true).apply { gravity = Gravity.END })
     }
 
     /** Menu tile: big badge, title, one-line subtitle. */
     fun tile(ic: Ic, title: String, sub: String, color: Int, onClick: () -> Unit): LinearLayout = LinearLayout(a).apply {
         orientation = LinearLayout.VERTICAL
-        background = pressable(rounded(CARD, 16), outlined(SEL, color, 16, 1))
-        setPadding(dp(14), dp(14), dp(14), dp(14))
-        addView(badge(ic, color, 46), LinearLayout.LayoutParams(dp(46), dp(46)))
-        addView(tv(title, 15f, WHITE, true), lp(12))
-        addView(tv(sub, 11.5f, DIM))
+        background = pressable(rounded(CARD, 18), rounded(SEL, 18))
+        setPadding(dp(16), dp(16), dp(16), dp(16))
+        addView(badge(ic, color, 48), LinearLayout.LayoutParams(dp(48), dp(48)))
+        addView(tv(title, 16f, WHITE, true), lp(14))
+        addView(tv(sub, 12.5f, DIM))
         setOnClickListener { onClick() }
         pressAnim(this)
     }
 
     /** Small stat tile: icon, caption, value. */
     fun stat(ic: Ic, caption: String, color: Int = ACC): Pair<LinearLayout, TextView> {
-        val v = tv("--", 16f, WHITE, true)
+        val v = tv("--", 19f, WHITE, true)
         val box = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(CARD, 14)
-            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = rounded(CARD, 16)
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            minimumHeight = dp(84)
             addView(LinearLayout(a).apply {
                 gravity = Gravity.CENTER_VERTICAL
                 addView(icon(ic, color, 16).let { d -> ImageView(a).apply { setImageDrawable(d) } },
                     LinearLayout.LayoutParams(dp(16), dp(16)).apply { rightMargin = dp(6) })
-                addView(tv(caption, 11f, DIM))
+                addView(tv(caption, 12.5f, DIM))
             })
-            addView(v, lp(4))
+            addView(v, lp(8))
         }
         return box to v
     }
 
     fun chip(text: String, color: Int = ACC, ic: Ic? = null): LinearLayout = LinearLayout(a).apply {
         gravity = Gravity.CENTER_VERTICAL
-        background = rounded(alpha(color, 50), 16)
-        setPadding(dp(10), dp(5), dp(12), dp(5))
+        background = rounded(alpha(color, 50), 20)
+        setPadding(dp(12), dp(6), dp(14), dp(6))
         if (ic != null) addView(ImageView(a).apply { setImageDrawable(icon(ic, lighten(color, 1.3f), 14)) },
             LinearLayout.LayoutParams(dp(14), dp(14)).apply { rightMargin = dp(5) })
         addView(tv(text, 12f, lighten(color, 1.4f), true))

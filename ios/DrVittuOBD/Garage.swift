@@ -532,7 +532,7 @@ struct GarageView: View {
                     HStack(spacing: 12) {
                         if let p = c.photo, let img = Receipts.load(p) {
                             Image(uiImage: img).resizable().scaledToFill().frame(width: 64, height: 48).clipShape(RoundedRectangle(cornerRadius: 10))
-                        } else { IconBadge(icon: "car.fill", color: c.id == active ? Theme.acc : Theme.dim, size: 48) }
+                        } else { IconBadge(icon: vehicleIcon, color: c.id == active ? Theme.acc : Theme.dim, size: 48) }
                         VStack(alignment: .leading, spacing: 2) {
                             Text(c.id == active ? store.vehicle.name : c.name).font(.system(size: 16, weight: .bold)).foregroundColor(.white)
                             Text(c.detail.isEmpty ? (c.id == active ? "Active vehicle" : "Tap to switch") : c.detail).font(.system(size: 12)).foregroundColor(Theme.dim)

@@ -109,7 +109,7 @@ class MainActivity : Activity() {
             setOnClickListener { onBackPressed() }
             visibility = View.GONE
         }
-        titleTv = ui.tv("", 20f, Ui.WHITE, true).apply { letterSpacing = 0.02f }
+        titleTv = ui.tv("", 22f, Ui.WHITE, true)
         subTv = ui.tv("", 11.5f, Ui.DIM).apply { isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END }
         stDot = View(this)
         stTv = ui.tv("", 11.5f, Ui.WHITE, true)
@@ -122,12 +122,12 @@ class MainActivity : Activity() {
         }
         header = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(8))
+            setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(12))
             addView(backBtn, LinearLayout.LayoutParams(ui.dp(38), ui.dp(38)).apply { rightMargin = ui.dp(10) })
             addView(logo, LinearLayout.LayoutParams(ui.dp(38), ui.dp(38)).apply { rightMargin = ui.dp(10) })
             titleIc = ui.iconView(Ic.GRID, Ui.WHITE, 17)
             titleChip = LinearLayout(this@MainActivity).apply { gravity = Gravity.CENTER; addView(titleIc) }
-            titleBar = View(this@MainActivity)
+            titleBar = View(this@MainActivity); titleChip.visibility = View.GONE; titleBar.visibility = View.GONE   // iOS style: plain title, no accent chip or bar
             addView(LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 addView(LinearLayout(this@MainActivity).apply {
@@ -135,7 +135,7 @@ class MainActivity : Activity() {
                     addView(titleChip, LinearLayout.LayoutParams(ui.dp(28), ui.dp(28)).apply { rightMargin = ui.dp(8) })
                     addView(titleTv)
                 })
-                addView(titleBar, LinearLayout.LayoutParams(ui.dp(56), ui.dp(3)).apply { topMargin = ui.dp(3); bottomMargin = ui.dp(2) })
+                addView(titleBar, LinearLayout.LayoutParams(ui.dp(56), ui.dp(3)))
                 addView(subTv)
             }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             searchBtn = ui.iconView(Ic.SEARCH, Ui.WHITE, 20).apply {
@@ -159,7 +159,7 @@ class MainActivity : Activity() {
         content = FrameLayout(this)
         root.addView(content, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
         navRow = LinearLayout(this)
-        navInd = View(this).apply { background = ui.rounded(Color.parseColor("#2C2A44"), 28) }
+        navInd = View(this).apply { background = ui.rounded(Color.parseColor("#2A3340"), 28) }
         nav = FrameLayout(this).apply {
             background = android.graphics.drawable.GradientDrawable().apply {
                 cornerRadius = ui.dp(34).toFloat(); setColor(Color.parseColor("#F0161C24")); setStroke(ui.dp(1), Color.parseColor("#3A4452"))
@@ -170,14 +170,14 @@ class MainActivity : Activity() {
             addView(navRow, FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
         }
         navWrap = FrameLayout(this).apply {
-            setPadding(ui.dp(14), ui.dp(4), ui.dp(14), ui.dp(12))
+            setPadding(ui.dp(16), ui.dp(4), ui.dp(16), ui.dp(14))
             addView(nav, FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
         }
         val tabIcons = mapOf("Home" to Ic.HOME, "Trips" to Ic.ROUTE, "Fuel" to Ic.FUEL, "More" to Ic.GRID)
         val tabNames = mapOf("Home" to "Home", "Trips" to "Drives", "Fuel" to "Fuel", "More" to "More")
         for (name in tabs) {
             val dr = IconDrawable(tabIcons[name] ?: Ic.GRID, Ui.DIM, ui.dp(24))
-            val lbl = ui.tv(tabNames[name] ?: name, 10.5f, Ui.DIM).apply { gravity = Gravity.CENTER }
+            val lbl = ui.tv(tabNames[name] ?: name, 11f, Ui.DIM).apply { gravity = Gravity.CENTER }
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
@@ -535,8 +535,8 @@ class MainActivity : Activity() {
         while (tab !in tabs && guard++ < 4) tab = pages[tab]?.parent ?: "More"
         navButtons.forEach { (k, v) ->
             val on = k == tab
-            navIcons[k]?.color = if (on) Ui.CYAN else Color.parseColor("#E3E9EF")
-            navLabels[k]?.setTextColor(if (on) Ui.CYAN else Color.parseColor("#E3E9EF"))
+            navIcons[k]?.color = if (on) Ui.ACC else Ui.DIM
+            navLabels[k]?.setTextColor(if (on) Ui.ACC else Ui.DIM)
             if (on) moveIndicator(v)
             if (on && prev != name) {
                 v.scaleX = 0.8f; v.scaleY = 0.8f

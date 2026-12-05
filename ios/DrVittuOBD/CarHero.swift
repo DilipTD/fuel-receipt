@@ -1,13 +1,13 @@
 // ═══════════════════════════════════════════════════════════
 // FILE: CarHero.swift
-// WHAT: Illustrated car on Home showing link state (offline, connecting, connected, ignition
+// WHAT: Illustrated compact SUV on Home showing link state (offline, connecting, connected, ignition
 //        off).
 // DEBUG: State is passed in from HomeView; only drawing code lives here.
 // ═══════════════════════════════════════════════════════════
 
 import SwiftUI
 
-/// Illustrated car with a live link status, ported from the Android CarHeroView.
+/// Illustrated compact SUV with a live link status, ported from the Android CarHeroView.
 /// state 0 offline (grey), 1 connecting (amber, radio waves), 2 connected (blue, lights on, wheels turn), 3 ignition off (teal).
 struct CarHeroView: View {
     let state: Int
@@ -83,11 +83,12 @@ struct CarHeroView: View {
         let (c1, c2) = colors
         let dark = Color(red: 12 / 255, green: 15 / 255, blue: 19 / 255)
         var body = Path()
-        body.move(to: CGPoint(x: 3, y: 31)); body.addLine(to: CGPoint(x: 3, y: 23.5))
-        body.addCurve(to: CGPoint(x: 9, y: 17.6), control1: CGPoint(x: 3, y: 20), control2: CGPoint(x: 5, y: 18.2)); body.addLine(to: CGPoint(x: 22, y: 16))
-        body.addCurve(to: CGPoint(x: 37, y: 6.5), control1: CGPoint(x: 27, y: 10.5), control2: CGPoint(x: 31, y: 7.2)); body.addLine(to: CGPoint(x: 60, y: 6.5))
-        body.addCurve(to: CGPoint(x: 76, y: 16.2), control1: CGPoint(x: 66, y: 6.9), control2: CGPoint(x: 71, y: 12)); body.addLine(to: CGPoint(x: 90, y: 18.6))
-        body.addCurve(to: CGPoint(x: 97.6, y: 25), control1: CGPoint(x: 95, y: 19.6), control2: CGPoint(x: 97.6, y: 21.3)); body.addLine(to: CGPoint(x: 97.6, y: 31)); body.closeSubpath()
+        // Compact SUV body: short raked bonnet, upright cabin, gently sloping roof and tailgate
+        body.move(to: CGPoint(x: 3, y: 31)); body.addLine(to: CGPoint(x: 3, y: 21))
+        body.addCurve(to: CGPoint(x: 6, y: 15), control1: CGPoint(x: 3, y: 18), control2: CGPoint(x: 4, y: 16)); body.addLine(to: CGPoint(x: 16, y: 8.2))
+        body.addCurve(to: CGPoint(x: 28, y: 5.6), control1: CGPoint(x: 20, y: 6.6), control2: CGPoint(x: 24, y: 5.6)); body.addLine(to: CGPoint(x: 62, y: 5.4))
+        body.addCurve(to: CGPoint(x: 80, y: 14.4), control1: CGPoint(x: 70, y: 5.6), control2: CGPoint(x: 76, y: 10)); body.addLine(to: CGPoint(x: 90, y: 17.2))
+        body.addCurve(to: CGPoint(x: 97.6, y: 22.5), control1: CGPoint(x: 94.5, y: 18), control2: CGPoint(x: 97.6, y: 19.6)); body.addLine(to: CGPoint(x: 97.6, y: 31)); body.closeSubpath()
         g.fill(body, with: .linearGradient(Gradient(stops: [.init(color: c1.opacity(0.85), location: 0), .init(color: c1, location: 0.25), .init(color: c2.opacity(0.75), location: 0.62), .init(color: c2, location: 1)]), startPoint: CGPoint(x: 0, y: 6), endPoint: CGPoint(x: 0, y: 31)))
         var clip = g; clip.clip(to: body)
         let gl = state == 0 ? 0.16 : 0.35
@@ -96,27 +97,28 @@ struct CarHeroView: View {
         clip.fill(P([(3, 27.6), (97.6, 27.2), (97.6, 31), (3, 31)]), with: .linearGradient(Gradient(colors: [hex(0x2A3037), dark]), startPoint: CGPoint(x: 0, y: 27.2), endPoint: CGPoint(x: 0, y: 31)))
 
         let glass = GraphicsContext.Shading.linearGradient(Gradient(colors: [hex(0xE3F6FF, state == 0 ? 0.47 : 0.92), hex(0x2F5D86, state == 0 ? 0.47 : 0.92)]), startPoint: CGPoint(x: 0, y: 7.8), endPoint: CGPoint(x: 0, y: 16))
-        var w1 = Path(); w1.move(to: CGPoint(x: 25, y: 15.6)); w1.addCurve(to: CGPoint(x: 37.4, y: 7.9), control1: CGPoint(x: 29, y: 11), control2: CGPoint(x: 32, y: 8.6)); w1.addLine(to: CGPoint(x: 47.4, y: 7.9)); w1.addLine(to: CGPoint(x: 47.4, y: 15.6)); w1.closeSubpath()
-        var w2 = Path(); w2.move(to: CGPoint(x: 50.4, y: 7.9)); w2.addLine(to: CGPoint(x: 60, y: 7.9)); w2.addCurve(to: CGPoint(x: 72.2, y: 15.6), control1: CGPoint(x: 65, y: 8.3), control2: CGPoint(x: 68.6, y: 12.3)); w2.addLine(to: CGPoint(x: 50.4, y: 15.6)); w2.closeSubpath()
+        let w1 = P([(14.5, 15.6), (19.6, 9.4), (22, 8.4), (45.6, 8.4), (45.6, 15.6)])
+        var w2 = Path(); w2.move(to: CGPoint(x: 49.2, y: 8.4)); w2.addLine(to: CGPoint(x: 63, y: 8.4)); w2.addCurve(to: CGPoint(x: 77.5, y: 15.6), control1: CGPoint(x: 69, y: 8.8), control2: CGPoint(x: 74, y: 12)); w2.addLine(to: CGPoint(x: 49.2, y: 15.6)); w2.closeSubpath()
         g.fill(w1, with: glass); g.fill(w2, with: glass)
-        line((52, 14.5), (59, 8.8), .white.opacity(0.27), 0.9); line((31, 14.5), (36, 9.2), .white.opacity(0.27), 0.9)
-        g.fill(Path(CGRect(x: 47.4, y: 7.2, width: 3, height: 8.8)), with: .color(dark))
-        line((36, 6.6), (60, 6.6), Color(red: 0.75, green: 0.78, blue: 0.82, opacity: 0.8), 0.7)
-        line((24, 16.2), (74, 16.5), Color(red: 0.84, green: 0.88, blue: 0.92, opacity: 0.67), 0.55)
-        for (a, b) in [((28.0, 16.4), (29.0, 27.4)), ((49.0, 16.0), (49.0, 27.5)), ((73.0, 16.8), (72.0, 27.4))] { line(a, b, .black.opacity(0.6), 0.45) }
-        line((41, 19.3), (45, 19.3), Color(white: 0.93), 0.9); line((62, 19.4), (66, 19.5), Color(white: 0.93), 0.9)
-        g.fill(P([(70.5, 15.2), (75.5, 15.8), (75, 17.6), (70.8, 17.2)]), with: .color(c2))
-        line((8, 22.8), (92, 22.2), .white.opacity(0.35), 0.5); line((8, 24.4), (92, 24), .black.opacity(0.43), 0.5)
-
-        g.fill(P([(88.5, 19.4), (96.6, 21.4), (96.8, 24.2), (89, 22.6)]), with: .color(on ? hex(0xFFF9C4) : hex(0xB8C4CC)))
-        line((89.5, 23.4), (96.7, 25), on ? .white : hex(0x7C8B96), 0.6)
-        g.fill(Path(roundedRect: CGRect(x: 94, y: 26.3, width: 3.4, height: 1.7), cornerRadius: 0.8), with: .color(hex(0x11161B)))
-        g.fill(circle(95.6, 27.2, 0.7), with: .color(on ? hex(0xFFE082) : hex(0x55616B)))
-        g.fill(P([(3, 19.8), (7.2, 19.1), (7.4, 22.8), (3, 23.6)]), with: .color(on ? hex(0xFF3030) : hex(0x7A3C3C)))
-        g.fill(Path(CGRect(x: 3.4, y: 28.4, width: 4.1, height: 1)), with: .color(hex(0x8E2B2B)))
+        line((52, 14.8), (60, 9.2), .white.opacity(0.27), 0.9); line((27, 14.8), (33, 9.2), .white.opacity(0.27), 0.9)
+        g.fill(Path(CGRect(x: 45.6, y: 7.4, width: 3.6, height: 8.6)), with: .color(dark))
+        line((17, 6.6), (66, 6.0), dark, 1.5)                                                    // dark roof band
+        line((22, 4.6), (62, 4.4), Color(red: 0.75, green: 0.78, blue: 0.82, opacity: 0.95), 0.9) // roof rail
+        line((10, 16.4), (79, 16.4), Color(red: 0.84, green: 0.88, blue: 0.92, opacity: 0.55), 0.5)
+        for (a, b) in [((24.0, 16.0), (24.0, 27.4)), ((47.4, 16.0), (47.4, 27.5)), ((72.5, 16.8), (72.5, 27.4))] { line(a, b, .black.opacity(0.65), 0.5) }
+        line((37, 19.4), (42, 19.4), Color(white: 0.93), 0.9); line((60, 19.6), (65, 19.6), Color(white: 0.93), 0.9)
+        line((8, 22.4), (91, 20.6), .white.opacity(0.32), 0.5); line((8, 24), (91, 22.2), .black.opacity(0.43), 0.5)
+        // split headlamp: slim daytime strip above, lamp below
+        g.fill(P([(90.6, 18.4), (96.8, 19.8), (96.8, 21.8), (91.4, 20.6)]), with: .color(on ? hex(0xFFF9C4) : hex(0xB8C4CC)))
+        g.fill(Path(roundedRect: CGRect(x: 93.4, y: 23.6, width: 4, height: 2), cornerRadius: 0.8), with: .color(on ? hex(0xFFE082) : hex(0x55616B)))
+        g.fill(Path(roundedRect: CGRect(x: 91.5, y: 27.6, width: 6.1, height: 2.6), cornerRadius: 0.8), with: .color(hex(0x4A5560)))   // skid plate
+        // tail light
+        g.fill(P([(3.1, 17.8), (5.2, 15.8), (6.6, 17.6), (3.2, 21.4)]), with: .color(on ? hex(0xFF3030) : hex(0x7A3C3C)))
 
         let ang = on ? (t * speed * 9).truncatingRemainder(dividingBy: 360) : 0
         for wx in [22.0, 77.0] {
+            g.fill(circle(wx, 29, 11.2), with: .color(hex(0x07090B)))   // wheel arch
+            g.stroke(circle(wx, 29, 11.2), with: .color(hex(0x2A3037)), lineWidth: 0.8)
             g.fill(circle(wx, 29, 9.4), with: .color(hex(0x06080A)))
             g.fill(circle(wx, 29, 8.0), with: .color(hex(0x14181C)))
             g.stroke(circle(wx, 29, 7.2), with: .color(hex(0x2A3037)), lineWidth: 0.7)
