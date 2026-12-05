@@ -307,6 +307,23 @@ struct ConnectView: View {
     @State private var host = ""
     @State private var classic: [ExternalAccessoryRef] = []
     @State private var port = ""
+    @AppStorage("skipVin") private var skipVin = false
+    @AppStorage("warmStart") private var warmStart = false
+
+    private func deviceRow(_ d: BLEManager.Found) -> some View {
+        Button {
+            obd.connectBLE(id: d.id, name: d.name.isEmpty ? "Unnamed device" : d.name); dismiss()
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(d.name.isEmpty ? "Unnamed device" : d.name).foregroundColor(.primary)
+                    Text(ObdNames.signal(d.rssi)).font(.caption).foregroundColor(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").font(.caption).foregroundColor(.secondary)
+            }
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -337,14 +354,25 @@ struct ConnectView: View {
                     } footer: {
                         Text("iPhones can only use Bluetooth LE adapters (for example vLinker BLE, Veepeak OBDCheck BLE, Carista, OBDLink CX). Classic Bluetooth clones do not appear on iOS – use the Classic BT tab only for MFi adapters.")
                     }
-                    Section("Adapters nearby") {
-                        if obd.ble.found.isEmpty { Text("Plug the adapter in, switch the ignition on, then scan.").foregroundColor(.secondary) }
-                        ForEach(obd.ble.found) { d in
-                            Button {
-                                obd.connectBLE(id: d.id, name: d.name); dismiss()
-                            } label: {
-                                HStack { Text(d.name.loc); Spacer(); Text(Lf("%@ dBm", "\(d.rssi)")).font(.caption).foregroundColor(.secondary) }
-                            }
+                    let likely = obd.ble.found.filter { ObdNames.looksObd($0.name) }
+                    let others = Array(obd.ble.found.filter { !ObdNames.looksObd($0.name) }.prefix(15))
+                    Section("Likely OBD adapters") {
+                        if likely.isEmpty {
+                            if obd.ble.scanning {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text("Searching for adapters…").font(.system(size: 14, weight: .semibold))
+                                    Text("Make sure:").font(.caption).foregroundColor(.secondary)
+                                    Text("• The adapter is plugged into the OBD-II port\n• The ignition is ON (engine running is best)\n• You are within Bluetooth range").font(.caption).foregroundColor(.secondary)
+                                }
+                            } else { Text("No OBD adapters found. Plug the adapter in, switch the ignition on, then scan again.").foregroundColor(.secondary) }
+                        }
+                        ForEach(likely) { d in deviceRow(d) }
+                    }
+                    if !others.isEmpty {
+                        Section {
+                            ForEach(others) { d in deviceRow(d) }
+                        } header: { Text("Other Bluetooth devices") } footer: {
+                            Text("These are nearby Bluetooth devices that do not look like OBD adapters. Only tap one if you are certain it is your adapter.")
                         }
                     }
                     if let id = obd.ble.lastId {
@@ -359,9 +387,27 @@ struct ConnectView: View {
                             store.vehicle.wifiPort = Int(port) ?? 35000
                             obd.connectWiFi(host: store.vehicle.wifiHost, port: store.vehicle.wifiPort); dismiss()
                         }
-                    } footer: {
-                        Text("First join the adapter's WiFi network in iPhone Settings (usually named OBDII or WiFi_OBDII, no internet). Typical address 192.168.0.10, port 35000.")
+                    } header: { Text("Adapter address") } footer: {
+                        Text("Most adapters use 192.168.0.10, port 35000, so just tap Connect. If your adapter joins your own WiFi network instead, enter the address it was given.")
                     }
+                    Section("Before you connect") {
+                        Text("1. Plug the adapter into the OBD-II port (engine on or key in accessory).\n2. Open iPhone Settings → Wi-Fi and join the adapter's network (often WiFi_OBDII, V-LINK or OBDLink_xxxx). Most are open; a few use 12345678 as the password.\n3. Come back here and tap Connect.").font(.footnote).foregroundColor(.secondary)
+                        Button("Open iPhone Settings") { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }
+                    }
+                }
+                Section {
+                    NavigationLink { AdapterInfoView() } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("About & compatibility").font(.system(size: 15, weight: .semibold))
+                            Text("Setup, supported adapters, troubleshooting").font(.caption).foregroundColor(.secondary)
+                        }
+                    }
+                }
+                Section {
+                    Toggle("Skip VIN request (Mode 09)", isOn: $skipVin)
+                    Toggle("Warm-start init (skip ATZ)", isOn: $warmStart)
+                } header: { Text("Lab") } footer: {
+                    Text("Experimental. Skipping the VIN request helps some aftermarket ECUs that do not answer Mode 09 (the app then shows no VIN). Warm-start sends a quick reset instead of a full one, which connects faster on adapters that stay powered. Reconnect after changing. Leave both off for normal use.")
                 }
             }
             .navigationTitle("Connect")
@@ -460,5 +506,35 @@ enum HomeAi {
         let km: Double = wk.reduce(0.0) { $0 + $1.distanceKm }
         if !wk.isEmpty && Double(harsh) / max(1, km) * 100 > 6 { out.append(("person.fill", "Harsh braking/acceleration is high this week – smoother driving saves fuel and brakes.")) }
         return out
+    }
+}
+
+/// Name rules shared by the connect page: which Bluetooth names look like OBD adapters, and a plain signal label.
+enum ObdNames {
+    static let keys = ["OBD", "ELM", "V-LINK", "VLINK", "VGATE", "ICAR", "KONNWEI", "VEEPEAK", "CARISTA", "LELINK", "VIECAR", "KIWI", "WICAN", "MEATPI", "OBDLINK", "STN", "UNICARSCAN", "FIXD", "BAFX"]
+    static func looksObd(_ name: String) -> Bool {
+        let u = name.uppercased()
+        return keys.contains { u.contains($0) }
+    }
+    static func signal(_ rssi: Int) -> String {
+        let q = rssi >= -60 ? "Strong" : (rssi >= -80 ? "Fair" : "Weak")
+        return "\(q) · \(rssi) dBm"
+    }
+}
+
+struct AdapterInfoView: View {
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Supported adapters").font(.system(size: 17, weight: .bold))
+                Text("Dr. Vittu OBDII Pro works with ELM327-compatible adapters: Bluetooth LE (for example vLinker BLE, Veepeak OBDCheck BLE, Carista, OBDLink CX), WiFi adapters, and MFi classic Bluetooth adapters such as OBDLink MX+.").foregroundColor(Theme.dim)
+                Text("Not every adapter or vehicle is supported").font(.system(size: 17, weight: .bold))
+                Text("Readings can occasionally differ from your dashboard. Some popular adapters (BlueDriver, OBDeleven) use proprietary protocols that only work with their maker's own app, so they will not connect here.").foregroundColor(Theme.dim)
+                Text("If it will not connect").font(.system(size: 17, weight: .bold))
+                Text("• Plug the adapter in firmly and switch the ignition on.\n• Stay within Bluetooth range and close other OBD apps.\n• Try another protocol in Settings → Connection.\n• Classic Bluetooth ELM327 clones never appear on an iPhone; use a Bluetooth LE or WiFi adapter.\n• For ECUs that do not answer Mode 09, try Skip VIN request in the Lab section.").foregroundColor(Theme.dim)
+            }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .background(Theme.bg.ignoresSafeArea())
+        .navigationTitle("About & compatibility").navigationBarTitleDisplayMode(.inline)
     }
 }

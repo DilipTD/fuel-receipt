@@ -206,6 +206,8 @@ enum Prefs {
     static var drvOffSecs: Double { d("drvOffSecs", 90) }
     static var drvMinLenMin: Double { d("drvMinLenMin", 0) }
     static var drvMinDistKm: Double { d("drvMinDistKm", 0) }
+    static var skipVin: Bool { b("skipVin", false) }
+    static var warmStart: Bool { b("warmStart", false) }
     static var autoDtc: Bool { b("autoDtc", false) }
     static var keepScreenOn: Bool { b("keepScreenOn", false) }
     static var autoConnect: Bool { b("autoConnect", true) }

@@ -278,7 +278,7 @@ object ObdManager {
         protocol = elm.protocol
         supported = elm.supportedPids()
         try {
-            val found = readVin(elm, deep = false)
+            val found = if (Prefs.skipVin) null else readVin(elm, deep = false)
             vin = found ?: ""
             if (found != null && vehicle.vin.isEmpty()) {
                 vehicle.vin = found; Db.saveVehicle(vehicle)

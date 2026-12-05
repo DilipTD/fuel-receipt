@@ -52,7 +52,7 @@ final class ELMLink: @unchecked Sendable {
     }
 
     func initialise() async -> Bool {
-        _ = await send("ATZ", timeout: 5)
+        if Prefs.warmStart { _ = await send("ATWS", timeout: 3) } else { _ = await send("ATZ", timeout: 5) }
         for c in ["ATE0", "ATL0", "ATS0", "ATH0", "ATAT2", "ATSP" + Prefs.protocolCode] { _ = await send(c) }
         let ok = await supported(0x00, timeout: 12) != nil
         let proto = lines(await send("ATDPN")).last ?? ""

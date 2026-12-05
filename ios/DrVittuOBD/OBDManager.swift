@@ -211,7 +211,8 @@ final class OBDManager: ObservableObject {
             self.remember(self.kind)
             self.auto = false
             let sup = await l.allSupported()
-            let vin = await l.vin()
+            var vin = ""
+            if !Prefs.skipVin { vin = await l.vin() }
             if Task.isCancelled { return }
             self.supported = sup; self.vin = vin
             self.state = .connected; self.status = "Connected · \(self.adapterName)"

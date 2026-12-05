@@ -37,6 +37,9 @@ class ConnectPage(a: MainActivity) : Page(a) {
     private var selected: BluetoothDevice? = null
     private val rows = HashMap<String, LinearLayout>()
     private var scanning = false
+    private var likelyBox: LinearLayout? = null
+    private var otherBox: LinearLayout? = null
+    private var otherCount = 0
     private val h = Handler(Looper.getMainLooper())
 
     // name, host, port – WiCAN ELM327 mode listens on 3333; most clones use 192.168.0.10:35000
@@ -101,6 +104,18 @@ class ConnectPage(a: MainActivity) : Page(a) {
             addView(ui.row(ui.labeled("IP address", hostEt), ui.labeled("Port", portEt)), ui.lp(10))
         }
         c.addView(wifiBox, ui.lp())
+
+        c.addView(ui.section("About & Lab", Ic.INFO))
+        c.addView(ui.iconCard(Ic.INFO, Ui.ACC, "About & compatibility", "Setup, supported adapters, troubleshooting") {
+            android.app.AlertDialog.Builder(a).setTitle("About & compatibility").setMessage(
+                "Supported: ELM327-compatible adapters over Bluetooth, Bluetooth LE or WiFi (including WiCAN).\n\n" +
+                "Not every adapter or vehicle is supported and readings can occasionally differ from your dashboard. Some popular adapters (BlueDriver, OBDeleven) use proprietary protocols that only work with their maker's own app and will not connect here.\n\n" +
+                "If it will not connect: plug the adapter in firmly, switch the ignition on, stay within range, close other OBD apps and try another protocol in Settings. For ECUs that do not answer Mode 09, try Skip VIN request below."
+            ).setPositiveButton("OK", null).show()
+        }, ui.lp(6))
+        c.addView(ui.check("Skip VIN request (Mode 09)", Prefs.skipVin).apply { setOnCheckedChangeListener { _, v -> Prefs.skipVin = v } }, ui.lp(6))
+        c.addView(ui.check("Warm-start init (skip ATZ)", Prefs.warmStart).apply { setOnCheckedChangeListener { _, v -> Prefs.warmStart = v } }, ui.lp(2))
+        c.addView(ui.hint("Experimental. Skipping the VIN request helps ECUs that do not answer Mode 09 (no VIN is shown). Warm-start sends a quick reset instead of a full one and connects faster. Reconnect after changing.", 12f).apply { visibility = View.VISIBLE }, ui.lp(4))
 
         c.addView(ui.section("Connection details", Ic.INFO))
         val box = ui.vbox().apply {
@@ -207,6 +222,10 @@ class ConnectPage(a: MainActivity) : Page(a) {
         selected = null
         val t = type
         if (t == 2) return
+        otherCount = 0
+        likelyBox = ui.vbox().apply { visibility = View.GONE; addView(ui.section("Likely OBD adapters", Ic.PLUG)) }
+        otherBox = ui.vbox().apply { visibility = View.GONE; addView(ui.section("Other Bluetooth devices", Ic.BLUETOOTH)) }
+        deviceBox.addView(likelyBox); deviceBox.addView(otherBox)
         if (!a.hasBtPerms()) {
             deviceBox.addView(ui.iconCard(Ic.WARN, Ui.WARN, "Bluetooth permission needed", "Tap to grant 'Nearby devices'") { a.requestPerms() })
             return
@@ -229,14 +248,20 @@ class ConnectPage(a: MainActivity) : Page(a) {
         } else startScan(ad)
     }
 
-    private fun addDevice(d: BluetoothDevice) {
+    private fun addDevice(d: BluetoothDevice, rssi: Int? = null) {
         if (rows.containsKey(d.address)) return
-        if (type == 1 && d.name == null) return
         val obd = looksObd(d.name)
+        if (!obd && type == 1 && otherCount >= 15) return
+        val sig = rssi?.let { (if (it >= -60) "Strong" else if (it >= -80) "Fair" else "Weak") + " · $it dBm" }
+        val sub = listOfNotNull(sig, d.address.takeIf { type != 1 }).joinToString("  ·  ")
         val r = ui.iconCard(if (type == 1) Ic.BLE else Ic.BLUETOOTH, if (obd) Ui.CYAN else Ui.ACC,
-            d.name ?: "(unnamed)", d.address + if (obd) "  ·  OBD adapter" else "") { select(d) }
+            d.name ?: "Unnamed device", sub) { select(d) }
         rows[d.address] = r
-        deviceBox.addView(r, ui.lp(6))
+        val box = (if (obd) likelyBox else otherBox) ?: deviceBox
+        if (!obd) otherCount++
+        box.visibility = View.VISIBLE
+        box.addView(r, ui.lp(6))
+        if (!obd && box === otherBox && otherCount == 1) box.addView(ui.hint("These nearby Bluetooth devices do not look like OBD adapters. Only tap one if you are certain it is your adapter.", 12f).apply { visibility = View.VISIBLE }, ui.lp(4))
         if (d.address == Prefs.lastAddr || (selected == null && obd)) select(d)
     }
 
@@ -247,13 +272,13 @@ class ConnectPage(a: MainActivity) : Page(a) {
 
     private val scanCb = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
-            a.runOnUiThread { addDevice(result.device) }
+            a.runOnUiThread { addDevice(result.device, result.rssi) }
         }
     }
 
     private fun startScan(ad: BluetoothAdapter) {
         val s = ad.bluetoothLeScanner ?: return
-        deviceBox.addView(ui.iconCard(Ic.SEARCH, Ui.ACC, "Scanning for BLE adapters…", "10 seconds. Location must be ON on older phones."))
+        deviceBox.addView(ui.iconCard(Ic.SEARCH, Ui.ACC, "Searching for adapters…", "10 seconds. Make sure the adapter is plugged into the OBD-II port, the ignition is ON (engine running is best) and you are within Bluetooth range. Location must be ON on older phones."))
         try {
             s.startScan(scanCb)
             scanning = true

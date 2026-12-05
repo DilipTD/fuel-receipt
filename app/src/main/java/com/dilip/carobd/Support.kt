@@ -336,6 +336,10 @@ object Prefs {
     var carBtName: String
         get() = sp.getString("carBtName", "") ?: ""
         set(v) = sp.edit().putString("carBtName", v).apply()
+    var skipVin: Boolean get() = sp.getBoolean("skipVin", false)
+        set(v) = sp.edit().putBoolean("skipVin", v).apply()
+    var warmStart: Boolean get() = sp.getBoolean("warmStart", false)
+        set(v) = sp.edit().putBoolean("warmStart", v).apply()
     var drvStartSpeed: Int get() = sp.getInt("drvStartSpeed", 8)
         set(v) = sp.edit().putInt("drvStartSpeed", v).apply()
     var drvStartSecs: Int get() = sp.getInt("drvStartSecs", 4)

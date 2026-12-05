@@ -112,7 +112,6 @@ final class BLEManager: NSObject, ObservableObject, Transport, CBCentralManagerD
 
     func centralManager(_ c: CBCentralManager, didDiscover p: CBPeripheral, advertisementData: [String: Any], rssi RSSI: NSNumber) {
         let name = p.name ?? (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? ""
-        if name.isEmpty { return }
         peripherals[p.identifier] = p
         if let i = found.firstIndex(where: { $0.id == p.identifier }) { found[i].rssi = RSSI.intValue }
         else { found.append(Found(id: p.identifier, name: name, rssi: RSSI.intValue)) }

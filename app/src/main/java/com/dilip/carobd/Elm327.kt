@@ -36,8 +36,7 @@ class Elm327(private val t: ObdTransport, private val log: (String) -> Unit, pri
     }
 
     fun init() {
-        raw("ATZ", 5000)
-        Thread.sleep(400)
+        if (Prefs.warmStart) { raw("ATWS", 3000); Thread.sleep(150) } else { raw("ATZ", 5000); Thread.sleep(400) }
         raw("ATE0")
         version = raw("ATI").lines().lastOrNull() ?: ""
         raw("ATL0")
