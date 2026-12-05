@@ -118,6 +118,7 @@ class VehicleWizard(private val page: Page, private val onDone: () -> Unit) {
     private var yearE: EditText? = null
     private var dispE: EditText? = null
     private var tankE: EditText? = null
+    private var gasE: EditText? = null
     private lateinit var nextBtn: android.widget.Button
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
 
@@ -385,6 +386,10 @@ class VehicleWizard(private val page: Page, private val onDone: () -> Unit) {
         if (!noEngine) dispE = ui.edit("litres", "%.1f".format(java.util.Locale.US, VehicleCatalog.defaultDisp(modelCatalog, fuel))).also { box.addView(ui.labeled("Engine displacement (L)", it), ui.lp(6)) }
         val tankLabel = when (sp.kind) { "ev" -> "Battery capacity (kWh)"; "h2" -> "Hydrogen tank capacity (kg)"; else -> "Tank capacity (${sp.unit})" }
         tankE = ui.edit(sp.unit, "%.1f".format(java.util.Locale.US, VehicleCatalog.defaultTank(modelCatalog, fuel))).also { box.addView(ui.labeled(tankLabel, it), ui.lp(6)) }
+        gasE = null
+        Fuels.gasOf(fuel)?.let { g ->
+            gasE = ui.edit(g.unit, "%.1f".format(java.util.Locale.US, if (g.unit == "kg") 12.0 else 40.0)).also { box.addView(ui.labeled("${g.name} tank (${g.unit})", it), ui.lp(6)) }
+        }
         box.addView(ui.hint("Typical values for this model. Change them if your car differs; everything can be edited later in Garage.", 11.5f), ui.lp(6))
     }
 
@@ -397,6 +402,7 @@ class VehicleWizard(private val page: Page, private val onDone: () -> Unit) {
         val sp = Fuels.get(fuel)
         dispE?.num()?.let { v.dispL = it }
         tankE?.num()?.let { v.tankL = it }
+        if (Fuels.gasOf(fuel) != null) gasE?.num()?.let { v.gasTank = it }
         if (sp.diesel) { v.ve = 0.9; v.rpmLimit = 4500 } else v.rpmLimit = 6000
         Db.saveVehicle(v)
         Prefs.setVehicleClass(v.id, makeCatalog?.vehicleClass ?: "Car")

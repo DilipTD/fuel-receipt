@@ -41,8 +41,18 @@ object Fuels {
         FuelSpec("Plug-in hybrid (petrol)", 14.7, 745.0, 2.31, 1.0, "L", "hybrid", "Petrol engine with a chargeable battery"),
         FuelSpec("Hybrid (diesel)", 14.5, 832.0, 2.68, 1.8, "L", "hybrid", "Diesel engine with a battery"),
         FuelSpec("Electric (EV)", 0.0, 0.0, 0.71, 1.0, "kWh", "ev", "Battery electric"),
+        FuelSpec("Petrol + CNG (bi-fuel)", 14.7, 745.0, 2.31, 1.0, "L", "dual", "Petrol engine with a second CNG tank; fill each tank separately"),
+        FuelSpec("Petrol + LPG (bi-fuel)", 14.7, 745.0, 2.31, 1.0, "L", "dual", "Petrol engine with a second LPG tank; fill each tank separately"),
+        FuelSpec("Diesel + CNG (dual fuel)", 14.5, 832.0, 2.68, 1.8, "L", "dual", "Diesel engine that also runs on CNG; fill each tank separately"),
         FuelSpec("Hydrogen (fuel cell)", 0.0, 0.0, 0.0, 1.0, "kg", "h2", "Hydrogen fuel-cell electric")
     )
+
+    /** Second (gas) tank of a bi-fuel car, or null for single-fuel cars. */
+    fun gasOf(n: String): FuelSpec? = when (n) {
+        "Petrol + CNG (bi-fuel)", "Diesel + CNG (dual fuel)" -> all.first { it.name == "CNG" }
+        "Petrol + LPG (bi-fuel)" -> all.first { it.name == "LPG" }
+        else -> null
+    }
 
     fun get(n: String) = all.firstOrNull { it.name == n } ?: all[0]
 
@@ -111,9 +121,14 @@ class Vehicle(var id: Long = 0) {
     var insurer = ""
     var policyNo = ""
     var policyExpiry = 0L
+    /** Gas tank size (kg of CNG or litres of LPG) and its price per unit; only used by bi-fuel cars. */
+    var gasTank = 0.0
+    var gasPrice = 0.0
 
     val spec: FuelSpec get() = Fuels.get(fuel)
     /** No combustion engine: battery electric or hydrogen fuel cell. */
+    val gasSpec: FuelSpec? get() = Fuels.gasOf(fuel)
+    val isDual: Boolean get() = gasSpec != null
     val isEv: Boolean get() = spec.kind == "ev" || spec.kind == "h2"
     val isHybrid: Boolean get() = spec.kind == "hybrid"
     val isGas: Boolean get() = spec.kind == "gas"
@@ -125,7 +140,7 @@ class Vehicle(var id: Long = 0) {
         put("name", name); put("make", make); put("model", model); put("year", year); put("fuel", fuel)
         put("disp", dispL); put("tank", tankL); put("ve", ve); put("price", fuelPrice); put("corr", fuelCorr)
         put("odo", odoKm); put("spd", speedLimit); put("rpm", rpmLimit); put("vin", vin)
-        put("reg", regNo); put("ins", insurer); put("pol", policyNo); put("polExp", policyExpiry)
+        put("reg", regNo); put("ins", insurer); put("pol", policyNo); put("polExp", policyExpiry); put("gasTank", gasTank); put("gasPrice", gasPrice)
     }.toString()
 
     companion object {
@@ -137,7 +152,7 @@ class Vehicle(var id: Long = 0) {
                 tankL = o.optDouble("tank", tankL); ve = o.optDouble("ve", ve); fuelPrice = o.optDouble("price", fuelPrice)
                 fuelCorr = o.optDouble("corr", 1.0); odoKm = o.optDouble("odo", 0.0)
                 speedLimit = o.optInt("spd", 90); rpmLimit = o.optInt("rpm", 4500); vin = o.optString("vin")
-                regNo = o.optString("reg"); insurer = o.optString("ins"); policyNo = o.optString("pol"); policyExpiry = o.optLong("polExp")
+                regNo = o.optString("reg"); insurer = o.optString("ins"); policyNo = o.optString("pol"); policyExpiry = o.optLong("polExp"); gasTank = o.optDouble("gasTank", 0.0); gasPrice = o.optDouble("gasPrice", 0.0)
             }
         }
     }

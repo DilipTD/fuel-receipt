@@ -153,11 +153,10 @@ class FuelPage(a: MainActivity) : Page(a) {
                 ui.btn(l, if (m == mode) Ui.ACC else Ui.CARD) { mode = m; onShow() }
             }.toTypedArray()), ui.lp(8))
 
-        if (logs.isEmpty()) {
-            box.addView(ui.iconCard(Ic.FUEL, Ui.ORANGE, "No fill-ups yet", "Tap + to add your first one") { a.selectedFuelId = 0; a.show("FuelAdd") }, ui.lp(14))
+        if (logs.isEmpty() && Db.gasLogs(v.id).isEmpty()) {            box.addView(ui.iconCard(Ic.FUEL, Ui.ORANGE, "No fill-ups yet", "Tap + to add your first one") { a.selectedFuelId = 0; a.show("FuelAdd") }, ui.lp(14))
             return
         }
-        when (mode) { 0 -> list(info, u); 1 -> stats(info, u, v); else -> charts(info, u) }
+        when (mode) { 0 -> { list(info, u); gasList(v) }; 1 -> stats(info, u, v); else -> charts(info, u) }
     }
 
     private fun list(info: List<FillInfo>, u: String) {
@@ -222,6 +221,38 @@ class FuelPage(a: MainActivity) : Page(a) {
             box.addView(ui.swipeDelete(card, "Delete this fill-up?", "${ui.date(l.t, "dd MMM yyyy")} · ${ui.money(l.cost)}" + if (l.receipt.isNotEmpty()) " (the attached receipt is removed too)" else "") {
                 Receipts.delete(a, l.receipt)
                 Db.deleteFuel(l.id); FuelMath.repriceTrips(ObdManager.vehicle.id); onShow()
+            }, ui.lp(8))
+        }
+    }
+
+    /** Fill-ups into the second (gas) tank of a bi-fuel car. */
+    private fun gasList(v: Vehicle) {
+        val gs = v.gasSpec ?: return
+        val rows = Db.gasLogs(v.id)
+        if (rows.isEmpty()) return
+        box.addView(ui.section("${gs.name} tank", Ic.FUEL))
+        for (l in rows) {
+            val ppu = if (l.qty > 0) l.cost / l.qty else 0.0
+            val card = LinearLayout(a).apply {
+                orientation = LinearLayout.VERTICAL
+                background = ui.rounded(Ui.CARD, 22)
+                setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(12))
+                addView(LinearLayout(a).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(ui.badge(Ic.FUEL, Ui.CYAN, 48), LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)).apply { rightMargin = ui.dp(12) })
+                    addView(ui.vbox().apply {
+                        addView(ui.tv(ui.date(l.t, "dd-MM-yyyy"), 17f, Ui.WHITE, true))
+                        addView(ui.tv(ui.money(l.cost), 19f, Ui.WHITE, true))
+                    }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                    addView(ui.tv("%,.0f km".format(l.odo), 17f, Ui.WHITE, true))
+                })
+                addView(infoRow(Ic.DROP, Ui.CYAN, "%.2f %s → ${Prefs.currency}%.2f/%s".format(Locale.US, l.qty, gs.unit, ppu, gs.unit), Ui.WHITE), ui.lp(8))
+                if (l.station.isNotEmpty()) addView(infoRow(Ic.PIN, Ui.ORANGE, l.station, Ui.WHITE), ui.lp(8))
+            }
+            card.setOnClickListener { a.selectedFuelId = l.id; a.show("FuelAdd") }
+            ui.pressAnim(card)
+            box.addView(ui.swipeDelete(card, "Delete this ${gs.name} fill-up?", "${ui.date(l.t, "dd MMM yyyy")} · ${ui.money(l.cost)}") {
+                Receipts.delete(a, l.receipt); Db.deleteFuel(l.id); onShow()
             }, ui.lp(8))
         }
     }
@@ -411,6 +442,7 @@ class FuelPage(a: MainActivity) : Page(a) {
 /* ============================ Add / edit fill-up ============================ */
 
 class FuelAddPage(a: MainActivity) : Page(a) {
+    private var gasSel = false
     override val parent = "Fuel"
     private lateinit var box: LinearLayout
     private var tripMeter = false
@@ -429,8 +461,9 @@ class FuelAddPage(a: MainActivity) : Page(a) {
         box.removeAllViews()
         val v = ObdManager.vehicle
         val u = v.spec.unit
-        val all = Db.fuelLogs(v.id)
+        val all = Db.fuelLogsAll(v.id)
         val existing = all.firstOrNull { it.id == a.selectedFuelId }
+        gasSel = existing?.gas == true
         val others = all.filter { it.id != existing?.id }
         val lastOdo = others.maxOfOrNull { it.odo } ?: v.odoKm
         cal.timeInMillis = existing?.t ?: System.currentTimeMillis()
@@ -460,10 +493,26 @@ class FuelAddPage(a: MainActivity) : Page(a) {
         card1.addView(ui.row(seg0, seg1))
         card1.addView(odoLabel, ui.lp(12)); card1.addView(odo, ui.lp(4)); card1.addView(last, ui.lp(4))
 
+        val gsp = v.gasSpec
+        val tankSeg0 = ui.btn("Petrol tank".let { if (v.spec.diesel) "Diesel tank" else it }, Ui.ACC) {}
+        val tankSeg1 = ui.btn("${gsp?.name ?: "Gas"} tank", Ui.CARD) {}
         val qty = ui.edit("0", existing?.let { "%.2f".format(Locale.US, it.qty) } ?: "", true)
         val price = ui.edit("0", if (existing != null && existing.qty > 0) "%.2f".format(Locale.US, existing.cost / existing.qty) else "%.2f".format(Locale.US, v.fuelPrice), true)
         val cost = ui.edit("0", existing?.let { "%.2f".format(Locale.US, it.cost) } ?: "", true)
-        card1.addView(ui.row(ui.labeled("Fuel ($u)", qty), ui.labeled("Fuel price (${Prefs.currency}/$u)", price)), ui.lp(12))
+        val qtyRow = ui.labeled("Fuel ($u)", qty); val priceRow = ui.labeled("Fuel price (${Prefs.currency}/$u)", price)
+        fun paintTank() {
+            tankSeg0.background = ui.rounded(if (!gasSel) Ui.ACC else Ui.CARD, 12); tankSeg1.background = ui.rounded(if (gasSel) Ui.ACC else Ui.CARD, 12)
+            val un = if (gasSel) (gsp?.unit ?: u) else u
+            (qtyRow.getChildAt(0) as TextView).text = (if (gasSel) "${gsp?.name} ($un)" else "Fuel ($un)")
+            (priceRow.getChildAt(0) as TextView).text = "Fuel price (${Prefs.currency}/$un)"
+        }
+        if (gsp != null) {
+            tankSeg0.setOnClickListener { gasSel = false; if (existing == null) price.setText("%.2f".format(Locale.US, v.fuelPrice)); paintTank() }
+            tankSeg1.setOnClickListener { gasSel = true; if (existing == null) price.setText(if (v.gasPrice > 0) "%.2f".format(Locale.US, v.gasPrice) else ""); paintTank() }
+            card1.addView(ui.row(tankSeg0, tankSeg1), ui.lp(12))
+            paintTank()
+        }
+        card1.addView(ui.row(qtyRow, priceRow), ui.lp(12))
         card1.addView(ui.labeled("Total cost (${Prefs.currency})", cost), ui.lp(8))
         card1.addView(ui.chip("Auto-calculates any 2 → 3rd", Ui.CYAN, Ic.BOLT), ui.lp(10))
         box.addView(card1, ui.lp(8))
@@ -649,12 +698,13 @@ class FuelAddPage(a: MainActivity) : Page(a) {
         if (q == null || q <= 0 || c == null) { ui.toast("Enter fuel quantity and price or cost"); return }
         val odo = if (tripMeter) lastOdo + (o0 ?: 0.0) else (o0 ?: v.odoKm)
         val log = FuelLog(existing?.id ?: 0, v.id, cal.timeInMillis, odo, q, c, full, (note + if (missed) " $MISSED" else "").trim(),
-            stationEt.text.toString().trim(), sLat, sLon, receipt)
+            stationEt.text.toString().trim(), sLat, sLon, receipt, gasSel && v.isDual)
         if (existing != null && existing.receipt.isNotEmpty() && existing.receipt != receipt) Receipts.delete(a, existing.receipt)
         Db.saveFuel(log)
-        if (c > 0) v.fuelPrice = c / q
+        if (log.gas) { if (c > 0) v.gasPrice = c / q } else if (c > 0) v.fuelPrice = c / q
         if (odo > v.odoKm) v.odoKm = odo
         Db.saveVehicle(v); ObdManager.reloadVehicle()
+        if (log.gas) { ui.toast("Saved · ${v.gasSpec?.name ?: "gas"} fill-up · ${Prefs.currency}%.2f/%s".format(Locale.US, c / q, v.gasSpec?.unit ?: "")); a.show("Fuel"); return }
         FuelMath.repriceTrips(v.id)
         val learned = try { AutoLearn.onFill(v.id) } catch (_: Throwable) { null }
         ui.toast("Saved · price ${Prefs.currency}%.2f/%s applied to trips".format(Locale.US, c / q, v.spec.unit) + (if (learned != null) "\n$learned" else ""))
