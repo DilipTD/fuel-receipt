@@ -95,6 +95,7 @@ enum SignLib {
 
 struct SignLibView: View {
     @State private var list = SignLib.list
+    @State private var visual = SignClassifier.list()
     @State private var word = ""
     @State private var action = "say"
     @State private var arg = ""
@@ -108,6 +109,11 @@ struct SignLibView: View {
                     }
                 }.onDelete { list.remove(atOffsets: $0); SignLib.list = list }
             } header: { Text("Taught signs") } footer: { Text("Drive vision reads the text on signs. When it sees one of these words it does the action – for example a local sign, a toll plaza or a school.") }
+            Section {
+                ForEach(visual) { v in Text(v.name).bold() + Text(v.speak ? "  · says it" : "").font(.caption).foregroundColor(.secondary) }
+                    .onDelete { visual.remove(atOffsets: $0); SignClassifier.save(visual) }
+                if visual.isEmpty { Text("None yet. In ADAS, tap a box marked “? tap to teach” to teach that sign by its look.").font(.footnote).foregroundColor(.secondary) }
+            } header: { Text("Signs taught by look") }
             Section("Teach a sign") {
                 TextField("Word on the sign (e.g. SCHOOL)", text: $word).textInputAutocapitalization(.characters)
                 Picker("Action", selection: $action) { Text("Say").tag("say"); Text("Speed limit").tag("limit"); Text("Save hazard").tag("hazard"); Text("Ignore").tag("ignore") }
