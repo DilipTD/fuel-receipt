@@ -164,6 +164,7 @@ struct Trip: Codable, Identifiable {
     var photo: String? = nil
     var excluded: Bool? = nil
     var segs: [TripSeg]? = nil
+    var imported: Bool? = nil
 
     var durationS: Double { max(1, end.timeIntervalSince(start)) }
     var avgSpeed: Double { movingS > 0 ? distanceKm / (movingS / 3600) : 0 }

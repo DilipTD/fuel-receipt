@@ -29,6 +29,7 @@ object StatCalc {
         val progress get() = (cur / goal).coerceIn(0.0, 1.0)
     }
 
+    fun loadAll(): List<Trip> = try { Db.trips(ObdManager.vehicle.id, 0, 6000).filter { it.end > 0 } } catch (_: Exception) { emptyList() }
     fun load(): List<Trip> = try { Db.trips(ObdManager.vehicle.id, 0, 6000).filter { it.end > 0 && !it.excluded } } catch (_: Exception) { emptyList() }
 
     fun dur(s: Double): String {
@@ -106,7 +107,7 @@ object StatCalc {
 }
 
 /** Shared drawing helpers for the two statistics pages. */
-private class StatUi(val a: MainActivity) {
+internal class StatUi(val a: MainActivity) {
     val ui: Ui get() = a.ui
     fun dist(km: Double) = "%.1f %s".format(Locale.US, Units.km(km), Units.distLabel)
     fun spd(kmh: Double) = "%.0f %s".format(Locale.US, Units.spd(kmh), Units.spdLabel)
@@ -212,6 +213,8 @@ class StatsPage(a: MainActivity) : Page(a) {
         val list = StatCalc.load()
         val g = StatCalc.Agg(list)
         val ach = StatCalc.achievements(list)
+        val more = StatsMore(a, box, su)
+        more.hero(list)
         su.tiles(box, listOf(
             Triple(Ic.ROUTE, "Total dist", "%.1f %s".format(Locale.US, Units.km(g.dist), Units.distLabel) to Ui.CYAN),
             Triple(Ic.FLAG, "Total trips", "${g.n}" to Ui.GOOD),
@@ -223,6 +226,7 @@ class StatsPage(a: MainActivity) : Page(a) {
             Triple(Ic.STOP, "Idle", StatCalc.dur(g.idle) to Ui.WARN),
             Triple(Ic.BOLT, "Max speed", "%.0f %s".format(Locale.US, Units.spd(g.maxSpd), Units.spdLabel) to Ui.PINK)
         ))
+        more.speedCards(list)
         fun group(title: String, ic: Ic, items: List<Triple<Ic, Int, Triple<String, String, () -> Unit>>>) {
             box.addView(ui.section(title, ic))
             val c = su.group()
@@ -239,9 +243,8 @@ class StatsPage(a: MainActivity) : Page(a) {
         ))
         group("Records & highlights", Ic.FLAG, listOf(
             lk(Ic.BOLT, Ui.ACC, "Speed Records") { StatNav.open(a, "rec", "max") },
-            lk(Ic.ROUTE, Ui.CYAN, "Longest Drives") { StatNav.open(a, "rec", "dist") },
-            lk(Ic.LEAF, Ui.GOOD, "Best Fuel Economy") { StatNav.open(a, "rec", "econ") },
-            lk(Ic.CHECK, Ui.WARN, "Top Drive Scores") { StatNav.open(a, "rec", "score") }
+            lk(Ic.TIMER, Ui.CYAN, "Sprint Records", list.count { it.best0100 > 0 }.let { if (it > 0) "$it" else "" }) { StatNav.open(a, "sprint") },
+            lk(Ic.ROUTE, Ui.ACC, "Top Driving Days", "${more.topDaysList(list).size}") { StatNav.open(a, "topdays") }
         ))
         group("Achievements & goals", Ic.SHIELD, listOf(
             lk(Ic.FLAG, Ui.WARN, "Achievements", "${ach.count { it.done }}/${ach.size}") { StatNav.open(a, "ach") },
@@ -249,11 +252,19 @@ class StatsPage(a: MainActivity) : Page(a) {
             lk(Ic.NAV, Ui.GOOD, "Milestones") { StatNav.open(a, "mile") }
         ))
         group("Trends over time", Ic.CHART, listOf(
-            lk(Ic.GAUGE, Ui.ORANGE, "Max Speed") { StatNav.open(a, "trend", "max") },
-            lk(Ic.GAUGE, Ui.CYAN, "Average Speed") { StatNav.open(a, "trend", "avg") },
-            lk(Ic.ROUTE, Ui.ACC, "Distance") { StatNav.open(a, "trend", "dist") },
-            lk(Ic.FUEL, Ui.GOOD, "Fuel Economy") { StatNav.open(a, "trend", "econ") },
-            lk(Ic.CHECK, Ui.WARN, "Drive Score") { StatNav.open(a, "trend", "score") }
+            lk(Ic.GAUGE, Ui.ORANGE, "Max Speed") { StatNav.open(a, "rank", "max") },
+            lk(Ic.GAUGE, Ui.CYAN, "Average Speed") { StatNav.open(a, "rank", "avg") },
+            lk(Ic.ROUTE, Ui.ACC, "Distance") { StatNav.open(a, "rank", "dist") },
+            lk(Ic.NAV, Ui.GOOD, "Elevation Gain") { StatNav.open(a, "rank", "elev") },
+            lk(Ic.PULSE, Ui.BAD, "Max G-Force") { StatNav.open(a, "rank", "g") }
+        ))
+        group("Places", Ic.PIN, listOf(
+            lk(Ic.PIN, Ui.CYAN, "Cities Explored", "${more.cityCount(list)}") { StatNav.open(a, "cities") }
+        ))
+        group("Trip library", Ic.ROUTE, listOf(
+            lk(Ic.REFRESH, Ui.CYAN, "Compare Trips") { StatNav.open(a, "compare") },
+            lk(Ic.DOWNLOAD, Ui.ACC, "GPX Imports", "${list.count { it.imported }}") { StatNav.open(a, "gpx") },
+            lk(Ic.MONITOR, Ui.CYAN, "Trip Videos") { StatNav.open(a, "videos") }
         ))
         box.addView(View(a), LinearLayout.LayoutParams(Ui.MATCH, ui.dp(20)))
     }
@@ -282,6 +293,13 @@ class StatsDetailPage(a: MainActivity) : Page(a) {
             "day", "week", "month", "year", "custom" -> period(list)
             "rec" -> records(list)
             "trend" -> trend(list)
+            "rank" -> StatsMore(a, box, su).ranked(list, StatNav.kind) { draw() }
+            "sprint" -> StatsMore(a, box, su).sprint(list)
+            "topdays" -> StatsMore(a, box, su).topDays(list)
+            "cities" -> StatsMore(a, box, su).cities(list) { if (a.current == "StatsDetail") draw() }
+            "compare" -> StatsMore(a, box, su).compare(list) { draw() }
+            "gpx" -> StatsMore(a, box, su).gpx(StatCalc.loadAll())
+            "videos" -> StatsMore(a, box, su).videos()
             "ach" -> achievements(list)
             "streak" -> streaks(list)
             else -> milestones(list)
@@ -337,7 +355,9 @@ class StatsDetailPage(a: MainActivity) : Page(a) {
                 addView(ui.tv(periodTitle(r), 15f, Ui.WHITE, true).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
                 addView(ui.iconView(Ic.CHEV, Ui.WHITE, 22).apply { setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10)); setOnClickListener { anchor.add(unit, 1); draw() } })
             }, ui.lp(10))
-            box.addView(ui.btn("Jump to today", Ui.CARD) { anchor = Calendar.getInstance(); draw() }, ui.lp(4))
+            if (StatNav.mode == "day") dayCalendar(all)
+            else box.addView(ui.btn("Jump to " + mapOf("week" to "Week", "month" to "Month", "year" to "Year")[StatNav.mode], Ui.CARD) { anchor = Calendar.getInstance(); draw() }, ui.lp(4))
+            box.addView(ui.btn("Share Stats Card", Ui.CARD) { StatsMore(a, box, su).cardDialog(all.filter { it.start >= r.first && it.start < r.second }, StatNav.mode.replaceFirstChar { it.uppercase() }, periodTitle(r)) }, ui.lp(4))
         }
         val list = all.filter { it.start >= r.first && it.start < r.second }.sortedByDescending { it.start }
         if (list.isEmpty()) {
@@ -346,16 +366,17 @@ class StatsDetailPage(a: MainActivity) : Page(a) {
         }
         val g = StatCalc.Agg(list)
         su.tiles(box, listOf(
-            Triple(Ic.ROUTE, "Distance", "%.1f %s".format(Locale.US, Units.km(g.dist), Units.distLabel) to Ui.CYAN),
             Triple(Ic.FLAG, "Trips", "${g.n}" to Ui.GOOD),
-            Triple(Ic.TIMER, "Time", StatCalc.dur(g.dur) to Ui.VIOLET),
-            Triple(Ic.GAUGE, "Avg speed", "%.0f %s".format(Locale.US, Units.spd(g.avgSpeed), Units.spdLabel) to Ui.ORANGE),
+            Triple(Ic.ROUTE, "Distance", "%.1f %s".format(Locale.US, Units.km(g.dist), Units.distLabel) to Ui.CYAN),
             Triple(Ic.BOLT, "Max speed", "%.0f %s".format(Locale.US, Units.spd(g.maxSpd), Units.spdLabel) to Ui.PINK),
-            Triple(Ic.STOP, "Idle", StatCalc.dur(g.idle) to Ui.WARN),
-            Triple(Ic.FUEL, "Fuel", "%.1f".format(Locale.US, g.fuel) to Ui.ORANGE),
+            Triple(Ic.TIMER, "Duration", StatCalc.dur(g.dur) to Ui.VIOLET),
+            Triple(Ic.GAUGE, "Avg speed", "%.0f %s".format(Locale.US, Units.spd(g.avgSpeed), Units.spdLabel) to Ui.ORANGE),
             Triple(Ic.NAV, "Avg dist", "%.1f %s".format(Locale.US, Units.km(g.avgDist), Units.distLabel) to Ui.ACC),
-            Triple(Ic.LEAF, "Economy", (if (g.fuel > 0.05) ui.econ(g.dist / g.fuel) else "--") to Ui.GOOD)
+            Triple(Ic.PLAY, "Moving", StatCalc.dur(g.moving) to Ui.GOOD),
+            Triple(Ic.STOP, "Idle", StatCalc.dur(g.idle) to Ui.WARN),
+            Triple(Ic.NAV, "Elevation", "%.0f m gain".format(Locale.US, list.sumOf { StatX.elevation(it) }) to Ui.GOOD)
         ))
+        if (StatNav.mode != "day") StatsMore(a, box, su).periodExtras(list, r)
         if (StatNav.mode != "day") {
             val byMonth = StatNav.mode == "year" || (r.second - r.first) > 62L * 86_400_000L
             val vals = ArrayList<Double>(); val labs = ArrayList<String>()
@@ -378,6 +399,38 @@ class StatsDetailPage(a: MainActivity) : Page(a) {
             lc.addView(su.row(ui.date(t.start), StatCalc.dur(t.durationS) + " · max " + su.spd(t.maxSpeed), su.dist(t.distanceKm)))
         }
         box.addView(lc, ui.lp(12))
+    }
+
+    private fun dayCalendar(all: List<Trip>) {
+        val m = anchor.clone() as Calendar
+        m.set(Calendar.DAY_OF_MONTH, 1)
+        val lead = (m.get(Calendar.DAY_OF_WEEK) + 5) % 7
+        val n = m.getActualMaximum(Calendar.DAY_OF_MONTH)
+        val byDay = all.groupBy { StatCalc.dayStart(it.start) }
+        val card = su.card()
+        card.addView(ui.tv(ui.date(m.timeInMillis, "MMMM yyyy"), 15f, Ui.WHITE, true).apply { gravity = Gravity.CENTER })
+        var cell = 0
+        var rowL: LinearLayout? = null
+        val total = lead + n
+        while (cell < ((total + 6) / 7) * 7) {
+            if (cell % 7 == 0) { rowL = LinearLayout(a); card.addView(rowL, ui.lp(4)) }
+            val d = cell - lead + 1
+            if (d in 1..n) {
+                val c2 = m.clone() as Calendar; c2.set(Calendar.DAY_OF_MONTH, d)
+                val ds = StatCalc.dayStart(c2.timeInMillis)
+                val km = byDay[ds]?.sumOf { it.distanceKm } ?: 0.0
+                val sel = StatCalc.dayStart(anchor.timeInMillis) == ds
+                rowL!!.addView(ui.tv(if (km > 0) "$d\n%.1f".format(Locale.US, Units.km(km)) else "$d", 12f, if (km > 0) Color.BLACK else Ui.DIM, true).apply {
+                    gravity = Gravity.CENTER
+                    background = ui.rounded(if (km > 0) Ui.CYAN else Color.argb(14, 255, 255, 255), 8)
+                    if (sel) foreground = ui.rounded(Color.argb(0, 0, 0, 0), 8)
+                    alpha = if (ds > System.currentTimeMillis()) 0.35f else 1f
+                    setOnClickListener { anchor = c2; draw() }
+                }, LinearLayout.LayoutParams(0, ui.dp(42), 1f).apply { setMargins(3, 3, 3, 3) })
+            } else rowL!!.addView(View(a), LinearLayout.LayoutParams(0, ui.dp(42), 1f))
+            cell++
+        }
+        box.addView(card, ui.lp(8))
     }
 
     private fun pickDate(cur: Long, done: (Long) -> Unit) {

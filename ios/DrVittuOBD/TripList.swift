@@ -167,6 +167,7 @@ extension Store {
         let s = TripCut.stats(pts)
         var t = Trip(start: Date(timeIntervalSince1970: pts[0].t), end: Date(timeIntervalSince1970: pts[pts.count - 1].t), distanceKm: s.km, fuelL: 0, maxSpeed: s.maxSpeed, idleS: s.idleS, movingS: s.moveS, odoStart: 0)
         t.name = url.deletingPathExtension().lastPathComponent
+        t.imported = true
         Store.save("track_" + t.id.uuidString, pts)
         trips.insert(t, at: 0)
         return true

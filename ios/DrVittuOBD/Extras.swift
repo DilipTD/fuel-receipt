@@ -407,6 +407,12 @@ struct StatsHubView: View {
         let cols = Array(repeating: GridItem(.flexible(), spacing: 8), count: 3)
         ScrollView {
             VStack(spacing: 12) {
+                if let top = all.max(by: { $0.maxSpeed < $1.maxSpeed }), top.maxSpeed > 0 {
+                    VStack(spacing: 4) {
+                        Text(String(format: "%.0f", Units.speed(top.maxSpeed))).font(.system(size: 54, weight: .bold)).foregroundColor(.white) + Text(" " + Units.speedLabel).font(.system(size: 18)).foregroundColor(Theme.dim)
+                        Text(top.start.formatted(date: .abbreviated, time: .omitted)).font(.system(size: 12)).foregroundColor(Theme.dim)
+                    }.frame(maxWidth: .infinity).padding(.vertical, 16).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                }
                 LazyVGrid(columns: cols, spacing: 8) {
                     SxBox(icon: "road.lanes", label: "TOTAL DIST", value: String(format: "%.1f", Units.dist(a.dist)), unit: Units.distLabel, color: Theme.cyan)
                     SxBox(icon: "flag.checkered", label: "TOTAL TRIPS", value: "\(a.n)", color: Theme.good)
@@ -425,11 +431,11 @@ struct StatsHubView: View {
                     SxLink("calendar.circle.fill", "Yearly Stats", Theme.orange) { SxPeriodView(initial: .year) }
                     SxLink("calendar.badge.plus", "Custom Date Range", Theme.cyan) { SxPeriodView(initial: .custom) }
                 }
+                SxSpeedCards(trips: all)
                 SxGroup("Records & highlights", "trophy.fill") {
                     SxLink("bolt.fill", "Speed Records", Theme.acc) { SxRecordsView(initial: "max") }
-                    SxLink("road.lanes", "Longest Drives", Theme.cyan) { SxRecordsView(initial: "dist") }
-                    SxLink("leaf.fill", "Best Fuel Economy", Theme.good) { SxRecordsView(initial: "econ") }
-                    SxLink("star.fill", "Top Drive Scores", Theme.warn) { SxRecordsView(initial: "score") }
+                    SxLink("timer", "Sprint Records", Theme.cyan, trailing: SxSprintView.count(all) > 0 ? "\(SxSprintView.count(all))" : "") { SxSprintView() }
+                    SxLink("road.lanes", "Top Driving Days", Theme.acc, trailing: "\(SxTopDaysView.days(all).count)") { SxTopDaysView() }
                 }
                 SxGroup("Achievements & goals", "medal.fill") {
                     SxLink("trophy.fill", "Achievements", Theme.warn, trailing: "\(ach.filter { $0.done }.count)/\(ach.count)") { SxAchievementsView() }
@@ -437,11 +443,19 @@ struct StatsHubView: View {
                     SxLink("flag.checkered", "Milestones", Theme.good) { SxMilestonesView() }
                 }
                 SxGroup("Trends over time", "chart.line.uptrend.xyaxis") {
-                    SxLink("gauge.high", "Max Speed", Theme.orange) { SxTrendView(metric: "max") }
-                    SxLink("speedometer", "Average Speed", Theme.cyan) { SxTrendView(metric: "avg") }
-                    SxLink("road.lanes", "Distance", Theme.acc) { SxTrendView(metric: "dist") }
-                    SxLink("fuelpump.fill", "Fuel Economy", Theme.good) { SxTrendView(metric: "econ") }
-                    SxLink("star.fill", "Drive Score", Theme.warn) { SxTrendView(metric: "score") }
+                    SxLink("gauge.high", "Max Speed", Theme.orange) { SxRankedView(kind: "max") }
+                    SxLink("speedometer", "Average Speed", Theme.cyan) { SxRankedView(kind: "avg") }
+                    SxLink("road.lanes", "Distance", Theme.acc) { SxRankedView(kind: "dist") }
+                    SxLink("mountain.2.fill", "Elevation Gain", Theme.good) { SxRankedView(kind: "elev") }
+                    SxLink("waveform.path.ecg", "Max G-Force", Theme.bad) { SxRankedView(kind: "g") }
+                }
+                SxGroup("Places", "mappin.and.ellipse") {
+                    SxLink("mappin.circle.fill", "Cities Explored", Theme.cyan, trailing: "\(SxCitiesView.count(store))") { SxCitiesView() }
+                }
+                SxGroup("Trip library", "film.stack.fill") {
+                    SxLink("arrow.left.arrow.right", "Compare Trips", Theme.cyan) { SxCompareView() }
+                    SxLink("square.and.arrow.down", "GPX Imports", Theme.acc, trailing: "\(store.trips.filter { $0.imported == true }.count)") { SxGpxImportsView() }
+                    SxLink("video.fill", "Trip Videos", Theme.cyan) { SxVideosView() }
                 }
             }.padding(16)
         }
@@ -461,6 +475,7 @@ struct SxPeriodView: View {
     @State private var anchor = Date()
     @State private var from = Calendar.current.date(byAdding: .day, value: -30, to: Date()) ?? Date()
     @State private var to = Date()
+    @State private var showCard = false
 
     init(initial: SxPeriod) { _period = State(initialValue: initial) }
 
@@ -539,7 +554,8 @@ struct SxPeriodView: View {
                         Button { step(1) } label: { Image(systemName: "chevron.right").padding(10) }
                             .disabled(range.1 > Date().addingTimeInterval(86_400 * 365))
                     }.padding(.horizontal, 6)
-                    Button("Jump to today") { anchor = Date() }.font(.system(size: 12)).foregroundColor(Theme.cyan)
+                    if period == .day { SxDayCalendar(anchor: $anchor, trips: store.statTrips) }
+                    else { Button("Jump to " + ["week": "Week", "month": "Month", "year": "Year"][period == .week ? "week" : period == .month ? "month" : "year"]!) { anchor = Date() }.font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.cyan) }
                 }
                 if list.isEmpty {
                     CardBox {
@@ -551,16 +567,17 @@ struct SxPeriodView: View {
                     }
                 } else {
                     LazyVGrid(columns: cols, spacing: 8) {
-                        SxBox(icon: "road.lanes", label: "DISTANCE", value: String(format: "%.1f", Units.dist(a.dist)), unit: Units.distLabel, color: Theme.cyan)
                         SxBox(icon: "flag.checkered", label: "TRIPS", value: "\(a.n)", color: Theme.good)
-                        SxBox(icon: "hourglass", label: "TIME", value: SxFmt.dur(a.dur), color: Theme.violet)
-                        SxBox(icon: "speedometer", label: "AVG SPEED", value: String(format: "%.0f", Units.speed(a.avgSpeed)), unit: Units.speedLabel, color: Theme.orange)
+                        SxBox(icon: "road.lanes", label: "DISTANCE", value: String(format: "%.1f", Units.dist(a.dist)), unit: Units.distLabel, color: Theme.cyan)
                         SxBox(icon: "flag.fill", label: "MAX SPEED", value: String(format: "%.0f", Units.speed(a.maxSpd)), unit: Units.speedLabel, color: Theme.pink)
-                        SxBox(icon: "pause.fill", label: "IDLE", value: SxFmt.dur(a.idle), color: Theme.warn)
-                        SxBox(icon: "fuelpump.fill", label: "FUEL", value: String(format: "%.1f", a.fuel), unit: "L", color: Theme.orange)
+                        SxBox(icon: "hourglass", label: "DURATION", value: SxFmt.dur(a.dur), color: Theme.violet)
+                        SxBox(icon: "speedometer", label: "AVG SPEED", value: String(format: "%.0f", Units.speed(a.avgSpeed)), unit: Units.speedLabel, color: Theme.orange)
                         SxBox(icon: "arrow.left.and.right", label: "AVG DIST", value: String(format: "%.1f", Units.dist(a.avgDist)), unit: Units.distLabel, color: Theme.acc)
-                        SxBox(icon: "leaf.fill", label: "ECONOMY", value: a.fuel > 0.05 ? Units.econText(a.dist / a.fuel) : "--", color: Theme.good)
+                        SxBox(icon: "play.fill", label: "MOVING", value: SxFmt.dur(a.moving), color: Theme.good)
+                        SxBox(icon: "pause.fill", label: "IDLE", value: SxFmt.dur(a.idle), color: Theme.warn)
+                        SxBox(icon: "mountain.2.fill", label: "ELEVATION", value: String(format: "%.0f", list.reduce(0.0) { $0 + StatCalc.elevation($1, store) }), unit: "m gain", color: Theme.good)
                     }
+                    if period != .day { SxPeriodExtras(trips: list, range: range) }
                     if !b.0.isEmpty {
                         CardBox {
                             VStack(alignment: .leading, spacing: 8) {
@@ -589,6 +606,8 @@ struct SxPeriodView: View {
         }
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle(LocalizedStringKey(period.rawValue + " stats")).navigationBarTitleDisplayMode(.inline)
+        .toolbar { Button { showCard = true } label: { Image(systemName: "square.and.arrow.up") } }
+        .sheet(isPresented: $showCard) { SxCardEditor(period: period.rawValue, range: title, agg: SxAgg(SxCalc.within(store.statTrips, range))) }
     }
 }
 

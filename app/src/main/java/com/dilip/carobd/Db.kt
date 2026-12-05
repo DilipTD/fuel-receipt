@@ -48,6 +48,7 @@ class Trip(var start: Long, var vehicleId: Long) {
     var tags = ""              // comma separated
     var photo = ""             // file path
     var excluded = false
+    var imported = false
     var segs = ""              // JSON array of {n, a, b}
 
     val durationS: Double get() = ((if (end > 0) end else System.currentTimeMillis()) - start) / 1000.0
@@ -75,7 +76,7 @@ class Trip(var start: Long, var vehicleId: Long) {
         put("osS", overspeedS); put("or", overRev); put("cr", coldRev); put("li", longIdle)
         put("b100", best0100); put("b60", best060); put("gpsKm", gpsKm); put("sObd", sumObdSpd); put("sGps", sumGpsSpd)
         put("price", fuelPrice); put("co2", co2PerUnit); put("odoCnt", odoCounted)
-        put("name", name); put("fav", fav); put("note", note); put("tags", tags); put("photo", photo); put("excl", excluded); put("segs", segs)
+        put("name", name); put("fav", fav); put("note", note); put("tags", tags); put("photo", photo); put("excl", excluded); put("imp", imported); put("segs", segs)
     }.toString()
 
     fun loadJson(s: String) {
@@ -91,7 +92,7 @@ class Trip(var start: Long, var vehicleId: Long) {
         fuelPrice = o.optDouble("price", 0.0); co2PerUnit = o.optDouble("co2", 2.31)
         odoCounted = o.optDouble("odoCnt", 0.0)
         name = o.optString("name", ""); fav = o.optBoolean("fav", false); note = o.optString("note", ""); tags = o.optString("tags", "")
-        photo = o.optString("photo", ""); excluded = o.optBoolean("excl", false); segs = o.optString("segs", "")
+        photo = o.optString("photo", ""); excluded = o.optBoolean("excl", false); imported = o.optBoolean("imp", false); segs = o.optString("segs", "")
     }
 }
 

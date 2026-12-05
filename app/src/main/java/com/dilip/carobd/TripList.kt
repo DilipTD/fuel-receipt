@@ -180,7 +180,7 @@ class TripListTools(private val a: MainActivity, private val ui: Ui) {
         val s = TripCut.stats(pts)
         val v = ObdManager.vehicle
         val t = Trip(pts.first().t, v.id).apply {
-            end = pts.last().t; distanceKm = s.km; movingS = s.moveS; idleS = s.idleS; maxSpeed = s.maxSpeed; odoStart = 0.0
+            imported = true; end = pts.last().t; distanceKm = s.km; movingS = s.moveS; idleS = s.idleS; maxSpeed = s.maxSpeed; odoStart = 0.0
             fuelPrice = v.fuelPrice; co2PerUnit = v.spec.co2PerUnit
             name = try { a.contentResolver.query(uri, null, null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(c.getColumnIndexOrThrow(android.provider.OpenableColumns.DISPLAY_NAME)).substringBeforeLast('.') else "" } ?: "" } catch (_: Exception) { "" }
         }
