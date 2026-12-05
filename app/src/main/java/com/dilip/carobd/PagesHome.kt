@@ -7,6 +7,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import java.util.Calendar
@@ -96,7 +97,22 @@ class HomePage(a: MainActivity) : Page(a) {
                 addView(ui.tv(st.headline, 14.5f, Ui.WHITE, true), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
                 addView(View(a).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(stCol) } }, LinearLayout.LayoutParams(ui.dp(10), ui.dp(10)))
             })
-            addView(car, LinearLayout.LayoutParams(Ui.MATCH, ui.dp(150)).apply { topMargin = ui.dp(4) })
+            // zone status chips (no car picture, same as the iPhone app)
+            addView(HorizontalScrollView(a).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(LinearLayout(a).apply {
+                    for (z in listOf("Engine", "Cooling", "Battery", "Fuel", "Service", "Codes")) {
+                        val sev = st.zones.entries.firstOrNull { it.key.equals(z, true) || (z == "Codes" && it.key.equals("DTC", true)) }?.value ?: 0
+                        val col = when (sev) { 2 -> Ui.BAD; 1 -> Ui.WARN; else -> Ui.GOOD }
+                        addView(LinearLayout(a).apply {
+                            gravity = Gravity.CENTER_VERTICAL
+                            background = ui.rounded(Ui.alpha(col, 40), 16); setPadding(ui.dp(10), ui.dp(5), ui.dp(12), ui.dp(5))
+                            addView(View(a).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(col) } }, LinearLayout.LayoutParams(ui.dp(7), ui.dp(7)).apply { rightMargin = ui.dp(6) })
+                            addView(ui.tv(z, 11.5f, Ui.WHITE, true))
+                        }, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { rightMargin = ui.dp(6) })
+                    }
+                })
+            }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = ui.dp(10); bottomMargin = ui.dp(4) })
             if (st.alerts.isEmpty()) addView(ui.hint("Engine, battery, cooling, fuel and service are all being watched by the on-device AI.", 12f))
             else st.alerts.take(3).forEach { al ->
                 val col = if (al.sev >= 2) Ui.BAD else Ui.WARN
@@ -215,6 +231,9 @@ class HomePage(a: MainActivity) : Page(a) {
         box.addView(ui.grid(
             ui.menuTile(Ic.SCAN, "ADAS", Ui.VIOLET) { a.show("Signs") },
             ui.menuTile(Ic.ROUTE, "Road assistant", Ui.GOOD) { a.show("Road") }
+        ), ui.lp(10))
+        box.addView(ui.grid(
+            ui.menuTile(Ic.WARN, "Taught signs", Ui.ORANGE) { a.show("Signs") }
         ), ui.lp(10))
         box.addView(ui.hint("${AppInfo.NAME} v${AppInfo.VERSION}\nSoftware developed by ${AppInfo.DEVELOPER}", 12f).apply { gravity = Gravity.CENTER }, ui.lp(22))
     }
