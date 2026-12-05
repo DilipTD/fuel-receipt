@@ -113,101 +113,135 @@ struct SettingsView: View {
     private let protos: [(String, String)] = [("0", "Auto"), ("6", "6 · CAN 11-bit 500k"), ("8", "8 · CAN 11-bit 250k"), ("7", "7 · CAN 29-bit 500k"), ("9", "9 · CAN 29-bit 250k"),
         ("5", "5 · KWP fast"), ("4", "4 · KWP 5-baud"), ("3", "3 · ISO 9141-2"), ("1", "1 · J1850 PWM"), ("2", "2 · J1850 VPW")]
 
+    private func tile(_ icon: String, _ title: String, _ color: Color, @ViewBuilder _ c: @escaping () -> some View) -> some View {
+        NavigationLink { page(title, c) } label: { TileLabel(icon: icon, title: title, color: color) }
+    }
+
     var body: some View {
-        Form {
-            Group {
-            Section { 
-                TextField("Name", text: $store.vehicle.name)
-                field("Odometer (\(Units.distLabel))", $odo) { store.vehicle.odoKm = (Units.miles ? $0 / 0.621371 : $0) }
-                field("Tank size (litres)", $tank) { store.vehicle.tankL = $0 }
-                field("Engine size (litres)", $disp) { store.vehicle.dispL = $0 }
-                Toggle("Diesel engine", isOn: $store.vehicle.diesel)
-            } header: { Label("Vehicle", systemImage: "car.fill") }
-            Section {
-                Toggle("Light appearance", isOn: $light)
-                Toggle("Hands-free “Hi Vittu” in Drive mode and ADAS", isOn: $wake)
-            } header: { Label("Appearance & voice", systemImage: "paintbrush.fill") } footer: { Text("Language follows the iPhone setting (Settings → Dr. Vittu OBD → Language). “Hi Vittu” listens only while Drive mode or Drive vision is open on screen – iOS does not allow always-on listening.") }
-            Section {
-                Picker("Unit system", selection: $store.vehicle.miles) {
-                    Text("Metric").tag(false)
-                    Text("Imperial").tag(true)
-                }.pickerStyle(.segmented)
-                HStack(spacing: 8) {
-                    ForEach([("speedometer", store.vehicle.miles ? "mph" : "km/h"), ("road.lanes", store.vehicle.miles ? "mi" : "km"), ("thermometer.medium", store.vehicle.miles ? "°F" : "°C")], id: \.0) { i in
-                        Label(i.1, systemImage: i.0).font(.footnote.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 6)
-                            .background(Theme.acc.opacity(0.12)).clipShape(RoundedRectangle(cornerRadius: 8))
-                    }
+        ScrollView {
+            VStack(spacing: 10) {
+                HStack(spacing: 10) {
+                tile("car.fill", "Vehicle", Theme.acc) {
+                Section { 
+                    TextField("Name", text: $store.vehicle.name)
+                    field("Odometer (\(Units.distLabel))", $odo) { store.vehicle.odoKm = (Units.miles ? $0 / 0.621371 : $0) }
+                    field("Tank size (litres)", $tank) { store.vehicle.tankL = $0 }
+                    field("Engine size (litres)", $disp) { store.vehicle.dispL = $0 }
+                    Toggle("Diesel engine", isOn: $store.vehicle.diesel)
+                } header: { Label("Vehicle", systemImage: "car.fill") }
                 }
-                field("Fuel price per litre", $price) { store.vehicle.fuelPrice = $0 }
-                TextField("Currency symbol", text: $store.vehicle.currency)
-            } header: { Label("Units", systemImage: "ruler") } footer: { Text("Metric: km, km/h, °C. Imperial: miles, mph, °F.") }
-            Section {
-                field("Fuel correction ×", $corr) { if $0 > 0.3 && $0 < 3 { store.vehicle.fuelCorr = $0 } }
-                Toggle("Learn it automatically from full-tank fill-ups", isOn: $autoCal).onChange(of: autoCal) { UserDefaults.standard.set($0, forKey: "autoCal") }
-            } header: { Label("Corrections", systemImage: "slider.horizontal.3") } footer: { Text("Multiplies the fuel the app estimates, so trip economy matches the pump. 1.00 = no correction.") }
-            Section {
-                Picker("Vehicle speed from", selection: $speedSource) { Text("Car (OBD)").tag("car"); Text("GPS").tag("gps"); Text("Auto (car, else GPS)").tag("auto") }
-                Stepper(String(format: "Speed correction: %+.1f %%", speedCorr), value: $speedCorr, in: -30...30, step: 0.5)
-            } header: { Label("Speed", systemImage: "speedometer") } footer: { Text("Car uses the speed the car reports over OBD, GPS uses the phone's GPS speed. Use a positive correction if the car shows less than the true (GPS) speed, e.g. with larger tyres.") }
-            Section {
-                Picker("OBD protocol", selection: $proto) { ForEach(protos, id: \.0) { Text($0.1).tag($0.0) } }
-                Stepper("Extra poll delay: \(Int(pollDelay)) ms", value: $pollDelay, in: 0...2000, step: 50)
-                Toggle("Auto-connect to the last adapter when the app opens", isOn: $autoConn)
-                Toggle("Auto-reconnect if the link drops", isOn: $autoRe)
-                Toggle("Keep screen on while connected", isOn: $keepOn)
-                Toggle("Scan fault codes automatically on connect", isOn: $autoDtc)
-            } header: { Label("Protocol & speed", systemImage: "antenna.radiowaves.left.and.right") } footer: { Text("Auto works for nearly every car. A poll delay helps slow clone adapters. Protocol changes apply the next time you connect.") }
-            Section { 
-                Toggle("Auto start/stop trips with the engine", isOn: $autoTrip)
-            } header: { Label("Trip logging", systemImage: "road.lanes") }
-            Section {
-                Toggle("Show alert notifications (overheat, charging, low fuel, check-engine…)", isOn: $alertNotify)
-                Toggle("Voice alerts (text-to-speech)", isOn: $voiceAlerts)
-                Stepper(String(format: "Charging min: %.1f V", chMin), value: $chMin, in: 11.5...14.5, step: 0.1)
-                Stepper(String(format: "Charging max: %.1f V", chMax), value: $chMax, in: 14.0...16.5, step: 0.1)
-                Button("Test notification") { Notify.ask(); Notify.post(title: "Test alert", body: "Notifications are working. Dr. Vittu OBDII Pro – software developed by Dilip Kumar TD", id: "test\(Date().timeIntervalSince1970)") }
-            } header: { Label("Notifications & voice", systemImage: "bell.badge.fill") } footer: { Text("Lead-acid defaults 13.2 / 14.8 V. For an LFP starter battery try 13.4 / 14.8 V.") }
-            Section {
-                Stepper(String(format: "Rapid acceleration: %.2f g", accelG), value: $accelG, in: 0.1...1.0, step: 0.01)
-                Stepper(String(format: "Hard braking: %.2f g", brakeG), value: $brakeG, in: 0.1...1.0, step: 0.01)
-                Stepper(String(format: "Sudden braking: %.2f g", suddenG), value: $suddenG, in: 0.2...1.2, step: 0.01)
-                Stepper(String(format: "Harsh cornering: %.2f g", cornerG), value: $cornerG, in: 0.1...1.0, step: 0.01)
-                Stepper("Long idle: \(Int(longIdle)) s", value: $longIdle, in: 30...1800, step: 30)
-                Stepper("Over-rev above: \(Int(rpmLimit)) rpm", value: $rpmLimit, in: 2000...9000, step: 250)
-            } header: { Label("Driving-event thresholds", systemImage: "gauge.with.dots.needle.67percent") } footer: { Text("Defaults 0.22 g and 0.24 g follow published telematics calibration (about 7.8 and 8.5 km/h per second).") }
-            }
-            Group {
-            Section { 
-                Stepper("Speed alert: \(Int(Units.speed(Double(store.vehicle.speedAlert)))) \(Units.speedLabel)", value: $store.vehicle.speedAlert, in: 40...250, step: 5)
-                Stepper("Coolant warning: \(Int(Units.temp(store.vehicle.coolantMax))) \(Units.tempLabel)", value: $store.vehicle.coolantMax, in: 90...125, step: 1)
-                Stepper("Low fuel: \(Int(store.vehicle.lowFuelPct)) %", value: $store.vehicle.lowFuelPct, in: 5...30, step: 1)
-            } header: { Label("Alert limits", systemImage: "exclamationmark.triangle.fill") }
-            Section {
-                Toggle("Record a trip from GPS when the adapter is not connected (moving 8 km/h or more)", isOn: $gpsTrips)
-                Stepper("Merge stops shorter than \(Int(mergeMin)) min", value: $mergeMin, in: 0...60, step: 1)
-            } header: { Label("Automatic trip logging", systemImage: "location.fill") } footer: { Text("Like the Android app, a trip is recorded when the OBD adapter is connected and the engine runs; it is saved 90 s after the engine stops or 20 s after the adapter stops answering. Stops shorter than the merge time (fuel stop, traffic light) continue the same trip. GPS-only trips are off unless switched on here.") }
-            Section { 
-                TextField("Address", text: $store.vehicle.wifiHost).autocorrectionDisabled().keyboardType(.numbersAndPunctuation)
-                Stepper("Port: \(store.vehicle.wifiPort)", value: $store.vehicle.wifiPort, in: 1...65535)
-            } header: { Label("WiFi adapter address", systemImage: "wifi") }
-            MqttSettingsSection()
-            Section {
-                Button("Create backup") { makeBackup() }
-                Button("Restore from backup (iPhone or Android .carobd)") { restoring = true }
-                if !note.isEmpty { Text(note.loc).font(.footnote).foregroundColor(.secondary) }
-            } header: { Label("Backup & restore", systemImage: "externaldrive.fill") } footer: { Text("The backup holds your vehicle, drives, fill-ups and service records (not the GPS tracks). To move your Android history: in the Android app use Settings → Backup, send the .carobd file to the iPhone (AirDrop, Files, WhatsApp, Drive), then tap Restore above and choose it.") }
-            Section { 
-                Button("Clear alert log", role: .destructive) { clearAlerts = true }
-                Button("Delete all drives, fill-ups and service data", role: .destructive) { clearing = true }
-            } header: { Label("Clear", systemImage: "trash.fill") }
-            Section {
-                NavigationLink { AboutView() } label: { Text("About") }
-            }
-            }
+                tile("paintbrush.fill", "Display & units", Theme.violet) {
+                Section {
+                    Toggle("Light appearance", isOn: $light)
+                    Toggle("Hands-free “Hi Vittu” in Drive mode and ADAS", isOn: $wake)
+                } header: { Label("Appearance & voice", systemImage: "paintbrush.fill") } footer: { Text("Language follows the iPhone setting (Settings → Dr. Vittu OBD → Language). “Hi Vittu” listens only while Drive mode or Drive vision is open on screen – iOS does not allow always-on listening.") }
+                Section {
+                    Picker("Unit system", selection: $store.vehicle.miles) {
+                        Text("Metric").tag(false)
+                        Text("Imperial").tag(true)
+                    }.pickerStyle(.segmented)
+                    HStack(spacing: 8) {
+                        ForEach([("speedometer", store.vehicle.miles ? "mph" : "km/h"), ("road.lanes", store.vehicle.miles ? "mi" : "km"), ("thermometer.medium", store.vehicle.miles ? "°F" : "°C")], id: \.0) { i in
+                            Label(i.1, systemImage: i.0).font(.footnote.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 6)
+                                .background(Theme.acc.opacity(0.12)).clipShape(RoundedRectangle(cornerRadius: 8))
+                        }
+                    }
+                    field("Fuel price per litre", $price) { store.vehicle.fuelPrice = $0 }
+                    TextField("Currency symbol", text: $store.vehicle.currency)
+                } header: { Label("Units", systemImage: "ruler") } footer: { Text("Metric: km, km/h, °C. Imperial: miles, mph, °F.") }
+                }
+                tile("antenna.radiowaves.left.and.right", "Connection", Theme.cyan) {
+                Section {
+                    Picker("OBD protocol", selection: $proto) { ForEach(protos, id: \.0) { Text($0.1).tag($0.0) } }
+                    Stepper("Extra poll delay: \(Int(pollDelay)) ms", value: $pollDelay, in: 0...2000, step: 50)
+                    Toggle("Auto-connect to the last adapter when the app opens", isOn: $autoConn)
+                    Toggle("Auto-reconnect if the link drops", isOn: $autoRe)
+                    Toggle("Keep screen on while connected", isOn: $keepOn)
+                    Toggle("Scan fault codes automatically on connect", isOn: $autoDtc)
+                } header: { Label("Protocol & speed", systemImage: "antenna.radiowaves.left.and.right") } footer: { Text("Auto works for nearly every car. A poll delay helps slow clone adapters. Protocol changes apply the next time you connect.") }
+                Section { 
+                    TextField("Address", text: $store.vehicle.wifiHost).autocorrectionDisabled().keyboardType(.numbersAndPunctuation)
+                    Stepper("Port: \(store.vehicle.wifiPort)", value: $store.vehicle.wifiPort, in: 1...65535)
+                } header: { Label("WiFi adapter address", systemImage: "wifi") }
+                }
+                }
+                HStack(spacing: 10) {
+                tile("speedometer", "Speed & fuel", Theme.orange) {
+                Section {
+                    Picker("Vehicle speed from", selection: $speedSource) { Text("Car (OBD)").tag("car"); Text("GPS").tag("gps"); Text("Auto (car, else GPS)").tag("auto") }
+                    Stepper(String(format: "Speed correction: %+.1f %%", speedCorr), value: $speedCorr, in: -30...30, step: 0.5)
+                } header: { Label("Speed", systemImage: "speedometer") } footer: { Text("Car uses the speed the car reports over OBD, GPS uses the phone's GPS speed. Use a positive correction if the car shows less than the true (GPS) speed, e.g. with larger tyres.") }
+                Section {
+                    field("Fuel correction ×", $corr) { if $0 > 0.3 && $0 < 3 { store.vehicle.fuelCorr = $0 } }
+                    Toggle("Learn it automatically from full-tank fill-ups", isOn: $autoCal).onChange(of: autoCal) { UserDefaults.standard.set($0, forKey: "autoCal") }
+                } header: { Label("Corrections", systemImage: "slider.horizontal.3") } footer: { Text("Multiplies the fuel the app estimates, so trip economy matches the pump. 1.00 = no correction.") }
+                }
+                tile("point.topleft.down.curvedto.point.bottomright.up", "Trip logging", Theme.good) {
+                Section { 
+                    Toggle("Auto start/stop trips with the engine", isOn: $autoTrip)
+                } header: { Label("Trip logging", systemImage: "road.lanes") }
+                Section {
+                    Toggle("Record a trip from GPS when the adapter is not connected (moving 8 km/h or more)", isOn: $gpsTrips)
+                    Stepper("Merge stops shorter than \(Int(mergeMin)) min", value: $mergeMin, in: 0...60, step: 1)
+                } header: { Label("Automatic trip logging", systemImage: "location.fill") } footer: { Text("Like the Android app, a trip is recorded when the OBD adapter is connected and the engine runs; it is saved 90 s after the engine stops or 20 s after the adapter stops answering. Stops shorter than the merge time (fuel stop, traffic light) continue the same trip. GPS-only trips are off unless switched on here.") }
+                }
+                tile("bell.badge.fill", "Alerts & voice", Theme.bad) {
+                Section {
+                    Toggle("Show alert notifications (overheat, charging, low fuel, check-engine…)", isOn: $alertNotify)
+                    Toggle("Voice alerts (text-to-speech)", isOn: $voiceAlerts)
+                    Stepper(String(format: "Charging min: %.1f V", chMin), value: $chMin, in: 11.5...14.5, step: 0.1)
+                    Stepper(String(format: "Charging max: %.1f V", chMax), value: $chMax, in: 14.0...16.5, step: 0.1)
+                    Button("Test notification") { Notify.ask(); Notify.post(title: "Test alert", body: "Notifications are working. Dr. Vittu OBDII Pro – software developed by Dilip Kumar TD", id: "test\(Date().timeIntervalSince1970)") }
+                } header: { Label("Notifications & voice", systemImage: "bell.badge.fill") } footer: { Text("Lead-acid defaults 13.2 / 14.8 V. For an LFP starter battery try 13.4 / 14.8 V.") }
+                Section { 
+                    Stepper("Speed alert: \(Int(Units.speed(Double(store.vehicle.speedAlert)))) \(Units.speedLabel)", value: $store.vehicle.speedAlert, in: 40...250, step: 5)
+                    Stepper("Coolant warning: \(Int(Units.temp(store.vehicle.coolantMax))) \(Units.tempLabel)", value: $store.vehicle.coolantMax, in: 90...125, step: 1)
+                    Stepper("Low fuel: \(Int(store.vehicle.lowFuelPct)) %", value: $store.vehicle.lowFuelPct, in: 5...30, step: 1)
+                } header: { Label("Alert limits", systemImage: "exclamationmark.triangle.fill") }
+                }
+                }
+                HStack(spacing: 10) {
+                tile("gauge.with.dots.needle.67percent", "Driving events", Theme.pink) {
+                Section {
+                    Stepper(String(format: "Rapid acceleration: %.2f g", accelG), value: $accelG, in: 0.1...1.0, step: 0.01)
+                    Stepper(String(format: "Hard braking: %.2f g", brakeG), value: $brakeG, in: 0.1...1.0, step: 0.01)
+                    Stepper(String(format: "Sudden braking: %.2f g", suddenG), value: $suddenG, in: 0.2...1.2, step: 0.01)
+                    Stepper(String(format: "Harsh cornering: %.2f g", cornerG), value: $cornerG, in: 0.1...1.0, step: 0.01)
+                    Stepper("Long idle: \(Int(longIdle)) s", value: $longIdle, in: 30...1800, step: 30)
+                    Stepper("Over-rev above: \(Int(rpmLimit)) rpm", value: $rpmLimit, in: 2000...9000, step: 250)
+                } header: { Label("Driving-event thresholds", systemImage: "gauge.with.dots.needle.67percent") } footer: { Text("Defaults 0.22 g and 0.24 g follow published telematics calibration (about 7.8 and 8.5 km/h per second).") }
+                }
+                tile("network", "Web dashboard", Theme.cyan) {
+                MqttSettingsSection()
+                }
+                tile("externaldrive.fill", "Backup & data", Theme.warn) {
+                Section {
+                    Button("Create backup") { makeBackup() }
+                    Button("Restore from backup (iPhone or Android .carobd)") { restoring = true }
+                    if !note.isEmpty { Text(note.loc).font(.footnote).foregroundColor(.secondary) }
+                } header: { Label("Backup & restore", systemImage: "externaldrive.fill") } footer: { Text("The backup holds your vehicle, drives, fill-ups and service records (not the GPS tracks). To move your Android history: in the Android app use Settings → Backup, send the .carobd file to the iPhone (AirDrop, Files, WhatsApp, Drive), then tap Restore above and choose it.") }
+                Section { 
+                    Button("Clear alert log", role: .destructive) { clearAlerts = true }
+                    Button("Delete all drives, fill-ups and service data", role: .destructive) { clearing = true }
+                } header: { Label("Clear", systemImage: "trash.fill") }
+                }
+                }
+                HStack(spacing: 10) {
+                    NavigationLink { AboutView() } label: { TileLabel(icon: "info.circle.fill", title: "About", color: Theme.acc) }
+                    Color.clear.frame(maxWidth: .infinity)
+                    Color.clear.frame(maxWidth: .infinity)
+                }
+            }.padding(16)
         }
+        .background(Theme.bg.ignoresSafeArea())
+        .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func page<C: View>(_ title: String, @ViewBuilder _ c: () -> C) -> some View {
+        Form { c() }
         .scrollContentBackground(.hidden).background(Theme.bg.ignoresSafeArea())
         .keyboardDone()
-        .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(LocalizedStringKey(title)).navigationBarTitleDisplayMode(.inline)
         .onAppear {
             tank = String(format: "%g", store.vehicle.tankL); price = String(format: "%g", store.vehicle.fuelPrice)
             disp = String(format: "%g", store.vehicle.dispL); odo = String(format: "%.0f", Units.dist(store.vehicle.odoKm))
