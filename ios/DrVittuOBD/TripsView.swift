@@ -139,6 +139,7 @@ struct TripsView: View {
     @State private var share: PDFItem?
     @State private var adding = false
     @State private var confirmDelete: Trip?
+    @State private var scrollY: CGFloat = 0
 
     var body: some View {
         let r = TripFilter.range(filter, store)
@@ -151,16 +152,7 @@ struct TripsView: View {
             ZStack(alignment: .bottomTrailing) {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 10) {
-                        HStack(spacing: 8) {
-                            Text("Drives").font(.system(size: 30, weight: .bold)).foregroundColor(.white)
-                            Spacer()
-                            Button { if let u = exportAll(list) { share = PDFItem(url: u) } } label: {
-                                Image(systemName: "square.and.arrow.up").font(.system(size: 17)).frame(width: 44, height: 44).background(Theme.card).foregroundColor(.white).clipShape(Circle())
-                            }
-                            Button { adding = true } label: {
-                                Image(systemName: "plus").font(.system(size: 20, weight: .bold)).frame(width: 48, height: 48).background(Theme.acc).foregroundColor(.white).clipShape(Circle())
-                            }
-                        }.id("top")
+                        CollapsingTitle(title: "Drives", y: scrollY).id("top").trackScroll($scrollY)
                         Menu {
                             ForEach(Array(TripFilter.names.enumerated()), id: \.offset) { i, n in Button { filter = i } label: { if i == filter { Label(n.loc, systemImage: "checkmark") } else { Text(n.loc) } } }
                         } label: { Text(TripFilter.names[min(filter, TripFilter.names.count - 1)] + " ▾").font(.system(size: 22, weight: .bold)).foregroundColor(.white) }
@@ -206,12 +198,22 @@ struct TripsView: View {
                             }
                         }
                     }.padding(16)
-                }
+                }.coordinateSpace(name: "scrollSpace")
                 FloatingActions(proxy: proxy) { adding = true }
             }
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Drives").navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) { BarTitle(title: "Drives", y: scrollY) }
+            ToolbarItemGroup(placement: .navigationBarTrailing) {
+                Button { if let u = exportAll(list) { share = PDFItem(url: u) } } label: { GlassIcon(icon: "square.and.arrow.up", tint: Theme.orange) }
+                Button { adding = true } label: { GlassIcon(icon: "plus", filled: true) }
+            }
+        }
+        .toolbarBackground(scrollY > 8 ? .visible : .hidden, for: .navigationBar)
+        .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
+        .toolbarColorScheme(.dark, for: .navigationBar)
         .sheet(item: $share) { ShareSheet(items: [$0.url]) }
         .sheet(isPresented: $adding) { NavigationStack { ManualTripView() } }
         .confirmationDialog("Delete this drive?", isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } }), titleVisibility: .visible) {

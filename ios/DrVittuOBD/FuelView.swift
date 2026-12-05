@@ -171,6 +171,7 @@ struct FuelView: View {
     @State private var pending: FuelImport.Parsed?
     @State private var alertText: String?
     @State private var confirmDelete: FuelLog?
+    @State private var scrollY: CGFloat = 0
 
     private var cur: String { store.vehicle.currency }
     private func money(_ v: Double) -> String { cur + String(format: "%.0f", v) }
@@ -184,7 +185,7 @@ struct FuelView: View {
         ZStack(alignment: .bottomTrailing) {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                header.id("top")
+                CollapsingTitle(title: "Fill-ups", y: scrollY).id("top").trackScroll($scrollY)
                 if store.vehicle.isDual {
                     HStack(spacing: 8) {
                         ForEach(Array([("Petrol", "fuelpump.fill"), (store.vehicle.gasName, "leaf.fill")].enumerated()), id: \.offset) { i, o in
@@ -209,12 +210,23 @@ struct FuelView: View {
                     }.buttonStyle(.plain).padding(.top, 8)
                 } else if mode == 0 { list(info) } else if mode == 1 { stats(info) } else { charts(info) }
             }.padding(16)
-        }
+        }.coordinateSpace(name: "scrollSpace")
         FloatingActions(proxy: proxy) { showAdd = true }
         }
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Fuel").navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) { BarTitle(title: "Fill-ups", y: scrollY) }
+            ToolbarItemGroup(placement: .navigationBarTrailing) {
+                Button { importing = true } label: { GlassIcon(icon: "square.and.arrow.down", tint: Theme.cyan) }
+                Button { exportXlsx() } label: { GlassIcon(icon: "square.and.arrow.up", tint: Theme.orange) }
+                Button { showAdd = true } label: { GlassIcon(icon: "plus", filled: true) }
+            }
+        }
+        .toolbarBackground(scrollY > 8 ? .visible : .hidden, for: .navigationBar)
+        .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
+        .toolbarColorScheme(.dark, for: .navigationBar)
         .sheet(isPresented: $showAdd) { NavigationStack { FuelAddView() } }
         .sheet(item: $edit) { f in NavigationStack { FuelAddView(editing: f) } }
         .sheet(item: $share) { ShareSheet(items: [$0.url]) }

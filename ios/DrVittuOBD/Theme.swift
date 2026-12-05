@@ -249,3 +249,58 @@ struct FloatingActions: View {
         }.padding(.trailing, 18).padding(.bottom, 18)
     }
 }
+
+// MARK: - Collapsing large title (like the iOS large-title bar)
+
+struct ScrollYKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
+extension View {
+    /// Reports how far the scroll view has moved. Put on the first row of the content, and put `.coordinateSpace(name: "scrollSpace")` on the ScrollView.
+    func trackScroll(_ y: Binding<CGFloat>) -> some View {
+        background(GeometryReader { g in
+            Color.clear.preference(key: ScrollYKey.self, value: -g.frame(in: .named("scrollSpace")).minY)
+        })
+        .onPreferenceChange(ScrollYKey.self) { y.wrappedValue = $0 }
+    }
+}
+
+/// Big title that shrinks and fades away while the page scrolls.
+struct CollapsingTitle: View {
+    let title: String
+    let y: CGFloat
+    var body: some View {
+        let p = min(1, max(0, (y - 6) / 40))
+        Text(title.loc).font(.system(size: 34, weight: .bold)).foregroundColor(.white)
+            .scaleEffect(1 - 0.18 * p, anchor: .leading).opacity(1 - p)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Small centred title shown in the top bar once the big one has gone.
+struct BarTitle: View {
+    let title: String
+    let y: CGFloat
+    var body: some View {
+        Text(title.loc).font(.system(size: 17, weight: .semibold)).foregroundColor(.white)
+            .opacity(min(1, max(0, (y - 24) / 24)))
+    }
+}
+
+/// Round glass icon button for the top bar.
+struct GlassIcon: View {
+    let icon: String
+    var tint: Color = .white
+    var filled = false
+    var body: some View {
+        Image(systemName: icon).font(.system(size: 16, weight: .semibold))
+            .foregroundColor(filled ? .white : tint)
+            .frame(width: 36, height: 36)
+            .background(filled ? AnyShapeStyle(LinearGradient(colors: [Theme.acc, Theme.violet], startPoint: .topLeading, endPoint: .bottomTrailing)) : AnyShapeStyle(.ultraThinMaterial))
+            .clipShape(Circle())
+            .overlay(Circle().stroke(LinearGradient(colors: [Color.white.opacity(0.55), Color.white.opacity(0.06)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
+            .shadow(color: (filled ? Theme.acc : Color.black).opacity(0.35), radius: 5, y: 2)
+    }
+}
