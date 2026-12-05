@@ -125,8 +125,17 @@ enum AndroidImport {
                 let t = Trip(start: start, end: endMs > 0 ? Date(timeIntervalSince1970: Double(endMs) / 1000) : start, distanceKm: dbl(d["dist"]), fuelL: dbl(d["fuel"]),
                              maxSpeed: dbl(d["maxSpd"]), idleS: dbl(d["idle"]), movingS: dbl(d["moving"]), odoStart: dbl(d["odo"]), score: nil)
                 var pts: [TrackPoint] = []
-                for p in rows(db, "SELECT t, lat, lon, speed, rpm FROM track WHERE trip=\(int(tr["id"])) ORDER BY t") where dbl(p["lat"]) != 0 {
-                    pts.append(TrackPoint(t: Double(int(p["t"])) / 1000, lat: dbl(p["lat"]), lon: dbl(p["lon"]), speed: dbl(p["speed"]), rpm: dbl(p["rpm"])))
+                for p in rows(db, "SELECT * FROM track WHERE trip=\(int(tr["id"])) ORDER BY t") where dbl(p["lat"]) != 0 {
+                    var tp = TrackPoint(t: Double(int(p["t"])) / 1000, lat: dbl(p["lat"]), lon: dbl(p["lon"]), speed: dbl(p["speed"]), rpm: dbl(p["rpm"]))
+                    var m: [String: Double] = [:]
+                    for kv in str(p["pids"]).split(separator: ";") {
+                        let a = kv.split(separator: "=")
+                        if a.count == 2, let v = Double(a[1]) { m[String(a[0]).uppercased()] = v }
+                    }
+                    if !m.isEmpty { tp.pids = m }
+                    if p["gps"] != nil, !(p["gps"] is NSNull) { tp.gps = dbl(p["gps"]) }
+                    if int(p["lim"]) > 0 { tp.lim = Int(int(p["lim"])) }
+                    pts.append(tp)
                 }
                 var t2 = t
                 func n(_ k: String) -> Int? { d[k] == nil ? nil : Int(int(d[k])) }

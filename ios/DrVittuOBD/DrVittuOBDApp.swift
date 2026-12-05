@@ -22,7 +22,7 @@ struct DrVittuOBDApp: App {
                 .environmentObject(store)
                 .preferredColorScheme(.dark)
                 .modifier(LightAppearance())
-                .onAppear { rec.begin(); MqttBridge.shared.attach(obd: obd, store: store, rec: rec); Notify.ask(); Notify.refreshReminders(store) }
+                .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { KeyboardDismisser.shared.install() }; rec.begin(); MqttBridge.shared.attach(obd: obd, store: store, rec: rec); Notify.ask(); Notify.refreshReminders(store) }
         }
     }
 }

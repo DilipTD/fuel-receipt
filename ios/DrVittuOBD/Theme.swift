@@ -163,3 +163,35 @@ enum Prefs {
     static var alertNotify: Bool { b("alertNotify", true) }
     static var voiceAlerts: Bool { b("voiceAlerts", true) }
 }
+
+/// Closes the keyboard when you tap anywhere outside a text field (number pads have no return key).
+final class KeyboardDismisser: NSObject, UIGestureRecognizerDelegate {
+    static let shared = KeyboardDismisser()
+    func install() {
+        for scene in UIApplication.shared.connectedScenes {
+            guard let ws = scene as? UIWindowScene else { continue }
+            for w in ws.windows where !(w.gestureRecognizers ?? []).contains(where: { $0.name == "kbDismiss" }) {
+                let t = UITapGestureRecognizer(target: self, action: #selector(tap(_:)))
+                t.name = "kbDismiss"; t.cancelsTouchesInView = false; t.delegate = self
+                w.addGestureRecognizer(t)
+            }
+        }
+    }
+    @objc private func tap(_ g: UITapGestureRecognizer) { g.view?.endEditing(true) }
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith o: UIGestureRecognizer) -> Bool { true }
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        var v: UIView? = touch.view
+        while let x = v { if x is UITextField || x is UITextView { return false }; v = x.superview }
+        return true
+    }
+}
+
+func hideKeyboard() { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+
+extension View {
+    /// "Done" above the keyboard plus swipe-down to close it.
+    func keyboardDone() -> some View {
+        self.scrollDismissesKeyboard(.interactively)
+            .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { hideKeyboard() }.font(.system(size: 16, weight: .bold)) } }
+    }
+}

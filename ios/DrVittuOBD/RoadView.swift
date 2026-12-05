@@ -63,7 +63,7 @@ struct RoadView: View {
         ScrollView {
             VStack(spacing: 10) {
                 HStack(spacing: 8) {
-                    LimitSign(limit: lim, estimated: road.info?.estimated ?? false).onTapGesture { if let w = road.info { fixValue = lim ?? 50; _ = w; fixSheet = true } }
+                    LimitSign(limit: lim, estimated: road.info?.estimated ?? false).onTapGesture { fixValue = lim ?? 50; fixSheet = true }
                     VStack(spacing: 0) {
                         Text(String(format: "%.0f", Units.speed(spd))).font(.system(size: 44, weight: .bold, design: .rounded)).foregroundColor(over ? Theme.bad : .white)
                         Text(Units.speedLabel).font(.system(size: 12)).foregroundColor(Theme.dim)
@@ -98,6 +98,10 @@ struct RoadView: View {
                     Spacer()
                 }.padding(14).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
 
+                Button { fixValue = lim ?? 50; fixSheet = true } label: {
+                    Label("Correct this limit", systemImage: "pencil").font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 12)
+                        .background(Theme.card).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
+                }
                 TrafficCard()
                 SectionTitle(text: "Ahead", icon: "exclamationmark.triangle.fill")
                 if road.ahead.isEmpty {
@@ -182,17 +186,29 @@ struct RoadView: View {
         }
         .confirmationDialog("Delete the downloaded road data?", isPresented: $confirmClear, titleVisibility: .visible) { Button("Delete", role: .destructive) { road.clearMaps() } }
         .sheet(isPresented: $fixSheet) {
-            VStack(spacing: 16) {
-                Text("Correct the speed limit").font(.system(size: 18, weight: .bold)).foregroundColor(.white)
-                Text(road.info?.road.isEmpty == false ? road.info!.road : "This road").font(.system(size: 13)).foregroundColor(Theme.dim)
-                Stepper("Limit: \(fixValue) km/h", value: $fixValue, in: 5...130, step: 5).foregroundColor(.white)
-                HStack(spacing: 10) {
-                    Button { if let w = road.info { road.setFix(w.wayId, fixValue) }; fixSheet = false } label: { small("Save", Theme.good) }
-                    Button { if let w = road.info { road.setFix(w.wayId, nil) }; fixSheet = false } label: { small("Use map value", Theme.card) }
-                }
-                Spacer()
-            }.padding(20).background(Theme.bg.ignoresSafeArea()).presentationDetents([.height(260)])
+            LimitPicker(current: road.info?.limit, canRemove: canRemoveHere(), place: road.roadName) { v in
+                saveHere(v)
+                fixSheet = false
+            }
         }
+    }
+
+    /// One road, one limit: the matched map road and the stretch you just drove (last 400 m), like the Android app.
+    private func canRemoveHere() -> Bool {
+        if let b = road.info?.basis, b == "Set by you" { return true }
+        if road.lat == 0 { return false }
+        return road.hasCorrection(road.lat, road.lon)
+    }
+
+    private func saveHere(_ v: Int?) {
+        var la = road.lat, lo = road.lon
+        if la == 0, let l = Recorder.lastShared { la = l.coordinate.latitude; lo = l.coordinate.longitude }
+        guard la != 0 else { road.say("No GPS position yet"); return }
+        if let w = road.info, w.wayId != 0 { road.setFix(w.wayId, v) } else if let w = road.wayNear(la, lo) { road.setFix(w, v) }
+        var pts: [(Double, Double)] = [(la, lo)]
+        for e in DriveLog.entries.suffix(40).reversed() where RoadGeo.meters(e.lat, e.lon, la, lo) < 400 { pts.append((e.lat, e.lon)) }
+        road.setSpan(pts, v)
+        if let x = v { road.say("Speed limit \(x) saved for this road") } else { road.say("Correction removed") }
     }
 
     private func small(_ t: String, _ c: Color) -> some View {
@@ -207,5 +223,43 @@ struct RoadView: View {
             }
             Spacer()
         }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+}
+
+
+/// "Real speed limit here": choose 20–120 or remove your correction (same list as the Android app).
+struct LimitPicker: View {
+    let current: Int?
+    let canRemove: Bool
+    var place = ""
+    let pick: (Int?) -> Void
+    @Environment(\.dismiss) var dismiss
+    private let opts = [20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120]
+    private func bg(_ o: Int) -> Color { current == o ? Theme.acc.opacity(0.3) : Theme.card }
+    private func title() -> String {
+        guard let c = current else { return "Real speed limit here" }
+        let n: Int = Int(Units.speed(Double(c)).rounded())
+        return "Real speed limit here (now \(n) " + Units.speedLabel + ")"
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(title()).font(.system(size: 18, weight: .bold)).foregroundColor(.white)
+            if !place.isEmpty { Text(place).font(.system(size: 13)).foregroundColor(Theme.dim) }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 10) {
+                ForEach(opts, id: \.self) { o in
+                    Button { pick(o); dismiss() } label: {
+                        LimitSign(limit: o, size: 64).frame(maxWidth: .infinity).padding(.vertical, 6)
+                            .background(bg(o)).clipShape(RoundedRectangle(cornerRadius: 14))
+                    }.buttonStyle(.plain)
+                }
+            }
+            if canRemove {
+                Button { pick(nil); dismiss() } label: {
+                    Text("Remove my correction").font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 12).background(Theme.bad).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
+                }
+            }
+            Text("Saved for this whole road on every drive.").font(.system(size: 11.5)).foregroundColor(Theme.dim)
+            Spacer()
+        }.padding(20).background(Theme.bg.ignoresSafeArea()).presentationDetents([.medium, .large])
     }
 }

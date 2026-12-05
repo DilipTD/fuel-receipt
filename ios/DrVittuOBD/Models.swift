@@ -103,6 +103,11 @@ struct TrackPoint: Codable {
     var lon: Double
     var speed: Double
     var rpm: Double
+    /// Extra live readings of that second, keyed by PID in hex (same as the Android track table).
+    var pids: [String: Double]? = nil
+    /// GPS speed (km/h) and the road speed limit known at that second.
+    var gps: Double? = nil
+    var lim: Int? = nil
 }
 
 struct Trip: Codable, Identifiable {

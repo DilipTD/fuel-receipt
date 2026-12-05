@@ -346,7 +346,7 @@ struct TripDetailView: View {
                         VStack(alignment: .leading) { Text("No GPS route").font(.system(size: 15, weight: .bold)).foregroundColor(.white); Text("Allow location access to record the route of your drives").font(.system(size: 12)).foregroundColor(Theme.dim) } } }
                 } else {
                     ZStack {
-                        NavigationLink { TripReplayView(trip: t, points: points) } label: { RouteMap(points: points, interactive: false, limits: limits).allowsHitTesting(false) }
+                        NavigationLink { TripReplayView(trip: t, points: points) } label: { RouteMap(points: points, interactive: false, limits: limits, events: TripEvents.analyze(points, limit: Double(store.vehicle.speedAlert))).allowsHitTesting(false) }
                         VStack {
                             HStack { Spacer(); Button { shareText() } label: { Image(systemName: "square.and.arrow.up").font(.system(size: 16, weight: .semibold)).foregroundColor(.white).frame(width: 40, height: 40).background(Color(red: 0.06, green: 0.09, blue: 0.12).opacity(0.8)).clipShape(Circle()) } }
                             Spacer()
@@ -383,17 +383,6 @@ struct TripDetailView: View {
 
                 speedProfile.padding(.top, 6)
                 limitReport.padding(.top, 6)
-
-                if points.count >= 2 {
-                    SectionTitle(text: "Speed", icon: "chart.xyaxis.line").padding(.top, 10)
-                    card {
-                        Chart {
-                            ForEach(Array(points.enumerated()), id: \.offset) { _, p in
-                                LineMark(x: .value("Minutes", (p.t - (points.first?.t ?? 0)) / 60), y: .value("Speed", Units.speed(p.speed))).foregroundStyle(Theme.acc)
-                            }
-                        }.frame(height: 160)
-                    }
-                }
 
                 SectionTitle(text: "Export / manage", icon: "square.and.arrow.up").padding(.top, 10)
                 HStack(spacing: 8) {

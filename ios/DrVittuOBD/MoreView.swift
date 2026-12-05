@@ -191,6 +191,7 @@ struct SettingsView: View {
             }
         }
         .scrollContentBackground(.hidden).background(Theme.bg.ignoresSafeArea())
+        .keyboardDone()
         .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
         .onAppear {
             tank = String(format: "%g", store.vehicle.tankL); price = String(format: "%g", store.vehicle.fuelPrice)

@@ -284,7 +284,59 @@ final class RoadAssist: ObservableObject {
 
     private(set) var tiles: [RTile] = []
     private(set) var fixes: [Int64: Int] = [:]
-    private var lat = 0.0, lon = 0.0
+    /// Corrections drawn along a stretch of road (one point every few metres), for roads the map does not know (Android RoadData.setSpan).
+    struct SpanPt: Codable { let la: Double; let lo: Double; let lim: Int }
+    private(set) var spans: [SpanPt] = Store.loadRoot("roadspan") ?? []
+
+    /// User limit within about 30 m of this point, if any.
+    func spanLimit(_ la: Double, _ lo: Double) -> Int? {
+        var bestD: Double = 30
+        var bestL: Int? = nil
+        for p in spans {
+            if abs(p.la - la) > 0.0005 || abs(p.lo - lo) > 0.0006 { continue }
+            let d: Double = RoadGeo.meters(la, lo, p.la, p.lo)
+            if d < bestD { bestD = d; bestL = p.lim }
+        }
+        return bestL
+    }
+
+    /// Saves (or with nil removes) the user limit for every point of this stretch.
+    func setSpan(_ pts: [(Double, Double)], _ limit: Int?) {
+        spans.removeAll { (s: SpanPt) -> Bool in
+            for p in pts { if RoadGeo.meters(p.0, p.1, s.la, s.lo) < 30 { return true } }
+            return false
+        }
+        if let l = limit {
+            var last: (Double, Double)? = nil
+            for p in pts {
+                if let q = last, RoadGeo.meters(q.0, q.1, p.0, p.1) <= 12 { continue }
+                spans.append(SpanPt(la: p.0, lo: p.1, lim: l))
+                last = p
+            }
+        }
+        Store.saveRoot("roadspan", spans)
+        lastMatch = .distantPast
+        objectWillChange.send()
+    }
+
+    /// Map road near a point (for corrections from the replay).
+    func wayNear(_ la: Double, _ lo: Double) -> Int64? { RoadGeo.match(tiles, la, lo, nil)?.id }
+
+    /// Limit in force at a point: your stretch correction, else your road correction, else the stored / map value.
+    func limitAt(_ la: Double, _ lo: Double, stored: Int?) -> Int? {
+        if let s = spanLimit(la, lo) { return s }
+        if let w = RoadGeo.match(tiles, la, lo, nil), let f = fixes[w.id] { return f }
+        return stored
+    }
+
+    /// True when you corrected the limit at this point.
+    func hasCorrection(_ la: Double, _ lo: Double) -> Bool {
+        if spanLimit(la, lo) != nil { return true }
+        if let w = wayNear(la, lo), fixes[w] != nil { return true }
+        return false
+    }
+    private(set) var lat = 0.0
+    private(set) var lon = 0.0
     var hasFix: Bool { lat != 0 }
     private var lastMatch = Date.distantPast, lastFetch = Date.distantPast, lastTick = Date()
     private var announced = Set<String>()
@@ -389,7 +441,8 @@ final class RoadAssist: ObservableObject {
         curveAhead = nil
         if let w = RoadGeo.match(tiles, lat, lon, speedKmh > 4 ? heading : nil) {
             if curvesOn, speedKmh >= 15, !w.hw.contains("link"), let c = RoadGeo.curve(w, lat, lon, heading) { curveAhead = (c.0, c.1, c.2, c.3) }
-            let (lim, est, basis) = RoadGeo.limit(w, lat, lon, fixes: fixes)
+            var (lim, est, basis) = RoadGeo.limit(w, lat, lon, fixes: fixes)
+            if let sl = spanLimit(lat, lon) { lim = sl; est = false; basis = "Set by you" }
             info = RoadInfo(wayId: w.id, road: w.name, ref: w.ref, hw: w.hw, limit: lim, estimated: est, basis: basis)
             status = "Road matched"
             let useLim = effectiveLimit ?? lim
@@ -397,6 +450,8 @@ final class RoadAssist: ObservableObject {
                 overSec += dt
                 if now.timeIntervalSince(lastOver) > 25 { lastOver = now; alerts += 1; say("Speed limit \(useLim)") }
             }
+        } else if let sl = spanLimit(lat, lon) {
+            info = RoadInfo(wayId: 0, road: "", ref: "", hw: "", limit: sl, estimated: false, basis: "Set by you")
         } else { info = nil; if !fetching { status = covered(lat, lon, margin: 0) ? "No road found here" : status } }
         updateAhead()
         DriveLog.add(lat: lat, lon: lon, speed: speedKmh, info: info, limit: effectiveLimit)
@@ -454,8 +509,8 @@ final class RoadAssist: ObservableObject {
             let (t, _) = await RoadNet.fetch(pts[k].lat, pts[k].lon, RoadAssist.tileR)
             if let t { add(t) }
         }
-        let snap = tiles, fx = fixes
-        return await Task.detached(priority: .utility) { () -> [Int?] in
+        let snap = tiles, fx = fixes, sp = spans
+        let res = await Task.detached(priority: .utility) { () -> [Int?] in
             var out = [Int?](repeating: nil, count: pts.count)
             var last: Int? = nil
             for (n, i) in idx.enumerated() {
@@ -467,7 +522,20 @@ final class RoadAssist: ObservableObject {
                 let to = n + 1 < idx.count ? idx[n + 1] : pts.count
                 for j in i..<to { out[j] = last }
             }
+            for j in 0..<pts.count {
+                if out[j] == nil, let l = pts[j].lim, l > 0 { out[j] = l }
+                let p = pts[j]
+                var bestD: Double = 30
+                var bestL: Int? = nil
+                for q in sp {
+                    if abs(q.la - p.lat) > 0.0005 || abs(q.lo - p.lon) > 0.0006 { continue }
+                    let d: Double = RoadGeo.meters(p.lat, p.lon, q.la, q.lo)
+                    if d < bestD { bestD = d; bestL = q.lim }
+                }
+                if let b = bestL { out[j] = b }
+            }
             return out
         }.value
+        return res
     }
 }

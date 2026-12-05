@@ -108,6 +108,7 @@ struct MaintView: View {
             }.padding(16)
         }
         .background(Theme.bg.ignoresSafeArea())
+        .keyboardDone()
         .navigationTitle("Service").navigationBarTitleDisplayMode(.inline)
         .onAppear { odo = String(format: "%.0f", Units.dist(store.vehicle.odoKm)) }
         .confirmationDialog(menuItem?.name ?? "", isPresented: Binding(get: { menuItem != nil }, set: { if !$0 { menuItem = nil } }), titleVisibility: .visible) {

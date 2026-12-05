@@ -741,6 +741,7 @@ struct FuelAddView: View {
             }.padding(16)
         }
         .background(Theme.bg.ignoresSafeArea())
+        .keyboardDone()
         .navigationTitle(editing == nil ? "Add fill-up" : "Edit fill-up").navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: load)
         .onChange(of: qty) { _ in if focus == .qty { calc(.qty) } }

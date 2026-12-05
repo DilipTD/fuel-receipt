@@ -38,6 +38,17 @@ final class Recorder: ObservableObject {
     private var lostSince: Date?
     private var gpsMoveN = 0
     private var obdT: Date?
+    /// Readings saved with every second of a drive (same list as the Android app's TRACK_PIDS).
+    private static let trackPids: [UInt8] = [0x49, 0x11, 0x23, 0x10, 0x2F, 0x63, 0x04, 0x0B, 0x5C, 0x05, 0x06, 0x08, 0x07, 0x09, 0x46, 0x33, 0x5B, 0x7A, 0x7C, 0x0F, 0x78, 0x79, 0x42, 0x0E, 0x5E, 0x44, 0x34, 0x24]
+    private func point(_ t: Double, _ la: Double, _ lo: Double, _ speed: Double, gps: Double?) -> TrackPoint {
+        var m: [String: Double] = [:]
+        for p in Recorder.trackPids { if let v = obd.values[p] { m[String(format: "%X", p)] = v } }
+        var tp = TrackPoint(t: t, lat: la, lon: lo, speed: speed, rpm: obd.values[0x0C] ?? 0)
+        if !m.isEmpty { tp.pids = m }
+        tp.gps = gps
+        tp.lim = RoadAssist.shared.effectiveLimit
+        return tp
+    }
     // Android-style driving counters for the current drive
     private var cRapid = 0, cHard = 0, cSudden = 0, cCorner = 0, cOver = 0, cOverRev = 0, cCold = 0, cLongIdle = 0
     private var overS = 0.0, maxRpm = 0.0, maxCool = 0.0, idleFuel = 0.0, fuelStart: Double?, rpmSum = 0.0, rpmN = 0.0
@@ -176,7 +187,7 @@ final class Recorder: ObservableObject {
         if active && source == .obd {
             // the adapter drives distance and counters; GPS only adds the route
             if points.isEmpty || l.timestamp.timeIntervalSince1970 - (points.last?.t ?? 0) >= 1 {
-                points.append(TrackPoint(t: l.timestamp.timeIntervalSince1970, lat: l.coordinate.latitude, lon: l.coordinate.longitude, speed: speed, rpm: obd.values[0x0C] ?? 0))
+                points.append(point(l.timestamp.timeIntervalSince1970, l.coordinate.latitude, l.coordinate.longitude, speed, gps: gpsKmh))
             }
             if let p = lastFix, obdSpeed == nil {
                 let d = l.distance(from: p) / 1000
@@ -210,7 +221,7 @@ final class Recorder: ObservableObject {
         maxSpeed = max(maxSpeed, kmh)
         counters(kmh, l, now, dt)
         if points.isEmpty || l.timestamp.timeIntervalSince1970 - (points.last?.t ?? 0) >= 1 {
-            points.append(TrackPoint(t: l.timestamp.timeIntervalSince1970, lat: l.coordinate.latitude, lon: l.coordinate.longitude, speed: kmh, rpm: 0))
+            points.append(point(l.timestamp.timeIntervalSince1970, l.coordinate.latitude, l.coordinate.longitude, kmh, gps: kmh))
         }
         liveKm = km
         updateScore(now)
@@ -247,7 +258,7 @@ final class Recorder: ObservableObject {
                 if lastLocation == nil || now.timeIntervalSince(lastLocation!.timestamp) > 5 {
                     if points.isEmpty || now.timeIntervalSince1970 - (points.last?.t ?? 0) >= 1 {
                         let c = lastLocation?.coordinate
-                        if let c = c { points.append(TrackPoint(t: now.timeIntervalSince1970, lat: c.latitude, lon: c.longitude, speed: sp, rpm: obd.values[0x0C] ?? 0)) }
+                        if let c = c { points.append(point(now.timeIntervalSince1970, c.latitude, c.longitude, sp, gps: nil)) }
                     }
                 }
             }
