@@ -446,7 +446,7 @@ class ReportsPage(a: MainActivity) : Page(a) {
             *listOf(ReportFmt.PDF to "PDF", ReportFmt.XLSX to "Excel", ReportFmt.BOTH to "PDF + Excel").map { (k, l) ->
                 ui.btn((if (Prefs.reportFormat == k) "✔ " else "") + l, if (Prefs.reportFormat == k) Ui.ACC else Ui.CARD) { Prefs.reportFormat = k; onShow() }
             }.toTypedArray()), ui.lp(4))
-        box.addView(ui.tv("Every report below is saved to Downloads/CarOBD as ${ReportFmt.label}. Tap a format above to change it.", 12f, Ui.DIM).apply { setPadding(ui.dp(4), ui.dp(8), ui.dp(4), ui.dp(4)) })
+        box.addView(ui.hint("Every report below is saved to Downloads/CarOBD as ${ReportFmt.label}. Tap a format above to change it.", 12f).apply { setPadding(ui.dp(4), ui.dp(8), ui.dp(4), ui.dp(4)) })
         val card = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; background = ui.rounded(Ui.CARD, 22); setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4)) }
         rs.forEachIndexed { i, r ->
             if (i > 0) card.addView(View(a).apply { setBackgroundColor(Ui.STROKE) }, LinearLayout.LayoutParams(Ui.MATCH, 1).apply { leftMargin = ui.dp(72); rightMargin = ui.dp(10) })
@@ -509,7 +509,7 @@ class ReportsPage(a: MainActivity) : Page(a) {
         val p = ui.edit("0", if (Prefs.purchasePrice > 0) "%.0f".format(Prefs.purchasePrice) else "", true)
         val c = ui.edit("0", if (Prefs.currentValue > 0) "%.0f".format(Prefs.currentValue) else "", true)
         b.addView(ui.labeled("Purchase price (${Prefs.currency}) – optional", p)); b.addView(ui.labeled("Current estimated value (${Prefs.currency})", c), ui.lp(10))
-        b.addView(ui.tv("Used for depreciation. Leave empty to report running costs only.", 12f, Ui.DIM), ui.lp(8))
+        b.addView(ui.hint("Used for depreciation. Leave empty to report running costs only.", 12f), ui.lp(8))
         dialog("Cost of Ownership", b) {
             Prefs.purchasePrice = p.text.toString().toDoubleOrNull() ?: 0.0; Prefs.currentValue = c.text.toString().toDoubleOrNull() ?: 0.0
             done(Reports.cost(a))

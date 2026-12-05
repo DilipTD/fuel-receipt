@@ -174,7 +174,7 @@ class VehicleWizard(private val page: Page, private val onDone: () -> Unit) {
         val body = FrameLayout(a)
         root.addView(body, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
         val foot = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(18), ui.dp(4), ui.dp(18), ui.dp(16)) }
-        if (step < 3) foot.addView(ui.tv("If your manufacturer or model is not on the list, use Manual Entry. There are no restrictions on app use.", 11.5f, Ui.DIM))
+        if (step < 3) foot.addView(ui.hint("If your manufacturer or model is not on the list, use Manual Entry. There are no restrictions on app use.", 11.5f))
         nextBtn = ui.btn(if (step == 3) "Register" else "Next", if (step == 3) Ui.GOOD else Ui.ACC) { advance() }
         foot.addView(nextBtn, ui.lp(8))
         root.addView(foot)
@@ -385,7 +385,7 @@ class VehicleWizard(private val page: Page, private val onDone: () -> Unit) {
         if (!noEngine) dispE = ui.edit("litres", "%.1f".format(java.util.Locale.US, VehicleCatalog.defaultDisp(modelCatalog, fuel))).also { box.addView(ui.labeled("Engine displacement (L)", it), ui.lp(6)) }
         val tankLabel = when (sp.kind) { "ev" -> "Battery capacity (kWh)"; "h2" -> "Hydrogen tank capacity (kg)"; else -> "Tank capacity (${sp.unit})" }
         tankE = ui.edit(sp.unit, "%.1f".format(java.util.Locale.US, VehicleCatalog.defaultTank(modelCatalog, fuel))).also { box.addView(ui.labeled(tankLabel, it), ui.lp(6)) }
-        box.addView(ui.tv("Typical values for this model. Change them if your car differs; everything can be edited later in Garage.", 11.5f, Ui.DIM), ui.lp(6))
+        box.addView(ui.hint("Typical values for this model. Change them if your car differs; everything can be edited later in Garage.", 11.5f), ui.lp(6))
     }
 
     private fun register() {

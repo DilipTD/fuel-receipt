@@ -303,7 +303,7 @@ class VisionPage(a: MainActivity) : Page(a) {
         panelIn.addView(ui.check("Pedestrian warning (moving people, beta)", Prefs.adasPed).apply { setOnCheckedChangeListener { _, v -> Prefs.adasPed = v } })
         panelIn.addView(ui.check("Collision and following-distance warning", Prefs.adasFcw).apply { setOnCheckedChangeListener { _, v -> Prefs.adasFcw = v } })
         panelIn.addView(ui.check("Speak warnings", Prefs.signSpeak).apply { setOnCheckedChangeListener { _, v -> Prefs.signSpeak = v } })
-        panelIn.addView(ui.tv("Where the car bonnet starts in the picture (rows below are ignored)", 12f, Ui.DIM))
+        panelIn.addView(ui.hint("Where the car bonnet starts in the picture (rows below are ignored)", 12f))
         panelIn.addView(SeekBar(a).apply { max = 38; progress = Prefs.adasHood - 60; setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(s: SeekBar?, v: Int, u: Boolean) { Prefs.adasHood = 60 + v }
             override fun onStartTrackingTouch(s: SeekBar?) {}

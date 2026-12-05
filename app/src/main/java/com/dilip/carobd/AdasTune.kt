@@ -23,7 +23,7 @@ object AdasTune {
             })
         }
         box.addView(ui.tv("Teach your ADAS", 14f, Ui.CYAN, true))
-        box.addView(ui.tv("1. Mount the phone straight, facing the road. 2. Drive straight in the middle of your lane and tap “Teach lane centre”. 3. Behind a car at a known distance, tap “Teach distance”.", 11.5f, Ui.DIM))
+        box.addView(ui.hint("1. Mount the phone straight, facing the road. 2. Drive straight in the middle of your lane and tap “Teach lane centre”. 3. Behind a car at a known distance, tap “Teach distance”.", 11.5f))
         box.addView(ui.btn("Teach lane centre (now)", Ui.GOOD) { Adas.recalibrate(); ui.toast("Lane centre learned – keep driving in the middle for a moment") }, ui.lp(4))
         box.addView(ui.btn("Teach distance to the car ahead", Ui.VIOLET) {
             val v = Adas.veh

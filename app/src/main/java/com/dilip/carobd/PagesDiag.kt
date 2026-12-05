@@ -28,7 +28,7 @@ class DiagPage(a: MainActivity) : Page(a) {
         }, ui.lp(8))
         progTv = ui.tv("", 13f, Ui.ACC, true).apply { visibility = View.GONE }
         c.addView(progTv, ui.lp(6))
-        c.addView(ui.tv("Best result: engine warm and idling, car stationary.", 11.5f, Ui.DIM), ui.lp(4))
+        c.addView(ui.hint("Best result: engine warm and idling, car stationary.", 11.5f), ui.lp(4))
         sumBox = ui.vbox()
         c.addView(sumBox, ui.lp(10))
         c.addView(ui.section("Run a single test", Ic.SCAN))
@@ -126,7 +126,7 @@ class DiagPage(a: MainActivity) : Page(a) {
             val p = Reports.diagnosis(a)
             ui.toast(if (p == null) "Could not save – check storage permission" else "Saved to $p")
         }), ui.lp(14))
-        card.addView(ui.tv("On-device expert rules and statistics on live ECU data. A guide – confirm with tests before replacing parts.", 11f, Ui.DIM), ui.lp(8))
+        card.addView(ui.hint("On-device expert rules and statistics on live ECU data. A guide – confirm with tests before replacing parts.", 11f), ui.lp(8))
         sumBox.addView(card)
 
         resBox.addView(ui.section("Test results", Ic.CHART))
@@ -211,7 +211,7 @@ class DiagPage(a: MainActivity) : Page(a) {
             aiBox.addView(ui.iconCard(Ic.CHECK, Ui.VIOLET, "Most likely common cause", it), ui.lp(4))
         }
         for (r in reports) aiBox.addView(reportCard(r), ui.lp(10))
-        aiBox.addView(ui.tv("On-device expert engine · uses live data, service history and the other codes. A guide – confirm with tests before replacing parts.", 11.5f, Ui.DIM), ui.lp(10))
+        aiBox.addView(ui.hint("On-device expert engine · uses live data, service history and the other codes. A guide – confirm with tests before replacing parts.", 11.5f), ui.lp(10))
     }
 
     private fun reportCard(r: SmartAi.Report): View {
@@ -283,7 +283,6 @@ class DiagPage(a: MainActivity) : Page(a) {
             l.forEach { appendDtc(sb, it) }
         }
         if (total == 0) sb.append("\nNo OBD fault codes stored. 👍\n")
-        sb.append("\nTip: 'Deep scan (UDS)' reads manufacturer codes inside engine, gearbox and other modules.")
         sb.toString()
     }
 

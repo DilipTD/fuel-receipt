@@ -59,6 +59,6 @@ class ObdDataPage(a: MainActivity) : Page(a) {
             row(d.name, "01 %02X".format(d.pid and 0xFF), shown, if (txt != null) "" else d.unit, false, if (k++ % 2 == 1) Color.argb(18, 255, 255, 255) else 0)
         }
         box.addView(table, ui.lp(8))
-        box.addView(ui.tv("Address is the standard OBD-II mode 01 and PID in hex. Only readings your car reports are listed.", 11.5f, Ui.DIM), ui.lp(8))
+        box.addView(ui.hint("Address is the standard OBD-II mode 01 and PID in hex. Only readings your car reports are listed.", 11.5f), ui.lp(8))
     }
 }

@@ -154,7 +154,7 @@ object HazardQuick {
         val sv = android.widget.ScrollView(a).apply { addView(grid) }
         val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL
             addView(sv, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
-            addView(ui.tv("Saved at your position and warned next time. Report only when safe.", 11f, Ui.DIM).apply { setPadding(ui.dp(16), ui.dp(4), ui.dp(16), ui.dp(2)) }) }
+            addView(ui.hint("Saved at your position and warned next time. Report only when safe.", 11f).apply { setPadding(ui.dp(16), ui.dp(4), ui.dp(16), ui.dp(2)) }) }
         dlg = AlertDialog.Builder(a, android.R.style.Theme_Material_Dialog_Alert).setTitle("Report hazard here").setView(box)
             .setNeutralButton("Remove mine nearby") { _, _ -> ui.toast("Removed ${RoadAssist.removeMyHazardsHere()} hazard(s) within 80 m") }
             .setNegativeButton("Close", null).create()

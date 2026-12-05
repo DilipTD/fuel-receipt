@@ -44,7 +44,7 @@ class CarDashPage(a: MainActivity) : Page(a) {
         val root = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.parseColor("#06090D")); setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8)) }
         // top strip
         clock = ui.tv("", 16f, Ui.DIM, true)
-        coach = ui.tv("", 15f, Ui.CYAN, true).apply { gravity = Gravity.CENTER }
+        coach = ui.tv("", 15f, Ui.CYAN, true).apply { gravity = Gravity.CENTER; visibility = View.GONE }   // live coaching tip hidden (no hint text)
         val close = ui.btn("Exit", Ui.CARD) { a.show("Dash") }
         root.addView(LinearLayout(a).apply {
             gravity = Gravity.CENTER_VERTICAL

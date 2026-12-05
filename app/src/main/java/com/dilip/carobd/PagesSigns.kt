@@ -146,7 +146,7 @@ class SignPage(a: MainActivity) : Page(a) {
             ui.btn("🎤 Voice command", Ui.CYAN) { VoiceCmd.listen(a) },
             ui.btn("Speed report", Ui.CARD) { val m = VoiceCmd.speedReport(); ui.toast(m); try { Alerts.announce("speed-report", m, 0) } catch (_: Throwable) {} }
         ), ui.lp(6))
-        c.addView(ui.tv("Say: “report pothole”, “speed breaker”, “accident”, “police check”… or “speed report”. Uses the phone's speech recogniser (offline if your phone has the language downloaded).", 11.5f, Ui.DIM), ui.lp(2))
+        c.addView(ui.hint("Say: “report pothole”, “speed breaker”, “accident”, “police check”… or “speed report”. Uses the phone's speech recogniser (offline if your phone has the language downloaded).", 11.5f), ui.lp(2))
         c.addView(ui.section("Teach & tune", Ic.SLIDERS))
         c.addView(AdasTune.build(a), ui.lp(4))
         c.addView(statusTv, ui.lp(6))
@@ -322,7 +322,7 @@ class SignPage(a: MainActivity) : Page(a) {
         SignLib.load()
         libBox.removeAllViews()
         if (SignLib.entries.isEmpty()) {
-            libBox.addView(ui.tv("Nothing taught yet. Point the camera at a sign I do not know and tap Teach. You teach each sign only once.", 12.5f, Ui.DIM))
+            libBox.addView(ui.hint("Nothing taught yet. Point the camera at a sign I do not know and tap Teach. You teach each sign only once.", 12.5f))
             return
         }
         for (e in SignLib.entries.reversed()) {

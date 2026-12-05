@@ -155,6 +155,9 @@ class Ui(val a: Activity) {
         if (bold) typeface = Typeface.DEFAULT_BOLD
     }
 
+    /** Grey helper/hint line. The app shows no hint text (same as the iPhone app), so it is created hidden. */
+    fun hint(t: String = "", size: Float = 12f, color: Int = DIM) = tv(t, size, color).apply { visibility = View.GONE }
+
     fun mono(t: String = "", size: Float = 13f) = tv(t, size).apply {
         typeface = Typeface.MONOSPACE
         background = rounded(CARD, 18)

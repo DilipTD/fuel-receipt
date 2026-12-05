@@ -43,7 +43,7 @@ class CloudPage(a: MainActivity) : Page(a) {
     private fun draw() {
         box.removeAllViews()
         box.addView(ui.section("Web dashboard", Ic.CLOUD))
-        box.addView(ui.tv("See your car live from any browser, on any network. The app sends data to a cloud broker; the dashboard reads it from there. Only while the adapter is connected.", 12.5f, Ui.DIM), ui.lp(4))
+        box.addView(ui.hint("See your car live from any browser, on any network. The app sends data to a cloud broker; the dashboard reads it from there. Only while the adapter is connected.", 12.5f), ui.lp(4))
         statusBox = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
         box.addView(statusBox, ui.lp(8)); drawStatus()
 

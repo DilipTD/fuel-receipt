@@ -97,7 +97,7 @@ class HomePage(a: MainActivity) : Page(a) {
                 addView(View(a).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(stCol) } }, LinearLayout.LayoutParams(ui.dp(10), ui.dp(10)))
             })
             addView(car, LinearLayout.LayoutParams(Ui.MATCH, ui.dp(150)).apply { topMargin = ui.dp(4) })
-            if (st.alerts.isEmpty()) addView(ui.tv("Engine, battery, cooling, fuel and service are all being watched by the on-device AI.", 12f, Ui.DIM))
+            if (st.alerts.isEmpty()) addView(ui.hint("Engine, battery, cooling, fuel and service are all being watched by the on-device AI.", 12f))
             else st.alerts.take(3).forEach { al ->
                 val col = if (al.sev >= 2) Ui.BAD else Ui.WARN
                 addView(ui.iconCard(al.ic, col, al.title, al.detail, Ui.SEL) { a.show(al.page) }, ui.lp(8))
@@ -216,7 +216,7 @@ class HomePage(a: MainActivity) : Page(a) {
             ui.menuTile(Ic.SCAN, "ADAS", Ui.VIOLET) { a.show("Signs") },
             ui.menuTile(Ic.ROUTE, "Road assistant", Ui.GOOD) { a.show("Road") }
         ), ui.lp(10))
-        box.addView(ui.tv("${AppInfo.NAME} v${AppInfo.VERSION}\nSoftware developed by ${AppInfo.DEVELOPER}", 12f, Ui.DIM).apply { gravity = Gravity.CENTER }, ui.lp(22))
+        box.addView(ui.hint("${AppInfo.NAME} v${AppInfo.VERSION}\nSoftware developed by ${AppInfo.DEVELOPER}", 12f).apply { gravity = Gravity.CENTER }, ui.lp(22))
     }
 }
 
@@ -534,7 +534,7 @@ class TripReplayPage(a: MainActivity) : Page(a) {
         box.addView(ui.section("Events on this drive (${evs.size})", Ic.FLAG))
         if (evs.isEmpty()) box.addView(ui.iconCard(Ic.CHECK, Ui.GOOD, "Smooth drive", "No over-speed, harsh braking or rapid acceleration events.", Ui.CARD), ui.lp(4))
         else {
-            box.addView(ui.tv("Tap an event to jump to it in the replay. Large pins on the map mark them; tap a pin to see its name.", 11.5f, Ui.DIM), ui.lp(2))
+            box.addView(ui.hint("Tap an event to jump to it in the replay. Large pins on the map mark them; tap a pin to see its name.", 11.5f), ui.lp(2))
             for (e in evs) {
                 val sc = Ui.speedColor3(e.speed)
                 box.addView(ui.iconCard(Ui.eventIcon(e.type), sc, Ui.eventName(e.type),

@@ -128,7 +128,7 @@ class LivePage(a: MainActivity) : Page(a) {
         c.addView(ui.section("Readings", Ic.GRID))
         catRow = LinearLayout(a)
         c.addView(HorizontalScrollView(a).apply { isHorizontalScrollBarEnabled = false; addView(catRow) }, ui.lp(4))
-        c.addView(ui.tv("Tap a card to graph it · ⓘ or long-press for range, history and explanation", 11f, Ui.DIM), ui.lp(6))
+        c.addView(ui.hint("Tap a card to graph it · ⓘ or long-press for range, history and explanation", 11f), ui.lp(6))
         grid = ui.vbox()
         c.addView(grid, ui.lp(6))
 
@@ -155,7 +155,7 @@ class LivePage(a: MainActivity) : Page(a) {
             ui.btn("Report PDF", Ui.CARD) { report() }
         ), ui.lp(8))
         c.addView(ui.btn("Reset learned norms", Ui.CARD) { SpecEngine.resetBaseline(); ui.toast("Your car's norms will be learned again"); lastSlow = 0L }, ui.lp(8))
-        c.addView(ui.tv("Ranges are typical values for a healthy car, not factory data for one model. Treat them as a guide.", 11f, Ui.DIM), ui.lp(10))
+        c.addView(ui.hint("Ranges are typical values for a healthy car, not factory data for one model. Treat them as a guide.", 11f), ui.lp(10))
         return ui.scroll(c)
     }
 
@@ -351,7 +351,7 @@ class LivePage(a: MainActivity) : Page(a) {
         if (spec != null) {
             l.addView(SpecBar(a).apply { tall = true; set(spec, raw, st?.level ?: 0) }, ui.lp(4))
             l.addView(ui.tv("Normal range: " + SpecEngine.rangeText(sp!!, spec), 12.5f, Color.parseColor("#D5DEE8")), ui.lp(6))
-        } else if (sp != null) l.addView(ui.tv("No fixed range applies in the current situation (for example the engine is off or not warm).", 12f, Ui.DIM), ui.lp(6))
+        } else if (sp != null) l.addView(ui.hint("No fixed range applies in the current situation (for example the engine is off or not warm).", 12f), ui.lp(6))
         else l.addView(ui.tv("No specification for this signal.", 12f, Ui.DIM), ui.lp(6))
 
         // this-drive statistics
@@ -440,7 +440,7 @@ class LivePage(a: MainActivity) : Page(a) {
                     addView(ui.badge(if (lvl == 0) Ic.CHECK else Ic.WARN, col, 38), LinearLayout.LayoutParams(ui.dp(38), ui.dp(38)).apply { rightMargin = ui.dp(12) })
                     addView(ui.vbox().apply {
                         addView(ui.tv(title, 16f, Ui.WHITE, true))
-                        addView(ui.tv("${contextLabel(c)} · ${h.total} readings checked", 12f, Ui.DIM))
+                        addView(ui.hint("${contextLabel(c)} · ${h.total} readings checked", 12f))
                     }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
                 })
                 if (h.total > 0) addView(LinearLayout(a).apply {
@@ -471,7 +471,7 @@ class LivePage(a: MainActivity) : Page(a) {
                 sugBox.addView(ui.iconCard(if (s.sev >= 2) Ic.WARN else Ic.INFO, lc(if (s.sev >= 2) 2 else 1), s.title,
                     s.why + "\nWhat to do: " + s.fix, Ui.CARD, if (ent != null) ({ showInfo(ent) }) else null), ui.lp(6))
             }
-        } else sugBox.addView(ui.tv("Suggestions appear once the engine is running.", 12f, Ui.DIM))
+        } else sugBox.addView(ui.hint("Suggestions appear once the engine is running.", 12f))
 
         // issues count for chip
         val issues = if (c.v.isEmpty()) 0 else SpecEngine.findings(c).size

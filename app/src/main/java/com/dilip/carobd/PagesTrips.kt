@@ -417,7 +417,7 @@ class TripDetailPage(a: MainActivity) : Page(a) {
             addView(ui.dotRow("Dist.", ui.dist(t.distanceKm, 2), Ic.CAR))
             addView(ui.dotRow("Odometer on Dep.", if (t.odoStart > 0) ui.dist(t.odoStart, 0) else "- km", Ic.CHECK, Ui.GOOD))
             addView(ui.dotRow("Odometer on Arr.", if (t.odoStart > 0) ui.dist(t.odoStart + t.distanceKm, 0) else "- km", Ic.CHECK, Ui.GOOD))
-            addView(ui.tv("You can write the total distance with edit function.", 12f, Ui.DIM), ui.lp(8))
+            addView(ui.hint("You can write the total distance with edit function.", 12f), ui.lp(8))
         }, ui.lp(6))
         Geo.endpoints(t.id) { ep ->
             if (ep == null) { depTv.text = "No GPS data"; arrTv.text = "No GPS data" }
@@ -562,7 +562,7 @@ class TripDetailPage(a: MainActivity) : Page(a) {
         val over = sec[1] + sec[2]
         root.addView(ui.tv(if (over < 1) "You stayed within the limit" else "Over the limit for ${ui.hms(over)} (${(over * 100 / known).toInt()} % of the time)",
             15f, if (over < 1) Ui.GOOD else if (sec[2] > 0) Ui.BAD else Ui.WARN, true), ui.lp(8))
-        if (maxOver > 0) root.addView(ui.tv("Highest speed above the limit: +${Units.spd(maxOver).toInt()} ${Units.spdLabel}", 12.5f, Ui.DIM), ui.lp(2))
+        if (maxOver > 0) root.addView(ui.hint("Highest speed above the limit: +${Units.spd(maxOver).toInt()} ${Units.spdLabel}", 12.5f), ui.lp(2))
         root.addView(LinearLayout(a).apply {
             for (i in 0..3) if (sec[i] > 0) addView(View(a).apply { background = ui.rounded(cols[i], 4) }, LinearLayout.LayoutParams(0, ui.dp(14), sec[i].toFloat()).apply { marginEnd = ui.dp(2) })
         }, ui.lp(10))

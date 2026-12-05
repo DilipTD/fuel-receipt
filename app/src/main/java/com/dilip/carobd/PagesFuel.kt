@@ -404,7 +404,7 @@ class FuelPage(a: MainActivity) : Page(a) {
         val spend = info.sumOf { it.log.cost }
         dn.set(listOf(Triple("OBD trips", spendTrips.toFloat(), Ui.CYAN), Triple("Other", (spend - spendTrips).coerceAtLeast(0.0).toFloat(), Ui.VIOLET)), ui.money(spend), "spent")
         box.addView(dn, ui.lp(10))
-        if (econ.size < 2 && price.size < 2) box.addView(ui.tv("Add two or more full-tank fill-ups to see more charts.", 13f, Ui.DIM), ui.lp(12))
+        if (econ.size < 2 && price.size < 2) box.addView(ui.hint("Add two or more full-tank fill-ups to see more charts.", 13f), ui.lp(12))
     }
 }
 
@@ -559,7 +559,7 @@ class FuelAddPage(a: MainActivity) : Page(a) {
     private fun renderPlace() {
         placeBox.removeAllViews()
         val la = sLat; val lo = sLon
-        if (la == null || lo == null) { placeBox.addView(ui.tv("No location attached – tap \"Use my location\" while at the station.", 12f, Ui.DIM)); return }
+        if (la == null || lo == null) { placeBox.addView(ui.hint("No location attached – tap \"Use my location\" while at the station.", 12f)); return }
         val map = TileMapView(a); map.setPlace(la, lo, 16)
         placeBox.addView(map, LinearLayout.LayoutParams(Ui.MATCH, ui.dp(140)))
         val addr = ui.tv("%.5f, %.5f".format(Locale.US, la, lo), 12.5f, Ui.WHITE)

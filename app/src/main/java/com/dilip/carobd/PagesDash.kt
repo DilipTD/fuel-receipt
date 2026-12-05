@@ -164,7 +164,7 @@ class DashPage(a: MainActivity) : Page(a) {
             ui.btn("Performance", Ui.CARD) { a.show("Perf") },
             ui.btn("New trip", Ui.CARD) { ObdManager.stopTrip(); ObdManager.startTrip() }
         ), ui.lp(12))
-        c.addView(ui.tv("Long-press the speed / RPM row to reset learned gears.", 11f, Ui.DIM).apply { gravity = Gravity.CENTER }, ui.lp(8))
+        c.addView(ui.hint("Long-press the speed / RPM row to reset learned gears.", 11f).apply { gravity = Gravity.CENTER }, ui.lp(8))
         return ui.scroll(c)
     }
 

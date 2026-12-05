@@ -265,7 +265,7 @@ class BackupPage(a: MainActivity) : Page(a) {
 
         box.addView(ui.section("Cloud (Drive · OneDrive · Dropbox)", Ic.UPLOAD))
         if (Prefs.cloudUri.isEmpty()) {
-            box.addView(ui.tv("Choose where to keep your cloud copy. The Android picker lists Google Drive, OneDrive, Dropbox and any other cloud app installed on this phone.", 12.5f, Ui.DIM))
+            box.addView(ui.hint("Choose where to keep your cloud copy. The Android picker lists Google Drive, OneDrive, Dropbox and any other cloud app installed on this phone.", 12.5f))
             box.addView(ui.btn("Link cloud & back up", Ui.VIOLET) { pickCloud() }, ui.lp(10))
         } else {
             box.addView(ui.iconCard(Ic.UPLOAD, Ui.VIOLET, "Linked: ${Prefs.cloudName}", "Backed up daily in the background and on demand"))
@@ -286,7 +286,7 @@ class BackupPage(a: MainActivity) : Page(a) {
         box.addView(ui.section("Google automatic backup", Ic.SHIELD))
         box.addView(ui.iconCard(Ic.SHIELD, Ui.GOOD, "Enabled for this app",
             "If Google backup is on in your phone's settings, the app data is also backed up by Android and restored when you reinstall or set up a new phone."), ui.lp(2))
-        box.addView(ui.tv("Backup files (.carobd) are a ZIP with the database and settings. Older plain database backups can still be restored.", 11.5f, Ui.DIM), ui.lp(12))
+        box.addView(ui.hint("Backup files (.carobd) are a ZIP with the database and settings. Older plain database backups can still be restored.", 11.5f), ui.lp(12))
     }
 
     private fun pickCloud() {

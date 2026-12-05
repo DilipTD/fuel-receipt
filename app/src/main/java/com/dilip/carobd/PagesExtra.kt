@@ -246,7 +246,7 @@ class PerformancePage(a: MainActivity) : Page(a) {
             (0 until a.length()).map { a.getJSONObject(it) }.filter { it.optLong("vid") == vid }.reversed()
         } catch (_: Exception) { emptyList() }
         if (runs.isEmpty()) {
-            sumBox.addView(ui.tv("Do a launch or braking run to see your bests, estimated power and braking G here.", 12f, Ui.DIM))
+            sumBox.addView(ui.hint("Do a launch or braking run to see your bests, estimated power and braking G here.", 12f))
             histBox.addView(ui.tv("No runs yet for ${ObdManager.vehicle.name}.", 13f, Ui.DIM)); return
         }
         run {
@@ -506,7 +506,7 @@ class AlertsPage(a: MainActivity) : Page(a) {
                 AlertDialog.Builder(a).setTitle("Clear all alerts?").setPositiveButton("Clear") { _, _ -> Db.clearAlerts(); onShow() }.setNegativeButton("Cancel", null).show()
             }
         ), ui.lp(14))
-        box.addView(ui.tv("Thresholds and notification options: More → Settings → Alerts.", 12f, Ui.DIM), ui.lp())
+        box.addView(ui.hint("Thresholds and notification options: More → Settings → Alerts.", 12f), ui.lp())
     }
 }
 
@@ -523,7 +523,7 @@ class AboutPage(a: MainActivity) : Page(a) {
             addView(logo, LinearLayout.LayoutParams(ui.dp(130), ui.dp(130)))
         }, ui.lp(16))
         c.addView(ui.tv(AppInfo.NAME, 26f, Ui.WHITE, true).apply { gravity = Gravity.CENTER }, ui.lp(10))
-        c.addView(ui.tv("Version ${AppInfo.VERSION} (build ${AppInfo.VERSION_CODE}) · ${AppInfo.BUILD_DATE}", 14f, Ui.DIM).apply {
+        c.addView(ui.hint("Version ${AppInfo.VERSION} (build ${AppInfo.VERSION_CODE}) · ${AppInfo.BUILD_DATE}", 14f).apply {
             gravity = Gravity.CENTER
         }, ui.lp(2))
         c.addView(ui.tv("Software developed by", 13f, Ui.DIM).apply { gravity = Gravity.CENTER }, ui.lp(16))

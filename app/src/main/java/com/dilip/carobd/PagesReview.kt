@@ -42,7 +42,7 @@ class ReviewPage(a: MainActivity) : Page(a) {
         if (signs.isEmpty()) { val g = Gps.fresh(); if (g != null) m.lookAt(g.latitude, g.longitude, 15) else m.lookAt(22.3, 70.0, 5) }
         map = m
         box.addView(m, LinearLayout.LayoutParams(Ui.MATCH, ui.dp(300)))
-        box.addView(ui.tv("Long-press the map to drop a pin, then set the speed limit (one pin sets the whole road until it ends) or report a hazard. Tap a row below to find it on the map.", 12f, Ui.DIM), ui.lp(8))
+        box.addView(ui.hint("Long-press the map to drop a pin, then set the speed limit (one pin sets the whole road until it ends) or report a hazard. Tap a row below to find it on the map.", 12f), ui.lp(8))
         box.addView(ui.tv("${fixes.size} road limit${if (fixes.size == 1) "" else "s"} · ${haz.size} hazard${if (haz.size == 1) "" else "s"}", 12.5f, Ui.WHITE, true), ui.lp(6))
         if (fixes.isEmpty() && haz.isEmpty()) box.addView(ui.iconCard(Ic.CHECK, Ui.GOOD, "Nothing to review", if (savedN > 0) "All your corrections are saved. They stay in force; use Show saved to see them again." else "Road limits you correct and hazards you report appear here."), ui.lp(8))
         if (!showSaved && (fixes.isNotEmpty() || haz.isNotEmpty())) box.addView(ui.btn("Save corrections", Ui.GOOD) {

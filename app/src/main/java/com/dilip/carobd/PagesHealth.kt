@@ -279,7 +279,7 @@ class HealthPage(a: MainActivity) : Page(a) {
         }
         if (r.items.any { it.detail.endsWith("last reading") })
             box.addView(ui.btn("Clear stored readings", Ui.CARD) { Prefs.healthSnap = ""; onShow() }, ui.lp(12))
-        box.addView(ui.tv("Readings are kept until the car reports a new value or you clear them.", 11.5f, Ui.DIM).apply { gravity = android.view.Gravity.CENTER }, ui.lp(8))
+        box.addView(ui.hint("Readings are kept until the car reports a new value or you clear them.", 11.5f).apply { gravity = android.view.Gravity.CENTER }, ui.lp(8))
         box.addView(ui.tv(AppInfo.credit, 11f, Ui.DIM).apply { gravity = android.view.Gravity.CENTER }, ui.lp(16))
     }
 

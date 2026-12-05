@@ -352,7 +352,7 @@ class SettingsPage(a: MainActivity) : Page(a) {
 
     private fun homeAssistant() {
         body.addView(ui.section("Home Assistant (MQTT)", Ic.HOME))
-        body.addView(ui.tv("Publishes live car data to your MQTT broker (for example Mosquitto). Home Assistant finds the car by itself through MQTT discovery – no YAML needed.", 12f, Ui.DIM), ui.lp(4))
+        body.addView(ui.hint("Publishes live car data to your MQTT broker (for example Mosquitto). Home Assistant finds the car by itself through MQTT discovery – no YAML needed.", 12f), ui.lp(4))
         toggle("Send data to Home Assistant", { Prefs.mqttOn }, { Prefs.mqttOn = it })
         fun text(label: String, hint: String, value: String, pass: Boolean = false, onSave: (String) -> Unit): View {
             val et = ui.edit(hint, value)
@@ -392,7 +392,7 @@ class SettingsPage(a: MainActivity) : Page(a) {
             addView(logo, LinearLayout.LayoutParams(ui.dp(110), ui.dp(110)))
         }, ui.lp(14))
         body.addView(ui.tv(AppInfo.NAME, 24f, Ui.WHITE, true).apply { gravity = Gravity.CENTER }, ui.lp(8))
-        body.addView(ui.tv("Version ${AppInfo.VERSION} · ${AppInfo.BUILD_DATE}", 13f, Ui.DIM).apply { gravity = Gravity.CENTER })
+        body.addView(ui.hint("Version ${AppInfo.VERSION} · ${AppInfo.BUILD_DATE}", 13f).apply { gravity = Gravity.CENTER })
         body.addView(ui.tv("Software developed by ${AppInfo.DEVELOPER}", 15f, Ui.CYAN, true).apply { gravity = Gravity.CENTER }, ui.lp(8))
         body.addView(ui.card("Universal ELM327 app (Bluetooth / BLE / WiFi). Works with OBD-II/EOBD petrol cars (~2001+), diesel (~2004+) " +
                 "and all CAN cars (~2008+). Live gauges, trip computer, real mileage, maintenance reminders, driving-behaviour " +

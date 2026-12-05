@@ -35,6 +35,6 @@ class ProPage(a: MainActivity) : Page(a) {
             try { a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/account/subscriptions?package=" + a.packageName))) } catch (_: Throwable) {}
         }, ui.lp(6))
         if (Pro.status.isNotEmpty()) box.addView(ui.tv(Pro.status, 12.5f, Ui.DIM), ui.lp(6))
-        box.addView(ui.tv("Payments are handled by Google Play. The app never sees your card details. Subscriptions renew yearly until cancelled in Google Play; you can cancel any time. Refunds follow Google Play's policy.", 11.5f, Ui.DIM), ui.lp(8))
+        box.addView(ui.hint("Payments are handled by Google Play. The app never sees your card details. Subscriptions renew yearly until cancelled in Google Play; you can cancel any time. Refunds follow Google Play's policy.", 11.5f), ui.lp(8))
     }
 }

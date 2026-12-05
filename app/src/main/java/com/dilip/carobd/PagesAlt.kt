@@ -125,7 +125,7 @@ object AltUi {
         tiles.chunked(2).forEach { pair ->
             box.addView(ui.grid(*(pair + (if (pair.size == 1) listOf<View>(View(a)) else emptyList())).toTypedArray()), ui.lp(8))
         }
-        box.addView(ui.tv("Uses the battery voltage and engine data every car reports. A smart alternator may lower the voltage on purpose, so judge a steady drive, not one moment.", 11.5f, Ui.DIM), ui.lp(4))
+        box.addView(ui.hint("Uses the battery voltage and engine data every car reports. A smart alternator may lower the voltage on purpose, so judge a steady drive, not one moment.", 11.5f), ui.lp(4))
         box.addView(ui.btn("Clear readings", Ui.CARD) { AltLog.clear(); draw(a, ui, box, "", true) }, ui.lp(10))
         return s
     }

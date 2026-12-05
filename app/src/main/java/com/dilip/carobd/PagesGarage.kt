@@ -123,7 +123,7 @@ class MorePage(a: MainActivity) : Page(a) {
             Triple("Pro", Color.parseColor("#FFB300")) { a.show("Pro") },
             Triple("About", Ui.VIOLET) { a.show("About") }
         )
-        box.addView(ui.tv("${AppInfo.NAME} v${AppInfo.VERSION}\nSoftware developed by ${AppInfo.DEVELOPER}", 12f, Ui.DIM).apply {
+        box.addView(ui.hint("${AppInfo.NAME} v${AppInfo.VERSION}\nSoftware developed by ${AppInfo.DEVELOPER}", 12f).apply {
             gravity = android.view.Gravity.CENTER
         }, ui.lp(22))
     }
@@ -166,7 +166,7 @@ class GaragePage(a: MainActivity) : Page(a) {
     override fun onShow() {
         box.removeAllViews()
         box.addView(ui.section("Vehicles"))
-        box.addView(ui.tv("The vehicle with the green frame is the one in use. Tap another vehicle to switch. Tap a vehicle's picture to add or change its photo.", 12f, Ui.DIM), ui.lp(2))
+        box.addView(ui.hint("The vehicle with the green frame is the one in use. Tap another vehicle to switch. Tap a vehicle's picture to add or change its photo.", 12f), ui.lp(2))
         val active = ObdManager.vehicle.id
         for (v in Db.vehicles()) {
             val on = v.id == active
@@ -216,8 +216,8 @@ class GaragePage(a: MainActivity) : Page(a) {
             box.addView(card, ui.lp(10))
         }
         box.addView(ui.btn("+ Add vehicle", Ui.GOOD) { VehicleWizard(this) { onShow() }.show() }, ui.lp(14))
-        box.addView(ui.tv("Tip: speed limit drives overspeed alerts; RPM limit drives over-rev alerts. " +
-                "Fuel correction is set automatically from the Fuel log (full-to-full fills).", 12f, Ui.DIM), ui.lp())
+        box.addView(ui.hint("Tip: speed limit drives overspeed alerts; RPM limit drives over-rev alerts. " +
+                "Fuel correction is set automatically from the Fuel log (full-to-full fills).", 12f), ui.lp())
     }
 
     /** Take or choose a photo for an existing vehicle and keep it with the vehicle. */
@@ -357,7 +357,7 @@ class MaintPage(a: MainActivity) : Page(a) {
             box.addView(ui.tv("No service items.", 13f, Ui.DIM), ui.lp())
             box.addView(ui.btn("Load default service schedule") { Maint.loadDefaults(v); onShow() }, ui.lp())
         }
-        box.addView(ui.tv("Tap an item: mark done / edit interval / delete.", 12f, Ui.DIM), ui.lp())
+        box.addView(ui.hint("Tap an item: mark done / edit interval / delete.", 12f), ui.lp())
         for (d in due) {
             val bg = when {
                 d.overdue -> Ui.BAD
