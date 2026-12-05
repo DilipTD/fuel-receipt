@@ -41,6 +41,14 @@ class Trip(var start: Long, var vehicleId: Long) {
     var fuelPrice = 0.0
     var co2PerUnit = 2.31
     var odoCounted = 0.0
+    // trip tools (header menu)
+    var name = ""
+    var fav = false
+    var note = ""
+    var tags = ""              // comma separated
+    var photo = ""             // file path
+    var excluded = false
+    var segs = ""              // JSON array of {n, a, b}
 
     val durationS: Double get() = ((if (end > 0) end else System.currentTimeMillis()) - start) / 1000.0
     val avgSpeed: Double get() = if (durationS > 0) distanceKm / (durationS / 3600.0) else 0.0
@@ -67,6 +75,7 @@ class Trip(var start: Long, var vehicleId: Long) {
         put("osS", overspeedS); put("or", overRev); put("cr", coldRev); put("li", longIdle)
         put("b100", best0100); put("b60", best060); put("gpsKm", gpsKm); put("sObd", sumObdSpd); put("sGps", sumGpsSpd)
         put("price", fuelPrice); put("co2", co2PerUnit); put("odoCnt", odoCounted)
+        put("name", name); put("fav", fav); put("note", note); put("tags", tags); put("photo", photo); put("excl", excluded); put("segs", segs)
     }.toString()
 
     fun loadJson(s: String) {
@@ -81,6 +90,8 @@ class Trip(var start: Long, var vehicleId: Long) {
         gpsKm = o.optDouble("gpsKm", 0.0); sumObdSpd = o.optDouble("sObd", 0.0); sumGpsSpd = o.optDouble("sGps", 0.0)
         fuelPrice = o.optDouble("price", 0.0); co2PerUnit = o.optDouble("co2", 2.31)
         odoCounted = o.optDouble("odoCnt", 0.0)
+        name = o.optString("name", ""); fav = o.optBoolean("fav", false); note = o.optString("note", ""); tags = o.optString("tags", "")
+        photo = o.optString("photo", ""); excluded = o.optBoolean("excl", false); segs = o.optString("segs", "")
     }
 }
 
@@ -308,7 +319,7 @@ object Db {
     @Synchronized
     fun updateTrip(t: Trip) {
         if (t.id == 0L) { insertTrip(t); return }
-        db.update("trips", ContentValues().apply { put("data", t.toJson()) }, "id=?", arrayOf(t.id.toString()))
+        db.update("trips", ContentValues().apply { put("data", t.toJson()); put("start", t.start) }, "id=?", arrayOf(t.id.toString()))
     }
 
     private fun tripFrom(c: Cursor) = Trip(c.getLong(2), c.getLong(1)).apply {
@@ -328,6 +339,20 @@ object Db {
         db.delete("trips", "id=?", a)
         db.delete("events", "trip=?", a)
         db.delete("track", "trip=?", a)
+    }
+
+    /** Trip tools: move a drive to another vehicle, drop only its route, cut or split its track. */
+    @Synchronized fun moveTrip(id: Long, vid: Long) {
+        db.execSQL("UPDATE trips SET vid=? WHERE id=?", arrayOf(vid, id)); db.execSQL("UPDATE events SET vid=? WHERE trip=?", arrayOf(vid, id))
+    }
+    @Synchronized fun deleteTrack(id: Long) { db.delete("track", "trip=?", arrayOf(id.toString())) }
+    @Synchronized fun trimTrack(id: Long, t0: Long, t1: Long) {
+        db.delete("track", "trip=? AND (t<? OR t>?)", arrayOf(id.toString(), t0.toString(), t1.toString()))
+        db.delete("events", "trip=? AND (t<? OR t>?)", arrayOf(id.toString(), t0.toString(), t1.toString()))
+    }
+    @Synchronized fun splitTrack(id: Long, newId: Long, at: Long) {
+        db.execSQL("UPDATE track SET trip=? WHERE trip=? AND t>=?", arrayOf(newId, id, at))
+        db.execSQL("UPDATE events SET trip=? WHERE trip=? AND t>=?", arrayOf(newId, id, at))
     }
 
     /* events */

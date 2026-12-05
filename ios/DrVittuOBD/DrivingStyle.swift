@@ -179,7 +179,7 @@ struct DrivingStyleView: View {
 
     private func trips() -> [Trip] {
         let since: Date = days == 0 ? .distantPast : Date().addingTimeInterval(-Double(days) * 86400)
-        return store.trips.filter { $0.start >= since }.sorted { $0.start < $1.start }
+        return store.statTrips.filter { $0.start >= since }.sorted { $0.start < $1.start }
     }
 
     var body: some View {
@@ -285,7 +285,7 @@ struct DrivingStyleView: View {
         return (0..<14).reversed().map { i in
             let st = cal.date(byAdding: .day, value: -i, to: today) ?? today
             let e = st.addingTimeInterval(86400)
-            let km: Double = store.trips.filter { $0.start >= st && $0.start < e }.reduce(0.0) { $0 + $1.distanceKm }
+            let km: Double = store.statTrips.filter { $0.start >= st && $0.start < e }.reduce(0.0) { $0 + $1.distanceKm }
             return (st.text("d"), km)
         }
     }
@@ -381,7 +381,7 @@ struct DrivingStyleView: View {
         let cal = Calendar.current
         let start = cal.date(byAdding: .day, value: -83, to: cal.startOfDay(for: Date())) ?? Date()
         var arr = [Double](repeating: 0, count: 84)
-        for t in store.trips where t.start >= start {
+        for t in store.statTrips where t.start >= start {
             let i = Int(t.start.timeIntervalSince(start) / 86400)
             if i >= 0 && i < 84 { arr[i] += t.distanceKm }
         }

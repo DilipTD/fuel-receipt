@@ -1,5 +1,7 @@
 package com.dilip.carobd
 
+import android.os.Build
+
 import android.app.AlertDialog
 import android.graphics.Color
 import android.view.View
@@ -356,7 +358,17 @@ class TripDetailPage(a: MainActivity) : Page(a) {
         val track = Db.track(t.id)
         val events = Db.events(t.id)
 
-        box.addView(ui.tv(ui.date(t.start, "EEE/MMM/dd"), 28f, Ui.WHITE, true), ui.lp(6))
+        val tools = TripTools(a, ui)
+        val gps0 = track.filter { it.lat != null && it.lon != null }
+        box.addView(LinearLayout(a).apply {
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            addView(ui.vbox().apply {
+                addView(ui.tv((if (t.fav) "★ " else "") + (if (t.name.isNotBlank()) t.name else ui.date(t.start, "EEE/MMM/dd")), 26f, Ui.WHITE, true))
+                if (t.name.isNotBlank()) addView(ui.tv(ui.date(t.start, "EEE/MMM/dd HH:mm"), 12f, Ui.DIM))
+            }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            addView(tools.header(t, track, { onShow() }, { if (gps0.size > 1) share(t, gps0.first(), gps0.last()) else ui.toast("No GPS route to share") }))
+        }, ui.lp(6))
+        tools.info(box, t)
 
         val gpsTrack = track.filter { it.lat != null && it.lon != null }
         if (gpsTrack.size < 2) box.addView(ui.iconCard(Ic.ROUTE, Ui.WARN, "No GPS route", "Enable GPS in Settings to record the route of your drives"), ui.lp(6))
@@ -389,6 +401,9 @@ class TripDetailPage(a: MainActivity) : Page(a) {
         val an = TripAn(track, track.map { RoadData.effectiveAt(it.wid, it.lim, it.lat, it.lon)?.takeIf { v -> v > 0 } }, Prefs.speedMargin)
         val anUi = TripAnalysis(a, ui)
         if (track.size > 1) anUi.top(box, t, an)
+        tools.segmentsCard(box, t, track) { onShow() }
+        if (gpsTrack.size > 1) tools.routeCards(box, track)
+        if (Build.VERSION.SDK_INT >= 26 && TripSections.on("health")) TripHealthCards(a, ui).add(box, t, track)
 
         // driving record card
         val tagTxt = when { t.score >= 85 -> "Smooth" to Ui.GOOD; t.score >= 65 -> "Normal" to Ui.ACC; else -> "Aggressive" to Ui.BAD }
@@ -458,8 +473,8 @@ class TripDetailPage(a: MainActivity) : Page(a) {
             if (t.best0100 > 0) addView(ui.dotRow("0-100 km/h", ui.f(t.best0100, 1, " s"), Ic.TIMER))
         }, ui.lp(6))
 
-        box.addView(speedProfile(track), ui.lp(6))
-        box.addView(limitReport(track), ui.lp(6))
+        if (TripSections.on("limit")) box.addView(speedProfile(track), ui.lp(6))
+        if (TripSections.on("limit")) box.addView(limitReport(track), ui.lp(6))
         if (track.size > 1) anUi.more(box, t, track, track.map { RoadData.effectiveAt(it.wid, it.lim, it.lat, it.lon)?.takeIf { v -> v > 0 } }, an)
 
         val exportFrom = box.childCount

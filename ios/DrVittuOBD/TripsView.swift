@@ -341,6 +341,8 @@ struct TripDetailView: View {
     @State private var editing = false
     @State private var confirm = false
     @State private var limitsSheet = false
+    @State private var showReplay = false
+    @AppStorage("tripHidden") private var hiddenRaw = ""
     @AppStorage("cityMax") private var cityMax = 50
     @AppStorage("roadMax") private var roadMax = 80
     @AppStorage("speedMargin") private var margin = 3
@@ -352,7 +354,16 @@ struct TripDetailView: View {
         let tagInfo = t.tag
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                Text(t.start.text("EEE/MMM/dd")).font(.system(size: 28, weight: .bold)).foregroundColor(.white)
+                HStack(spacing: 8) {
+                    Text(t.name ?? t.start.text("EEE/MMM/dd")).font(.system(size: 28, weight: .bold)).foregroundColor(.white)
+                    if t.fav == true { Image(systemName: "star.fill").foregroundColor(.yellow) }
+                    if t.excluded == true { Image(systemName: "chart.bar.xaxis").foregroundColor(Theme.dim).font(.system(size: 14)) }
+                }
+                if let img = TripPhoto.image(t) { Image(uiImage: img).resizable().scaledToFill().frame(height: 170).frame(maxWidth: .infinity).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous)) }
+                if let tg = t.tags, !tg.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 6) { ForEach(tg, id: \.self) { Text("#" + $0).font(.system(size: 12, weight: .semibold)).padding(.horizontal, 10).padding(.vertical, 5).background(Theme.acc.opacity(0.2)).foregroundColor(Theme.acc).clipShape(Capsule()) } } }
+                }
+                if let n = t.note, !n.isEmpty { Label(n, systemImage: "note.text").font(.system(size: 13)).foregroundColor(Theme.dim).padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 14)) }
                 if points.count < 2 {
                     card { HStack(spacing: 12) { IconBadge(icon: "point.topleft.down.curvedto.point.bottomright.up", color: Theme.warn, size: 40)
                         VStack(alignment: .leading) { Text("No GPS route").font(.system(size: 15, weight: .bold)).foregroundColor(.white); Text("Allow location access to record the route of your drives").font(.system(size: 12)).foregroundColor(Theme.dim) } } }
@@ -395,9 +406,14 @@ struct TripDetailView: View {
                 SectionTitle(text: "General data", icon: "square.grid.2x2.fill").padding(.top, 10)
                 card { generalData(t, tagInfo.1) }
 
-                speedProfile.padding(.top, 6)
-                limitReport.padding(.top, 6)
+                if !TripSections.hiddenSet(hiddenRaw).contains("limit") {
+                    speedProfile.padding(.top, 6)
+                    limitReport.padding(.top, 6)
+                }
                 if points.count > 1 { TripAnalysisView(part: .more, trip: t, points: points, limits: limits) }
+                if let sg = t.segs, !sg.isEmpty, points.count > 3 { segmentsCard(t, sg) }
+                if points.count > 1, !TripSections.hiddenSet(hiddenRaw).contains("routes") { TripRouteCards(trip: t, points: points, limits: limits).padding(.top, 10) }
+                if points.count > 1, !TripSections.hiddenSet(hiddenRaw).contains("health") { TripHealthCards(trip: t, points: points).padding(.top, 4) }
 
                 SectionTitle(text: "Export / manage", icon: "square.and.arrow.up").padding(.top, 10)
                 HStack(spacing: 8) {
@@ -414,6 +430,13 @@ struct TripDetailView: View {
         }
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle("Trip details").navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItemGroup(placement: .navigationBarTrailing) {
+                Button { shareText() } label: { Image(systemName: "square.and.arrow.up").foregroundColor(.white) }
+                TripMenuButton(trip: t, points: points) { showReplay = true }
+            }
+        }
+        .navigationDestination(isPresented: $showReplay) { TripReplayView(trip: t, points: points) }
         .onAppear {
             points = store.track(trip.id)
             if let a = points.first, let b = points.last { Places.name(a.lat, a.lon) { dep = $0 }; Places.name(b.lat, b.lon) { arr = $0 } } else { dep = "No GPS data"; arr = "No GPS data" }
@@ -517,6 +540,23 @@ struct TripDetailView: View {
                 }
             }
         }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    private func segmentsCard(_ t: Trip, _ sg: [TripSeg]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack { Image(systemName: "scissors").foregroundColor(Theme.acc); Text("Segments").font(.system(size: 17, weight: .bold)).foregroundColor(.white) }
+            ForEach(sg) { g in
+                let st = TripCut.stats(TripCut.slice(points, g.from, g.to))
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(g.name).font(.system(size: 15, weight: .semibold)).foregroundColor(.white)
+                        Text("\(Units.distText(st.km, 2)) · \(Int(st.durS / 60)) min · max \(Int(Units.speed(st.maxSpeed))) \(Units.speedLabel)").font(.system(size: 12)).foregroundColor(Theme.dim)
+                    }
+                    Spacer()
+                    Button { store.edit(t.id) { $0.segs?.removeAll { $0.id == g.id } } } label: { Image(systemName: "trash").foregroundColor(Theme.dim) }
+                }
+            }
+        }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous)).padding(.top, 8)
     }
 
     private func bandValue(_ i: Int, _ sec: [Double], _ km: [Double]) -> String {

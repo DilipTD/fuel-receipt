@@ -229,7 +229,7 @@ class TripAnalysis(private val a: MainActivity, private val ui: Ui) {
     /** Insights headline and the stat grid (placed under the route map). */
     fun top(parent: LinearLayout, t: Trip, an: TripAn) {
         val (h, sub) = headline(t, an)
-        parent.addView(card().apply {
+        if (TripSections.on("insights")) parent.addView(card().apply {
             addView(LinearLayout(a).apply {
                 gravity = Gravity.CENTER_VERTICAL
                 addView(ui.iconView(Ic.BOLT, Ui.ACC, 16), LinearLayout.LayoutParams(ui.dp(16), ui.dp(16)).apply { rightMargin = ui.dp(8) })
@@ -244,7 +244,7 @@ class TripAnalysis(private val a: MainActivity, private val ui: Ui) {
         val avgMv = if (an.avgMoving > 0) an.avgMoving else if (t.movingS > 0) t.distanceKm / (t.movingS / 3600.0) else 0.0
         val avg = if (t.movingS > 0) t.distanceKm / (t.movingS / 3600.0) else 0.0
         fun spdv(v: Double) = "%.0f".format(Units.spd(v))
-        parent.addView(card().apply {
+        if (TripSections.on("grid")) parent.addView(card().apply {
             addView(ui.grid(cell("DISTANCE", "%.1f".format(Units.km(t.distanceKm)), Units.distLabel, Ic.ROUTE), cell("AVG SPEED", spdv(avg), Units.spdLabel, Ic.GAUGE), cell("MAX SPEED", spdv(t.maxSpeed), Units.spdLabel, Ic.GAUGE)))
             addView(ui.grid(cell("DURATION", mins(elapsed), "", Ic.CLOCK), cell("IDLE", mins(idle), "", Ic.TIMER), cell("MOVING", mins(moving), "", Ic.PLAY)), ui.lp(14))
             addView(ui.grid(cell("STOPS", "${an.stops.size}", "", Ic.STOP), cell("AVG MOVING", spdv(avgMv), Units.spdLabel, Ic.NAV), cell("FUEL", "%.2f".format(t.fuel), "L", Ic.FUEL)), ui.lp(14))
@@ -253,24 +253,24 @@ class TripAnalysis(private val a: MainActivity, private val ui: Ui) {
 
     /** All other analysis cards (placed after the speed-limit report). */
     fun more(parent: LinearLayout, t: Trip, track: List<TrackPoint>, limits: List<Int?>?, an: TripAn) {
-        title(parent, "Time at Speed", "How long and how far you drove in each speed range")
-        parent.addView(timeAtSpeed(an), ui.lp(6))
-        if (an.series.size > 2) {
+        if (TripSections.on("speed")) { title(parent, "Time at Speed", "How long and how far you drove in each speed range")
+        parent.addView(timeAtSpeed(an), ui.lp(6)) }
+        if (an.series.size > 2 && TripSections.on("speedtime")) {
             title(parent, "Speed Over Time", "Speed through the drive")
             parent.addView(card().apply {
                 head(this, Ic.CHART, Ui.ACC, "Speed Over Time")
                 addView(LineChart(a, 130).apply { set(FloatArray(an.series.size) { Units.spd(an.series[it].toDouble()).toFloat() }, "", Units.spdLabel, Ui.ACC) }, ui.lp(8))
                 addView(ui.row(ui.tv("Peak %.0f %s".format(Units.spd(an.maxSpeed), Units.spdLabel), 12f, Ui.DIM), ui.tv("Avg moving %.0f %s".format(Units.spd(an.avgMoving), Units.spdLabel), 12f, Ui.DIM).apply { gravity = Gravity.END }), ui.lp(6))
             }, ui.lp(6))
-            title(parent, "G-Force", "Forward push when speeding up and braking, from the speed change")
+            if (TripSections.on("gforce")) { title(parent, "G-Force", "Forward push when speeding up and braking, from the speed change")
             parent.addView(card().apply {
                 head(this, Ic.PULSE, Ui.ACC, "G-Force")
                 addView(ui.row(
                     ui.vbox().apply { addView(ui.tv("↗ %.2f G".format(an.peakAcc), 20f, Ui.GOOD, true)); addView(ui.tv("Peak acceleration", 12f, Ui.DIM)) },
                     ui.vbox().apply { gravity = Gravity.END; addView(ui.tv("↘ %.2f G".format(an.peakBrake), 20f, Ui.BAD, true)); addView(ui.tv("Peak braking", 12f, Ui.DIM)) }), ui.lp(10))
-            }, ui.lp(6))
+            }, ui.lp(6)) }
         }
-        if (an.stops.isNotEmpty()) {
+        if (an.stops.isNotEmpty() && TripSections.on("stops")) {
             title(parent, "Stops", "Where the car stood still during the drive")
             parent.addView(card().apply {
                 head(this, Ic.STOP, Ui.DIM, "Stops")
@@ -285,7 +285,7 @@ class TripAnalysis(private val a: MainActivity, private val ui: Ui) {
                 addView(ui.tv("${an.stops.size} stops · ${dur(an.stops.sumOf { it.dur })} in total", 12f, Ui.DIM), ui.lp(4))
             }, ui.lp(6))
         }
-        if (an.hours.isNotEmpty() && an.distKm > 0.05) {
+        if (an.hours.isNotEmpty() && an.distKm > 0.05 && TripSections.on("hours")) {
             title(parent, "Distance by Hour", "How the distance was spread over the clock")
             val peak = an.hours.maxByOrNull { it.second }
             parent.addView(card().apply {
@@ -293,6 +293,7 @@ class TripAnalysis(private val a: MainActivity, private val ui: Ui) {
                 addView(BarChart(a, 150).apply { set(an.hours.map { "%02d".format(it.first) }, an.hours.map { Units.km(it.second).toFloat() }, "") }, ui.lp(8))
             }, ui.lp(6))
         }
+        if (TripSections.on("sprint")) {
         title(parent, "Sprint Results", "Best acceleration runs found in the drive")
         parent.addView(card().apply {
             head(this, Ic.BOLT, Ui.ACC, "Sprint Results")
@@ -303,8 +304,10 @@ class TripAnalysis(private val a: MainActivity, private val ui: Ui) {
             addView(srow("20 → 60", an.best2060, an.n2060), ui.lp(10))
             addView(ui.tv("${an.n060 + an.n2060} sprints", 12f, Ui.DIM), ui.lp(8))
         }, ui.lp(6))
-        title(parent, "Speed Limit Violations", "Counted against the road limit when it is known")
-        parent.addView(violations(an, limits), ui.lp(6))
+        }
+        if (TripSections.on("viol")) { title(parent, "Speed Limit Violations", "Counted against the road limit when it is known")
+        parent.addView(violations(an, limits), ui.lp(6)) }
+        if (TripSections.on("accbrake")) {
         title(parent, "Acceleration & Braking", "Hard moments counted from the speed change")
         val acc = t.rapidAcc; val brk = t.hardBrake + t.suddenBrake
         parent.addView(card().apply {
@@ -316,11 +319,12 @@ class TripAnalysis(private val a: MainActivity, private val ui: Ui) {
             addView(ui.row(mini("Acceleration", acc, "peak %.2f G".format(an.peakAcc), Ui.GOOD), mini("Braking", brk, "peak %.2f G".format(an.peakBrake), Ui.BAD)), ui.lp(10))
             addView(ui.tv("Hard events per 10 ${Units.distLabel}: %.1f".format((acc + brk) / max(Units.km(t.distanceKm) / 10.0, 0.1)), 12f, Ui.DIM), ui.lp(8))
         }, ui.lp(6))
-        title(parent, "Turns", "Left and right turns from the change of direction")
-        parent.addView(turns(an), ui.lp(6))
+        }
+        if (TripSections.on("turns")) { title(parent, "Turns", "Left and right turns from the change of direction")
+        parent.addView(turns(an), ui.lp(6)) }
         val gps = track.filter { it.lat != null && it.lon != null }
         val mp = track.getOrNull(an.maxIdx)
-        if (an.maxSpeed > 1 && mp?.lat != null && mp.lon != null && gps.size > 1) {
+        if (TripSections.on("maxloc") && an.maxSpeed > 1 && mp?.lat != null && mp.lon != null && gps.size > 1) {
             title(parent, "Max Speed Location", "Where the top speed was reached")
             val place = ui.tv("…", 12f, Ui.DIM)
             parent.addView(LinearLayout(a).apply {

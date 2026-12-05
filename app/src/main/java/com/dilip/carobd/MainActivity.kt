@@ -49,7 +49,7 @@ class MainActivity : Activity() {
         "Connect" to "Connect", "Home" to "Home", "Road" to "Road assistant", "Signs" to "ADAS", "Vision" to "Drive vision", "Pro" to "Pro", "Welcome" to "Welcome", "Backup" to "Backup & cloud", "TripReplay" to "Driving replay", "Dash" to "Gauges", "Live" to "Live data", "Trips" to "Trips", "Diag" to "Diagnostics",
         "More" to "My car", "Garage" to "Garage", "Fuel" to "Fuel log", "Maint" to "Maintenance", "Analysis" to "Analysis",
         "Settings" to "Settings", "Alerts" to "Alert centre", "Review" to "Review", "ObdData" to "OBD Data", "Cloud" to "Web dashboard", "Perf" to "Performance", "Battery" to "Battery",
-        "About" to "About", "Docs" to "Documents", "Legal" to "Privacy & legal", "Perms" to "Permissions", "Health" to "Car health", "Car" to "Drive mode", "FuelAdd" to "Fill-up", "TripDetail" to "Trip details", "HUD" to "HUD", "Reports" to "Reports", "Faq" to "Help & FAQ", "Calc" to "Calculator", "Reset" to "Service reset", "Stats" to "Statistics", "StatsDetail" to "Statistics"
+        "About" to "About", "Docs" to "Documents", "Legal" to "Privacy & legal", "Perms" to "Permissions", "Health" to "Car health", "Car" to "Drive mode", "FuelAdd" to "Fill-up", "TripDetail" to "Trip details", "HeartDetail" to "Heart rate", "HUD" to "HUD", "Reports" to "Reports", "Faq" to "Help & FAQ", "Calc" to "Calculator", "Reset" to "Service reset", "Stats" to "Statistics", "StatsDetail" to "Statistics"
     )
     /** Icon and accent colour that make each page title recognisable. */
     private fun titleStyle(name: String): Pair<Ic, Int> = when (name) {
@@ -60,7 +60,7 @@ class MainActivity : Activity() {
         "Maint" -> Ic.WRENCH to Color.parseColor("#FF8A3D"); "Analysis" -> Ic.CHART to Ui.VIOLET; "Settings" -> Ic.GEAR to Color.parseColor("#9AA7B5")
         "Review" -> Ic.NAV to Color.parseColor("#2FB67A"); "ObdData" -> Ic.DATABASE to Ui.CYAN; "Cloud" -> Ic.CLOUD to Ui.CYAN; "Alerts" -> Ic.BELL to Color.parseColor("#E5484D"); "Perf" -> Ic.TIMER to Color.parseColor("#FF8A3D"); "Battery" -> Ic.BATTERY to Color.parseColor("#2FB67A")
         "About" -> Ic.INFO to Ui.CYAN; "Docs" -> Ic.DOC to Ui.VIOLET; "Legal" -> Ic.SHIELD to Ui.VIOLET; "Perms" -> Ic.SHIELD to Color.parseColor("#2FB67A")
-        "Health" -> Ic.PULSE to Color.parseColor("#2FB67A"); "Car" -> Ic.CAR to Ui.CYAN; "TripDetail" -> Ic.ROUTE to Ui.CYAN; "HUD" -> Ic.GAUGE to Ui.CYAN; "Stats", "StatsDetail" -> Ic.CHART to Ui.CYAN
+        "Health" -> Ic.PULSE to Color.parseColor("#2FB67A"); "Car" -> Ic.CAR to Ui.CYAN; "TripDetail" -> Ic.ROUTE to Ui.CYAN; "HeartDetail" -> Ic.PULSE to Ui.BAD; "HUD" -> Ic.GAUGE to Ui.CYAN; "Stats", "StatsDetail" -> Ic.CHART to Ui.CYAN
         else -> Ic.GRID to Ui.CYAN
     }
     private lateinit var content: FrameLayout
@@ -234,6 +234,7 @@ class MainActivity : Activity() {
         pages["More"] = MorePage(this)
         pages["HUD"] = HudPage(this)
         pages["TripDetail"] = TripDetailPage(this)
+        pages["HeartDetail"] = HeartDetailPage(this)
         pages["Garage"] = GaragePage(this)
         pages["Fuel"] = FuelPage(this)
         pages["Maint"] = MaintPage(this)
@@ -379,6 +380,8 @@ class MainActivity : Activity() {
         if (requestCode == VehiclePhoto.REQ_CAM || requestCode == VehiclePhoto.REQ_PICK) {
             VehiclePhoto.result(this, requestCode, resultCode == RESULT_OK, data?.data); return
         }
+        if (requestCode == TripTools.REQ_PHOTO) { if (resultCode == RESULT_OK) TripTools(this, ui).photoResult(data?.data); (pages["TripDetail"] as? TripDetailPage)?.onShow(); return }
+        if (requestCode == 95) { (pages["TripDetail"] as? TripDetailPage)?.onShow(); return }
         if (requestCode == FuelPage.REQ_EXPORT) { if (resultCode == RESULT_OK) (pages["Fuel"] as FuelPage).exportPicked(data?.data); return }
         if (requestCode == FuelPage.REQ_IMPORT) { if (resultCode == RESULT_OK) (pages["Fuel"] as FuelPage).importPicked(data?.data); return }
         if (requestCode == DocsPage.REQ_CAM || requestCode == DocsPage.REQ_PICK) {
@@ -460,7 +463,7 @@ class MainActivity : Activity() {
         "Backup" to "cloud export restore", "Reports" to "pdf export", "Health" to "score condition", "Perf" to "0-100 acceleration test",
         "Alerts" to "warning notification", "Garage" to "vehicle tools", "Connect" to "adapter bluetooth wifi elm327", "Perms" to "permission location", "Faq" to "help support"
     )
-    private val searchHide = setOf("Welcome", "TripDetail", "FuelAdd", "HUD", "Car", "Vision")
+    private val searchHide = setOf("Welcome", "TripDetail", "HeartDetail", "FuelAdd", "HUD", "Car", "Vision")
 
     /** Top-right search: type to jump straight to any page. */
     fun searchDialog() {

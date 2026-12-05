@@ -11,8 +11,8 @@ android {
         applicationId = "com.dilip.carobd"
         minSdk = 24
         targetSdk = 36
-        versionCode = 189
-        versionName = "5.61.0"
+        versionCode = 190
+        versionName = "5.62.0"
         // Google Play build: gradle bundleRelease -Pgated=true locks the Pro features; the sideload APK stays unlocked
         buildConfigField("boolean", "GATED", (project.findProperty("gated")?.toString() ?: "false"))
     }
@@ -71,6 +71,9 @@ dependencies {
     implementation(libs.androidx.car.app)
     // Google Play Billing (Pro unlock: lifetime + yearly)
     implementation(libs.play.billing)
+    // Health Connect (heart rate on Trip Details)
+    implementation("androidx.health.connect:connect-client:1.1.0-alpha10")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     // simulation tests (run on CI): Robolectric runs the real app on the JVM against an emulated ELM327 car
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

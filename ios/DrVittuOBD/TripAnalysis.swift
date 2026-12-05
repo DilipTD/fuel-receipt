@@ -145,9 +145,11 @@ struct TripAnalysisView: View {
     let points: [TrackPoint]
     let limits: [Int?]?
     @AppStorage("speedMargin") private var margin = 3
+    @AppStorage("tripHidden") private var hiddenRaw = ""
     @State private var byDistance = false
     @State private var maxPlace = "…"
 
+    private func on(_ k: String) -> Bool { !TripSections.hiddenSet(hiddenRaw).contains(k) }
     private var an: TripAn { TripAn(points, limits: limits, margin: margin) }
 
     var body: some View {
@@ -161,7 +163,7 @@ struct TripAnalysisView: View {
 
     @ViewBuilder private func top(_ a: TripAn) -> some View {
         let h = headline(a)
-        card {
+        if on("insights") { card {
             HStack(spacing: 8) {
                 Image(systemName: "sparkles").foregroundColor(Theme.acc)
                 Text("Trip insights").font(.system(size: 15, weight: .semibold)).foregroundColor(.white)
@@ -170,11 +172,11 @@ struct TripAnalysisView: View {
             }
             Text(h.0.loc).font(.system(size: 22, weight: .bold)).foregroundColor(.white).padding(.top, 4)
             Text(h.1.loc).font(.system(size: 14)).foregroundColor(Theme.dim)
-        }
+        } }
         let elapsed = trip.durationS
         let idle = max(trip.idleS, a.idleS)
         let moving = max(0, elapsed - idle)
-        card {
+        if on("grid") { card {
             let cols = [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())]
             LazyVGrid(columns: cols, alignment: .leading, spacing: 14) {
                 cell("DISTANCE", String(format: "%.1f", Units.dist(trip.distanceKm)), Units.distLabel, "road.lanes")
@@ -187,35 +189,28 @@ struct TripAnalysisView: View {
                 cell("AVG MOVING", String(format: "%.0f", Units.speed(a.avgMoving > 0 ? a.avgMoving : trip.avgSpeed)), Units.speedLabel, "arrow.right.circle")
                 cell("FUEL", String(format: "%.2f", trip.fuelL), "L", "fuelpump")
             }
-        }
+        } }
     }
 
     @ViewBuilder private func more(_ a: TripAn) -> some View {
-        title("Time at Speed", "How long and how far you drove in each speed range")
-        timeAtSpeed(a)
+        if on("speed") { title("Time at Speed", "How long and how far you drove in each speed range"); timeAtSpeed(a) }
         if a.series.count > 2 {
-            title("Speed Over Time", "Speed through the drive")
-            speedOverTime(a)
-            title("G-Force", "Forward push when speeding up and braking, from the speed change")
-            gForce(a)
+            if on("speedtime") { title("Speed Over Time", "Speed through the drive"); speedOverTime(a) }
+            if on("gforce") { title("G-Force", "Forward push when speeding up and braking, from the speed change"); gForce(a) }
         }
-        if !a.stops.isEmpty {
+        if on("stops"), !a.stops.isEmpty {
             title("Stops", "Where the car stood still during the drive")
             stopsCard(a)
         }
-        if a.hours.count > 0 && a.distKm > 0.05 {
+        if on("hours"), a.hours.count > 0 && a.distKm > 0.05 {
             title("Distance by Hour", "How the distance was spread over the clock")
             hoursCard(a)
         }
-        title("Sprint Results", "Best acceleration runs found in the drive")
-        sprintCard(a)
-        title("Speed Limit Violations", "Counted against the road limit when it is known")
-        violCard(a)
-        title("Acceleration & Braking", "Hard moments counted from the speed change")
-        accBrakeCard(a)
-        title("Turns", "Left and right turns from the change of direction")
-        turnsCard(a)
-        if a.maxSpeed > 1, points.indices.contains(a.maxIdx) {
+        if on("sprint") { title("Sprint Results", "Best acceleration runs found in the drive"); sprintCard(a) }
+        if on("viol") { title("Speed Limit Violations", "Counted against the road limit when it is known"); violCard(a) }
+        if on("accbrake") { title("Acceleration & Braking", "Hard moments counted from the speed change"); accBrakeCard(a) }
+        if on("turns") { title("Turns", "Left and right turns from the change of direction"); turnsCard(a) }
+        if on("maxloc"), a.maxSpeed > 1, points.indices.contains(a.maxIdx) {
             title("Max Speed Location", "Where the top speed was reached")
             maxLocation(a)
         }

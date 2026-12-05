@@ -29,7 +29,7 @@ object StatCalc {
         val progress get() = (cur / goal).coerceIn(0.0, 1.0)
     }
 
-    fun load(): List<Trip> = try { Db.trips(ObdManager.vehicle.id, 0, 6000).filter { it.end > 0 } } catch (_: Exception) { emptyList() }
+    fun load(): List<Trip> = try { Db.trips(ObdManager.vehicle.id, 0, 6000).filter { it.end > 0 && !it.excluded } } catch (_: Exception) { emptyList() }
 
     fun dur(s: Double): String {
         val t = s.toLong().coerceAtLeast(0); val h = t / 3600; val m = (t % 3600) / 60

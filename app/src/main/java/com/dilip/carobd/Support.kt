@@ -76,6 +76,9 @@ object Prefs {
         set(v) = putB("roadHazards", v)
     var roadEstWarn: Boolean get() = b("roadEstWarn", false)
         set(v) = putB("roadEstWarn", v)
+    var tripHidden: String
+        get() = sp.getString("tripHidden", "") ?: ""
+        set(v) = sp.edit().putString("tripHidden", v).apply()
     var speedMargin: Int
         get() = sp.getInt("speedMargin", 5)
         set(v) = sp.edit().putInt("speedMargin", v).apply()

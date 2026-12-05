@@ -156,6 +156,14 @@ struct Trip: Codable, Identifiable {
     var fuelPrice: Double? = nil
     var co2PerUnit: Double? = nil
     var avgRpm: Double? = nil
+    // trip tools (header menu)
+    var name: String? = nil
+    var fav: Bool? = nil
+    var note: String? = nil
+    var tags: [String]? = nil
+    var photo: String? = nil
+    var excluded: Bool? = nil
+    var segs: [TripSeg]? = nil
 
     var durationS: Double { max(1, end.timeIntervalSince(start)) }
     var avgSpeed: Double { movingS > 0 ? distanceKm / (movingS / 3600) : 0 }

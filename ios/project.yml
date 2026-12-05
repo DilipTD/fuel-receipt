@@ -21,6 +21,11 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         DEVELOPMENT_TEAM: KB79VT2X8T
         CODE_SIGN_STYLE: Automatic
+    entitlements:
+      path: DrVittuOBD/DrVittuOBD.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
     info:
       path: DrVittuOBD/Info.plist
       properties:
@@ -36,6 +41,7 @@ targets:
         NSCameraUsageDescription: Reads road signs and traffic lights for driver warnings, and takes photos of fuel receipts and road hazards.
         NSLocationWhenInUseUsageDescription: Records the route, distance and speed of your drives.
         NSLocationAlwaysAndWhenInUseUsageDescription: Keeps recording your drive while the screen is off.
+        NSHealthShareUsageDescription: Shows your heart rate and the surrounding noise level during each drive, read from Apple Health.
         NSLocalNetworkUsageDescription: Connects to a WiFi OBD-II adapter on your car.
         ITSAppUsesNonExemptEncryption: false
         CFBundleLocalizations: [de, en, es, fr, hi, it, ja, pt]

@@ -401,7 +401,7 @@ struct StatsHubView: View {
     @EnvironmentObject var store: Store
 
     var body: some View {
-        let all = store.trips
+        let all = store.statTrips
         let a = SxAgg(all)
         let ach = SxCalc.achievements(all)
         let cols = Array(repeating: GridItem(.flexible(), spacing: 8), count: 3)
@@ -514,7 +514,7 @@ struct SxPeriodView: View {
     }
 
     var body: some View {
-        let list = SxCalc.within(store.trips, range)
+        let list = SxCalc.within(store.statTrips, range)
         let a = SxAgg(list)
         let b = buckets(list)
         let cols = Array(repeating: GridItem(.flexible(), spacing: 8), count: 3)
@@ -621,7 +621,7 @@ struct SxRecordsView: View {
     }
 
     var body: some View {
-        let ranked: [(Trip, Double)] = store.trips.compactMap { t in value(t).map { (t, $0) } }
+        let ranked: [(Trip, Double)] = store.statTrips.compactMap { t in value(t).map { (t, $0) } }
             .sorted { $0.1 > $1.1 }.prefix(10).map { $0 }
         ScrollView {
             VStack(spacing: 12) {
@@ -701,7 +701,7 @@ struct SxTrendView: View {
         let rows: [(String, Double)] = (0..<12).reversed().map { i in
             let s = c.date(byAdding: .month, value: -i, to: thisMonth) ?? thisMonth
             let e = c.date(byAdding: .month, value: 1, to: s) ?? s
-            let list = store.trips.filter { $0.start >= s && $0.start < e }
+            let list = store.statTrips.filter { $0.start >= s && $0.start < e }
             return (s.formatted(.dateTime.month(.abbreviated).year(.twoDigits)), value(list))
         }
         ScrollView {
@@ -731,7 +731,7 @@ struct SxTrendView: View {
 struct SxAchievementsView: View {
     @EnvironmentObject var store: Store
     var body: some View {
-        let list = SxCalc.achievements(store.trips)
+        let list = SxCalc.achievements(store.statTrips)
         let groups = list.reduce(into: [String]()) { if !$0.contains($1.group) { $0.append($1.group) } }
         let cols = Array(repeating: GridItem(.flexible(), spacing: 10), count: 2)
         ScrollView {
@@ -766,8 +766,8 @@ struct SxAchievementsView: View {
 struct SxStreaksView: View {
     @EnvironmentObject var store: Store
     var body: some View {
-        let s = SxCalc.streaks(store.trips)
-        let days = Set(store.trips.map { SxCalc.cal.startOfDay(for: $0.start) }).count
+        let s = SxCalc.streaks(store.statTrips)
+        let days = Set(store.statTrips.map { SxCalc.cal.startOfDay(for: $0.start) }).count
         ScrollView {
             VStack(spacing: 12) {
                 CardBox {
@@ -799,8 +799,8 @@ struct SxMilestonesView: View {
     @EnvironmentObject var store: Store
     private let marks: [(String, Double)] = [("100 km", 100), ("500 km", 500), ("1,000 km", 1000), ("5,000 km", 5000), ("10,000 km", 10000), ("Earth's circumference", 40075), ("To the Moon", 384400)]
     var body: some View {
-        let a = SxAgg(store.trips)
-        let dayCount = Set(store.trips.map { SxCalc.cal.startOfDay(for: $0.start) }).count
+        let a = SxAgg(store.statTrips)
+        let dayCount = Set(store.statTrips.map { SxCalc.cal.startOfDay(for: $0.start) }).count
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(spacing: 0) {
