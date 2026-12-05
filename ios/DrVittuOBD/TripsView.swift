@@ -381,6 +381,9 @@ struct TripDetailView: View {
                 SectionTitle(text: "General data", icon: "square.grid.2x2.fill").padding(.top, 10)
                 card { generalData(t, tagInfo.1) }
 
+                SectionTitle(text: "Driving behaviour", icon: "waveform.path.ecg").padding(.top, 10)
+                card { TripBehaviourCard(trip: t) }
+
                 speedProfile.padding(.top, 6)
                 limitReport.padding(.top, 6)
 

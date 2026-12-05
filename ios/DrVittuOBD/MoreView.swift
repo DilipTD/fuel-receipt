@@ -31,9 +31,9 @@ struct MoreView: View {
                     ("flag.checkered", "Performance", Theme.pink, AnyView(PerformanceView())),
                     ("bell.badge.fill", "Alerts", Theme.bad, AnyView(AlertsView())))
                 row3(
+                    ("chart.pie.fill", "Driving style", Theme.violet, AnyView(DrivingStyleView())),
                     ("bolt.car.fill", "Alternator", Theme.warn, AnyView(ChargingView())),
-                    ("list.bullet.rectangle", "Drive log", Theme.acc, AnyView(DriveLogView())),
-                    ("signpost.right.and.left.fill", "Taught signs", Theme.cyan, AnyView(SignLibView())))
+                    ("list.bullet.rectangle", "Drive log", Theme.acc, AnyView(DriveLogView())))
                 SectionTitle(text: "Garage & tools", icon: "car.2.fill")
                 row3(
                     ("car.2.fill", "Garage", Theme.acc, AnyView(GarageView())),
@@ -46,7 +46,7 @@ struct MoreView: View {
                 row3(
                     ("questionmark.circle.fill", "Help", Theme.warn, AnyView(HelpView())),
                     ("info.circle.fill", "About", Theme.acc, AnyView(AboutView())),
-                    ("square.and.arrow.down.fill", "Import fuel CSV", Theme.orange, AnyView(FuelView())))
+                    ("signpost.right.and.left.fill", "Taught signs", Theme.cyan, AnyView(SignLibView())))
                 Text("Dr. Vittu OBDII Pro\nSoftware developed by Dilip Kumar TD").font(.system(size: 12)).foregroundColor(Theme.dim)
                     .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 14)
             }.padding(16)
