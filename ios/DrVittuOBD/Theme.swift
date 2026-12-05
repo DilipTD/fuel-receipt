@@ -229,3 +229,23 @@ extension View {
             .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { hideKeyboard() }.font(.system(size: 16, weight: .bold)) } }
     }
 }
+
+
+/// Floating "page up" and "+" buttons shown at the bottom-right of long lists (Drives, Fill-ups).
+struct FloatingActions: View {
+    let proxy: ScrollViewProxy
+    let add: () -> Void
+    var body: some View {
+        VStack(spacing: 12) {
+            Button { withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo("top", anchor: .top) } } label: {
+                Image(systemName: "chevron.up").font(.system(size: 18, weight: .bold)).frame(width: 46, height: 46)
+                    .background(Theme.card).foregroundColor(.white).clipShape(Circle())
+                    .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 1)).shadow(color: .black.opacity(0.4), radius: 6, y: 3)
+            }
+            Button(action: add) {
+                Image(systemName: "plus").font(.system(size: 24, weight: .bold)).frame(width: 58, height: 58)
+                    .background(Theme.acc).foregroundColor(.white).clipShape(Circle()).shadow(color: .black.opacity(0.4), radius: 6, y: 3)
+            }
+        }.padding(.trailing, 18).padding(.bottom, 18)
+    }
+}

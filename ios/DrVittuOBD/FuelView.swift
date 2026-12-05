@@ -166,9 +166,11 @@ struct FuelView: View {
         let gasView = store.vehicle.isDual && fuelTab == 1
         let logs = store.vehicle.isDual ? store.fuel.filter { ($0.gas ?? false) == gasView } : store.fuel
         let info = FuelStats.infos(logs, gasView ? [] : store.trips, gasView ? store.vehicle.gasPrice : store.vehicle.fuelPrice)
+        ScrollViewReader { proxy in
+        ZStack(alignment: .bottomTrailing) {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                header
+                header.id("top")
                 if store.vehicle.isDual {
                     HStack(spacing: 8) {
                         ForEach(Array([("Petrol", "fuelpump.fill"), (store.vehicle.gasName, "leaf.fill")].enumerated()), id: \.offset) { i, o in
@@ -193,6 +195,9 @@ struct FuelView: View {
                     }.buttonStyle(.plain).padding(.top, 8)
                 } else if mode == 0 { list(info) } else if mode == 1 { stats(info) } else { charts(info) }
             }.padding(16)
+        }
+        FloatingActions(proxy: proxy) { showAdd = true }
+        }
         }
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle("Fuel").navigationBarTitleDisplayMode(.inline)

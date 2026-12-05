@@ -147,7 +147,7 @@ struct TripsView: View {
         let ecKm = econKm(list)
         let ecL = econL(list)
         let cost: Double = list.reduce(0.0) { $0 + $1.cost(store.vehicle.fuelPrice) }
-        ScrollViewReader { _ in
+        ScrollViewReader { proxy in
             ZStack(alignment: .bottomTrailing) {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 10) {
@@ -207,6 +207,7 @@ struct TripsView: View {
                         }
                     }.padding(16)
                 }
+                FloatingActions(proxy: proxy) { adding = true }
             }
         }
         .background(Theme.bg.ignoresSafeArea())
