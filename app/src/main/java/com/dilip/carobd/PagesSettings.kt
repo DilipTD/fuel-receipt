@@ -178,7 +178,8 @@ class SettingsPage(a: MainActivity) : Page(a) {
         return ui.labeled(label, sp)
     }
 
-    private fun hint(t: String) = body.addView(ui.tv(t, 12f, Ui.DIM).apply { setPadding(ui.dp(2), ui.dp(6), ui.dp(2), 0) })
+    @Suppress("UNUSED_PARAMETER")
+    private fun hint(t: String) { /* hint text is not shown (same as the iPhone app) */ }
 
     /* ---------- groups ---------- */
 
