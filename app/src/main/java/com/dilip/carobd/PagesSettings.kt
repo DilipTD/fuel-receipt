@@ -48,7 +48,7 @@ class SettingsPage(a: MainActivity) : Page(a) {
     }
 
     private val tabDefs = listOf(
-        Ic.PLUG to "Connection", Ic.SUN to "Display & units", Ic.SLIDERS to "Corrections", Ic.ROUTE to "Trips", Ic.BELL to "Alerts", Ic.PULSE to "Driving",
+        Ic.PLUG to "Connection", Ic.SUN to "Display & units", Ic.SLIDERS to "Corrections", Ic.ROUTE to "Trips & driving", Ic.BELL to "Alerts",
         Ic.BOLT to "Auto", Ic.HOME to "Home Assistant", Ic.DATABASE to "Data", Ic.INFO to "About"
     )
 
@@ -154,15 +154,14 @@ class SettingsPage(a: MainActivity) : Page(a) {
             0 -> connection()
             1 -> display()
             2 -> corrections()
-            3 -> trips()
+            3 -> { trips(); driving() }
             4 -> alerts()
-            5 -> driving()
-            6 -> automation()
-            7 -> homeAssistant()
-            8 -> data()
+            5 -> automation()
+            6 -> homeAssistant()
+            7 -> data()
             else -> about()
         }
-        saveBar.visibility = if (tab in 0..7) View.VISIBLE else View.GONE
+        saveBar.visibility = if (tab in 0..6) View.VISIBLE else View.GONE
     }
 
     /* ---------- field helpers ---------- */

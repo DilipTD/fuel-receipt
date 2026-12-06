@@ -54,7 +54,6 @@ struct MoreView: View {
                 SectionTitle(text: "Settings & help", icon: "gearshape.fill")
                 grid([
                     ("gearshape.fill", "Settings", Theme.violet, AnyView(SettingsView())),
-                    ("steeringwheel", "Driving", Theme.cyan, AnyView(DrivingSettingsView())),
                     ("lock.shield.fill", "Permissions", Theme.orange, AnyView(PermissionsView())),
                     ("questionmark.circle.fill", "Help", Theme.warn, AnyView(HelpView())),
                     ("hand.raised.fill", "Privacy & legal", Theme.good, AnyView(LegalView())),
@@ -221,16 +220,8 @@ struct SettingsView: View {
                     Toggle("Learn it automatically from full-tank fill-ups", isOn: $autoCal).onChange(of: autoCal) { _, v in UserDefaults.standard.set(v, forKey: "autoCal") }
                 } header: { Label("Corrections", systemImage: "slider.horizontal.3") } footer: { Text("Multiplies the fuel the app estimates, so trip economy matches the pump. 1.00 = no correction.") }
                 }
-                tile("point.topleft.down.curvedto.point.bottomright.up", "Trip logging", Theme.good) {
-                Section { 
-                    Toggle("Auto start/stop trips with the engine", isOn: $autoTrip)
-                } header: { Label("Trip logging", systemImage: "road.lanes") }
-                Section {
-                    Toggle("Record a trip from GPS when the adapter is not connected (moving 8 km/h or more)", isOn: $gpsTrips)
-                        .onChange(of: gpsTrips) { _, _ in rec.applyGpsSetting() }
-                    Text("Keeps GPS on while no adapter is connected, so it uses more battery. Off = zero power when the adapter is away.").font(.system(size: 12)).foregroundColor(Theme.dim)
-                    Stepper(Lf("Merge stops shorter than %@ min", "\(Int(mergeMin))"), value: $mergeMin, in: 0...60, step: 1)
-                } header: { Label("Automatic trip logging", systemImage: "location.fill") } footer: { Text("Like the Android app, a trip is recorded when the OBD adapter is connected and the engine runs; it is saved 90 s after the engine stops or 20 s after the adapter stops answering. Stops shorter than the merge time (fuel stop, traffic light) continue the same trip. GPS-only trips are off unless switched on here.") }
+                tile("point.topleft.down.curvedto.point.bottomright.up", "Trips & driving", Theme.good) {
+                DrivingSettingsSections()
                 }
                 tile("bell.badge.fill", "Alerts & voice", Theme.bad) {
                 Section {
@@ -782,7 +773,7 @@ struct ShareFile: Identifiable { let id = UUID(); let url: URL }
 
 // MARK: - Driving settings (automatic start / end of trips, short-trip clean-up)
 
-struct DrivingSettingsView: View {
+struct DrivingSettingsSections: View {
     @EnvironmentObject var rec: Recorder
     @AppStorage("autoTrip") private var autoTrip = true
     @AppStorage("gpsTrips") private var gpsTrips = false
@@ -803,7 +794,7 @@ struct DrivingSettingsView: View {
     }
 
     var body: some View {
-        Form {
+        Group {
             Section {
                 Toggle("Auto-start trips with the engine", isOn: $autoTrip)
                 Toggle("Record a trip from GPS without the adapter", isOn: $gpsTrips)
@@ -829,8 +820,14 @@ struct DrivingSettingsView: View {
                 Text("Trips shorter than the duration or distance limit are discarded automatically when they end, including manual stops. Each limit works independently. Off by default.")
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Driving").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct DrivingSettingsView: View {
+    var body: some View {
+        Form { DrivingSettingsSections() }
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg.ignoresSafeArea())
+            .navigationTitle("Driving").navigationBarTitleDisplayMode(.inline)
     }
 }
