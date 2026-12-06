@@ -36,7 +36,6 @@ fun EditText.num(): Double? = text.toString().trim().replace(",", ".").toDoubleO
 class MorePage(a: MainActivity) : Page(a) {
     private lateinit var box: LinearLayout
     private var hero: CarHeroView? = null
-    private var openGroup = 0   // accordion: index of the open group, -1 = all closed
 
     override fun build(): View {
         box = ui.col()
@@ -73,7 +72,7 @@ class MorePage(a: MainActivity) : Page(a) {
                 Item("Drive vision", Ui.CYAN) { a.show("Vision") }, Item("HUD", Ui.ACC) { a.show("HUD") },
                 Item("Performance", Ui.PINK) { a.show("Perf") })),
             Group("Trips & reports", Ic.CHART, listOf(
-                Item("Drives", Ui.CYAN) { a.show("Trips") }, Item("Statistics", Ui.CYAN) { a.show("Stats") },
+                Item("Statistics", Ui.CYAN) { a.show("Stats") },
                 Item("Driving style", Ui.VIOLET) { a.show("Analysis") }, Item("Map review", Ui.GOOD) { a.show("Review") },
                 Item("Reports", Ui.VIOLET) { a.show("Reports") }, Item("OBD Data", Ui.CYAN) { a.show("ObdData") })),
             Group("Health & alerts", Ic.PULSE, listOf(
@@ -81,11 +80,11 @@ class MorePage(a: MainActivity) : Page(a) {
                 Item("Battery AI", Ui.GOOD) { a.show("Battery") },
                 Item(if (alertN > 0) "Alerts ($alertN)" else "Alerts", Ui.BAD) { a.show("Alerts") })),
             Group("My car", Ic.CAR, listOf(
-                Item("Fill-ups", Ui.ORANGE) { a.show("Fuel") }, Item("Service", Ui.WARN) { a.show("Maint") },
+                Item("Service", Ui.WARN) { a.show("Maint") },
                 Item("Garage", Ui.ACC) { a.show("Garage") }, Item("Documents", Ui.VIOLET) { a.show("Docs") },
                 Item("Parking", Ui.ORANGE) { openParking() }, Item("Calculator", Ui.GOOD) { a.show("Calc") })),
             Group("App & settings", Ic.GEAR, listOf(
-                Item("Connect", Ui.GOOD) { a.show("Connect") }, Item("Settings", Ui.VIOLET) { a.show("Settings") },
+                Item("Settings", Ui.VIOLET) { a.show("Settings") },
                 Item("Web dashboard", Ui.CYAN) { a.show("Cloud") }, Item("Permissions", Ui.ORANGE) { a.show("Perms") },
                 Item("Setup guide", Ui.GOOD) { a.show("Welcome") }, Item("Help", Ui.WARN) { a.show("Faq") },
                 Item("Privacy & legal", Ui.GOOD) { a.show("Legal") }, Item("Pro", Color.parseColor("#FFB300")) { a.show("Pro") },
@@ -101,46 +100,11 @@ class MorePage(a: MainActivity) : Page(a) {
             return col
         }
 
-        // search box: type to jump straight to any feature
-        val search = ui.edit("Search features…", "")
-        box.addView(search, ui.lp(2))
-        val list = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
-        box.addView(list)
-
-        fun render() {
-            list.removeAllViews()
-            val q = search.text.toString().trim().lowercase()
-            if (q.isNotEmpty()) {
-                val hits = groups.flatMap { it.items }.filter { it.label.lowercase().contains(q) }
-                if (hits.isEmpty()) list.addView(ui.hint("No feature matches “$q”.", 13f), ui.lp(14))
-                else list.addView(tiles(hits), ui.lp(12))
-                return
-            }
-            groups.forEachIndexed { i, g ->
-                val open = openGroup == i
-                list.addView(LinearLayout(a).apply {
-                    gravity = android.view.Gravity.CENTER_VERTICAL
-                    background = ui.rounded(if (open) Ui.SEL else Ui.CARD, 18)
-                    setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14))
-                    addView(ui.iconView(g.ic, Ui.ACC, 24), LinearLayout.LayoutParams(ui.dp(24), ui.dp(24)).apply { rightMargin = ui.dp(12) })
-                    addView(LinearLayout(a).apply {
-                        orientation = LinearLayout.VERTICAL
-                        addView(ui.tv(g.title, 16f, Ui.WHITE, true))
-                        addView(ui.tv(g.items.joinToString(" · ") { it.label.substringBefore(" (") }, 11.5f, Ui.DIM).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
-                    }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-                    addView(ui.chip(g.items.size.toString(), Ui.ACC))
-                    setOnClickListener { openGroup = if (open) -1 else i; render() }
-                    ui.pressAnim(this)
-                }, ui.lp(if (i == 0) 12 else 8))
-                if (open) list.addView(tiles(g.items), ui.lp(8))
-            }
+        // every group is always open, with its title above the cards
+        groups.forEach { g ->
+            box.addView(ui.section(g.title, g.ic))
+            box.addView(tiles(g.items))
         }
-        search.addTextChangedListener(object : android.text.TextWatcher {
-            override fun afterTextChanged(e: android.text.Editable?) { render() }
-            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, af: Int) {}
-            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
-        })
-        render()
         box.addView(ui.hint("${AppInfo.NAME} v${AppInfo.VERSION}\nSoftware developed by ${AppInfo.DEVELOPER}", 12f).apply {
             gravity = android.view.Gravity.CENTER
         }, ui.lp(22))
