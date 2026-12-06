@@ -48,7 +48,7 @@ class SettingsPage(a: MainActivity) : Page(a) {
 
     private val tabDefs = listOf(
         Ic.PLUG to "Connection", Ic.SUN to "Display & units", Ic.SLIDERS to "Corrections", Ic.ROUTE to "Trips & driving", Ic.BELL to "Alerts",
-        Ic.BOLT to "Auto", Ic.HOME to "Home Assistant", Ic.DATABASE to "Data", Ic.INFO to "About"
+        Ic.HOME to "Home Assistant", Ic.DATABASE to "Data", Ic.INFO to "About"
     )
 
     override fun build(): View {
@@ -147,14 +147,13 @@ class SettingsPage(a: MainActivity) : Page(a) {
             0 -> connection()
             1 -> display()
             2 -> corrections()
-            3 -> { trips(); driving() }
+            3 -> { trips(); automation(); driving() }
             4 -> alerts()
-            5 -> automation()
-            6 -> homeAssistant()
-            7 -> data()
+            5 -> homeAssistant()
+            6 -> data()
             else -> about()
         }
-        saveBar.visibility = if (tab in 0..6) View.VISIBLE else View.GONE
+        saveBar.visibility = if (tab in 0..5) View.VISIBLE else View.GONE
     }
 
     /* ---------- field helpers ---------- */
@@ -257,9 +256,10 @@ class SettingsPage(a: MainActivity) : Page(a) {
         toggle("Notification with trip summary", { Prefs.tripNotify }) { Prefs.tripNotify = it }
         toggle("Scan fault codes automatically on connect", { Prefs.autoDtc }) { Prefs.autoDtc = it }
         toggle("Log live data to CSV (Downloads/CarOBD)", { Prefs.csvLogging }) { Prefs.csvLogging = it }
+        toggle("Record a trip from GPS when the adapter is not connected (moving 8 km/h or more)", { Prefs.gpsTrips }) { Prefs.gpsTrips = it }
         cur.addView(num("Merge stops shorter than (min)", Prefs.tripMergeMin.toString()) { Prefs.tripMergeMin = it.toInt().coerceIn(0, 60) }, ui.lp(10))
         hint("Stops shorter than the merge time (fuel stop, traffic light) continue the same trip.")
-        newCard(ui.section("Driving automation", Ic.PULSE))
+        newCard(ui.section("GPS trip start & end", Ic.PULSE))
         cur.addView(num("GPS auto-start speed (km/h)", Prefs.drvStartSpeed.toString()) { Prefs.drvStartSpeed = it.toInt().coerceIn(3, 60) }, ui.lp(10))
         cur.addView(num("GPS auto-start sustained for (s)", Prefs.drvStartSecs.toString()) { Prefs.drvStartSecs = it.toInt().coerceIn(1, 30) }, ui.lp(10))
         cur.addView(num("Wait after a trip before the next auto-start (s)", Prefs.drvCooldownS.toString()) { Prefs.drvCooldownS = it.toInt().coerceIn(0, 600) }, ui.lp(10))
@@ -317,7 +317,7 @@ class SettingsPage(a: MainActivity) : Page(a) {
     }
 
     private fun automation() {
-        newCard(ui.section("Automatic trip logging", Ic.BOLT))
+        newCard(ui.section("Auto-start & background running", Ic.BOLT))
         cur.addView(ui.iconCard(Ic.CAR, Ui.CYAN, "How it works",
             "Car on → phone joins the car's Bluetooth → app connects to the OBD adapter in the background → trip starts with the engine → trip saved after it stops."))
         toggle("Keep running after the app is closed (auto-connect and log trips)", { Prefs.backgroundWatch }) {
@@ -328,7 +328,6 @@ class SettingsPage(a: MainActivity) : Page(a) {
             Prefs.gpsAlways = it
             if (it) { Gps.start(a); ObdService.start(a) }
         }
-        toggle("Record a trip from GPS when the adapter is not connected (moving 8 km/h or more)", { Prefs.gpsTrips }) { Prefs.gpsTrips = it }
         hint("GPS keeps running in the background, so speed, the route and trips continue without the adapter. Uses more battery; switch both off to save power.")
         val carBt = toggle("Auto-start when the phone connects to the car's Bluetooth", { Prefs.autoStartCarBt }) { }
         val btList = mutableListOf("" to "– select car stereo / hands-free –")
