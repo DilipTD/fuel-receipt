@@ -176,65 +176,6 @@ class HomePage(a: MainActivity) : Page(a) {
         c1.setOnClickListener { a.show("Health") }; c4.setOnClickListener { a.show("Maint") }; c5.setOnClickListener { a.show("Alerts") }; c6.setOnClickListener { a.show("Battery") }
         box.addView(ui.row(c1, c2, c3), ui.lp(2)); box.addView(ui.row(c4, c5, c6), ui.lp(8))
 
-        // last drive with map
-        val last = trips.firstOrNull() ?: Db.trips(v.id, 0, 1).firstOrNull()
-        box.addView(ui.section("Last drive", Ic.ROUTE))
-        if (last == null) box.addView(ui.iconCard(Ic.ROUTE, Ui.ACC, "No drives yet", "Trips are recorded automatically"))
-        else {
-            val map = TileMapView(a, true)
-            map.lazyLoader = { mv -> Geo.route(last.id) { r -> if (r != null) mv.setRoute(r.pts, r.speeds) else mv.post { mv.visibility = View.GONE } } }
-            val sTv = ui.tv("…", 13f, Ui.WHITE); val eTv = ui.tv("…", 13f, Ui.WHITE)
-            box.addView(LinearLayout(a).apply {
-                orientation = LinearLayout.VERTICAL
-                background = ui.rounded(Ui.CARD, 20); setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12))
-                addView(map, LinearLayout.LayoutParams(Ui.MATCH, ui.dp(150)))
-                addView(LinearLayout(a).apply {
-                    gravity = Gravity.BOTTOM
-                    addView(ui.tv("%.2f".format(last.distanceKm), 26f, Ui.ACC, true))
-                    addView(ui.tv(" " + Units.distLabel, 16f, Ui.DIM, true), LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { bottomMargin = ui.dp(2) })
-                    addView(View(a), LinearLayout.LayoutParams(0, 1, 1f))
-                    addView(ui.tv(ui.date(last.start, "EEE dd MMM · HH:mm") + " · ${(last.durationS / 60).toInt()} min", 12.5f, Ui.DIM))
-                }, ui.lp(10))
-                addView(ui.row(
-                    LinearLayout(a).apply { gravity = Gravity.CENTER_VERTICAL
-                        addView(ui.iconView(Ic.FLAG, Ui.ACC, 16), LinearLayout.LayoutParams(ui.dp(16), ui.dp(16)).apply { rightMargin = ui.dp(6) }); addView(sTv) },
-                    LinearLayout(a).apply { gravity = Gravity.CENTER_VERTICAL
-                        addView(ui.iconView(Ic.FLAG, Ui.BAD, 16), LinearLayout.LayoutParams(ui.dp(16), ui.dp(16)).apply { rightMargin = ui.dp(6) }); addView(eTv) }
-                ), ui.lp(6))
-                setOnClickListener { a.selectedTripId = last.id; a.show("TripDetail") }
-                ui.pressAnim(this)
-            }, ui.lp(2))
-            Geo.endpoints(last.id) { ep ->
-                if (my != gen) return@endpoints
-                if (ep == null) { sTv.text = "No GPS"; eTv.text = "No GPS"; return@endpoints }
-                Geo.name(a, ep.first.first, ep.first.second) { sTv.text = it }
-                Geo.name(a, ep.second.first, ep.second.second) { eTv.text = it }
-            }
-        }
-
-        // quick actions
-        box.addView(ui.section("Quick actions", Ic.GRID))
-        box.addView(ui.grid(
-            ui.menuTile(Ic.CHART, "Live data", Ui.ACC) { a.show("Live") },
-            ui.menuTile(Ic.GAUGE, "Drive mode", Ui.CYAN) { a.show("Car") },
-            ui.menuTile(Ic.FUEL, "Add fill-up", Ui.ORANGE) { a.selectedFuelId = 0L; a.show("FuelAdd") }
-        ), ui.lp(8))
-        box.addView(ui.grid(
-            ui.menuTile(Ic.PULSE, "Diagnose", Ui.PINK) { a.show("Diag") },
-            ui.menuTile(Ic.PIN, "Parking", Ui.VIOLET) { openParking() },
-            ui.menuTile(Ic.SHIELD, "Car health", Ui.GOOD) { a.show("Health") }
-        ), ui.lp(10))
-        box.addView(ui.grid(
-            HazardQuick.entryTile(a, "Report hazard") { HazardQuick.show(a) },
-            ui.menuTile(Ic.VOICE, "Voice report", Ui.CYAN) { VoiceCmd.listen(a) }
-        ), ui.lp(10))
-        box.addView(ui.grid(
-            ui.menuTile(Ic.SCAN, "ADAS", Ui.VIOLET) { a.show("Signs") },
-            ui.menuTile(Ic.ROUTE, "Road assistant", Ui.GOOD) { a.show("Road") }
-        ), ui.lp(10))
-        box.addView(ui.grid(
-            ui.menuTile(Ic.WARN, "Taught signs", Ui.ORANGE) { a.show("Signs") }
-        ), ui.lp(10))
         box.addView(ui.hint("${AppInfo.NAME} v${AppInfo.VERSION}\nSoftware developed by ${AppInfo.DEVELOPER}", 12f).apply { gravity = Gravity.CENTER }, ui.lp(22))
     }
 }

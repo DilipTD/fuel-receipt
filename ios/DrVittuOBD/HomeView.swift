@@ -148,42 +148,6 @@ struct HomeView: View {
                     NavigationLink { BatteryView() } label: { StatTile(icon: "battery.100", label: "Battery", value: obd.connected ? (obd.batteryV.map { String(format: "%.1f V", $0) } ?? "--") : "--", color: Theme.acc) }
                 }.buttonStyle(.plain)
 
-                SectionTitle(text: "Last drive", icon: "point.topleft.down.curvedto.point.bottomright.up")
-                if let last = store.trips.first {
-                    NavigationLink { TripDetailView(trip: last) } label: { lastDrive(last) }.buttonStyle(.plain)
-                } else {
-                    HStack(spacing: 12) {
-                        IconBadge(icon: "point.topleft.down.curvedto.point.bottomright.up", color: Theme.acc, size: 40)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("No drives yet").font(.system(size: 15, weight: .bold)).foregroundColor(.white)
-                            Text("Trips are recorded automatically").font(.system(size: 12)).foregroundColor(Theme.dim)
-                        }
-                        Spacer()
-                    }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                }
-
-                SectionTitle(text: "Quick actions", icon: "square.grid.2x2.fill")
-                HStack(spacing: 10) {
-                    NavigationLink { LiveView() } label: { TileLabel(icon: "chart.xyaxis.line", title: "Live data", color: Theme.acc) }
-                    NavigationLink { DriveModeView() } label: { TileLabel(icon: "gauge.with.dots.needle.67percent", title: "Drive mode", color: Theme.cyan) }
-                    NavigationLink { FuelAddView() } label: { TileLabel(icon: "fuelpump.fill", title: "Add fill-up", color: Theme.orange) }
-                }
-                HStack(spacing: 10) {
-                    NavigationLink { DiagView() } label: { TileLabel(icon: "waveform.path.ecg", title: "Diagnose", color: Theme.pink) }
-                    Button { parking() } label: { TileLabel(icon: "parkingsign.circle.fill", title: "Parking", color: Theme.violet) }
-                    NavigationLink { HealthView() } label: { TileLabel(icon: "shield.fill", title: "Car health", color: Theme.good) }
-                }
-                .buttonStyle(.plain)
-                HStack(spacing: 10) {
-                    NavigationLink { RoadView() } label: { TileLabel(icon: "signpost.right.fill", title: "Road assistant", color: Theme.good) }
-                    NavigationLink { RoadView() } label: { TileLabel(icon: "exclamationmark.triangle.fill", title: "Report hazard", color: Theme.warn) }
-                    Button { VoiceCmd.shared.start() } label: { TileLabel(icon: "mic.fill", title: "Voice report", color: Theme.cyan) }
-                }.buttonStyle(.plain)
-                HStack(spacing: 10) {
-                    NavigationLink { DriveVisionView() } label: { TileLabel(icon: "camera.viewfinder", title: "ADAS", color: Theme.violet) }
-                    NavigationLink { SignLibView() } label: { TileLabel(icon: "exclamationmark.octagon.fill", title: "Taught signs", color: Theme.orange) }
-                }.buttonStyle(.plain)
-
                 Text("Dr. Vittu OBDII Pro\nSoftware developed by Dilip Kumar TD").font(.system(size: 12)).foregroundColor(Theme.dim)
                     .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 14)
             }
