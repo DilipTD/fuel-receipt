@@ -36,6 +36,7 @@ fun EditText.num(): Double? = text.toString().trim().replace(",", ".").toDoubleO
 class MorePage(a: MainActivity) : Page(a) {
     private lateinit var box: LinearLayout
     private var hero: CarHeroView? = null
+    private var openGroup = 0   // accordion: index of the open group, -1 = all closed
 
     override fun build(): View {
         box = ui.col()
@@ -63,56 +64,83 @@ class MorePage(a: MainActivity) : Page(a) {
         }
 
         val alertN = try { Db.alertCountSince(System.currentTimeMillis() - 7 * 86_400_000L) } catch (_: Exception) { 0 }
-        fun menu(title: String, ic: Ic, vararg items: Triple<String, Int, () -> Unit>) {
-            box.addView(ui.section(title, ic))
-            items.toList().chunked(3).forEach { row ->
-                val views = row.map { (l, col, act) -> ui.menuTile(iconOf(l), l, col, act) }.toMutableList<View>()
+        class Item(val label: String, val color: Int, val go: () -> Unit)
+        class Group(val title: String, val ic: Ic, val items: List<Item>)
+        val groups = listOf(
+            Group("Drive & assist", Ic.GAUGE, listOf(
+                Item("Live data", Ui.ACC) { a.show("Live") }, Item("Drive mode", Ui.CYAN) { a.show("Car") },
+                Item("Road assistant", Ui.GOOD) { a.show("Road") }, Item("ADAS", Ui.CYAN) { a.show("Signs") },
+                Item("Drive vision", Ui.CYAN) { a.show("Vision") }, Item("HUD", Ui.ACC) { a.show("HUD") },
+                Item("Performance", Ui.PINK) { a.show("Perf") })),
+            Group("Trips & reports", Ic.CHART, listOf(
+                Item("Drives", Ui.CYAN) { a.show("Trips") }, Item("Statistics", Ui.CYAN) { a.show("Stats") },
+                Item("Driving style", Ui.VIOLET) { a.show("Analysis") }, Item("Map review", Ui.GOOD) { a.show("Review") },
+                Item("Reports", Ui.VIOLET) { a.show("Reports") }, Item("OBD Data", Ui.CYAN) { a.show("ObdData") })),
+            Group("Health & alerts", Ic.PULSE, listOf(
+                Item("Diagnose", Ui.PINK) { a.show("Diag") }, Item("Car health", Ui.GOOD) { a.show("Health") },
+                Item("Battery AI", Ui.GOOD) { a.show("Battery") },
+                Item(if (alertN > 0) "Alerts ($alertN)" else "Alerts", Ui.BAD) { a.show("Alerts") })),
+            Group("My car", Ic.CAR, listOf(
+                Item("Fill-ups", Ui.ORANGE) { a.show("Fuel") }, Item("Service", Ui.WARN) { a.show("Maint") },
+                Item("Garage", Ui.ACC) { a.show("Garage") }, Item("Documents", Ui.VIOLET) { a.show("Docs") },
+                Item("Parking", Ui.ORANGE) { openParking() }, Item("Calculator", Ui.GOOD) { a.show("Calc") })),
+            Group("App & settings", Ic.GEAR, listOf(
+                Item("Connect", Ui.GOOD) { a.show("Connect") }, Item("Settings", Ui.VIOLET) { a.show("Settings") },
+                Item("Web dashboard", Ui.CYAN) { a.show("Cloud") }, Item("Permissions", Ui.ORANGE) { a.show("Perms") },
+                Item("Setup guide", Ui.GOOD) { a.show("Welcome") }, Item("Help", Ui.WARN) { a.show("Faq") },
+                Item("Privacy & legal", Ui.GOOD) { a.show("Legal") }, Item("Pro", Color.parseColor("#FFB300")) { a.show("Pro") },
+                Item("About", Ui.ACC) { a.show("About") }))
+        )
+        fun tiles(items: List<Item>): View {
+            val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+            items.chunked(3).forEach { row ->
+                val views = row.map { ui.menuTile(iconOf(it.label), it.label, it.color, it.go) }.toMutableList<View>()
                 while (views.size < 3) views.add(View(a))
-                box.addView(ui.grid(*views.toTypedArray()), ui.lp(8))
+                col.addView(ui.grid(*views.toTypedArray()), ui.lp(8))
+            }
+            return col
+        }
+
+        // search box: type to jump straight to any feature
+        val search = ui.edit("Search features…", "")
+        box.addView(search, ui.lp(2))
+        val list = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+        box.addView(list)
+
+        fun render() {
+            list.removeAllViews()
+            val q = search.text.toString().trim().lowercase()
+            if (q.isNotEmpty()) {
+                val hits = groups.flatMap { it.items }.filter { it.label.lowercase().contains(q) }
+                if (hits.isEmpty()) list.addView(ui.hint("No feature matches “$q”.", 13f), ui.lp(14))
+                else list.addView(tiles(hits), ui.lp(12))
+                return
+            }
+            groups.forEachIndexed { i, g ->
+                val open = openGroup == i
+                list.addView(LinearLayout(a).apply {
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    background = ui.rounded(if (open) Ui.SEL else Ui.CARD, 18)
+                    setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14))
+                    addView(ui.iconView(g.ic, Ui.ACC, 24), LinearLayout.LayoutParams(ui.dp(24), ui.dp(24)).apply { rightMargin = ui.dp(12) })
+                    addView(LinearLayout(a).apply {
+                        orientation = LinearLayout.VERTICAL
+                        addView(ui.tv(g.title, 16f, Ui.WHITE, true))
+                        addView(ui.tv(g.items.joinToString(" · ") { it.label.substringBefore(" (") }, 11.5f, Ui.DIM).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
+                    }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                    addView(ui.chip(g.items.size.toString(), Ui.ACC))
+                    setOnClickListener { openGroup = if (open) -1 else i; render() }
+                    ui.pressAnim(this)
+                }, ui.lp(if (i == 0) 12 else 8))
+                if (open) list.addView(tiles(g.items), ui.lp(8))
             }
         }
-        menu("Drive", Ic.GAUGE,
-            Triple("Live data", Ui.ACC) { a.show("Live") },
-            Triple("Drive mode", Ui.CYAN) { a.show("Car") },
-            Triple("Road assistant", Ui.GOOD) { a.show("Road") },
-            Triple("ADAS", Ui.CYAN) { a.show("Signs") },
-            Triple("Drive vision", Ui.CYAN) { a.show("Vision") },
-            Triple("HUD", Ui.ACC) { a.show("HUD") },
-            Triple("Performance", Ui.PINK) { a.show("Perf") }
-        )
-        menu("Trips & statistics", Ic.CHART,
-            Triple("Drives", Ui.CYAN) { a.show("Trips") },
-            Triple("Statistics", Ui.CYAN) { a.show("Stats") },
-            Triple("Driving style", Ui.VIOLET) { a.show("Analysis") },
-            Triple("Map review", Ui.GOOD) { a.show("Review") },
-            Triple("Reports", Ui.VIOLET) { a.show("Reports") },
-            Triple("OBD Data", Ui.CYAN) { a.show("ObdData") }
-        )
-        menu("Health & diagnosis", Ic.PULSE,
-            Triple("Diagnose", Ui.PINK) { a.show("Diag") },
-            Triple("Car health", Ui.GOOD) { a.show("Health") },
-            Triple("Battery AI", Ui.GOOD) { a.show("Battery") },
-            Triple(if (alertN > 0) "Alerts ($alertN)" else "Alerts", Ui.BAD) { a.show("Alerts") }
-        )
-        menu("Ownership", Ic.CAR,
-            Triple("Fill-ups", Ui.ORANGE) { a.show("Fuel") },
-            Triple("Service", Ui.WARN) { a.show("Maint") },
-            Triple("Garage", Ui.ACC) { a.show("Garage") },
-            Triple("Documents", Ui.VIOLET) { a.show("Docs") },
-            Triple("Parking", Ui.ORANGE) { openParking() },
-            Triple("Calculator", Ui.GOOD) { a.show("Calc") }
-        )
-        menu("Connect & settings", Ic.GEAR,
-            Triple("Connect", Ui.GOOD) { a.show("Connect") },
-            Triple("Settings", Ui.VIOLET) { a.show("Settings") },
-            Triple("Web dashboard", Ui.CYAN) { a.show("Cloud") },
-            Triple("Permissions", Ui.ORANGE) { a.show("Perms") },
-            Triple("Setup guide", Ui.GOOD) { a.show("Welcome") },
-            Triple("Help", Ui.WARN) { a.show("Faq") },
-            Triple("Privacy & legal", Ui.GOOD) { a.show("Legal") },
-            Triple("Pro", Color.parseColor("#FFB300")) { a.show("Pro") },
-            Triple("About", Ui.ACC) { a.show("About") }
-        )
+        search.addTextChangedListener(object : android.text.TextWatcher {
+            override fun afterTextChanged(e: android.text.Editable?) { render() }
+            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, af: Int) {}
+            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+        })
+        render()
         box.addView(ui.hint("${AppInfo.NAME} v${AppInfo.VERSION}\nSoftware developed by ${AppInfo.DEVELOPER}", 12f).apply {
             gravity = android.view.Gravity.CENTER
         }, ui.lp(22))
