@@ -125,6 +125,6 @@ class PermissionsPage(a: MainActivity) : Page(a) {
         box.addView(ui.iconCard(Ic.TIMER, Ui.VIOLET, "Run in background without limits", "Opens the system battery settings so Android does not stop the app", Ui.CARD) {
             try { a.startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (_: Exception) {}
         }, ui.lp(8))
-        box.addView(ui.iconCard(Ic.SHIELD, Ui.GOOD, "Privacy & legal", "Policy, terms, delete all my data", Ui.CARD) { a.show("Legal") }, ui.lp(6))
+        box.addView(ui.iconCard(Ic.SHIELD, Ui.GOOD, "Privacy & legal", "Policy, terms, delete all my data", Ui.CARD) { a.show("About") }, ui.lp(6))
     }
 }

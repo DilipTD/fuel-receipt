@@ -55,9 +55,7 @@ struct MoreView: View {
                 grid([
                     ("gearshape.fill", "Settings", Theme.violet, AnyView(SettingsView())),
                     ("lock.shield.fill", "Permissions", Theme.orange, AnyView(PermissionsView())),
-                    ("questionmark.circle.fill", "Help", Theme.warn, AnyView(HelpView())),
-                    ("hand.raised.fill", "Privacy & legal", Theme.good, AnyView(LegalView())),
-                    ("info.circle.fill", "About", Theme.acc, AnyView(AboutView()))])
+                    ("questionmark.circle.fill", "Help & about", Theme.warn, AnyView(HelpAboutView()))])
                 Text("Dr. Vittu OBDII Pro\nSoftware developed by Dilip Kumar TD").font(.system(size: 12)).foregroundColor(Theme.dim)
                     .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 14)
             }.padding(16)
@@ -267,11 +265,6 @@ struct SettingsView: View {
                 } header: { Label("Clear", systemImage: "trash.fill") }
                 }
                 }
-                HStack(spacing: 10) {
-                    NavigationLink { AboutView() } label: { TileLabel(icon: "info.circle.fill", title: "About", color: Theme.acc) }
-                    Color.clear.frame(maxWidth: .infinity)
-                    Color.clear.frame(maxWidth: .infinity)
-                }
             }.padding(16)
         }
         .background(Theme.bg.ignoresSafeArea())
@@ -351,9 +344,8 @@ struct SettingsView: View {
     }
 }
 
-struct AboutView: View {
+struct AboutContent: View {
     var body: some View {
-        ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 CardBox {
                     Text("Dr. Vittu OBDII Pro for iPhone").font(.system(size: 20, weight: .bold)).foregroundColor(.white)
@@ -367,10 +359,7 @@ struct AboutView: View {
                     Text("Drive recording").font(.system(size: 15, weight: .bold)).foregroundColor(.white)
                     Text("Allow location access (choose \"Always\" to keep recording with the screen off). Drives start automatically above the start speed in Settings and end after the set time standing still.").font(.system(size: 13)).foregroundColor(Theme.dim)
                 }
-            }.padding(16)
-        }
-        .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("About").navigationBarTitleDisplayMode(.inline)
+            }
     }
 }
 
@@ -676,7 +665,7 @@ struct PermissionsView: View {
 
 // MARK: Privacy & legal
 
-struct LegalView: View {
+struct LegalContent: View {
     private let secs: [(String, String)] = [
         ("Your data", "All trips, fill-ups, service records, documents and photos stay on your iPhone. The developer collects nothing, shows no ads and sells no data. Backups and the web dashboard (MQTT) only go to a place you choose."),
         ("Location", "Your precise location is used for trip routes, speed, road speed-limit announcements and fuel-station positions. It is only active while the OBD adapter is connected or while you record a GPS drive."),
@@ -687,7 +676,6 @@ struct LegalView: View {
         ("Contact", "Dr. Vittu OBDII Pro · software developed by Dilip Kumar TD")
     ]
     var body: some View {
-        ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 ForEach(0..<secs.count, id: \.self) { i in
                     VStack(alignment: .leading, spacing: 4) {
@@ -695,10 +683,24 @@ struct LegalView: View {
                         Text(secs[i].1.loc).font(.system(size: 14)).foregroundColor(.white)
                     }
                 }
-            }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
+            }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// One page for About, Help and Privacy & legal.
+struct HelpAboutView: View {
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                AboutContent()
+                SectionTitle(text: "Help", icon: "questionmark.circle.fill")
+                HelpContent()
+                SectionTitle(text: "Privacy & legal", icon: "hand.raised.fill")
+                LegalContent()
+            }.padding(16)
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Privacy & legal").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Help & about").navigationBarTitleDisplayMode(.inline)
     }
 }
 

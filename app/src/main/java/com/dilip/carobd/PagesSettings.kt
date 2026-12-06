@@ -48,7 +48,7 @@ class SettingsPage(a: MainActivity) : Page(a) {
 
     private val tabDefs = listOf(
         Ic.PLUG to "Connection", Ic.SUN to "Display & units", Ic.SLIDERS to "Corrections", Ic.ROUTE to "Trips & driving", Ic.BELL to "Alerts",
-        Ic.HOME to "Home Assistant", Ic.DATABASE to "Data", Ic.INFO to "About"
+        Ic.HOME to "Home Assistant", Ic.DATABASE to "Data"
     )
 
     override fun build(): View {
@@ -132,6 +132,7 @@ class SettingsPage(a: MainActivity) : Page(a) {
     private fun populate() {
         body.removeAllViews(); cur = body
         saves.clear()
+        a.setPageTitle(if (tab >= 0) tabDefs[tab].second else "Settings")
         if (tab < 0) {
             saveBar.visibility = View.GONE
             val colors = listOf(Ui.GOOD, Ui.CYAN, Ui.ORANGE, Ui.ACC, Ui.PINK, Ui.VIOLET, Ui.CYAN, Ui.ORANGE, Ui.ACC)
@@ -139,7 +140,8 @@ class SettingsPage(a: MainActivity) : Page(a) {
                 val tiles = rowDefs.mapIndexed { c, (ic, name) ->
                     ui.menuTile(ic, name, colors[(r * 3 + c) % colors.size]) { tab = r * 3 + c; populate() }
                 }
-                body.addView(ui.grid(*tiles.toTypedArray()), ui.lp(10))
+                val cells = tiles.toMutableList<View>(); while (cells.size < 3) cells.add(View(a))
+                body.addView(ui.grid(*cells.toTypedArray()), ui.lp(10))
             }
             return
         }
@@ -150,8 +152,7 @@ class SettingsPage(a: MainActivity) : Page(a) {
             3 -> { trips(); automation(); driving() }
             4 -> alerts()
             5 -> homeAssistant()
-            6 -> data()
-            else -> about()
+            else -> data()
         }
         saveBar.visibility = if (tab in 0..5) View.VISIBLE else View.GONE
     }
@@ -397,23 +398,6 @@ class SettingsPage(a: MainActivity) : Page(a) {
             "Device tracker: GPS location of the car.\n\n" +
             "Topics: ${Prefs.mqttBase.ifEmpty { "carobd" }}/${Mqtt.deviceId()}/<sensor>. The app must be running (it keeps running in the background while the road assistant or background watching is on). " +
             "The password is stored only on this phone and is not included in backups. Turn on TLS when the broker is outside your home network.", 12f), ui.lp(6))
-    }
-
-    private fun about() {
-        val logo = LogoView(a)
-        cur.addView(LinearLayout(a).apply {
-            gravity = Gravity.CENTER
-            addView(logo, LinearLayout.LayoutParams(ui.dp(110), ui.dp(110)))
-        }, ui.lp(14))
-        cur.addView(ui.tv(AppInfo.NAME, 24f, Ui.WHITE, true).apply { gravity = Gravity.CENTER }, ui.lp(8))
-        cur.addView(ui.hint("Version ${AppInfo.VERSION} · ${AppInfo.BUILD_DATE}", 13f).apply { gravity = Gravity.CENTER })
-        cur.addView(ui.tv("Software developed by ${AppInfo.DEVELOPER}", 15f, Ui.CYAN, true).apply { gravity = Gravity.CENTER }, ui.lp(8))
-        cur.addView(ui.card("Universal ELM327 app (Bluetooth / BLE / WiFi). Works with OBD-II/EOBD petrol cars (~2001+), diesel (~2004+) " +
-                "and all CAN cars (~2008+). Live gauges, trip computer, real mileage, maintenance reminders, driving-behaviour " +
-                "analysis, alerts, performance and battery tests, DTC read/clear (OBD + UDS), GPS routes, HUD.\n" +
-                "Do not operate the app while driving."), ui.lp(14))
-        cur.addView(ui.btn("Privacy policy & legal", Ui.CARD) { a.show("Legal") }, ui.lp(10))
-        cur.addView(ui.btn("About", Ui.CARD) { a.show("About") }, ui.lp(10))
     }
 
     private fun backup() {

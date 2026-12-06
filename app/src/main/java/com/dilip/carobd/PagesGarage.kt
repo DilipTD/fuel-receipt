@@ -86,9 +86,8 @@ class MorePage(a: MainActivity) : Page(a) {
             Group("App & settings", Ic.GEAR, listOf(
                 Item("Settings", Ui.VIOLET) { a.show("Settings") },
                 Item("Web dashboard", Ui.CYAN) { a.show("Cloud") }, Item("Permissions", Ui.ORANGE) { a.show("Perms") },
-                Item("Setup guide", Ui.GOOD) { a.show("Welcome") }, Item("Help", Ui.WARN) { a.show("Faq") },
-                Item("Privacy & legal", Ui.GOOD) { a.show("Legal") }, Item("Pro", Color.parseColor("#FFB300")) { a.show("Pro") },
-                Item("About", Ui.ACC) { a.show("About") }))
+                Item("Pro", Color.parseColor("#FFB300")) { a.show("Pro") },
+                Item("Help & about", Ui.WARN) { a.show("About") }))
         )
         fun tiles(items: List<Item>): View {
             val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }

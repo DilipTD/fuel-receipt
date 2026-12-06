@@ -55,14 +55,8 @@ object Legal {
     }
 }
 
-class LegalPage(a: MainActivity) : Page(a) {
-    override val parent = "More"
-    private lateinit var box: android.widget.LinearLayout
-    override fun build(): View { box = ui.col(); return ui.scroll(box) }
-    override fun onShow() = render()
-
-    private fun render() {
-        val c = box; c.removeAllViews()
+/** Privacy & legal block shown inside the Help & about page. */
+fun Page.legalSections(c: android.widget.LinearLayout, render: () -> Unit) {
         c.addView(ui.tv("Your privacy", 22f, Ui.WHITE, true), ui.lp(4))
         c.addView(ui.tv("Everything stays on your phone. No ads, no accounts, no analytics.  ·  Updated ${LegalText.UPDATED}", 12f, Ui.DIM), ui.lp(2))
         c.addView(ui.section("Policies", Ic.SHIELD))
@@ -88,4 +82,3 @@ class LegalPage(a: MainActivity) : Page(a) {
         }, ui.lp(12))
         c.addView(ui.tv(Legal.contact() + "\n© 2026 ${AppInfo.DEVELOPER}", 11f, Ui.DIM).apply { gravity = android.view.Gravity.CENTER }, ui.lp(12))
     }
-}

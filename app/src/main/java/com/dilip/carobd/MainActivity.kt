@@ -49,7 +49,7 @@ class MainActivity : Activity() {
         "Connect" to "Connect", "Home" to "Home", "Road" to "Road assistant", "Signs" to "ADAS", "Vision" to "Drive vision", "Pro" to "Pro", "Welcome" to "Welcome", "Backup" to "Backup & Export", "ExportData" to "Export Data", "AutoExport" to "Export When a Trip Ends", "TripReplay" to "Driving replay", "Dash" to "Gauges", "Live" to "Live data", "Trips" to "Trips", "Diag" to "Diagnostics",
         "More" to "My car", "Garage" to "Garage", "Fuel" to "Fuel log", "Maint" to "Maintenance", "Analysis" to "Analysis",
         "Settings" to "Settings", "Alerts" to "Alert centre", "Review" to "Review", "ObdData" to "OBD Data", "Cloud" to "Web dashboard", "Perf" to "Performance", "Battery" to "Battery",
-        "About" to "About", "Docs" to "Documents", "Legal" to "Privacy & legal", "Perms" to "Permissions", "Health" to "Car health", "Car" to "Drive mode", "FuelAdd" to "Fill-up", "TripDetail" to "Trip details", "HeartDetail" to "Heart rate", "HUD" to "HUD", "Reports" to "Reports", "Faq" to "Help & FAQ", "Calc" to "Calculator", "Reset" to "Service reset", "Stats" to "Statistics", "StatsDetail" to "Statistics"
+        "About" to "Help & about", "Docs" to "Documents", "Perms" to "Permissions", "Health" to "Car health", "Car" to "Drive mode", "FuelAdd" to "Fill-up", "TripDetail" to "Trip details", "HeartDetail" to "Heart rate", "HUD" to "HUD", "Reports" to "Reports", "Faq" to "Help & FAQ", "Calc" to "Calculator", "Reset" to "Service reset", "Stats" to "Statistics", "StatsDetail" to "Statistics"
     )
     /** Icon and accent colour that make each page title recognisable. */
     private fun titleStyle(name: String): Pair<Ic, Int> = when (name) {
@@ -249,7 +249,6 @@ class MainActivity : Activity() {
         pages["Perf"] = PerformancePage(this)
         pages["Battery"] = BatteryPage(this)
         pages["About"] = AboutPage(this)
-        pages["Legal"] = LegalPage(this)
         pages["Perms"] = PermissionsPage(this)
         pages["Welcome"] = WelcomePage(this)
         pages["Docs"] = DocsPage(this)
@@ -529,6 +528,9 @@ class MainActivity : Activity() {
         gearBtn.background = ui.rounded(Ui.CARD, 12)
         gearBtn.setImageDrawable(IconDrawable(Ic.GEAR, Ui.WHITE, ui.dp(20)))
     }
+
+    /** Lets a page with sub-sections (Settings) show the section name in the header. */
+    fun setPageTitle(t: String) { titleTv.text = Lang.t(t) }
 
     fun show(name: String) {
         if (!pages.containsKey(name)) return

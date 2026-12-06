@@ -404,7 +404,7 @@ struct MapReviewView: View {
 
 // MARK: - Help
 
-struct HelpView: View {
+struct HelpContent: View {
     private let items: [(String, String, String)] = [
         ("cable.connector", "Connecting", "Plug a Bluetooth LE or WiFi ELM327 adapter into the OBD port (under the dashboard), switch the ignition on and tap the car card on Home. Classic-Bluetooth adapters cannot work with an iPhone."),
         ("location.fill", "Drive recording", "Allow location (\"Always\" keeps recording with the screen off). Drives start above the start speed in Settings and end after the set time standing still."),
@@ -418,7 +418,6 @@ struct HelpView: View {
         ("doc.text.fill", "Documents", "More → Documents: store registration, insurance and certificates with reminders before expiry.")
     ]
     var body: some View {
-        ScrollView {
             VStack(spacing: 10) {
                 ForEach(Array(items.enumerated()), id: \.offset) { _, i in
                     HStack(alignment: .top, spacing: 12) {
@@ -427,9 +426,6 @@ struct HelpView: View {
                         Spacer()
                     }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
-            }.padding(16)
-        }
-        .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Help").navigationBarTitleDisplayMode(.inline)
+            }
     }
 }

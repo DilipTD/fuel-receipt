@@ -510,39 +510,40 @@ class AlertsPage(a: MainActivity) : Page(a) {
     }
 }
 
-/* ============================ About ============================ */
+/* ============================ Help & about (About + Help + Privacy & legal in one page) ============================ */
 
 class AboutPage(a: MainActivity) : Page(a) {
     override val parent = "More"
+    private lateinit var box: LinearLayout
 
-    override fun build(): View {
-        val c = ui.col()
-        val logo = LogoView(a)
+    override fun build(): View { box = ui.col(); return ui.scroll(box) }
+    override fun onShow() = render()
+
+    private fun render() {
+        val c = box; c.removeAllViews()
         c.addView(LinearLayout(a).apply {
             gravity = Gravity.CENTER
-            addView(logo, LinearLayout.LayoutParams(ui.dp(130), ui.dp(130)))
-        }, ui.lp(16))
-        c.addView(ui.tv(AppInfo.NAME, 26f, Ui.WHITE, true).apply { gravity = Gravity.CENTER }, ui.lp(10))
-        c.addView(ui.hint("Version ${AppInfo.VERSION} (build ${AppInfo.VERSION_CODE}) · ${AppInfo.BUILD_DATE}", 14f).apply {
-            gravity = Gravity.CENTER
-        }, ui.lp(2))
-        c.addView(ui.tv("Software developed by", 13f, Ui.DIM).apply { gravity = Gravity.CENTER }, ui.lp(16))
-        c.addView(ui.tv(AppInfo.DEVELOPER, 22f, Color.parseColor("#00E5FF"), true).apply { gravity = Gravity.CENTER }, ui.lp(2))
+            addView(LogoView(a), LinearLayout.LayoutParams(ui.dp(110), ui.dp(110)))
+        }, ui.lp(8))
+        c.addView(ui.tv(AppInfo.NAME, 24f, Ui.WHITE, true).apply { gravity = Gravity.CENTER }, ui.lp(8))
+        c.addView(ui.hint("Version ${AppInfo.VERSION} (build ${AppInfo.VERSION_CODE}) · ${AppInfo.BUILD_DATE}", 13f).apply { gravity = Gravity.CENTER }, ui.lp(2))
+        c.addView(ui.tv("Software developed by ${AppInfo.DEVELOPER}", 15f, Color.parseColor("#00E5FF"), true).apply { gravity = Gravity.CENTER }, ui.lp(6))
         c.addView(ui.card("Universal ELM327 OBD-II app for any car (petrol ~2001+, diesel ~2004+, all CAN cars). " +
                 "Bluetooth Classic, BLE 4.0 and WiFi adapters. Live gauges, trip computer, mileage, maintenance, " +
-                "driving-behaviour analysis, alerts, performance and battery tests, fault codes with UDS deep scan.", 13f), ui.lp(16))
+                "driving-behaviour analysis, alerts, performance and battery tests, fault codes with UDS deep scan.\n" +
+                "Do not operate the app while driving. Diagnostic information is a guide only – confirm faults with a qualified mechanic.", 13f), ui.lp(14))
         c.addView(ui.btn("Share app info", Ui.CARD) {
             val i = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_TEXT, "${AppInfo.credit}\nUniversal ELM327 OBD-II car diagnostics & trip logger.")
             }
             a.startActivity(Intent.createChooser(i, "Share"))
-        }, ui.lp(12))
-        c.addView(ui.tv("Do not operate the app while driving. Diagnostic information is a guide only – " +
-                "confirm faults with a qualified mechanic.\n© 2026 ${AppInfo.DEVELOPER}. All rights reserved.", 11f, Ui.DIM).apply {
-            gravity = Gravity.CENTER
-        }, ui.lp(14))
-        return ui.scroll(c)
+        }, ui.lp(10))
+        c.addView(ui.section("Help", Ic.INFO))
+        c.addView(ui.iconCard(Ic.INFO, Ui.WARN, "Help & FAQ", "Connection, trips, fuel, data and troubleshooting answers", Ui.CARD) { a.show("Faq") }, ui.lp(6))
+        c.addView(ui.iconCard(Ic.CHECK, Ui.GOOD, "Setup guide", "Step-by-step first-time setup", Ui.CARD) { a.show("Welcome") }, ui.lp(6))
+        c.addView(ui.section("Privacy & legal", Ic.SHIELD))
+        legalSections(c) { render() }
     }
 }
 
