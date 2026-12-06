@@ -22,17 +22,16 @@ import java.io.File
  */
 @SuppressLint("MissingPermission")
 class SettingsPage(a: MainActivity) : Page(a) {
-    override val parent = "More"
+    override val parent: String? get() = if (tab >= 0) "Settings" else "More"
 
     companion object {
         const val REQ_RESTORE = 77
     }
 
-    private lateinit var tabsRow: LinearLayout
     private lateinit var body: LinearLayout
     private lateinit var saveBar: LinearLayout
     private val saves = ArrayList<() -> Unit>()
-    private var tab = 0
+    private var tab = -1   // -1 = card list, otherwise the open section
     private lateinit var cur: LinearLayout
     /** Starts a new rounded card for the next settings section; its heading goes inside it. */
     private fun newCard(header: View) {
@@ -54,11 +53,6 @@ class SettingsPage(a: MainActivity) : Page(a) {
 
     override fun build(): View {
         val root = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
-        tabsRow = LinearLayout(a).apply { setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(6)) }
-        root.addView(HorizontalScrollView(a).apply {
-            isHorizontalScrollBarEnabled = false
-            addView(tabsRow)
-        }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
         body = ui.col(0)
         root.addView(ui.scroll(body), LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
         saveBar = LinearLayout(a).apply {
@@ -71,7 +65,7 @@ class SettingsPage(a: MainActivity) : Page(a) {
         return root
     }
 
-    override fun onShow() = populate()
+    override fun onShow() { if (tab >= 0) applySaves(); tab = -1; populate() }
 
     private fun applySaves() {
         try { saves.forEach { it() } } catch (e: Exception) { ui.toast("Could not save: ${e.message}") }
@@ -136,20 +130,19 @@ class SettingsPage(a: MainActivity) : Page(a) {
     }
 
     private fun populate() {
-        tabsRow.removeAllViews()
-        tabDefs.forEachIndexed { i, (ic, name) ->
-            val on = i == tab
-            tabsRow.addView(LinearLayout(a).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                background = if (on) ui.outlined(Ui.SEL, Ui.CYAN, 20, 1) else ui.rounded(Ui.CARD, 20)
-                setPadding(ui.dp(12), ui.dp(8), ui.dp(14), ui.dp(8))
-                addView(ui.iconView(ic, if (on) Ui.CYAN else Ui.DIM, 18), LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)).apply { rightMargin = ui.dp(6) })
-                addView(ui.tv(name, 13f, if (on) Ui.WHITE else Ui.DIM, on))
-                setOnClickListener { if (tab != i) { applySaves(); tab = i; populate() } }
-            }, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { rightMargin = ui.dp(8) })
-        }
         body.removeAllViews(); cur = body
         saves.clear()
+        if (tab < 0) {
+            saveBar.visibility = View.GONE
+            val colors = listOf(Ui.GOOD, Ui.CYAN, Ui.ORANGE, Ui.ACC, Ui.PINK, Ui.VIOLET, Ui.CYAN, Ui.ORANGE, Ui.ACC)
+            tabDefs.chunked(3).forEachIndexed { r, rowDefs ->
+                val tiles = rowDefs.mapIndexed { c, (ic, name) ->
+                    ui.menuTile(ic, name, colors[(r * 3 + c) % colors.size]) { tab = r * 3 + c; populate() }
+                }
+                body.addView(ui.grid(*tiles.toTypedArray()), ui.lp(10))
+            }
+            return
+        }
         when (tab) {
             0 -> connection()
             1 -> display()
