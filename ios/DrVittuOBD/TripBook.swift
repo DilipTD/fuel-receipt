@@ -111,7 +111,7 @@ enum XlsxBook {
     private static let whole: Set<Int> = [0x0D, 0x0C, 0x23, 0x63, 0x0B, 0x5C, 0x05, 0x46, 0x33, 0x0F, 0x78, 0x79, 0x7C]
 
     /// Java's Math.round (half up).
-    private static func rnd(_ v: Double) -> Int { Int((v + 0.5).rounded(.down)) }
+    private static func rnd(_ v: Double) -> Int { v.isFinite && abs(v) < 1e9 ? Int((v + 0.5).rounded(.down)) : 0 }
     private static func r1(_ v: Double) -> Double { Double(rnd(v * 10)) / 10 }
     private static func r2(_ v: Double) -> Double { Double(rnd(v * 100)) / 100 }
 
