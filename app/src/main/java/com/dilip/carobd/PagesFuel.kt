@@ -140,26 +140,24 @@ class FuelPage(a: MainActivity) : Page(a) {
         val logs = Db.fuelLogs(v.id)
         val info = FuelMath.analyse(v.id, logs)
 
-        // header
-        val add = ui.iconView(Ic.PLUS, Ui.WHITE, 26).apply {
-            background = ui.rounded(Ui.ACC, 26)
-            setPadding(ui.dp(11), ui.dp(11), ui.dp(11), ui.dp(11))
-            setOnClickListener { a.selectedFuelId = 0; a.show("FuelAdd") }
-            ui.pressAnim(this)
-        }
-        fun round(ic: Ic, desc: String, tag: String, go: () -> Unit) = ui.iconView(ic, Ui.WHITE, 22).apply {
-            background = ui.rounded(Ui.CARD, 26)
-            setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10))
-            contentDescription = desc; this.tag = tag
-            setOnClickListener { go() }
-            ui.pressAnim(this)
-        }
+        // header: one "more" button with Import, Export and Add, like the Drives page
         box.addView(LinearLayout(a).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(ui.tv("Fill-ups", 30f, Ui.WHITE, true), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-            addView(round(Ic.DOWNLOAD, "Import fuel log from Excel or CSV", "fuel_import") { pickImport() }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)).apply { rightMargin = ui.dp(8) })
-            addView(round(Ic.UPLOAD, "Export fuel log to Excel or CSV", "fuel_export") { pickExport() }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)).apply { rightMargin = ui.dp(10) })
-            addView(add, LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)))
+            addView(ui.tv("⋯", 17f, Ui.WHITE, true).apply {
+                gravity = Gravity.CENTER
+                background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(Color.parseColor("#1AFFFFFF")) }
+                contentDescription = "More"; tag = "fuel_more"
+                setOnClickListener { v ->
+                    val pm = android.widget.PopupMenu(a, v)
+                    pm.menu.add(0, 1, 0, "Import fuel log"); pm.menu.add(0, 2, 1, "Export fuel log"); pm.menu.add(0, 3, 2, "Add fill-up")
+                    pm.setOnMenuItemClickListener {
+                        when (it.itemId) { 1 -> pickImport(); 2 -> pickExport(); 3 -> { a.selectedFuelId = 0; a.show("FuelAdd") } }; true
+                    }
+                    pm.show()
+                }
+                ui.pressAnim(this)
+            }, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)))
         })
         box.addView(ui.row(
             *listOf(Triple(0, "List", Ic.DOC), Triple(1, "Stats", Ic.CHART), Triple(2, "Charts", Ic.PULSE)).map { (m, l, _) ->

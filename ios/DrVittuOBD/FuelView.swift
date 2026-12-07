@@ -233,9 +233,11 @@ struct FuelView: View {
         .toolbar {
             ToolbarItem(placement: .principal) { BarTitle(title: "Fill-ups", tracker: scroll) }
             ToolbarItemGroup(placement: .navigationBarTrailing) {
-                Button { importing = true } label: { GlassIcon(icon: "square.and.arrow.down", tint: Theme.cyan) }
-                Button { exportChoice = true } label: { GlassIcon(icon: "square.and.arrow.up", tint: Theme.orange) }
-                Button { showAdd = true } label: { GlassIcon(icon: "plus", filled: true) }
+                Menu {
+                    Button { importing = true } label: { Label("Import fuel log", systemImage: "square.and.arrow.down") }
+                    Button { exportChoice = true } label: { Label("Export fuel log", systemImage: "square.and.arrow.up") }
+                    Button { showAdd = true } label: { Label("Add fill-up", systemImage: "plus") }
+                } label: { GlassIcon(icon: "ellipsis.circle") }
             }
         }
         .sheet(isPresented: $showAdd) { NavigationStack { FuelAddView() } }
