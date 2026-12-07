@@ -81,7 +81,7 @@ struct HomeView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 // vehicle header card
-                Button { if obd.connected { obd.disconnect() } else { showConnect = true } } label: {
+                Button { showConnect = true } label: {
                     CarHeroView(state: obd.connected ? (obd.engineOn ? 2 : 3) : obd.state == .connecting ? 1 : 0,
                                 title: store.vehicle.name,
                                 subtitle: obd.connected ? (obd.engineOn ? "Connected · " + obd.adapterName : "Connected · ignition on, engine off") : obd.state == .connecting ? obd.status : "Offline · tap to connect to the adapter",
@@ -283,7 +283,8 @@ struct ConnectView: View {
                     Text(ObdNames.signal(d.rssi)).font(.caption).foregroundColor(.secondary)
                 }
                 Spacer()
-                Image(systemName: "chevron.right").font(.caption).foregroundColor(.secondary)
+                Text("Connect").font(.caption.weight(.bold)).foregroundColor(Theme.acc)
+                    .padding(.horizontal, 10).padding(.vertical, 5).background(Theme.acc.opacity(0.15)).clipShape(Capsule())
             }
         }
     }
@@ -291,6 +292,21 @@ struct ConnectView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    HStack(spacing: 10) {
+                        Image(systemName: obd.connected ? "bolt.horizontal.fill" : obd.state == .connecting ? "dot.radiowaves.left.and.right" : "bolt.slash.fill")
+                            .foregroundColor(obd.connected ? Theme.good : obd.state == .connecting ? Theme.orange : Theme.dim)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text((obd.connected ? "Connected" : obd.state == .connecting ? "Connecting…" : "Not connected").loc).font(.system(size: 15, weight: .bold))
+                            Text(obd.connected ? obd.adapterName : obd.status).font(.caption).foregroundColor(.secondary).lineLimit(2)
+                        }
+                    }
+                    if obd.connected || obd.state == .connecting {
+                        Button(role: .destructive) { obd.disconnect() } label: {
+                            Label(obd.connected ? "Disconnect" : "Cancel connecting", systemImage: "xmark.circle.fill")
+                        }
+                    }
+                } header: { Text("Adapter") }
                 Picker("Adapter type", selection: $mode) {
                     Text("Bluetooth LE").tag(0)
                     Text("Classic BT").tag(2)
@@ -306,7 +322,7 @@ struct ConnectView: View {
                     }
                     Section("Classic adapters connected") {
                         if classic.isEmpty { Text("None. Pair the adapter in iPhone Settings → Bluetooth (or with the button above), then tap Refresh.").foregroundColor(.secondary) }
-                        ForEach(classic) { a in Button { obd.connectClassic(a); dismiss() } label: { Text(a.name.loc) } }
+                        ForEach(classic) { a in Button { obd.connectClassic(a); dismiss() } label: { HStack { Text(a.name.loc).foregroundColor(.primary); Spacer(); Text("Connect").font(.caption.weight(.bold)).foregroundColor(Theme.acc).padding(.horizontal, 10).padding(.vertical, 5).background(Theme.acc.opacity(0.15)).clipShape(Capsule()) } } }
                     }
                 }
 
@@ -339,17 +355,17 @@ struct ConnectView: View {
                         }
                     }
                     if let id = obd.ble.lastId {
-                        Section { Button("Reconnect to the last adapter") { obd.connectBLE(id: id, name: "last adapter"); dismiss() } }
+                        Section { Button { obd.connectBLE(id: id, name: "last adapter"); dismiss() } label: { Label("Connect to the last adapter", systemImage: "bolt.horizontal.fill") } }
                     }
                 } else if mode == 1 {
                     Section {
                         TextField("Adapter address", text: $host).keyboardType(.numbersAndPunctuation).autocorrectionDisabled()
                         TextField("Port", text: $port).keyboardType(.numberPad)
-                        Button("Connect") {
+                        Button {
                             store.vehicle.wifiHost = host.trimmingCharacters(in: .whitespaces)
                             store.vehicle.wifiPort = Int(port) ?? 35000
                             obd.connectWiFi(host: store.vehicle.wifiHost, port: store.vehicle.wifiPort); dismiss()
-                        }
+                        } label: { Label("Connect", systemImage: "bolt.horizontal.fill") }
                     } header: { Text("Adapter address") } footer: {
                         Text("Most adapters use 192.168.0.10, port 35000, so just tap Connect. If your adapter joins your own WiFi network instead, enter the address it was given.")
                     }
