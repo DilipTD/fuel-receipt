@@ -40,6 +40,10 @@ object ObdManager {
     @Volatile var elmVersion = ""
     @Volatile var protocol = ""
     @Volatile var vin = ""
+    /** "Lock to this car": called when the connected car's VIN differs from the active vehicle's saved VIN. Arguments: saved VIN, VIN just read, saved vehicle that has that VIN (or null). */
+    @Volatile var vinListener: ((String, String, Vehicle?) -> Unit)? = null
+    /** VIN the user chose to keep using in this app run, so the question is not asked again on every reconnect. */
+    private var vinKept = ""
     @Volatile var diagText = "Connect to the car, then choose an action above."
     @Volatile var busy = false
     private val pendingDiag = java.util.concurrent.atomic.AtomicInteger(0)
@@ -103,6 +107,9 @@ object ObdManager {
         vehicle = Db.activeVehicle()
         engine.onEvent = { e -> onDriveEvent(e) }
     }
+
+    /** The user chose to keep the active vehicle although the VIN differs (do not ask again until the app restarts). */
+    fun keepVin(v: String) { vinKept = v }
 
     fun reloadVehicle() {
         vehicle = Db.activeVehicle()
@@ -301,7 +308,11 @@ object ObdManager {
             val found = if (Prefs.skipVin) null else readVin(elm, deep = false)
             vin = found ?: ""
             if (found != null && vehicle.vin.isEmpty()) {
-                vehicle.vin = found; Db.saveVehicle(vehicle)
+                vehicle.vin = found; Db.saveVehicle(vehicle)   // first time: remember this VIN for the active vehicle
+            } else if (found != null && !vehicle.vin.equals(found, ignoreCase = true) && !found.equals(vinKept, ignoreCase = true)) {
+                // a different car than the one saved: look for another saved vehicle with this VIN and ask the user what to do
+                val match = Db.vehicles().firstOrNull { it.id != vehicle.id && it.vin.equals(found, ignoreCase = true) }
+                vinListener?.invoke(vehicle.vin, found, match)
             }
         } catch (_: Exception) {
         }

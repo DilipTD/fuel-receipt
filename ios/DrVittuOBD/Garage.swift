@@ -16,6 +16,18 @@ struct GarageCar: Codable, Identifiable, Equatable {
     var name: String
     var detail: String = ""
     var photo: String? = nil
+    /// VIN of this car, saved the first time it is read from the car (nil = not known yet). Optional so older garage files still load.
+    var vin: String? = nil
+}
+
+/// What the app found when the connected car's VIN differs from the active vehicle's saved VIN.
+struct VinMismatch: Identifiable {
+    let id = UUID()            // makes it usable with SwiftUI alerts
+    let found: String          // VIN just read from the car
+    let saved: String          // VIN saved for the active vehicle
+    let activeName: String     // name of the active vehicle
+    let matchId: String?       // id of another saved vehicle with this VIN, if any
+    let matchName: String?     // its name
 }
 
 enum Garage {
@@ -31,6 +43,35 @@ enum Garage {
         if let d = try? Data(contentsOf: root.appendingPathComponent("garage.json")), let l = try? JSONDecoder().decode([GarageCar].self, from: d), !l.isEmpty { return l }
         return [GarageCar(id: "main", name: Store.shared.vehicle.name)]
     }
+    /// VIN the user chose to keep using in this app run, so the question is not asked again at every reconnect.
+    @MainActor static var keptVin = ""
+
+    /// "Lock to this car": compares the VIN read from the car with the active vehicle's saved VIN.
+    /// Saves it the first time; returns a mismatch when it differs (nil when equal, unknown or already answered).
+    @MainActor static func vinCheck(_ raw: String) -> VinMismatch? {
+        let vin = raw.trimmingCharacters(in: .whitespaces).uppercased()        // clean the text read from the car
+        guard vin.count >= 11 else { return nil }                              // too short to be a real VIN: ignore
+        var cars = list()                                                      // all saved cars
+        guard let i = cars.firstIndex(where: { $0.id == activeId }) else { return nil }   // the active car's entry
+        let saved = (cars[i].vin ?? "").uppercased()                           // its saved VIN ("" when none)
+        if saved.isEmpty { cars[i].vin = vin; save(cars); return nil }         // first time: remember this VIN
+        if saved == vin || vin == keptVin { return nil }                       // same car, or the user already said "keep"
+        let m = cars.first { $0.id != activeId && ($0.vin ?? "").uppercased() == vin }   // another saved car with this VIN
+        return VinMismatch(found: vin, saved: saved, activeName: cars[i].name, matchId: m?.id, matchName: m?.name)
+    }
+
+    /// The user picked "Switch": make the matching car active and load its drives, fuel and service data.
+    @MainActor static func switchTo(_ id: String) {
+        activeId = id                                  // remember the active car
+        Store.shared.reloadForActiveVehicle()          // load that car's data into the app
+    }
+
+    /// The user picked "Same car – update VIN": save the new VIN on the active car.
+    @MainActor static func updateVin(_ vin: String) {
+        var cars = list()                                                          // all saved cars
+        if let i = cars.firstIndex(where: { $0.id == activeId }) { cars[i].vin = vin; save(cars) }   // overwrite the active one
+    }
+
     static func save(_ l: [GarageCar]) { if let d = try? JSONEncoder().encode(l) { try? d.write(to: root.appendingPathComponent("garage.json"), options: .atomic) } }
 }
 

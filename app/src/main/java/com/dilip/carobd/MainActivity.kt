@@ -98,6 +98,21 @@ class MainActivity : Activity() {
         Theme.palette()
         ObdManager.init(this)
         ui = Ui(this)
+        // "Lock to this car": a different car's VIN than the saved one -> ask whether to switch vehicle, update the VIN or keep going
+        ObdManager.vinListener = { saved, found, match -> runOnUiThread {
+            val cur = ObdManager.vehicle
+            val b = android.app.AlertDialog.Builder(this).setTitle("Different car connected")
+                .setMessage("This car's VIN is $found.\n\n\"${cur.name}\" is saved with VIN $saved.\n\n" +
+                    (if (match != null) "The VIN matches your saved vehicle \"${match.name}\". " else "No saved vehicle has this VIN (add it in Garage). ") +
+                    "Trips, fuel and battery history are recorded under the active vehicle, so they would be mixed with the wrong car.")
+                .setNegativeButton("Keep ${cur.name}") { _, _ -> ObdManager.keepVin(found) }
+                .setNeutralButton("Same car – update VIN") { _, _ -> cur.vin = found; Db.saveVehicle(cur); ui.toast("VIN updated") }
+            if (match != null) b.setPositiveButton("Switch to ${match.name}") { _, _ ->
+                if (ObdManager.engine.current != null) ObdManager.stopTrip()
+                Prefs.activeVehicle = match.id; ObdManager.reloadVehicle(); ui.toast("Switched to ${match.name}")
+            }
+            b.show()
+        } }
         btAdapter = (getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
         window.statusBarColor = Ui.BG
         window.navigationBarColor = Ui.CARD
@@ -355,6 +370,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        ObdManager.vinListener = null   // the dialog belongs to this activity
         Pro.end()
     }
 

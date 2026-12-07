@@ -31,6 +31,8 @@ final class OBDManager: ObservableObject {
         return v.squareRoot()
     }
     @Published var vin = ""
+    /// Set when the connected car's VIN differs from the active vehicle's saved VIN; the root view shows a question for it.
+    @Published var vinMismatch: VinMismatch?
     @Published var supported: Set<UInt8> = []
     @Published var dtcs: [String] = []
     @Published var pending: [String] = []
@@ -252,6 +254,7 @@ final class OBDManager: ObservableObject {
             if !Prefs.skipVin { vin = await l.vin() }
             if Task.isCancelled { return }
             self.supported = sup; self.vin = vin
+            self.vinMismatch = Garage.vinCheck(vin)   // "lock to this car": nil when it is the same car
             self.state = .connected; self.status = "Connected · \(self.adapterName)"
             UIApplication.shared.isIdleTimerDisabled = Prefs.keepScreenOn
             if Prefs.autoDtc { await self.scanCodes() }
