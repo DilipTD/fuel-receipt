@@ -487,7 +487,7 @@ struct TripDetailView: View {
                 }
                 HStack(spacing: 8) {
                     exportBtn("CSV") { store.csv(for: t) }
-                    exportBtn("Excel") { TripExport.xlsx(t, points, dep: dep, arr: arr, vehicle: store.vehicle) }
+                    exportBtn("Excel") { TripExport.xlsx(t, points, dep: dep, arr: arr, ecoRef: store.avgEconomy()) }
                 }
                 Button(role: .destructive) { confirm = true } label: { Text("Delete drive").font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 11).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 12)) }.padding(.top, 4)
             }.padding(16)
@@ -689,21 +689,8 @@ struct TripDetailView: View {
         return a + b
     }
 
-    /// Economic score 0-100, built from what saves fuel in this car:
-    ///  40  fuel economy of the drive against this car's own average (equal = 20, 40 % better = 40; no fuel data = 24)
-    ///  20  idling (none = 20, a quarter of the drive or more = 0)
-    ///  15  engine revs (each over-rev or cold-rev takes 2)
-    ///  25  smoothness: rapid acceleration and hard braking per 10 km
-    private func ecoScore(_ t: Trip, _ accs: Int, _ brakes: Int) -> Double {
-        var eff = 24.0
-        if let k = t.kmpl, let ref = store.avgEconomy(), ref > 0 { eff = 40 * max(0, min(1, (k / ref - 0.6) / 0.8)) }
-        let idleShare: Double = t.durationS > 0 ? t.idleS / t.durationS : 0
-        let idle = 20 * (1 - max(0, min(1, idleShare / 0.25)))
-        let revs = max(0, 15 - Double((t.overRev ?? 0) + (t.coldRev ?? 0)) * 2)
-        let per10 = Double(accs + brakes) * 10 / max(t.distanceKm, 5)
-        let smooth = max(0, 25 - per10 * 5)
-        return max(0, min(100, eff + idle + revs + smooth))
-    }
+    /// Economic score 0-100 (same function as the Excel export and the Android app).
+    private func ecoScore(_ t: Trip, _ accs: Int, _ brakes: Int) -> Double { Double(XlsxBook.ecoScore(t, ref: store.avgEconomy())) }
 
     private func maxRpmText(_ t: Trip) -> String {
         let m: Double? = t.maxRpm ?? points.map { $0.rpm }.max()
@@ -814,42 +801,10 @@ enum TripExport {
         return save("carobd_trip_\(t.start.text("yyyyMMdd_HHmm")).kml", Data(s.utf8))
     }
 
-    /// Minimal Excel workbook: a "Summary" sheet and a "Track" sheet (stored zip, no compression).
-    static func xlsx(_ t: Trip, _ p: [TrackPoint], dep: String, arr: String, vehicle v: Vehicle) -> URL? {
-        func esc(_ s: String) -> String { s.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;") }
-        func col(_ i: Int) -> String { var n = i, s = ""; repeat { s = String(UnicodeScalar(65 + n % 26)!) + s; n = n / 26 - 1 } while n >= 0; return s }
-        func sheet(_ rows: [[Any]]) -> String {
-            var x = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>"
-            for (r, row) in rows.enumerated() {
-                x += "<row r=\"\(r + 1)\">"
-                for (c, v) in row.enumerated() {
-                    let ref = "\(col(c))\(r + 1)"
-                    if let d = v as? Double { x += "<c r=\"\(ref)\"><v>\(d)</v></c>" } else if let i = v as? Int { x += "<c r=\"\(ref)\"><v>\(i)</v></c>" }
-                    else { x += "<c r=\"\(ref)\" t=\"inlineStr\"><is><t>\(esc("\(v)"))</t></is></c>" }
-                }
-                x += "</row>"
-            }
-            return x + "</sheetData></worksheet>"
-        }
-        var summary: [[Any]] = []
-        func add(_ k: String, _ v: Any) { summary.append([k, v]) }
-        add("Drive", t.start.text("yyyy-MM-dd HH:mm")); add("Vehicle", v.name); add("Departure", dep); add("Arrival", arr)
-        add("Duration (min)", (t.durationS / 60).rounded()); add("Distance (km)", t.distanceKm); add("Fuel (L)", t.fuelL)
-        add("Economy (km/L)", t.kmpl ?? 0); add("Cost", t.cost(v.fuelPrice)); add("CO2 (kg)", t.co2Kg); add("Avg speed (km/h)", t.avgSpeed)
-        add("Max speed (km/h)", t.maxSpeed); add("Max RPM", t.maxRpm ?? 0); add("Idle (min)", t.idleS / 60); add("Score", t.driveScore)
-        let brakes: Int = (t.hardBrake ?? 0) + (t.suddenBrake ?? 0)
-        add("Rapid acc.", t.rapidAcc ?? 0); add("Rapid decel.", brakes); add("Speeding", t.overspeed ?? 0); add("Harsh cornering", t.corner ?? 0)
-        add("Odometer on dep. (km)", t.odoStart)
-        var track: [[Any]] = [["Time", "Latitude", "Longitude", "Speed (km/h)", "RPM"]]
-        for x in p { track.append([Date(timeIntervalSince1970: x.t).text("yyyy-MM-dd HH:mm:ss"), x.lat, x.lon, x.speed, x.rpm]) }
-        let files: [(String, String)] = [
-            ("[Content_Types].xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/><Override PartName=\"/xl/worksheets/sheet2.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/></Types>"),
-            ("_rels/.rels", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>"),
-            ("xl/workbook.xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheets><sheet name=\"Summary\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"Track\" sheetId=\"2\" r:id=\"rId2\"/></sheets></workbook>"),
-            ("xl/_rels/workbook.xml.rels", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet2.xml\"/></Relationships>"),
-            ("xl/worksheets/sheet1.xml", sheet(summary)),
-            ("xl/worksheets/sheet2.xml", sheet(track))]
-        return save("carobd_trip_\(t.start.text("yyyyMMdd_HHmm")).xlsx", Zip.stored(files.map { ($0.0, Data($0.1.utf8)) }))
+    /// Excel workbook, identical to the Android app's trip Excel (see TripBook.swift).
+    static func xlsx(_ t: Trip, _ p: [TrackPoint], dep: String, arr: String, ecoRef: Double?) -> URL? {
+        let data = XlsxBook.build(XlsxBook.tripBook(t, p, dep: dep, arr: arr, ecoRef: ecoRef))
+        return save("carobd_trip_\(t.start.text("yyyyMMdd_HHmm")).xlsx", data)
     }
 }
 
