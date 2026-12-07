@@ -13,7 +13,7 @@ struct CarHeroView: View {
     let title: String
     let subtitle: String
     var speed: Double = 0
-    var linkIcon = "dot.radiowaves.left.and.right"
+    var linkKind = ""
     var chips: [(String, String)] = []
 
     private func hex(_ h: UInt32, _ a: Double = 1) -> Color { Color(red: Double((h >> 16) & 255) / 255, green: Double((h >> 8) & 255) / 255, blue: Double(h & 255) / 255, opacity: a) }
@@ -42,7 +42,7 @@ struct CarHeroView: View {
                     Circle().fill(accent.opacity(0.27)).frame(width: 38 + (state == 1 ? (t * 2).truncatingRemainder(dividingBy: 1) * 12 : 0))
                     Circle().fill(hex(0x0E161E)).frame(width: 38)
                     Circle().stroke(accent, lineWidth: 2).frame(width: 38)
-                    Image(systemName: linkIcon).font(.system(size: 16, weight: .semibold)).foregroundColor(accent)
+                    LinkGlyph(kind: linkKind, size: 20).foregroundColor(accent)
                 }.frame(maxWidth: .infinity, alignment: .topTrailing).padding(16)
             }
         }
@@ -63,5 +63,37 @@ struct CarHeroView: View {
         var lane = Path(); let ly = roadTop + (h - roadTop) * 0.55
         lane.move(to: CGPoint(x: -off, y: ly)); lane.addLine(to: CGPoint(x: w + 2 * dash, y: ly))
         c.stroke(lane, with: .color(hex(0x55657A)), style: StrokeStyle(lineWidth: 2.5, dash: [dash, dash]))
+    }
+}
+
+/// Bluetooth rune (SF Symbols has none). `dots` adds the two Low-Energy dots, like the Android BLE icon.
+struct BluetoothShape: Shape {
+    var dots = false
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        let w = r.width, h = r.height
+        func pt(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: r.minX + w * x, y: r.minY + h * y) }
+        p.move(to: pt(0.26, 0.30)); p.addLine(to: pt(0.74, 0.70)); p.addLine(to: pt(0.50, 0.92)); p.addLine(to: pt(0.50, 0.08))
+        p.addLine(to: pt(0.74, 0.30)); p.addLine(to: pt(0.26, 0.70))
+        if dots {
+            p.addEllipse(in: CGRect(x: r.minX + w * 0.02, y: r.minY + h * 0.46, width: w * 0.08, height: h * 0.08))
+            p.addEllipse(in: CGRect(x: r.minX + w * 0.90, y: r.minY + h * 0.46, width: w * 0.08, height: h * 0.08))
+        }
+        return p
+    }
+}
+
+/// Symbol of the adapter link: WiFi, Bluetooth LE or classic Bluetooth. Unknown (never connected) shows the radio waves.
+struct LinkGlyph: View {
+    let kind: String
+    var size: CGFloat = 18
+    var body: some View {
+        switch kind {
+        case "wifi": Image(systemName: "wifi").font(.system(size: size * 0.85, weight: .semibold))
+        case "ble", "classic":
+            BluetoothShape(dots: kind == "ble").stroke(style: StrokeStyle(lineWidth: max(1.6, size / 11), lineCap: .round, lineJoin: .round))
+                .frame(width: size, height: size)
+        default: Image(systemName: "dot.radiowaves.left.and.right").font(.system(size: size * 0.85, weight: .semibold))
+        }
     }
 }

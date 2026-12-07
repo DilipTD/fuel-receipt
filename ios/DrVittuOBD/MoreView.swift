@@ -484,7 +484,7 @@ struct HudView: View {
         let head = rec.loc.last.flatMap { $0.course >= 0 ? String(format: "%.0f°", $0.course) : nil } ?? "--"
         return [("RPM", v(0x0C), Color(red: 1, green: 0.69, blue: 0.13)), ("THROTTLE", v(0x11) + (obd.values[0x11] != nil ? "%" : ""), Theme.cyan),
                 ("COOLANT", obd.values[0x05].map { String(format: "%.0f%@", Units.temp($0), Units.tempLabel) } ?? "--", Theme.orange),
-                ("FUEL", v(0x2F) + (obd.values[0x2F] != nil ? "%" : ""), Theme.good), ("BATTERY", obd.batteryV.map { String(format: "%.1f V", $0) } ?? "--", .yellow),
+                ("FUEL", obd.fuelLevel.map { String(format: "%.0f%%", $0) } ?? "--", Theme.good), ("BATTERY", obd.batteryV.map { String(format: "%.1f V", $0) } ?? "--", .yellow),
                 ("LOAD", v(0x04) + (obd.values[0x04] != nil ? "%" : ""), Theme.pink), ("RANGE", range, Theme.cyan), ("ECONOMY", eco, Theme.good), ("HEADING", head, Theme.cyan)]
     }
 

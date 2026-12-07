@@ -84,7 +84,7 @@ struct HomeView: View {
                                 title: store.vehicle.name,
                                 subtitle: obd.connected ? (obd.engineOn ? "Connected · " + obd.adapterName : "Connected · ignition on, engine off") : obd.state == .connecting ? obd.status : "Offline · tap to connect to the adapter",
                                 speed: obd.speed ?? rec.liveSpeed,
-                                linkIcon: obd.connected ? "bolt.horizontal.fill" : "dot.radiowaves.left.and.right",
+                                linkKind: obd.linkKind,
                                 chips: [("speedometer", Units.distText(store.vehicle.odoKm, 0)), (store.vehicle.fuelInfo.icon, store.vehicle.fuelInfo.name)])
                 }.buttonStyle(.plain)
 
@@ -261,7 +261,7 @@ struct ConnectView: View {
             Form {
                 Section {
                     HStack(spacing: 10) {
-                        Image(systemName: obd.connected ? "bolt.horizontal.fill" : obd.state == .connecting ? "dot.radiowaves.left.and.right" : "bolt.slash.fill")
+                        LinkGlyph(kind: obd.linkKind, size: 18)
                             .foregroundColor(obd.connected ? Theme.good : obd.state == .connecting ? Theme.orange : Theme.dim)
                         VStack(alignment: .leading, spacing: 2) {
                             Text((obd.connected ? "Connected" : obd.state == .connecting ? "Connecting…" : "Not connected").loc).font(.system(size: 15, weight: .bold))
@@ -323,7 +323,7 @@ struct ConnectView: View {
                         }
                     }
                     if let id = obd.ble.lastId {
-                        Section { Button { obd.connectBLE(id: id, name: "last adapter"); dismiss() } label: { Label("Connect to the last adapter", systemImage: "bolt.horizontal.fill") } }
+                        Section { Button { obd.connectBLE(id: id, name: UserDefaults.standard.string(forKey: "lastName") ?? "OBD adapter"); dismiss() } label: { Label("Connect to the last adapter", systemImage: "bolt.horizontal.fill") } }
                     }
                 } else if mode == 1 {
                     Section {

@@ -52,7 +52,8 @@ class HomePage(a: MainActivity) : Page(a) {
             }
             hv.state = when (m.state) { ObdManager.State.CONNECTED -> if (m.engineOn) 2 else 3; ObdManager.State.CONNECTING -> 1; else -> 0 }
             hv.speed = m.values[0x0D] ?: 0.0
-            hv.linkIc = if (conn) Ic.BOLT else Ic.BLUETOOTH
+            val lt = if (m.state != ObdManager.State.DISCONNECTED && m.linkType >= 0) m.linkType else Prefs.lastType
+            hv.linkIc = when (lt) { 2 -> Ic.WIFI; 1 -> Ic.BLE; else -> Ic.BLUETOOTH }
             hv.chips = listOf(Ic.GAUGE to ui.dist(vh.odoKm, 0), Ic.FUEL to vh.fuel)
             hv.invalidate()
         }

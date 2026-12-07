@@ -142,15 +142,41 @@ struct TripRow: View {
 
 // MARK: - Drives page
 
+/// Start/Stop buttons and the live recording line. Lives in its own view so the 1-2 updates per second
+/// while driving redraw only this bar, not the whole (long) list of drives.
+private struct RecordingBar: View {
+    @EnvironmentObject var rec: Recorder
+    private func btn(_ t: String, _ c: Color) -> some View {
+        Text(LocalizedStringKey(t)).font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 11).background(c).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+    private var line: String {
+        let a: String = "● Recording   " + Units.distText(rec.liveKm, 2)
+        let b: String = " · " + hms(Date().timeIntervalSince(rec.start))
+        let c: String = " · max " + String(format: "%.0f %@", Units.speed(rec.maxSpeed), Units.speedLabel)
+        let d: String = rec.liveScore.map { " · score \($0)" } ?? ""
+        return a + b + c + d
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if rec.active {
+                Text(line).font(.system(size: 13)).foregroundColor(.white).padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 14))
+            }
+            HStack(spacing: 10) {
+                Button { rec.stopManual(); rec.startManual() } label: { btn("Start", Theme.good) }
+                Button { rec.stopManual() } label: { btn("Stop", Theme.bad) }
+            }
+        }
+    }
+}
+
 struct TripsView: View {
     @EnvironmentObject var store: Store
-    @EnvironmentObject var rec: Recorder
     @AppStorage("tripFilter") private var filter = 0
     @AppStorage("tripQuery") private var qRaw = ""
     @State private var share: PDFItem?
     @State private var adding = false
     @State private var confirmDelete: Trip?
-    @State private var scrollY: CGFloat = 0
+    @State private var scroll = ScrollTracker()
     @State private var search = ""
     @State private var showFilter = false
     @State private var selecting = false
@@ -170,7 +196,7 @@ struct TripsView: View {
             ZStack(alignment: .bottomTrailing) {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 10) {
-                        CollapsingTitle(title: "Trips", y: scrollY).id("top").trackScroll($scrollY)
+                        CollapsingTitle(title: "Trips", tracker: scroll).id("top").trackScroll(scroll)
                         HStack(spacing: 8) {
                             Image(systemName: "magnifyingglass").foregroundColor(Theme.dim)
                             TextField("Search by name, city, date, note, tag...".loc, text: $search).foregroundColor(.white).autocorrectionDisabled()
@@ -186,13 +212,7 @@ struct TripsView: View {
                             }
                         }
                         if let n = note { Text(n.loc).font(.system(size: 12.5)).foregroundColor(Theme.acc) }
-                        if rec.active {
-                            Text(recordingLine()).font(.system(size: 13)).foregroundColor(.white).padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 14))
-                        }
-                        HStack(spacing: 10) {
-                            Button { rec.stopManual(); rec.startManual() } label: { btn("Start", Theme.good) }
-                            Button { rec.stopManual() } label: { btn("Stop", Theme.bad) }
-                        }
+                        RecordingBar()
                         if list.isEmpty {
                             HStack(spacing: 12) {
                                 IconBadge(icon: "point.topleft.down.curvedto.point.bottomright.up", color: Theme.acc, size: 40)
@@ -216,7 +236,7 @@ struct TripsView: View {
         .background(Theme.bg.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .principal) { BarTitle(title: "Trips", y: scrollY) }
+            ToolbarItem(placement: .principal) { BarTitle(title: "Trips", tracker: scroll) }
             ToolbarItemGroup(placement: .navigationBarTrailing) {
                 Button { selecting.toggle(); selected = []; note = nil } label: { GlassIcon(icon: "checkmark.circle", tint: selecting ? Theme.acc : .white, filled: selecting) }
                 Button { showFilter = true } label: { GlassIcon(icon: "line.3.horizontal.decrease.circle", tint: query.activeCount > 0 ? Theme.acc : .white, filled: query.activeCount > 0) }
@@ -295,14 +315,6 @@ struct TripsView: View {
     private func econText(_ km: Double, _ l: Double) -> String { l > 0 ? Units.econText(km / l) : "--" }
 
     private func filtered(_ r: (Date, Date), _ q: TripQuery) -> [Trip] { q.apply(store.trips.filter { $0.start >= r.0 && $0.start < r.1 }, search: search, store: store) }
-
-    private func recordingLine() -> String {
-        let a: String = "● Recording   " + Units.distText(rec.liveKm, 2)
-        let b: String = " · " + hms(Date().timeIntervalSince(rec.start))
-        let c: String = " · max " + String(format: "%.0f %@", Units.speed(rec.maxSpeed), Units.speedLabel)
-        let d: String = rec.liveScore.map { " · score \($0)" } ?? ""
-        return a + b + c + d
-    }
 
     private func deleteMessage() -> String {
         guard let t = confirmDelete else { return "" }

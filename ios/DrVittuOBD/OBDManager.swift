@@ -106,7 +106,16 @@ final class OBDManager: ObservableObject {
     var engineOn: Bool { connected && (values[0x0C] ?? 0) > 300 }
     var speed: Double? { values[0x0D] }
     var batteryV: Double? { values[0x42] }
-    var fuelLevel: Double? { values[0x2F] }
+    /// Fuel level now from the car, else the last level read (kept on the phone, so Fuel and Range still show when the adapter is off).
+    var fuelLevel: Double? { values[0x2F] ?? Self.savedFuel }
+    /// Fuel level only while the car is answering (used for trips, never the saved one).
+    var liveFuel: Double? { values[0x2F] }
+    private static var savedFuel: Double? {
+        let d = UserDefaults.standard
+        return d.object(forKey: "lastFuelPct") == nil ? nil : d.double(forKey: "lastFuelPct")
+    }
+    /// How the phone talks to the adapter: "ble", "classic" or "wifi" (the one in use, else the last one used).
+    var linkKind: String { state != .disconnected && !kind.isEmpty ? kind : lastKind }
 
     /// Distance left in the tank from the fuel level and the average economy.
     func rangeKm(store: Store) -> Double? {
@@ -239,7 +248,9 @@ final class OBDManager: ObservableObject {
             for p in batch {
                 if Task.isCancelled || busy { break }
                 if let b = await l.pid(p), let v = Pids.decode(p, b) {
-                    values[p] = v; fails = 0
+                    if values[p] != v { values[p] = v }   // an unchanged reading does not redraw the pages
+                    if p == 0x2F { UserDefaults.standard.set(v, forKey: "lastFuelPct") }
+                    fails = 0
                     if let t = Pids.text(p, b) { texts[p] = t }
                     if !perfMode { SpecEngine.feed(Int(p), v, self) }
                 } else if fast.contains(p) { fails += 1 }

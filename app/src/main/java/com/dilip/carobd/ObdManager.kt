@@ -126,6 +126,9 @@ object ObdManager {
 
     @Volatile var userDisconnected = false
 
+    /** Link in use: 0 classic Bluetooth, 1 Bluetooth LE, 2 WiFi (-1 until a link is opened). */
+    @Volatile var linkType = -1
+
     fun disconnect() {
         userDisconnected = true
         userStopped = true
@@ -308,6 +311,7 @@ object ObdManager {
     private fun session(factory: () -> ObdTransport, onConnected: () -> Unit) {
         val t = factory()
         transport = t
+        linkType = when (t) { is WifiTransport -> 2; is BleTransport -> 1; else -> 0 }
         deviceName = t.name
         status = "Opening ${t.name}…"
         t.open()

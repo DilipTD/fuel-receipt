@@ -123,7 +123,7 @@ final class Recorder: ObservableObject {
         odoStart = store.vehicle.odoKm
         liveKm = 0
         cRapid = 0; cHard = 0; cSudden = 0; cCorner = 0; cOver = 0; cOverRev = 0; cCold = 0; cLongIdle = 0
-        overS = 0; maxRpm = 0; maxCool = 0; idleFuel = 0; fuelStart = obd.fuelLevel; rpmSum = 0; rpmN = 0
+        overS = 0; maxRpm = 0; maxCool = 0; idleFuel = 0; fuelStart = obd.liveFuel; rpmSum = 0; rpmN = 0
         best0100 = 0; launchAt = nil; prevSpeed = 0; prevT = nil; prevCourse = nil
         wasOver = false; wasOverRev = false; wasCold = false; idleRun = 0; longIdleCounted = false
         resetEngine()
@@ -259,7 +259,7 @@ final class Recorder: ObservableObject {
         t.rapidAcc = cRapid; t.hardBrake = cHard; t.suddenBrake = cSudden; t.corner = cCorner; t.overspeed = cOver; t.overspeedS = overS
         t.overRev = cOverRev; t.coldRev = cCold; t.longIdle = cLongIdle
         t.maxRpm = maxRpm > 0 ? maxRpm : nil; t.maxCoolant = maxCool > 0 ? maxCool : nil; t.avgRpm = rpmN > 0 ? rpmSum / rpmN : nil
-        t.fuelStartPct = fuelStart; t.fuelEndPct = obd.fuelLevel; t.idleFuel = idleFuel; t.best0100 = best0100 > 0 ? best0100 : nil
+        t.fuelStartPct = fuelStart; t.fuelEndPct = obd.liveFuel; t.idleFuel = idleFuel; t.best0100 = best0100 > 0 ? best0100 : nil
         t.fuelPrice = store.vehicle.fuelPrice; t.co2PerUnit = store.vehicle.co2PerUnit
         t.score = t.countersScore
         store.add(trip: t, track: points)

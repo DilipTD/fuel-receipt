@@ -279,20 +279,27 @@ struct ScrollYKey: PreferenceKey {
 
 extension View {
     /// Reports how far the scroll view has moved. Put on the first row of the content, and put `.coordinateSpace(name: "scrollSpace")` on the ScrollView.
-    func trackScroll(_ y: Binding<CGFloat>) -> some View {
+    func trackScroll(_ t: ScrollTracker) -> some View {
         background(GeometryReader { g in
             Color.clear.preference(key: ScrollYKey.self, value: -g.frame(in: .named("scrollSpace")).minY)
         })
-        .onPreferenceChange(ScrollYKey.self) { y.wrappedValue = $0 }
+        .onPreferenceChange(ScrollYKey.self) { y in
+            // only the page titles listen, so the page itself is not rebuilt on every scroll frame
+            let c = min(80, max(0, y))
+            if abs(c - t.y) > 0.5 { t.y = c }
+        }
     }
 }
 
 /// Big title that shrinks and fades away while the page scrolls.
+/// Scroll position of a page. Held in @State (not observed by the page) so scrolling does not rebuild the page content.
+final class ScrollTracker: ObservableObject { @Published var y: CGFloat = 0 }
+
 struct CollapsingTitle: View {
     let title: String
-    let y: CGFloat
+    @ObservedObject var tracker: ScrollTracker
     var body: some View {
-        let p = min(1, max(0, (y - 6) / 40))
+        let p = min(1, max(0, (tracker.y - 6) / 40))
         Text(title.loc).font(.system(size: 34, weight: .bold)).foregroundColor(.white)
             .scaleEffect(1 - 0.18 * p, anchor: .leading).opacity(1 - p)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -302,10 +309,10 @@ struct CollapsingTitle: View {
 /// Small centred title shown in the top bar once the big one has gone.
 struct BarTitle: View {
     let title: String
-    let y: CGFloat
+    @ObservedObject var tracker: ScrollTracker
     var body: some View {
         Text(title.loc).font(.system(size: 17, weight: .semibold)).foregroundColor(.white)
-            .opacity(min(1, max(0, (y - 24) / 24)))
+            .opacity(min(1, max(0, (tracker.y - 24) / 24)))
     }
 }
 
