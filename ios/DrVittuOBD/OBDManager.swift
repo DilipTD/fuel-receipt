@@ -106,8 +106,24 @@ final class OBDManager: ObservableObject {
     var engineOn: Bool { connected && (values[0x0C] ?? 0) > 300 }
     var speed: Double? { values[0x0D] }
     var batteryV: Double? { values[0x42] }
+    /// Readings that are still meaningful after the car is off. They are kept on the phone (UserDefaults) so the dashboards show
+    /// the last known value instead of "--" when the adapter is not connected.
+    static let keepIds: [UInt8] = [0x05, 0x0F, 0x2F, 0x42, 0x46, 0x5C, 0x06, 0x07]
+    private var saved: [UInt8: Double] = {
+        let d = UserDefaults.standard.dictionary(forKey: "lastValues") as? [String: Double] ?? [:]
+        return Dictionary(uniqueKeysWithValues: d.compactMap { k, v in UInt8(k).map { ($0, v) } })
+    }()
+    private var savedAt = Date.distantPast
+    private var dirty = false
+    /// Live readings, with the last known value for the ones kept above.
+    var shown: [UInt8: Double] { saved.merging(values) { _, new in new } }
+    private func saveValues() {
+        for p in Self.keepIds { if let v = values[p] { saved[p] = v } }
+        UserDefaults.standard.set(Dictionary(uniqueKeysWithValues: saved.map { (String($0.key), $0.value) }), forKey: "lastValues")
+        savedAt = Date(); dirty = false
+    }
     /// Fuel level now from the car, else the last level read (kept on the phone, so Fuel and Range still show when the adapter is off).
-    var fuelLevel: Double? { values[0x2F] ?? Self.savedFuel }
+    var fuelLevel: Double? { values[0x2F] ?? saved[0x2F] ?? Self.savedFuel }
     /// Fuel level only while the car is answering (used for trips, never the saved one).
     var liveFuel: Double? { values[0x2F] }
     private static var savedFuel: Double? {
@@ -175,12 +191,14 @@ final class OBDManager: ObservableObject {
 
     func disconnect() {
         userStopped = true
+        saveValues()
         pollTask?.cancel(); pollTask = nil
         transport?.close(); transport = nil; link = nil
         state = .disconnected; status = "Not connected"; values = [:]; texts = [:]; UIApplication.shared.isIdleTimerDisabled = false
     }
 
     private func fail(_ msg: String) {
+        saveValues()
         pollTask?.cancel(); pollTask = nil
         transport?.close(); transport = nil; link = nil
         state = .disconnected; values = [:]; texts = [:]
@@ -250,6 +268,7 @@ final class OBDManager: ObservableObject {
                 if let b = await l.pid(p), let v = Pids.decode(p, b) {
                     if values[p] != v { values[p] = v }   // an unchanged reading does not redraw the pages
                     if p == 0x2F { UserDefaults.standard.set(v, forKey: "lastFuelPct") }
+                    if Self.keepIds.contains(p) { dirty = true }
                     fails = 0
                     if let t = Pids.text(p, b) { texts[p] = t }
                     if !perfMode { SpecEngine.feed(Int(p), v, self) }
@@ -288,6 +307,7 @@ final class OBDManager: ObservableObject {
                 try? await Task.sleep(nanoseconds: (Prefs.powerMode == 2 ? 15 : 8) * 1_000_000_000)
             }
             AlertCenter.shared.check(self)
+            if dirty, Date().timeIntervalSince(savedAt) > 10 { saveValues() }
             if busy { try? await Task.sleep(nanoseconds: 150_000_000) }
             if Prefs.pollDelayMs > 0 && !perfMode { try? await Task.sleep(nanoseconds: UInt64(Prefs.pollDelayMs * 1_000_000)) }
             if fails >= 12 {

@@ -57,6 +57,12 @@ object Prefs {
         set(v) = putB("autoLearn", v)
     var autoLearnT: Long get() = sp.getLong("autoLearnT", 0L)
         set(v) = sp.edit().putLong("autoLearnT", v).apply()
+    /** Last known readings kept after the car is off ("pid=value;pid=value"), so dashboards show them instead of "--". */
+    var lastValues: String get() = sp.getString("lastValues", "") ?: ""
+        set(v) = sp.edit().putString("lastValues", v).apply()
+    /** Learned phone mounting for the G-meter ("fx,fy,fz,count,ux,uy,uz"), see PhoneG. */
+    var gMount: String get() = sp.getString("gMount", "") ?: ""
+        set(v) = sp.edit().putString("gMount", v).apply()
     var autoLearnLog: String get() = sp.getString("autoLearnLog", "") ?: ""
         set(v) = sp.edit().putString("autoLearnLog", v).apply()
     var cityMax: Int get() = sp.getInt("spCityMax", 50); set(v) = sp.edit().putInt("spCityMax", v).apply()

@@ -143,7 +143,7 @@ struct HomeView: View {
                 HStack(spacing: 10) {
                     NavigationLink { MaintView() } label: { StatTile(icon: "wrench.and.screwdriver.fill", label: "Next service", value: nextService(), color: Theme.warn) }
                     NavigationLink { AlertsView() } label: { StatTile(icon: "bell.fill", label: "Alerts · 7d", value: String(alerts7d()), color: Theme.pink) }
-                    NavigationLink { BatteryView() } label: { StatTile(icon: "battery.100", label: "Battery", value: obd.connected ? (obd.batteryV.map { String(format: "%.1f V", $0) } ?? "--") : "--", color: Theme.acc) }
+                    NavigationLink { BatteryView() } label: { StatTile(icon: "battery.100", label: "Battery", value: obd.shown[0x42].map { String(format: "%.1f V", $0) } ?? "--", color: Theme.acc) }
                 }.buttonStyle(.plain)
 
                 Text("Dr. Vittu OBDII Pro\nSoftware developed by Dilip Kumar TD").font(.system(size: 12)).foregroundColor(Theme.dim)

@@ -168,7 +168,10 @@ class DashPage(a: MainActivity) : Page(a) {
         return ui.scroll(c)
     }
 
+    override fun onHide() { PhoneG.stop() }
+
     override fun onShow() {
+        PhoneG.start(a)
         val veh = ObdManager.vehicle
         rFuel.label = if (veh.isEv) "Battery SoC" else "Fuel"
         rBatt.label = if (veh.isEv) "12 V aux" else "Battery"
@@ -214,7 +217,7 @@ class DashPage(a: MainActivity) : Page(a) {
         val sl = SmartLive.coolantSlope()
         fCool.text = sl?.let { if (kotlin.math.abs(it) < 0.6) "Steady" else "%+.1f °/min".format(it) } ?: "--"
         fCool.setTextColor(if (sl != null && sl > 4) Ui.BAD else Ui.WHITE)
-        val bv = m.batteryV ?: v[0x42]
+        val bv = m.batteryV ?: m.shown(0x42)
         fVolt.text = ui.f(bv, 1, " V") + (SmartLive.voltTrend()?.let { if (it < -0.3) " ↘" else if (it > 0.3) " ↗" else "" } ?: "")
         fGear.text = if (SmartLive.gear > 0) "Gear ${SmartLive.gear}" else "Learning…"
 
@@ -232,7 +235,8 @@ class DashPage(a: MainActivity) : Page(a) {
 
         val now = System.currentTimeMillis()
         val e = m.engine
-        gMeter.push(e.liveAccelG.toFloat(), if (now - e.liveLatAt < 3000) e.liveLatG.toFloat() else 0f)
+        if (PhoneG.learned) gMeter.push(PhoneG.longG.toFloat(), PhoneG.latG.toFloat())   // phone sensor, mounting learned
+        else gMeter.push(e.liveAccelG.toFloat(), if (now - e.liveLatAt < 3000) e.liveLatG.toFloat() else 0f)
         val t = e.current
         instTv.text = ui.econ(e.instantKmpl)
         eco.instant = e.instantKmpl?.toFloat()

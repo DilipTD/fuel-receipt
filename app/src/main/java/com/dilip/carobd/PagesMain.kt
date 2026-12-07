@@ -142,13 +142,13 @@ class HudPage(a: MainActivity) : Page(a) {
         led.frac = ((v[0x0C] ?: 0.0) / veh.rpmLimit.toDouble().coerceAtLeast(1000.0)).toFloat().let { if (it < 0.45f) 0f else (it - 0.45f) / 0.55f }
         val t = m.engine.current
         val g = SmartLive.gear
-        val cool = v[0x05]
+        val cool = m.shown(0x05)
         cells["RPM"]?.text = v[0x0C]?.let { "%.0f".format(it) } ?: "--"
         cells["GEAR"]?.text = if (g > 0) "D$g" else if (m.engineOn && (spd ?: 0.0) > 1) "D" else "N"
         cells["THROTTLE"]?.text = ui.f(v[0x11] ?: v[0x45], 0, "%")
         cells["COOLANT"]?.text = ui.temp(cool, 0); cells["COOLANT"]?.setTextColor(if (cool != null && cool >= Prefs.coolantMax) Color.parseColor("#FF5252") else Color.parseColor("#FF8A65"))
-        cells["FUEL"]?.text = ui.f(v[0x2F], 0, "%")
-        val bv = m.batteryV ?: v[0x42]
+        cells["FUEL"]?.text = ui.f(m.shown(0x2F), 0, "%")
+        val bv = m.batteryV ?: m.shown(0x42)
         cells["BATTERY"]?.text = ui.f(bv, 1, " V")
         cells["TRIP"]?.text = ui.dist(t?.distanceKm, 1)
         cells["RANGE"]?.text = ui.dist(m.rangeKm(), 0)

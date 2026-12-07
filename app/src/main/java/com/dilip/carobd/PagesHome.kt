@@ -39,9 +39,9 @@ class HomePage(a: MainActivity) : Page(a) {
         roadSub?.text = if (ri == null) "" else "${RoadAssist.compass(RoadAssist.heading)} · " + Units.sStr(RoadAssist.speedKmh) + (ri.limit?.let { " · limit " + Units.sStr(it.toDouble()) } ?: "")
         carView?.let { it.engineOn = m.engineOn && m.state == ObdManager.State.CONNECTED; it.speedKmh = m.values[0x0D] ?: 0.0 }
         val conn = m.state == ObdManager.State.CONNECTED
-        fuelTv?.text = ui.f(m.values[0x2F], 0, " %")
+        fuelTv?.text = ui.f(m.shown(0x2F), 0, " %")
         rangeTv?.text = ui.dist(m.rangeKm(), 0)
-        battTv?.text = if (conn) ui.f(m.batteryV, 1, " V") else "--"
+        battTv?.text = ui.f(m.batteryV ?: m.shown(0x42), 1, " V")
         heroView?.let { hv ->
             val vh = m.vehicle
             hv.title = vh.name
@@ -161,13 +161,13 @@ class HomePage(a: MainActivity) : Page(a) {
         val due = try { Maint.dueList(v).firstOrNull() } catch (_: Exception) { null }
         val alertN = try { Db.alertCountSince(now - 7 * 86_400_000L) } catch (_: Exception) { 0 }
         val range = m.rangeKm()
-        val fl = m.values[0x2F]
+        val fl = m.shown(0x2F)
         val (c1, d1) = ui.stat(Ic.SHIELD, "Health", Ui.GOOD); d1.text = if (hs >= 0) "$hs / 100" else "--"
         val (c2, d2) = ui.stat(if (v.isEv) Ic.BATTERY else Ic.FUEL, if (v.isEv) "Charge" else "Fuel", Ui.ORANGE); d2.text = ui.f(fl, 0, " %")
         val (c3, d3) = ui.stat(Ic.ROUTE, "Range", Ui.CYAN); d3.text = ui.dist(range, 0)
         val (c4, d4) = ui.stat(Ic.WRENCH, "Next service", Ui.WARN); d4.text = due?.let { if (it.kmLeft != null) Units.dStr(it.kmLeft) else "${it.daysLeft} d" } ?: "--"
         val (c5, d5) = ui.stat(Ic.BELL, "Alerts · 7d", Ui.PINK); d5.text = alertN.toString()
-        val (c6, d6) = ui.stat(Ic.BATTERY, "Battery", Ui.ACC); d6.text = if (m.state == ObdManager.State.CONNECTED) ui.f(m.batteryV, 1, " V") else "--"
+        val (c6, d6) = ui.stat(Ic.BATTERY, "Battery", Ui.ACC); d6.text = ui.f(m.batteryV ?: m.shown(0x42), 1, " V")
         fuelTv = d2; rangeTv = d3; battTv = d6
         c1.setOnClickListener { a.show("Health") }; c4.setOnClickListener { a.show("Maint") }; c5.setOnClickListener { a.show("Alerts") }; c6.setOnClickListener { a.show("Battery") }
         box.addView(ui.row(c1, c2, c3), ui.lp(2)); box.addView(ui.row(c4, c5, c6), ui.lp(8))

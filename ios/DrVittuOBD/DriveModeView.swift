@@ -59,11 +59,12 @@ struct DriveModeView: View {
         let secs = rec.active ? Date().timeIntervalSince(rec.start) : 0
         let avg = rec.active && rec.movingS > 10 ? tripKm / (rec.movingS / 3600) : nil
 
+        let sv = obd.shown
         VStack(spacing: 10) {
             HStack {
                 TimelineView(.periodic(from: .now, by: 20)) { t in Text(t.date.text("HH:mm")).font(.system(size: 16, weight: .bold)).foregroundColor(Theme.dim) }
                 Spacer()
-                Text(obd.connected ? "Connected" : "Not connected").font(.system(size: 13, weight: .semibold)).foregroundColor(obd.connected ? Theme.cyan : Theme.warn)
+                Text(obd.connected ? "Connected" : "Not connected · last known").font(.system(size: 13, weight: .semibold)).foregroundColor(obd.connected ? Theme.cyan : Theme.warn)
                 Spacer()
                 VoiceButton(compact: true)
                 Button("Exit") { dismiss() }.font(.system(size: 14, weight: .bold)).padding(.horizontal, 16).padding(.vertical, 8)
@@ -87,9 +88,9 @@ struct DriveModeView: View {
             Spacer(minLength: 0)
             HStack(spacing: 10) {
                 ArcGauge(value: rpm, maxValue: maxRpm, unit: "rpm", color: rpm > limit ? Theme.bad : Theme.cyan)
-                ring("Coolant", "thermometer.medium", v[0x05].map { Units.temp($0) }, Units.temp(40), Units.temp(120), Units.tempLabel) { x in
+                ring("Coolant", "thermometer.medium", sv[0x05].map { Units.temp($0) }, Units.temp(40), Units.temp(120), Units.tempLabel) { x in
                     let c = Units.tempF ? (x - 32) / 1.8 : x; return c >= 106 ? 2 : c >= 100 ? 1 : 0 }
-                ring("Fuel", "fuelpump.fill", v[0x2F], 0, 100, "%") { $0 <= 10 ? 2 : $0 <= 25 ? 1 : 0 }
+                ring("Fuel", "fuelpump.fill", sv[0x2F], 0, 100, "%") { $0 <= 10 ? 2 : $0 <= 25 ? 1 : 0 }
             }.frame(height: 120)
             let g = [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)]
             LazyVGrid(columns: g, spacing: 6) {
@@ -101,9 +102,9 @@ struct DriveModeView: View {
                 block("timer", "Trip time", String(format: "%d:%02d", Int(secs) / 3600, Int(secs) / 60 % 60), Theme.acc)
                 block("speedometer", "Avg speed", avg.map { String(format: "%.0f %@", Units.speed($0), Units.speedLabel) } ?? "--", Theme.cyan)
                 block("bolt.fill", "Max speed", rec.active ? String(format: "%.0f %@", Units.speed(rec.maxSpeed), Units.speedLabel) : "--", Theme.cyan)
-                block("battery.100", "12 V", obd.connected ? (obd.batteryV.map { String(format: "%.1f V", $0) } ?? "--") : "--", Theme.warn)
+                block("battery.100", "12 V", sv[0x42].map { String(format: "%.1f V", $0) } ?? "--", Theme.warn)
                 block("gearshape.2", "Engine load", v[0x04].map { String(format: "%.0f %%", $0) } ?? "--", Theme.violet)
-                block("wind", "Intake air", v[0x0F].map { String(format: "%.0f %@", Units.temp($0), Units.tempLabel) } ?? "--", Theme.violet)
+                block("wind", "Intake air", sv[0x0F].map { String(format: "%.0f %@", Units.temp($0), Units.tempLabel) } ?? "--", Theme.violet)
                 block("person.fill", "Drive score", scoreText, scoreColor)
             }
         }

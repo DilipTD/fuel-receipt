@@ -270,27 +270,90 @@ struct PerformanceView: View {
 
 // MARK: - Smart gauges: G-meter, gear, eco score and live coaching
 
+/// G-meter from the phone's motion sensor with the mounting learned by itself (like the Android app):
+///  - gravity is removed and the car's acceleration is taken on the flat plane;
+///  - the forward direction is learned while driving: whenever the speed-based acceleration is clear (> 0.08 g) the phone's flat
+///    acceleration is added up, weighted by it, so the sum points forward however the phone sits in the holder;
+///  - if the phone is moved (gravity direction jumps > 25 degrees) learning starts again; the mounting is saved between drives.
+/// Runs only while the Smart gauges page is open, at 20 Hz, and only publishes real changes so the page is not redrawn for noise.
 @MainActor
 final class GMeter: ObservableObject {
     private let mm = CMMotionManager()
-    @Published var x = 0.0
-    @Published var y = 0.0
+    @Published var x = 0.0          // sideways, positive = turning right
+    @Published var y = 0.0          // forward, positive = accelerating
     @Published var peak = 0.0
+    @Published var learned = false
+    /// speed in km/h from the adapter or GPS, set by the page
+    var speed: () -> Double? = { nil }
+    private var f = [0.0, 0.0, 0.0]
+    private var n = 0
+    private var gRef = [0.0, 0.0, 0.0]
+    private var lastV: Double?
+    private var lastT = Date()
+    private var refAcc = 0.0
+    private var sx = 0.0, sy = 0.0
+    private var tickN = 0
+
+    private func dot(_ a: [Double], _ b: [Double]) -> Double { a[0] * b[0] + a[1] * b[1] + a[2] * b[2] }
+    private func len(_ a: [Double]) -> Double { dot(a, a).squareRoot() }
+
     func start() {
         guard mm.isDeviceMotionAvailable else { return }
+        let d = UserDefaults.standard.array(forKey: "gMount") as? [Double] ?? []
+        if d.count == 7 { f = Array(d[0...2]); n = Int(d[3]); gRef = Array(d[4...6]) }
+        learned = n >= 60
         mm.deviceMotionUpdateInterval = 1.0 / 20
         mm.startDeviceMotionUpdates(to: .main) { [weak self] m, _ in
-            guard let self, let a = m?.userAcceleration else { return }
-            self.x = self.x * 0.7 + a.x * 0.3; self.y = self.y * 0.7 + a.z * 0.3
-            self.peak = max(self.peak, (self.x * self.x + self.y * self.y).squareRoot())
+            guard let self, let m else { return }
+            self.handle(m)
         }
     }
-    func stop() { mm.stopDeviceMotionUpdates() }
+
+    func stop() {
+        mm.stopDeviceMotionUpdates()
+        if n > 0 { UserDefaults.standard.set(f + [Double(n)] + gRef, forKey: "gMount") }
+    }
+
+    private func handle(_ m: CMDeviceMotion) {
+        let ua = [m.userAcceleration.x, m.userAcceleration.y, m.userAcceleration.z]
+        let gr = [m.gravity.x, m.gravity.y, m.gravity.z]
+        let gl = len(gr); guard gl > 0.5 else { return }
+        let u = [-gr[0] / gl, -gr[1] / gl, -gr[2] / gl]                  // up
+        if len(gRef) > 0.5 {
+            if acos(max(-1, min(1, dot(u, gRef) / len(gRef)))) > 25 * Double.pi / 180 { f = [0, 0, 0]; n = 0; learned = false; gRef = u }
+        } else { gRef = u }
+        let up = dot(ua, u)
+        let h = [ua[0] - up * u[0], ua[1] - up * u[1], ua[2] - up * u[2]]    // flat-plane acceleration, in g
+        // acceleration from the speed (reference for learning)
+        let now = Date(), dt = now.timeIntervalSince(lastT)
+        if let v = speed() {
+            if let lv = lastV, dt > 0.2 { refAcc = refAcc * 0.6 + ((v - lv) / 3.6 / dt / 9.81) * 0.4; lastV = v; lastT = now }
+            else if lastV == nil { lastV = v; lastT = now }
+        } else { lastV = nil; refAcc = 0 }
+        if abs(refAcc) > 0.08, (lastV ?? 0) > 5 {
+            for i in 0..<3 { f[i] = f[i] * 0.9995 + h[i] * refAcc }
+            n += 1
+            if n >= 60 && !learned { learned = true }
+        }
+        guard learned else { return }
+        let fl = len(f); guard fl > 1e-6 else { return }
+        let fw = [f[0] / fl, f[1] / fl, f[2] / fl]
+        let right = [fw[1] * u[2] - fw[2] * u[1], fw[2] * u[0] - fw[0] * u[2], fw[0] * u[1] - fw[1] * u[0]]
+        sy = sy * 0.65 + dot(h, fw) * 0.35
+        sx = sx * 0.65 + dot(h, right) * 0.35
+        tickN += 1
+        // publish about 10 times a second, and only when the picture really changes
+        if tickN % 2 == 0, abs(sx - x) > 0.01 || abs(sy - y) > 0.01 {
+            x = sx; y = sy
+            peak = max(peak, (x * x + y * y).squareRoot())
+        }
+    }
 }
 
 struct SmartGaugesView: View {
     @EnvironmentObject var obd: OBDManager
     @EnvironmentObject var store: Store
+    @EnvironmentObject var rec: Recorder
     @StateObject private var g = GMeter()
     @State private var ratios: [Double] = UserDefaults.standard.array(forKey: "gearRatios") as? [Double] ?? []
 
@@ -345,7 +408,7 @@ struct SmartGaugesView: View {
                         .stroke(Color.white.opacity(0.12)).frame(width: 240, height: 240)
                     Circle().fill(Theme.acc).frame(width: 18, height: 18).offset(x: CGFloat(max(-0.6, min(0.6, g.x))) * 200, y: CGFloat(max(-0.6, min(0.6, -g.y))) * 200)
                 }.frame(width: 240, height: 240).frame(maxWidth: .infinity).padding(10).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                Text(String(format: "Now %.2f g · peak %.2f g  (mount the phone upright, screen facing you)", (g.x * g.x + g.y * g.y).squareRoot(), g.peak)).font(.system(size: 11)).foregroundColor(Theme.dim)
+                Text(g.learned ? String(format: "Now %.2f g · peak %.2f g  (mounting learned)", (g.x * g.x + g.y * g.y).squareRoot(), g.peak) : "Learning how the phone is mounted – accelerate and brake a few times while driving.").font(.system(size: 11)).foregroundColor(Theme.dim)
                 Button("Learn gears from this drive") { learnGear() }.font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.acc)
                 Text(Lf("Drive a short while in each gear at a steady speed and tap the button once per gear (1st first). Learned: %@ gear(s).", "\(ratios.count)")).font(.system(size: 11)).foregroundColor(Theme.dim)
                 if !ratios.isEmpty { Button("Forget learned gears") { ratios = []; UserDefaults.standard.set(ratios, forKey: "gearRatios") }.font(.system(size: 12)).foregroundColor(Theme.dim) }
@@ -353,7 +416,7 @@ struct SmartGaugesView: View {
         }
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle("Smart gauges").navigationBarTitleDisplayMode(.inline)
-        .onAppear { g.start(); UIApplication.shared.isIdleTimerDisabled = true }
+        .onAppear { g.speed = { obd.speed ?? rec.loc.speedKmh }; g.start(); UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { g.stop(); UIApplication.shared.isIdleTimerDisabled = false }
     }
 

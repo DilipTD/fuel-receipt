@@ -23,8 +23,7 @@ struct MoreView: View {
                     ("speedometer", "HUD", Theme.acc, AnyView(HudView())),
                     ("camera.viewfinder", "Drive vision", Theme.cyan, AnyView(DriveVisionView())),
                     ("flag.checkered", "Performance", Theme.pink, AnyView(PerformanceView())),
-                    ("signpost.right.and.left.fill", "Taught signs", Theme.cyan, AnyView(SignLibView())),
-                    ("list.bullet.rectangle", "Drive log", Theme.acc, AnyView(DriveLogView()))])
+                    ("signpost.right.and.left.fill", "Taught signs", Theme.cyan, AnyView(SignLibView()))])
                 SectionTitle(text: "Trips & statistics", icon: "chart.bar.xaxis")
                 grid([
                     ("point.topleft.down.curvedto.point.bottomright.up", "Drives", Theme.cyan, AnyView(TripsView())),

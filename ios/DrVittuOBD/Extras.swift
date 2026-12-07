@@ -32,38 +32,6 @@ enum DriveLog {
         if entries.count > 3000 { entries.removeFirst(entries.count - 3000) }
         if entries.count % 12 == 0 { Store.saveRoot("drivelog", entries) }
     }
-    static func clear() { entries = []; Store.saveRoot("drivelog", entries) }
-    static func csv() -> URL? {
-        var s = "time,lat,lon,speed_kmh,road,limit,source\n"
-        for e in entries { s += "\(e.t.text("yyyy-MM-dd HH:mm:ss")),\(e.lat),\(e.lon),\(Int(e.speed)),\"\(e.road)\",\(e.limit.map(String.init) ?? ""),\"\(e.basis)\"\n" }
-        let u = FileManager.default.temporaryDirectory.appendingPathComponent("drive_log_\(Date().text("yyyyMMdd_HHmm")).csv")
-        return (try? s.write(to: u, atomically: true, encoding: .utf8)) != nil ? u : nil
-    }
-}
-
-struct DriveLogView: View {
-    @State private var list = Array(DriveLog.entries.suffix(400).reversed())
-    @State private var share: PDFItem?
-    var body: some View {
-        List {
-            Section {
-                HStack {
-                    Button("Export CSV") { Store.saveRoot("drivelog", DriveLog.entries); if let u = DriveLog.csv() { share = PDFItem(url: u) } }
-                    Spacer()
-                    Button("Clear", role: .destructive) { DriveLog.clear(); list = [] }
-                }
-            } footer: { Text("Every 5 s while driving: position, matched road, the limit used and where it came from (map, estimate, your correction or a camera sign). Use it to report or fix wrong limits.") }
-            ForEach(list) { e in
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack { Text(e.t.text("dd MMM HH:mm:ss")).font(.caption).foregroundColor(.secondary); Spacer(); Text("\(Int(Units.speed(e.speed))) \(Units.speedLabel)").font(.caption).bold() }
-                    Text(e.road.isEmpty ? "Unknown road" : e.road).font(.system(size: 14, weight: .semibold))
-                    Text(Lf("Limit %@ · %@", "\(e.limit.map { String($0) } ?? "–")", "\(e.basis)")).font(.system(size: 12)).foregroundColor(.secondary)
-                }
-            }
-        }
-        .navigationTitle("Drive log").navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $share) { ShareSheet(items: [$0.url]) }
-    }
 }
 
 // MARK: - Taught signs: words the camera reads on a sign, and what to do when it sees them

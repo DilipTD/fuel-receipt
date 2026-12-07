@@ -78,10 +78,25 @@ object ObdManager {
 
     private val FAST = listOf(0x0C, 0x0D, 0x10, 0x0B, 0x11, 0x04, 0x5E, 0x44, 0x05)
 
+    /** Readings that stay meaningful after the car is off; the last value of each is kept on the phone. */
+    private val keepIds = intArrayOf(0x05, 0x0F, 0x2F, 0x42, 0x46, 0x5C, 0x06, 0x07)
+    private val savedVals = java.util.concurrent.ConcurrentHashMap<Int, Double>()
+    @Volatile private var savedAt = 0L
+    @Volatile private var savedDirty = false
+    /** Live reading, else the last known one (for the kept readings). */
+    fun shown(p: Int): Double? = values[p] ?: savedVals[p]
+    private fun saveVals() {
+        for (p in keepIds) values[p]?.let { savedVals[p] = it }
+        batteryV?.let { savedVals[0x42] = it }
+        Prefs.lastValues = savedVals.entries.joinToString(";") { "${it.key}=${it.value}" }
+        savedAt = System.currentTimeMillis(); savedDirty = false
+    }
+
     fun init(ctx: Context) {
         if (::app.isInitialized) return
         app = ctx.applicationContext
         Prefs.init(app)
+        Prefs.lastValues.split(";").forEach { e -> val kv = e.split("="); if (kv.size == 2) { val k = kv[0].toIntOrNull(); val d = kv[1].toDoubleOrNull(); if (k != null && d != null) savedVals[k] = d } }
         Db.init(app)
         Alerts.init(app)
         vehicle = Db.activeVehicle()
@@ -263,6 +278,7 @@ object ObdManager {
             jobs.clear(); pendingDiag.set(0)
             busy = false
             engineOn = false
+            saveVals()
             state = State.DISCONNECTED
             CarWidget.update(app)
         }
@@ -543,7 +559,7 @@ object ObdManager {
     val TRACK_PIDS = intArrayOf(0x49, 0x11, 0x23, 0x10, 0x2F, 0x63, 0x04, 0x0B, 0x5C, 0x05, 0x06, 0x08, 0x07, 0x09, 0x46, 0x33, 0x5B, 0x7A, 0x7C, 0x0F, 0x78, 0x79, 0x42)
 
     fun rangeKm(): Double? {
-        val f = values[0x2F] ?: return null
+        val f = shown(0x2F) ?: return null
         val t = engine.current
         val k = t?.kmpl?.takeIf { t.distanceKm > 5 } ?: longTermKmpl() ?: return null
         return f / 100.0 * vehicle.tankL * k
@@ -749,6 +765,7 @@ object ObdManager {
                 }
                 if (p == 0x42 && Prefs.voltMethod == "ECU") recordVolt(v, true)
                 values[p] = v
+                if (p in keepIds) { savedDirty = true; if (System.currentTimeMillis() - savedAt > 10_000) saveVals() }
                 if (p == 0xA6 && v > 0) updateOdometer(v)
                 if (p == 0x5B && vehicle.isEv) values[0x2F] = v
                 history.getOrPut(p) { Ring() }.add(v.toFloat())
