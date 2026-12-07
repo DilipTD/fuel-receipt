@@ -438,6 +438,14 @@ class TripDetailPage(a: MainActivity) : Page(a) {
                 background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(Color.parseColor("#CC10161F")) }
                 setOnClickListener { share(t, gpsTrack.first(), gpsTrack.last()) }
             }, FrameLayout.LayoutParams(ui.dp(40), ui.dp(40), android.view.Gravity.TOP or android.view.Gravity.END).apply { topMargin = ui.dp(10); rightMargin = ui.dp(10) })
+            val mapMax = track.indices.maxByOrNull { track[it].speed }
+            if (mapMax != null && track.size > 4 && track[mapMax].speed >= 1) fl.addView(LinearLayout(a).apply {
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                background = ui.rounded(Color.parseColor("#D910161F"), 20); setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8))
+                addView(ui.tv("▶  Max ${ui.spd(track[mapMax].speed, 0)} · short replay", 12f, Ui.WHITE, true))
+                setOnClickListener { a.selectedTripId = t.id; a.replayMaxIdx = mapMax; a.show("TripReplay") }
+                ui.pressAnim(this)
+            }, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, android.view.Gravity.TOP or android.view.Gravity.START).apply { topMargin = ui.dp(10); leftMargin = ui.dp(10) })
             fl.addView(LinearLayout(a).apply {
                 gravity = android.view.Gravity.CENTER_VERTICAL
                 background = ui.rounded(Color.parseColor("#E610161F"), 24); setPadding(ui.dp(16), ui.dp(10), ui.dp(12), ui.dp(10))

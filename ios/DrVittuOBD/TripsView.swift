@@ -435,7 +435,15 @@ struct TripDetailView: View {
                     ZStack {
                         NavigationLink { TripReplayView(trip: t, points: points) } label: { RouteMap(points: points, interactive: false, limits: limits, events: TripEvents.analyze(points, limit: Double(store.vehicle.speedAlert))).allowsHitTesting(false) }
                         VStack {
-                            HStack { Spacer(); Button { shareText() } label: { Image(systemName: "square.and.arrow.up").font(.system(size: 16, weight: .semibold)).foregroundColor(.white).frame(width: 40, height: 40).background(Color(red: 0.06, green: 0.09, blue: 0.12).opacity(0.8)).clipShape(Circle()) } }
+                            HStack(alignment: .top) {
+                                if let mi = points.indices.max(by: { points[$0].speed < points[$1].speed }), points[mi].speed >= 1, points.count > 4 {
+                                    let from = max(0, mi - 15), to = min(points.count - 1, mi + 15)
+                                    NavigationLink { TripReplayView(trip: t, points: Array(points[from...to]), startFrac: Double(mi - from) / Double(max(1, to - from))) } label: {
+                                        HStack(spacing: 5) { Image(systemName: "play.circle.fill").foregroundColor(Theme.acc); Text(String(format: "Max %.0f %@ · short replay", Units.speed(points[mi].speed), Units.speedLabel)).foregroundColor(.white) }
+                                            .font(.system(size: 12, weight: .semibold)).padding(.horizontal, 12).padding(.vertical, 9).background(Color(red: 0.06, green: 0.09, blue: 0.12).opacity(0.85)).clipShape(Capsule())
+                                    }
+                                }
+                                Spacer(); Button { shareText() } label: { Image(systemName: "square.and.arrow.up").font(.system(size: 16, weight: .semibold)).foregroundColor(.white).frame(width: 40, height: 40).background(Color(red: 0.06, green: 0.09, blue: 0.12).opacity(0.8)).clipShape(Circle()) } }
                             Spacer()
                             NavigationLink { TripReplayView(trip: t, points: points) } label: {
                                 HStack(spacing: 4) { Text("Want to see precise data?  ").foregroundColor(.white); Text("Driving Replay").bold().foregroundColor(Theme.acc); Image(systemName: "chevron.right").foregroundColor(Theme.acc) }
