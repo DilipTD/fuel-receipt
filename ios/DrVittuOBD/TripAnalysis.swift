@@ -426,14 +426,6 @@ struct TripAnalysisView: View {
             Map(initialPosition: .region(MKCoordinateRegion(center: c, span: MKCoordinateSpan(latitudeDelta: 0.012, longitudeDelta: 0.012))), interactionModes: []) {
                 Marker("", systemImage: "bolt.fill", coordinate: c).tint(.orange)
             }.frame(height: 150).allowsHitTesting(false)
-            .overlay(alignment: .topTrailing) {
-                HStack(spacing: 6) { Image(systemName: "play.fill"); Text("Play") }
-                    .font(.system(size: 14, weight: .bold)).foregroundColor(.white).padding(.horizontal, 14).padding(.vertical, 9)
-                    .background(Theme.acc).clipShape(Capsule()).shadow(radius: 4).padding(10)
-            }
-            .overlay {
-                Image(systemName: "play.circle.fill").font(.system(size: 46)).foregroundColor(.white).shadow(color: .black.opacity(0.5), radius: 5).offset(y: 34)
-            }
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("MAX SPEED").font(.system(size: 10, weight: .bold)).foregroundColor(Theme.dim)
@@ -442,9 +434,8 @@ struct TripAnalysisView: View {
                 }
                 Spacer()
                 Text(Date(timeIntervalSince1970: p.t).text("HH:mm:ss")).font(.system(size: 12)).foregroundColor(Theme.dim)
+                Image(systemName: "chevron.right").font(.system(size: 16, weight: .semibold)).foregroundColor(Theme.dim).padding(.leading, 6)
             }.padding(14)
-            HStack(spacing: 6) { Image(systemName: "play.circle.fill"); Text("Tap to play the short replay of this spot") }
-                .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.acc).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).padding(.bottom, 12)
         }.background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .contentShape(Rectangle())
         .onTapGesture { showShort = true }

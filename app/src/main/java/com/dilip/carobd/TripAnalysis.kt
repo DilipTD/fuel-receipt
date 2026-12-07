@@ -7,7 +7,6 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.view.Gravity
 import android.view.View
-import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.math.abs
@@ -331,16 +330,9 @@ class TripAnalysis(private val a: MainActivity, private val ui: Ui) {
             parent.addView(LinearLayout(a).apply {
                 orientation = LinearLayout.VERTICAL
                 background = ui.rounded(Ui.CARD, 20); clipToOutline = true
-                addView(FrameLayout(a).apply {
-                    addView(TileMapView(a, true).apply { setPlace(mp.lat, mp.lon, 15) }, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
-                    addView(ui.tv("▶  Play", 14f, Ui.WHITE, true).apply {
-                        background = ui.rounded(Ui.ACC, 22); setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(8))
-                    }, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, android.view.Gravity.TOP or android.view.Gravity.END).apply { topMargin = ui.dp(10); rightMargin = ui.dp(10) })
-                    addView(ui.tv("▶", 26f, Ui.WHITE, true).apply {
-                        gravity = android.view.Gravity.CENTER; background = ui.rounded(Color.parseColor("#B0000000"), 40)
-                    }, FrameLayout.LayoutParams(ui.dp(52), ui.dp(52), android.view.Gravity.CENTER).apply { topMargin = ui.dp(40) })
-                }, LinearLayout.LayoutParams(Ui.MATCH, ui.dp(150)))
+                addView(TileMapView(a, true).apply { setPlace(mp.lat, mp.lon, 15) }, LinearLayout.LayoutParams(Ui.MATCH, ui.dp(150)))
                 addView(LinearLayout(a).apply {
+                    gravity = Gravity.CENTER_VERTICAL
                     setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12))
                     addView(ui.vbox().apply {
                         addView(ui.tv("MAX SPEED", 10f, Ui.DIM, true))
@@ -348,8 +340,8 @@ class TripAnalysis(private val a: MainActivity, private val ui: Ui) {
                         addView(place)
                     }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
                     addView(ui.tv(ui.date(mp.t, "HH:mm:ss"), 12f, Ui.DIM))
+                    addView(ui.iconView(Ic.CHEV, Ui.DIM, 16), LinearLayout.LayoutParams(ui.dp(16), ui.dp(16)).apply { leftMargin = ui.dp(8); gravity = Gravity.CENTER_VERTICAL })
                 })
-                addView(ui.tv("▶  Tap to play the short replay of this spot", 12f, Ui.ACC, true).apply { setPadding(ui.dp(14), 0, ui.dp(14), ui.dp(12)) })
                 setOnClickListener { a.selectedTripId = t.id; a.replayMaxIdx = an.maxIdx; a.show("TripReplay") }
                 ui.pressAnim(this)
             }, ui.lp(6))
