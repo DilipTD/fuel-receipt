@@ -15,8 +15,8 @@ import android.view.View
 /** App identity, version and developer credit (shown on splash, About, reports, notifications). */
 object AppInfo {
     const val NAME = "Dr. Vittu OBDII Pro"
-    const val VERSION = "5.78.0"
-    const val VERSION_CODE = 196
+    const val VERSION = "5.79.0"
+    const val VERSION_CODE = 197
     const val BUILD_DATE = "27 Nov 2026"
     const val DEVELOPER = "Dilip Kumar TD"
     /** Support e-mail shown in the privacy policy (fill in before publishing). */
@@ -32,10 +32,6 @@ class LogoView(ctx: Context) : View(ctx) {
     private val bg = Paint(Paint.ANTI_ALIAS_FLAG)
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val needle = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-    private val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE; textAlign = Paint.Align.CENTER; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-    }
-    private val r = RectF()
     private val p = Path()
 
     override fun onMeasure(w: Int, h: Int) {

@@ -297,12 +297,6 @@ struct LiveView: View {
         return "All readings in range"
     }
 
-    private func learnLine() -> String {
-        let prog = SpecEngine.baselineProgress()
-        let n = SpecEngine.baselineCount()
-        if prog >= 100 { return "Your car's norms learned (\(n) readings)" }
-        return "Learning your car's normal: \(prog) %" + (n > 0 ? " · \(n) ready" : "")
-    }
 
     @ViewBuilder private func summary(_ c: SpecCtx) -> some View {
         if !obd.connected || c.v.isEmpty {

@@ -81,13 +81,6 @@ struct MoreView: View {
         }
     }
 
-    private func row3(_ a: (String, String, Color, AnyView), _ b: (String, String, Color, AnyView), _ c: (String, String, Color, AnyView)) -> some View {
-        HStack(spacing: 10) {
-            ForEach([a, b, c], id: \.1) { t in
-                NavigationLink { t.3 } label: { TileLabel(icon: t.0, title: t.1, color: t.2) }
-            }
-        }
-    }
 }
 
 struct Backup: Codable {
@@ -125,7 +118,6 @@ struct SettingsView: View {
     @AppStorage("pollDelayMs") private var pollDelay = 0.0
     @AppStorage("autoTrip") private var autoTrip = true
     @AppStorage("gpsTrips") private var gpsTrips = false
-    @AppStorage("tripMergeMin") private var mergeMin = 3.0
     @AppStorage("autoDtc") private var autoDtc = false
     @AppStorage("keepScreenOn") private var keepOn = false
     @AppStorage("autoConnect") private var autoConn = true
@@ -823,11 +815,3 @@ struct DrivingSettingsSections: View {
     }
 }
 
-struct DrivingSettingsView: View {
-    var body: some View {
-        Form { DrivingSettingsSections() }
-            .scrollContentBackground(.hidden)
-            .background(Theme.bg.ignoresSafeArea())
-            .navigationTitle("Driving").navigationBarTitleDisplayMode(.inline)
-    }
-}

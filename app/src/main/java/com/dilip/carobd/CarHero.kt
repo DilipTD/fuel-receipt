@@ -17,9 +17,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Illustrated compact SUV with a live link status:
- *  state 0 = offline (grey car), 1 = connecting (amber, radio waves), 2 = connected (blue, lights on,
- *  wheels turn with speed), 3 = connected but ignition off (teal, dim).
+ * Home vehicle card with a live link status (no car illustration):
+ *  state 0 = offline, 1 = connecting, 2 = connected (road lines move with speed), 3 = ignition off.
  */
 class CarHeroView(ctx: Context, private val compact: Boolean = false) : View(ctx) {
     var state = 0
@@ -32,8 +31,6 @@ class CarHeroView(ctx: Context, private val compact: Boolean = false) : View(ctx
 
     private val d = ctx.resources.displayMetrics.density
     private val bg = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val body = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val glass = Paint(Paint.ANTI_ALIAS_FLAG)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val txt = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -41,20 +38,8 @@ class CarHeroView(ctx: Context, private val compact: Boolean = false) : View(ctx
     private val rect = RectF()
     private val badgeIcon = HashMap<Ic, IconDrawable>()
 
-    private fun blend(a: Int, b: Int, t: Float): Int = Color.rgb(
-        (Color.red(a) + (Color.red(b) - Color.red(a)) * t).toInt(),
-        (Color.green(a) + (Color.green(b) - Color.green(a)) * t).toInt(),
-        (Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t).toInt())
-
     override fun onMeasure(w: Int, h: Int) {
         setMeasuredDimension(MeasureSpec.getSize(w), (150 * d).toInt())
-    }
-
-    private fun bodyColors(): Pair<Int, Int> = when (state) {
-        2 -> Color.parseColor("#3D8BFF") to Color.parseColor("#14366B")
-        1 -> Color.parseColor("#FFB74D") to Color.parseColor("#7A4A00")
-        3 -> Color.parseColor("#26C6B0") to Color.parseColor("#0B4A44")
-        else -> Color.parseColor("#6B7886") to Color.parseColor("#262F38")
     }
 
     private fun accent() = when (state) {
@@ -78,7 +63,7 @@ class CarHeroView(ctx: Context, private val compact: Boolean = false) : View(ctx
         c.save()
         path.reset(); path.addRoundRect(rect, 18 * d, 18 * d, Path.Direction.CW); c.clipPath(path)
 
-        // soft glow behind the car
+        // soft glow
         fill.shader = RadialGradient(w * 0.62f, h * 0.62f, w * 0.5f,
             Color.argb(if (state == 0) 30 else 85, Color.red(acc), Color.green(acc), Color.blue(acc)), Color.TRANSPARENT, Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, w, h, fill)
@@ -98,130 +83,6 @@ class CarHeroView(ctx: Context, private val compact: Boolean = false) : View(ctx
         c.drawLine(0f, roadTop + (h - roadTop) * 0.55f, w + 2 * dash, roadTop + (h - roadTop) * 0.55f, line)
         c.restore()
         line.pathEffect = null
-
-        // car geometry (100 × 40 unit space)
-        val carW = w * (if (compact) 0.50f else 0.66f)
-        val sc = carW / 100f
-        val cx0 = w - carW - w * 0.05f
-        val cy0 = roadTop - 29f * sc + 5 * sc
-        c.save()
-        c.clipRect(0f, 0f, 0f, 0f)   // car illustration intentionally hidden: nothing below draws until restore
-        c.translate(cx0, cy0)
-        c.scale(sc, sc)
-
-        // headlight beam
-        if (state == 2) {
-            fill.shader = LinearGradient(96f, 22f, 125f, 22f, Color.argb(120, 255, 241, 160), Color.TRANSPARENT, Shader.TileMode.CLAMP)
-            path.reset(); path.moveTo(96f, 20f); path.lineTo(130f, 12f); path.lineTo(130f, 34f); path.lineTo(96f, 25f); path.close()
-            c.drawPath(path, fill)
-            fill.shader = null
-        }
-        // ground shadow
-        fill.shader = RadialGradient(50f, 35.5f, 50f, Color.argb(150, 0, 0, 0), Color.TRANSPARENT, Shader.TileMode.CLAMP)
-        c.save(); c.scale(1f, 0.12f, 50f, 35.5f); c.drawCircle(50f, 35.5f, 50f, fill); c.restore()
-        fill.shader = null
-
-        val (c1, c2) = bodyColors()
-        val mid = blend(c1, c2, 0.45f)
-        val dark = Color.argb(255, 12, 15, 19)
-
-        // body silhouette
-        // compact SUV: short raked bonnet, upright cabin, gently sloping roof and tailgate
-        path.reset()
-        path.moveTo(3f, 31f); path.lineTo(3f, 21f)
-        path.cubicTo(3f, 18f, 4f, 16f, 6f, 15f); path.lineTo(16f, 8.2f)
-        path.cubicTo(20f, 6.6f, 24f, 5.6f, 28f, 5.6f); path.lineTo(62f, 5.4f)
-        path.cubicTo(70f, 5.6f, 76f, 10f, 80f, 14.4f); path.lineTo(90f, 17.2f)
-        path.cubicTo(94.5f, 18f, 97.6f, 19.6f, 97.6f, 22.5f); path.lineTo(97.6f, 31f); path.close()
-        body.shader = LinearGradient(0f, 6f, 0f, 31f, intArrayOf(blend(c1, Color.WHITE, 0.25f), c1, mid, c2),
-            floatArrayOf(0f, 0.25f, 0.62f, 1f), Shader.TileMode.CLAMP)
-        c.drawPath(path, body)
-        body.shader = null
-        c.save(); c.clipPath(path)
-        // glossy reflection band along the shoulder
-        fill.shader = LinearGradient(0f, 17f, 0f, 21.5f, Color.argb(0, 255, 255, 255), Color.argb(if (state == 0) 40 else 90, 255, 255, 255), Shader.TileMode.CLAMP)
-        c.drawRect(3f, 17f, 98f, 21.5f, fill)
-        fill.shader = LinearGradient(0f, 21.5f, 0f, 24f, Color.argb(if (state == 0) 40 else 90, 255, 255, 255), Color.argb(0, 255, 255, 255), Shader.TileMode.CLAMP)
-        c.drawRect(3f, 21.5f, 98f, 24f, fill)
-        fill.shader = null
-        // black lower cladding
-        fill.shader = LinearGradient(0f, 27.2f, 0f, 31f, Color.parseColor("#2A3037"), dark, Shader.TileMode.CLAMP)
-        path.reset(); path.moveTo(3f, 27.6f); path.lineTo(97.6f, 27.2f); path.lineTo(97.6f, 31f); path.lineTo(3f, 31f); path.close()
-        c.drawPath(path, fill); fill.shader = null
-        c.restore()
-
-        // glasshouse: tinted windows + pillars
-        glass.shader = LinearGradient(0f, 7.8f, 0f, 16f, Color.parseColor("#E3F6FF"), Color.parseColor("#2F5D86"), Shader.TileMode.CLAMP)
-        glass.alpha = if (state == 0) 120 else 235
-        path.reset()
-        path.moveTo(14.5f, 15.6f); path.lineTo(19.6f, 9.4f); path.lineTo(22f, 8.4f); path.lineTo(45.6f, 8.4f); path.lineTo(45.6f, 15.6f); path.close()
-        c.drawPath(path, glass)
-        path.reset()
-        path.moveTo(49.2f, 8.4f); path.lineTo(63f, 8.4f); path.cubicTo(69f, 8.8f, 74f, 12f, 77.5f, 15.6f); path.lineTo(49.2f, 15.6f); path.close()
-        c.drawPath(path, glass)
-        glass.shader = null
-        line.color = Color.argb(70, 255, 255, 255); line.strokeWidth = 0.9f
-        c.drawLine(52f, 14.8f, 60f, 9.2f, line); c.drawLine(27f, 14.8f, 33f, 9.2f, line)
-        // B pillar, dark roof band, roof rail, beltline
-        fill.color = dark; rect.set(45.6f, 7.4f, 49.2f, 16f); c.drawRect(rect, fill)
-        line.color = dark; line.strokeWidth = 1.5f; c.drawLine(17f, 6.6f, 66f, 6.0f, line)
-        line.color = Color.argb(242, 190, 200, 210); line.strokeWidth = 0.9f; c.drawLine(22f, 4.6f, 62f, 4.4f, line)
-        line.color = Color.argb(140, 215, 225, 235); line.strokeWidth = 0.5f; c.drawLine(10f, 16.4f, 79f, 16.4f, line)
-        // door cuts, handles
-        line.color = Color.argb(165, 0, 0, 0); line.strokeWidth = 0.5f
-        c.drawLine(24f, 16f, 24f, 27.4f, line); c.drawLine(47.4f, 16f, 47.4f, 27.5f, line); c.drawLine(72.5f, 16.8f, 72.5f, 27.4f, line)
-        line.color = Color.argb(237, 237, 237, 237); line.strokeWidth = 0.9f
-        c.drawLine(37f, 19.4f, 42f, 19.4f, line); c.drawLine(60f, 19.6f, 65f, 19.6f, line)
-        // side character line
-        line.color = Color.argb(82, 255, 255, 255); line.strokeWidth = 0.5f; c.drawLine(8f, 22.4f, 91f, 20.6f, line)
-        line.color = Color.argb(110, 0, 0, 0); c.drawLine(8f, 24f, 91f, 22.2f, line)
-
-        // split headlamp: slim daytime strip above, lamp below, skid plate
-        val on = state == 2
-        path.reset(); path.moveTo(90.6f, 18.4f); path.lineTo(96.8f, 19.8f); path.lineTo(96.8f, 21.8f); path.lineTo(91.4f, 20.6f); path.close()
-        fill.color = if (on) Color.parseColor("#FFF9C4") else Color.parseColor("#B8C4CC"); c.drawPath(path, fill)
-        fill.color = if (on) Color.parseColor("#FFE082") else Color.parseColor("#55616B"); rect.set(93.4f, 23.6f, 97.4f, 25.6f); c.drawRoundRect(rect, 0.8f, 0.8f, fill)
-        fill.color = Color.parseColor("#4A5560"); rect.set(91.5f, 27.6f, 97.6f, 30.2f); c.drawRoundRect(rect, 0.8f, 0.8f, fill)
-        // tail light
-        path.reset(); path.moveTo(3.1f, 17.8f); path.lineTo(5.2f, 15.8f); path.lineTo(6.6f, 17.6f); path.lineTo(3.2f, 21.4f); path.close()
-        fill.color = if (on) Color.parseColor("#FF3030") else Color.parseColor("#7A3C3C"); c.drawPath(path, fill)
-
-        // wheels with arches, tyres, dual-spoke alloys, brake discs
-        val ang = if (state == 2) ((t * speed * 9.0) % 360.0).toFloat() else 0f
-        for (wx in listOf(22f, 77f)) {
-            fill.color = Color.parseColor("#07090B"); c.drawCircle(wx, 29f, 11.2f, fill)           // wheel arch
-            line.color = Color.parseColor("#2A3037"); line.strokeWidth = 0.8f; line.style = Paint.Style.STROKE; c.drawCircle(wx, 29f, 11.2f, line)
-            fill.color = Color.parseColor("#06080A"); c.drawCircle(wx, 29f, 9.4f, fill)
-            fill.color = Color.parseColor("#14181C"); c.drawCircle(wx, 29f, 8.0f, fill)            // tyre
-            line.color = Color.parseColor("#2A3037"); line.strokeWidth = 0.7f
-            line.style = Paint.Style.STROKE; c.drawCircle(wx, 29f, 7.2f, line)                      // sidewall ring
-            val rim = LinearGradient(wx - 5f, 24f, wx + 5f, 34f, Color.parseColor("#E8EEF3"), Color.parseColor("#6D7A86"), Shader.TileMode.CLAMP)
-            fill.shader = rim; c.drawCircle(wx, 29f, 5.4f, fill); fill.shader = null
-            fill.color = Color.parseColor("#2B333A"); c.drawCircle(wx, 29f, 4.2f, fill)            // dark pockets
-            fill.color = Color.parseColor("#B73A3A"); c.drawCircle(wx, 29f, 3.2f, fill)            // caliper hint
-            fill.color = Color.parseColor("#59646E"); c.drawCircle(wx, 29f, 2.9f, fill)            // disc
-            line.color = Color.parseColor("#E1E8EE"); line.strokeWidth = 1.05f
-            for (k in 0 until 5) {
-                val a1 = Math.toRadians((ang + k * 72 - 7).toDouble()); val a2 = Math.toRadians((ang + k * 72 + 7).toDouble())
-                c.drawLine(wx, 29f, wx + 5.2f * cos(a1).toFloat(), 29f + 5.2f * sin(a1).toFloat(), line)
-                c.drawLine(wx, 29f, wx + 5.2f * cos(a2).toFloat(), 29f + 5.2f * sin(a2).toFloat(), line)
-            }
-            fill.color = Color.parseColor("#C5CED6"); c.drawCircle(wx, 29f, 1.1f, fill)
-            line.strokeWidth = 0.9f
-        }
-
-        // radio waves from the OBD port (under the dash)
-        if (state == 1 || state == 2) {
-            for (k in 0 until 3) {
-                val ph = ((t * (if (state == 1) 0.9 else 0.5) + k / 3.0) % 1.0).toFloat()
-                line.color = Color.argb(((1f - ph) * 200).toInt(), Color.red(acc), Color.green(acc), Color.blue(acc))
-                line.strokeWidth = 1.2f
-                rect.set(44f - 6 - ph * 32, 17f - 6 - ph * 32, 44f + 6 + ph * 32, 17f + 6 + ph * 32)
-                c.drawArc(rect, 250f, 100f, false, line)
-            }
-            fill.color = acc; c.drawCircle(44f, 17f, 1.8f, fill)
-        }
-        c.restore()
 
         // texts
         val pad = 16 * d

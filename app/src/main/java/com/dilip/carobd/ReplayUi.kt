@@ -77,7 +77,7 @@ class ReplayGraph(ctx: Context) : View(ctx) {
     var window = 120   // samples shown (one per second)
     /** Dragging along the graph moves the replay: called with the sample to jump to. */
     var onSeek: ((Int) -> Unit)? = null
-    private var downX = 0f; private var downCursor = 0; private var lastN = 0
+    private var downX = 0f; private var downCursor = 0
 
     override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
         if (onSeek == null || lines.isEmpty()) return super.onTouchEvent(e)

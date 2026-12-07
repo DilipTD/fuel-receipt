@@ -58,11 +58,6 @@ class HomePage(a: MainActivity) : Page(a) {
         }
     }
 
-    private fun roundBtn(ic: Ic, onClick: () -> Unit) = ImageView(a).apply {
-        setImageDrawable(ui.icon(ic, Ui.WHITE, 16)); scaleType = ImageView.ScaleType.CENTER
-        background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Ui.alpha(Ui.ACC, 60)) }
-        setOnClickListener { onClick() }
-    }
 
     private fun buildContent() {
         val my = ++gen

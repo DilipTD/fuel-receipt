@@ -43,7 +43,6 @@ final class VisionEngine: NSObject, ObservableObject, AVCaptureVideoDataOutputSa
     }
 
     private let queue = DispatchQueue(label: "vision", qos: .userInitiated)
-    private var busy = false
     private var lastRun = Date.distantPast
     private var candidate: (Int, Int) = (0, 0)   // value, hits
     private var lastLight: String?

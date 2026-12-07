@@ -149,7 +149,6 @@ struct BackupView: View {
     @State private var askPw = false
     @State private var pw2 = ""
     @State private var merge = true
-    @State private var confirm: BackupCenter.Entry?
     @AppStorage("autoBackup") private var auto = "off"
     @AppStorage("backupKeep") private var keep = 10
 

@@ -686,66 +686,6 @@ struct SxRecordsView: View {
     }
 }
 
-struct SxTrendView: View {
-    @EnvironmentObject var store: Store
-    let metric: String
-
-    private var title: String {
-        switch metric { case "max": return "Max Speed"; case "avg": return "Average Speed"; case "dist": return "Distance"; case "econ": return "Fuel Economy"; default: return "Drive Score" }
-    }
-    private func value(_ list: [Trip]) -> Double {
-        guard !list.isEmpty else { return 0 }
-        let a = SxAgg(list)
-        switch metric {
-        case "max": return Units.speed(a.maxSpd)
-        case "avg": return Units.speed(a.avgSpeed)
-        case "dist": return Units.dist(a.dist)
-        case "econ": return a.fuel > 0.05 ? Units.econVal(a.dist / a.fuel) : 0
-        default: return Double(list.map { $0.driveScore }.reduce(0, +)) / Double(list.count)
-        }
-    }
-    private func text(_ v: Double) -> String {
-        if v <= 0 { return "--" }
-        switch metric {
-        case "max", "avg": return String(format: "%.0f %@", v, Units.speedLabel)
-        case "dist": return String(format: "%.0f %@", v, Units.distLabel)
-        case "econ": return String(format: "%.1f %@", v, Units.econLabel)
-        default: return String(format: "%.0f", v)
-        }
-    }
-
-    var body: some View {
-        let c = SxCalc.cal
-        let thisMonth = SxCalc.interval(.month, Date()).0
-        let rows: [(String, Double)] = (0..<12).reversed().map { i in
-            let s = c.date(byAdding: .month, value: -i, to: thisMonth) ?? thisMonth
-            let e = c.date(byAdding: .month, value: 1, to: s) ?? s
-            let list = store.statTrips.filter { $0.start >= s && $0.start < e }
-            return (s.formatted(.dateTime.month(.abbreviated).year(.twoDigits)), value(list))
-        }
-        ScrollView {
-            VStack(spacing: 12) {
-                CardBox {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Last 12 months").font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.dim)
-                        SxBars(values: rows.map { $0.1 }, labels: rows.map { String($0.0.prefix(1)) }, color: Theme.acc)
-                    }
-                }
-                VStack(spacing: 0) {
-                    ForEach(Array(rows.reversed().enumerated()), id: \.offset) { _, r in
-                        HStack {
-                            Text(r.0).font(.system(size: 14)).foregroundColor(.white)
-                            Spacer()
-                            Text(text(r.1)).font(.system(size: 14, weight: .bold)).foregroundColor(r.1 > 0 ? Theme.cyan : Theme.dim)
-                        }.padding(12)
-                    }
-                }.background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            }.padding(16)
-        }
-        .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle(LocalizedStringKey(title)).navigationBarTitleDisplayMode(.inline)
-    }
-}
 
 struct SxAchievementsView: View {
     @EnvironmentObject var store: Store

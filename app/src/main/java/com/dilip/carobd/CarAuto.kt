@@ -156,20 +156,6 @@ class FuelCarScreen(ctx: CarContext) : CarPane(ctx, "Fuel and service") {
     }
 }
 
-/** Service items and document expiry. */
-class ServiceCarScreen(ctx: CarContext) : CarPane(ctx, "Service and documents") {
-    override fun rows(): List<Row> {
-        val v = Db.activeVehicle()
-        val out = ArrayList<Row>()
-        for (d in Maint.dueList(v).take(3)) out.add(row(d.item.name, d.text))
-        if (out.isEmpty()) out.add(row("Service", "No service items set up"))
-        val doc = Db.docs(v.id).filter { it.expiry > 0 }.sortedBy { it.expiry }.firstOrNull()
-        val n = doc?.let { Docs.days(it) }
-        out.add(row(doc?.title?.ifBlank { doc.type } ?: "Documents",
-            if (doc == null || n == null) "No expiry dates saved" else if (n < 0) "expired ${-n} days ago" else if (n == 0L) "expires today" else "$n days left"))
-        return out.take(4)
-    }
-}
 
 /** Main menu on the car display: every phone feature that fits the car templates. */
 class CarMenuScreen(ctx: CarContext) : Screen(ctx) {

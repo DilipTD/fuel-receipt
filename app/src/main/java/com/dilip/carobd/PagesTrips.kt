@@ -222,14 +222,6 @@ class TripsPage(a: MainActivity) : Page(a) {
 
     private fun tag(score: Int) = when { score >= 85 -> "Smooth" to Ui.GOOD; score >= 65 -> "Normal" to Ui.ACC; else -> "Aggressive" to Ui.BAD }
 
-    private fun flagRow(ic: Ic, col: Int, text: String): Pair<LinearLayout, TextView> {
-        val t = ui.tv(text, 14f, Ui.WHITE)
-        return LinearLayout(a).apply {
-            gravity = android.view.Gravity.CENTER_VERTICAL
-            addView(ui.iconView(ic, col, 18), LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)).apply { rightMargin = ui.dp(10) })
-            addView(t, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        } to t
-    }
 
     private fun chip(ic: String, text: String) = ui.tv("$ic  $text", 11.5f, Ui.ACC, true).apply {
         background = ui.rounded(Ui.alpha(Ui.ACC, 40), 8); setPadding(ui.dp(9), ui.dp(5), ui.dp(9), ui.dp(5))

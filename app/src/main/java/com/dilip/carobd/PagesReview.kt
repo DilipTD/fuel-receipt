@@ -16,7 +16,6 @@ class ReviewPage(a: MainActivity) : Page(a) {
     private lateinit var box: LinearLayout
     private lateinit var scroll: ScrollView
     var map: TileMapView? = null; private set
-    private var keepView = false
     /** Index of each listed fix / hazard on the map (fixes first, then hazards). */
     private val fixPin = HashMap<Long, Int>(); private val hazPin = HashMap<Long, Int>()
     private var showSaved = false

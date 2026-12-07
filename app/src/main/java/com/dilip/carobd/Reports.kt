@@ -32,7 +32,7 @@ class PdfBuilder(private val title: String, private val sub: String) {
     private var y = 0f
     private var n = 0
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val W = 595f; private val H = 842f; private val M = 32f
+    private val W = 595f; private val M = 32f
     private val ink = Color.parseColor("#0F1A24"); private val dim = Color.parseColor("#5B6B7A"); private val line = Color.parseColor("#D5DEE6")
 
     private val ops = ArrayList<Op>()

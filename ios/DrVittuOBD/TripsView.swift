@@ -292,18 +292,9 @@ struct TripsView: View {
         }
     }
 
-    private func hoursText(_ l: [Trip]) -> String { let h: Double = l.reduce(0.0) { $0 + $1.durationS } / 3600; return String(format: "%.0f h", h) }
-    private func dayLine(_ items: [Trip]) -> String {
-        let km: Double = items.reduce(0.0) { $0 + $1.distanceKm }
-        let n = items.count
-        return Lf(n == 1 ? "%@ drive" : "%@ drives", "\(n)") + " · " + Units.distText(km, 1)
-    }
     private func econText(_ km: Double, _ l: Double) -> String { l > 0 ? Units.econText(km / l) : "--" }
-    private func moneyText(_ v: Double) -> String { store.vehicle.currency + String(format: "%.0f", v) }
 
     private func filtered(_ r: (Date, Date), _ q: TripQuery) -> [Trip] { q.apply(store.trips.filter { $0.start >= r.0 && $0.start < r.1 }, search: search, store: store) }
-    private func econKm(_ l: [Trip]) -> Double { l.filter { $0.distanceKm > 0.5 && $0.fuelL > 0 }.reduce(0) { $0 + $1.distanceKm } }
-    private func econL(_ l: [Trip]) -> Double { l.filter { $0.distanceKm > 0.5 && $0.fuelL > 0 }.reduce(0) { $0 + $1.fuelL } }
 
     private func recordingLine() -> String {
         let a: String = "● Recording   " + Units.distText(rec.liveKm, 2)
@@ -325,12 +316,6 @@ struct TripsView: View {
         return out
     }
 
-    private func big(_ icon: String, _ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 6) { Image(systemName: icon).foregroundColor(Theme.acc).font(.system(size: 14)); Text(LocalizedStringKey(label)).font(.system(size: 13)).foregroundColor(Theme.dim) }
-            Text(value.loc).font(.system(size: 26, weight: .bold)).foregroundColor(.white)
-        }.frame(maxWidth: .infinity, alignment: .leading)
-    }
 
     private func btn(_ t: String, _ c: Color) -> some View {
         Text(LocalizedStringKey(t)).font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 11).background(c).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))

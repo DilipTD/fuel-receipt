@@ -45,8 +45,6 @@ struct HomeView: View {
     @EnvironmentObject var store: Store
     @StateObject private var road = RoadAssist.shared
     @State private var showConnect = false
-    @State private var dep = "…"
-    @State private var arr = "…"
 
     private var greeting: String {
         let h = Calendar.current.component(.hour, from: Date())
@@ -159,28 +157,6 @@ struct HomeView: View {
         .sheet(isPresented: $showConnect) { ConnectView() }
     }
 
-    private func lastDrive(_ t: Trip) -> some View {
-        let pts = store.track(t.id)
-        return VStack(alignment: .leading, spacing: 8) {
-            if pts.count > 1 {
-                RouteMap(points: pts, interactive: false).frame(height: 150).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)).allowsHitTesting(false)
-            }
-            HStack(alignment: .bottom) {
-                Text(String(format: "%.2f", Units.dist(t.distanceKm))).font(.system(size: 26, weight: .bold)).foregroundColor(Theme.acc)
-                Text(Units.distLabel.loc).font(.system(size: 16, weight: .bold)).foregroundColor(Theme.dim).padding(.bottom, 2)
-                Spacer()
-                Text(t.start.text("EEE dd MMM · HH:mm") + " · " + Lf("%@ min", "\(Int(t.durationS / 60))")).font(.system(size: 12.5)).foregroundColor(Theme.dim)
-            }
-            HStack(spacing: 10) {
-                HStack(spacing: 6) { Image(systemName: "flag.fill").font(.system(size: 13)).foregroundColor(Theme.acc); Text(dep.loc).font(.system(size: 13)).foregroundColor(.white).lineLimit(1) }.frame(maxWidth: .infinity, alignment: .leading)
-                HStack(spacing: 6) { Image(systemName: "flag.checkered").font(.system(size: 13)).foregroundColor(Theme.bad); Text(arr.loc).font(.system(size: 13)).foregroundColor(.white).lineLimit(1) }.frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .onAppear {
-            if let a = pts.first, let b = pts.last { Places.name(a.lat, a.lon) { dep = $0 }; Places.name(b.lat, b.lon) { arr = $0 } } else { dep = "No GPS"; arr = "No GPS" }
-        }
-        .padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-    }
 
     private func alerts7d() -> Int {
         let since = Date().addingTimeInterval(-7 * 86400)
@@ -251,15 +227,6 @@ struct HomeView: View {
         }.padding(10).background(Color.white.opacity(0.05)).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
-    private func parking() {
-        var c: CLLocationCoordinate2D?
-        if let p = UserDefaults.standard.array(forKey: "parkSpot") as? [Double], p.count == 3 { c = CLLocationCoordinate2D(latitude: p[0], longitude: p[1]) }
-        else if let l = rec.loc.last { c = l.coordinate }
-        guard let c else { return }
-        let item = MKMapItem(placemark: MKPlacemark(coordinate: c))
-        item.name = "Parked car"
-        item.openInMaps()
-    }
 }
 
 struct ConnectView: View {

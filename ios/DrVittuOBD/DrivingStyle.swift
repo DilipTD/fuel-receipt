@@ -54,39 +54,6 @@ struct RadarChart: View {
     }
 }
 
-/// Ring split into coloured parts with the total in the middle (Android DonutView).
-struct DonutChart: View {
-    let parts: [(String, Double, Color)]
-    let center: String
-    let caption: String
-    var body: some View {
-        let total: Double = parts.reduce(0.0) { $0 + $1.1 }
-        HStack(spacing: 18) {
-            ZStack {
-                Circle().stroke(Color.white.opacity(0.08), lineWidth: 20)
-                ForEach(Array(parts.enumerated()), id: \.offset) { i, p in
-                    let a: Double = total > 0 ? parts.prefix(i).reduce(0.0) { $0 + $1.1 } / total : 0
-                    let b: Double = total > 0 ? a + p.1 / total : 0
-                    Circle().trim(from: a, to: b).stroke(p.2, lineWidth: 20).rotationEffect(.degrees(-90))
-                }
-                VStack(spacing: 0) {
-                    Text(center.loc).font(.system(size: 22, weight: .bold)).foregroundColor(.white)
-                    Text(caption.loc).font(.system(size: 11)).foregroundColor(Theme.dim)
-                }
-            }.frame(width: 140, height: 140)
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(Array(parts.enumerated()), id: \.offset) { _, p in
-                    HStack(spacing: 6) {
-                        Circle().fill(p.2).frame(width: 9, height: 9)
-                        Text(LocalizedStringKey(p.0)).font(.system(size: 12)).foregroundColor(Theme.dim)
-                        Spacer(minLength: 4)
-                        Text(String(format: "%.0f", p.1)).font(.system(size: 12, weight: .bold)).foregroundColor(.white)
-                    }
-                }
-            }
-        }
-    }
-}
 
 /// Driving counters of a set of trips.
 struct StyleTotals {
