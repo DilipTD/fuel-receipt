@@ -439,6 +439,10 @@ class TripDetailPage(a: MainActivity) : Page(a) {
                 setOnClickListener { share(t, gpsTrack.first(), gpsTrack.last()) }
             }, FrameLayout.LayoutParams(ui.dp(40), ui.dp(40), android.view.Gravity.TOP or android.view.Gravity.END).apply { topMargin = ui.dp(10); rightMargin = ui.dp(10) })
             val mapMax = track.indices.maxByOrNull { track[it].speed }
+            if (mapMax != null && track.size > 4 && track[mapMax].speed >= 1 && track[mapMax].lat != null && track[mapMax].lon != null) {
+                map.maxPin = Triple(track[mapMax].lat!!, track[mapMax].lon!!, "▶ Max ${ui.spd(track[mapMax].speed, 0)}")
+                map.onMaxTap = { a.selectedTripId = t.id; a.replayMaxIdx = mapMax; a.show("TripReplay") }
+            }
             if (mapMax != null && track.size > 4 && track[mapMax].speed >= 1) fl.addView(LinearLayout(a).apply {
                 gravity = android.view.Gravity.CENTER_VERTICAL
                 background = ui.rounded(Color.parseColor("#D910161F"), 20); setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8))

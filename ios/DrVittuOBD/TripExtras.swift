@@ -60,6 +60,7 @@ enum TripEvents {
 final class SpeedLine: MKPolyline { var color: UIColor = .systemGreen }
 final class CarPin: MKPointAnnotation {}
 final class EndPin: MKPointAnnotation { var dep = true }
+final class MaxPin: MKPointAnnotation {}
 final class EventPin: MKPointAnnotation { var color: UIColor = .systemRed; var symbol = "exclamationmark" }
 
 /// Route drawn in segments coloured by speed against the limit (green, orange, red), Dep./Arr. pins, event pins,
@@ -73,6 +74,9 @@ struct RouteMap: UIViewRepresentable {
     var events: [DriveEvent] = []
     var tilt = false
     var onTap: ((Int) -> Void)? = nil
+    /// Point of the trip's top speed: drawn as a "Max" pin; tapping it calls onMaxTap (short replay) instead of onTap.
+    var maxIdx: Int? = nil
+    var onMaxTap: (() -> Void)? = nil
 
     func makeUIView(context: Context) -> MKMapView {
         let m = MKMapView()
@@ -102,7 +106,13 @@ struct RouteMap: UIViewRepresentable {
 
     func updateUIView(_ m: MKMapView, context: Context) {
         let co = context.coordinator
-        co.points = points; co.onTap = onTap
+        co.points = points; co.onTap = onTap; co.onMaxTap = onMaxTap; co.maxIdx = maxIdx
+        if let k = maxIdx, k >= 0, k < points.count, !co.maxAdded {
+            co.maxAdded = true
+            let p = MaxPin(); p.title = String(format: "Max %.0f %@", Units.speed(points[k].speed), Units.speedLabel)
+            p.coordinate = CLLocationCoordinate2D(latitude: points[k].lat, longitude: points[k].lon)
+            m.addAnnotation(p)
+        }
         guard points.count >= 2 else { return }
         let key = limitsKey()
         if key != co.limitsKey { m.removeOverlays(m.overlays); co.limitsKey = key }
@@ -177,9 +187,19 @@ struct RouteMap: UIViewRepresentable {
         var followed = false
         var points: [TrackPoint] = []
         var onTap: ((Int) -> Void)?
+        var onMaxTap: (() -> Void)?
+        var maxIdx: Int?
+        var maxAdded = false
 
         @objc func tapped(_ g: UITapGestureRecognizer) {
-            guard let m = g.view as? MKMapView, let cb = onTap, points.count > 1 else { return }
+            guard let m = g.view as? MKMapView, points.count > 1 else { return }
+            if let k = maxIdx, k >= 0, k < points.count, let mt = onMaxTap {
+                let sp = m.convert(CLLocationCoordinate2D(latitude: points[k].lat, longitude: points[k].lon), toPointTo: m)
+                let t = g.location(in: m)
+                // the pin sits above its coordinate: accept a generous box around it
+                if abs(t.x - sp.x) < 46 && t.y > sp.y - 70 && t.y < sp.y + 24 { mt(); return }
+            }
+            guard let cb = onTap else { return }
             let c = m.convert(g.location(in: m), toCoordinateFrom: m)
             let cosL = cos(c.latitude * .pi / 180)
             var best = 0, bd = Double.greatestFiniteMagnitude
@@ -205,6 +225,13 @@ struct RouteMap: UIViewRepresentable {
                 v.markerTintColor = e.dep ? UIColor(red: 0.18, green: 0.48, blue: 1, alpha: 1) : UIColor(red: 0.90, green: 0.22, blue: 0.23, alpha: 1)
                 v.glyphImage = UIImage(systemName: e.dep ? "flag.fill" : "flag.checkered")
                 v.titleVisibility = .visible; v.canShowCallout = false
+                return v
+            }
+            if let e = annotation as? MaxPin {
+                let v = MKMarkerAnnotationView(annotation: e, reuseIdentifier: "max")
+                v.markerTintColor = UIColor(red: 0.45, green: 0.25, blue: 0.95, alpha: 1)
+                v.glyphImage = UIImage(systemName: "play.fill")
+                v.titleVisibility = .visible; v.canShowCallout = false; v.displayPriority = .required; v.isEnabled = false
                 return v
             }
             if let e = annotation as? EventPin {

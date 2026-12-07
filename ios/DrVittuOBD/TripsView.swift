@@ -406,6 +406,7 @@ struct TripDetailView: View {
     @State private var confirm = false
     @State private var limitsSheet = false
     @State private var showReplay = false
+    @State private var showShort = false
     @AppStorage("tripHidden") private var hiddenRaw = ""
     @AppStorage("cityMax") private var cityMax = 50
     @AppStorage("roadMax") private var roadMax = 80
@@ -433,7 +434,10 @@ struct TripDetailView: View {
                         VStack(alignment: .leading) { Text("No GPS route").font(.system(size: 15, weight: .bold)).foregroundColor(.white); Text("Allow location access to record the route of your drives").font(.system(size: 12)).foregroundColor(Theme.dim) } } }
                 } else {
                     ZStack {
-                        NavigationLink { TripReplayView(trip: t, points: points) } label: { RouteMap(points: points, interactive: false, limits: limits, events: TripEvents.analyze(points, limit: Double(store.vehicle.speedAlert))).allowsHitTesting(false) }
+                        RouteMap(points: points, interactive: false, limits: limits, events: TripEvents.analyze(points, limit: Double(store.vehicle.speedAlert)),
+                                 onTap: { _ in showReplay = true },
+                                 maxIdx: points.count > 4 ? points.indices.max(by: { points[$0].speed < points[$1].speed }).flatMap { points[$0].speed >= 1 ? $0 : nil } : nil,
+                                 onMaxTap: { showShort = true })
                         VStack {
                             HStack(alignment: .top) {
                                 if let mi = points.indices.max(by: { points[$0].speed < points[$1].speed }), points[mi].speed >= 1, points.count > 4 {
@@ -509,6 +513,7 @@ struct TripDetailView: View {
             }
         }
         .navigationDestination(isPresented: $showReplay) { TripReplayView(trip: t, points: points) }
+        .navigationDestination(isPresented: $showShort) { shortReplayView() }
         .onAppear {
             points = store.track(trip.id)
             if let a = points.first, let b = points.last { Places.name(a.lat, a.lon) { dep = $0 }; Places.name(b.lat, b.lon) { arr = $0 } } else { dep = "No GPS data"; arr = "No GPS data" }
@@ -521,6 +526,14 @@ struct TripDetailView: View {
     }
 
     /// Values the drive did not store (older drives, GPS-only speed) are worked out from the route points.
+    /// Replay of about 30 points around the top-speed spot, starting at the spot.
+    @ViewBuilder private func shortReplayView() -> some View {
+        if let mi = points.indices.max(by: { points[$0].speed < points[$1].speed }), points.count > 4 {
+            let from = max(0, mi - 15), to = min(points.count - 1, mi + 15)
+            TripReplayView(trip: t, points: Array(points[from...to]), startFrac: Double(mi - from) / Double(max(1, to - from)))
+        } else { TripReplayView(trip: t, points: points) }
+    }
+
     private func facts(_ t: Trip) -> (maxIdx: Int?, maxSp: Double, avgSp: Double, idleSec: Double, maxCool: Double?) {
         let maxIdx: Int? = points.indices.max { points[$0].speed < points[$1].speed }
         let maxSp: Double = t.maxSpeed >= 1 ? t.maxSpeed : (maxIdx.map { points[$0].speed } ?? 0)

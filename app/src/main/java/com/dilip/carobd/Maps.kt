@@ -238,8 +238,21 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
         c.restore()
     }
 
+    /** Top-speed spot of a trip: drawn as a purple "▶ Max" call-out; tapping it calls [onMaxTap] (short replay). */
+    var maxPin: Triple<Double, Double, String>? = null
+    var onMaxTap: (() -> Unit)? = null
+    private fun hitMax(x: Float, y: Float): Boolean {
+        val mp = maxPin ?: return false
+        if (onMaxTap == null) return false
+        val w2 = width / 2f; val h2 = height / 2f
+        val (px0, py0) = px(mp.first, mp.second)
+        val sx = w2 + (px0 - w2) * vs; val sy = h2 + (py0 - h2) * vs
+        return Math.abs(x - sx) < 64 * d && y > sy - 50 * d && y < sy + 14 * d
+    }
+
     /** Selects the pin under a tap (or clears the selection). Test hook as well as the real tap handler. */
     fun tapAt(x: Float, y: Float): Boolean {
+        if (hitMax(x, y)) { onMaxTap?.invoke(); return true }
         val w2 = width / 2f; val h2 = height / 2f
         for ((i, pn) in pins.withIndex()) {
             val (px0, py0) = px(pn.first, pn.second)
@@ -302,7 +315,11 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
     })
 
     override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
-        if (!gestures) return super.onTouchEvent(e)
+        if (!gestures) {
+            if (e.actionMasked == android.view.MotionEvent.ACTION_UP && hitMax(e.x, e.y)) { onMaxTap?.invoke(); return true }
+            if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN && hitMax(e.x, e.y)) return true
+            return super.onTouchEvent(e)
+        }
         if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) parent?.requestDisallowInterceptTouchEvent(true)
         if (e.actionMasked == android.view.MotionEvent.ACTION_UP || e.actionMasked == android.view.MotionEvent.ACTION_CANCEL) parent?.requestDisallowInterceptTouchEvent(false)
         scaler.onTouchEvent(e); panner.onTouchEvent(e)
@@ -422,6 +439,7 @@ class TileMapView(ctx: Context, private val compact: Boolean = false) : View(ctx
             val (ex, ey) = px(pts.last().first, pts.last().second)
             if (compact) { dot(c, sx, sy, Color.parseColor("#2EBD85")); dot(c, ex, ey, Color.parseColor("#E5383B")) }
             else { callout(c, sx, sy, depLabel ?: "Dep.", Color.parseColor("#2F7BFF"), true); callout(c, ex, ey, arrLabel ?: "Arr.", Color.parseColor("#E5383B"), false) }
+            maxPin?.let { mp -> val (mx, my) = px(mp.first, mp.second); callout(c, mx, my, mp.third, Color.parseColor("#7B3FF2"), true) }
             if (progress >= 0) {
                 val k = (progress * (pts.size - 1)).roundToInt().coerceIn(0, pts.size - 1)
                 val (x, y) = px(pts[k].first, pts[k].second)
