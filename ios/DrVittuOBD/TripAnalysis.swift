@@ -148,6 +148,14 @@ struct TripAnalysisView: View {
     @AppStorage("tripHidden") private var hiddenRaw = ""
     @State private var byDistance = false
     @State private var maxPlace = "…"
+    @EnvironmentObject var store: Store
+
+    /// Drives saved before the GPS-speed fix have max speed / moving time 0: fill them once from the route.
+    private func repairSpeeds(_ a: TripAn) {
+        guard part == .top, let i = store.trips.firstIndex(where: { $0.id == trip.id }) else { return }
+        if store.trips[i].maxSpeed < 1, a.maxSpeed > 1 { store.trips[i].maxSpeed = a.maxSpeed }
+        if store.trips[i].movingS < 1, a.moveS > 1 { store.trips[i].movingS = a.moveS }
+    }
 
     private func on(_ k: String) -> Bool { !TripSections.hiddenSet(hiddenRaw).contains(k) }
     private var an: TripAn { TripAn(points, limits: limits, margin: margin) }
@@ -157,6 +165,7 @@ struct TripAnalysisView: View {
         VStack(alignment: .leading, spacing: 8) {
             if part == .top { top(a) } else { more(a) }
         }
+        .onAppear { repairSpeeds(a) }
     }
 
     // MARK: pieces

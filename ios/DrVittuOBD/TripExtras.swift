@@ -251,9 +251,12 @@ struct ReplaySig: Identifiable {
         var ids = Set<String>()
         for p in pts { for k in (p.pids ?? [:]).keys { ids.insert(k) } }
         for k in ids.sorted(by: { (Int($0, radix: 16) ?? 0) < (Int($1, radix: 16) ?? 0) }) {
-            let id = UInt8(Int(k, radix: 16) ?? 0)
-            let d = Pids.byId[id]
-            out.append(ReplaySig(key: "p" + k, group: "Standard OBD-II", name: d?.name ?? ("PID " + k), unit: d?.unit ?? "", dec: d?.decimals ?? 1, vals: pts.map { $0.pids?[k] }))
+            let vals = pts.map { $0.pids?[k] }
+            if k == "FFA1" { out.append(ReplaySig(key: "p" + k, group: "Misc.", name: "Altitude (GPS)", unit: "m", dec: 0, vals: vals)); continue }
+            if k == "FFA2" { out.append(ReplaySig(key: "p" + k, group: "Misc.", name: "Noise level", unit: "dB", dec: 0, vals: vals)); continue }
+            // only one-byte OBD-II PIDs have a name; anything bigger (pseudo or extended keys) must not be forced into UInt8
+            let d = Int(k, radix: 16).flatMap { UInt8(exactly: $0) }.flatMap { Pids.byId[$0] }
+            out.append(ReplaySig(key: "p" + k, group: d == nil ? "Misc." : "Standard OBD-II", name: d?.name ?? ("PID " + k), unit: d?.unit ?? "", dec: d?.decimals ?? 1, vals: vals))
         }
         return out.filter { $0.count > 0 }.sorted { $0.count > $1.count }
     }

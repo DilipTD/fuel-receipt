@@ -46,6 +46,8 @@ final class Recorder: ObservableObject {
     private var lostSince: Date?
     private var gpsMoveN = 0
     private var obdT: Date?
+    /// Last GPS fix time while an adapter trip has no adapter speed (GPS then supplies speed and moving time).
+    private var gpsObdT: Date?
     /// Readings saved with every second of a drive (same list as the Android app's TRACK_PIDS).
     private static let trackPids: [UInt8] = [0x49, 0x11, 0x23, 0x10, 0x2F, 0x63, 0x04, 0x0B, 0x5C, 0x05, 0x06, 0x08, 0x07, 0x09, 0x46, 0x33, 0x5B, 0x7A, 0x7C, 0x0F, 0x78, 0x79, 0x42, 0x0E, 0x5E, 0x44, 0x34, 0x24]
     private func point(_ t: Double, _ la: Double, _ lo: Double, _ speed: Double, gps: Double?) -> TrackPoint {
@@ -113,7 +115,7 @@ final class Recorder: ObservableObject {
 
     private func startTrip(_ src: Source) {
         source = src
-        zeroRpmSince = nil; lostSince = nil; obdT = nil
+        zeroRpmSince = nil; lostSince = nil; obdT = nil; gpsObdT = nil
         if resumeLast() { return }
         active = true
         points = []; km = 0; fuelL = 0; maxSpeed = 0; idleS = 0; movingS = 0
@@ -249,6 +251,10 @@ final class Recorder: ObservableObject {
         // "Auto-delete short trips" (Driving settings)
         if Prefs.drvMinLenMin > 0, end.timeIntervalSince(start) < Prefs.drvMinLenMin * 60 { return }
         if Prefs.drvMinDistKm > 0, km < Prefs.drvMinDistKm { return }
+        if maxSpeed < 1 { maxSpeed = points.map { $0.speed }.max() ?? 0 }
+        if movingS < 1, points.count > 1 {
+            for i in 1..<points.count where points[i].speed > 2 { movingS += min(10, max(0, points[i].t - points[i - 1].t)) }
+        }
         var t = Trip(start: start, end: end, distanceKm: km, fuelL: fuelL, maxSpeed: maxSpeed, idleS: idleS, movingS: movingS, odoStart: odoStart)
         t.rapidAcc = cRapid; t.hardBrake = cHard; t.suddenBrake = cSudden; t.corner = cCorner; t.overspeed = cOver; t.overspeedS = overS
         t.overRev = cOverRev; t.coldRev = cCold; t.longIdle = cLongIdle
@@ -289,6 +295,14 @@ final class Recorder: ObservableObject {
             if let p = lastFix, obdSpeed == nil {
                 let d = l.distance(from: p) / 1000
                 if d < 0.5 && gpsKmh > 1.5 { km += d; liveKm = km }
+            }
+            if obdSpeed == nil {
+                // no speed from the adapter (no PID 0D, or speed source = GPS): GPS fills max speed, moving and idle time
+                let dt = gpsObdT.map { min(5, max(0, now.timeIntervalSince($0))) } ?? 0
+                gpsObdT = now
+                if gpsKmh > 2 { movingS += dt } else if engineRunning { idleS += dt }
+                maxSpeed = max(maxSpeed, gpsKmh)
+                counters(gpsKmh, now, dt)
             }
             lastFix = l
             return
