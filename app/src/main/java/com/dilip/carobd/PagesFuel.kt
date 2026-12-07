@@ -217,6 +217,8 @@ class FuelPage(a: MainActivity) : Page(a) {
                     gravity = Gravity.CENTER_VERTICAL
                     addView(ui.iconView(Ic.CHART, Ui.VIOLET, 18), LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)).apply { rightMargin = ui.dp(10) })
                     addView(ui.tv(f.econ?.let { "%.2f km/%s".format(Locale.US, it, u) } ?: "-- km/$u", 15f, econCol, true))
+                    // percentage of the rated mileage for this tank
+                    if (f.econ != null && ObdManager.vehicle.ratedKmpl > 0) addView(ui.tv(" · %.0f%%".format(Locale.US, f.econ / ObdManager.vehicle.ratedKmpl * 100), 13f, Ui.DIM))
                     addView(ui.iconView(Ic.DATABASE, Ui.VIOLET, 18), LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)).apply { leftMargin = ui.dp(16); rightMargin = ui.dp(8) })
                     addView(ui.tv(if (f.sinceKm > 0 && l.cost > 0) "${Prefs.currency}%.3f/${Units.distLabel}".format(Locale.US, l.cost / Units.km(f.sinceKm)) else "--", 15f, Ui.DIM))
                 }, ui.lp(8))
@@ -354,7 +356,10 @@ class FuelPage(a: MainActivity) : Page(a) {
                 box.addView(card(head("Fill-ups", "${r.count.total.toInt()}"), periods(r.count, { "%.0f".format(it) }, Ic.FUEL)), gap())
                 box.addView(card(head("Fuel", l(r.qty.total)), periods(r.qty, { l1(it) }, Ic.DROP),
                     divider(), grid(cell(Ic.DOWNLOAD, l(r.minFill), "Min fill-up"), cell(Ic.UPLOAD, l(r.maxFill), "Max fill-up"))), gap())
-                box.addView(card(head("Average fuel consumption", ec(r.econAvg)),
+                val rt = v.ratedKmpl
+                val vsRated = if (rt > 0 && r.econAvg != null) ui.tv("Rated %.1f km/%s · your tanks average %.0f %% of it".format(Locale.US, rt, u, r.econAvg / rt * 100), 12.5f,
+                    if (r.econAvg >= rt) Ui.GOOD else if (r.econAvg >= rt * 0.85) Ui.WARN else Ui.BAD) else View(a)
+                box.addView(card(head("Average fuel consumption", ec(r.econAvg)), vsRated,
                     top(grid(cell(Ic.LEAF, ec(r.econBest), "Best fuel consumption", Ui.GOOD), cell(Ic.WARN, ec(r.econWorst), "Worst fuel consumption", Ui.BAD)))), gap())
                 calibration(info, u, v)
             }

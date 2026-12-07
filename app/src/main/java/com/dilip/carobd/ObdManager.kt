@@ -562,7 +562,7 @@ object ObdManager {
     fun rangeKm(): Double? {
         val f = shown(0x2F) ?: return null
         val t = engine.current
-        val k = t?.kmpl?.takeIf { t.distanceKm > 5 } ?: longTermKmpl() ?: return null
+        val k = t?.kmpl?.takeIf { t.distanceKm > 5 } ?: longTermKmpl() ?: vehicle.ratedKmpl.takeIf { it > 0 } ?: return null
         return f / 100.0 * vehicle.tankL * k
     }
 

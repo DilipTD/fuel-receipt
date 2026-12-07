@@ -218,14 +218,14 @@ object XlsxBook {
 
     /**
      * Economic score 0-100, built from what saves fuel in this car (same as the iPhone app):
-     *  40 fuel economy of the drive against this car's own average (equal = 20, 40 % better = 40; no fuel data = 24)
+     *  40 fuel economy of the drive against the rated mileage (or this car's own average when none is set) (equal = 20, 40 % better = 40; no fuel data = 24)
      *  20 idling (none = 20, a quarter of the drive or more = 0)
      *  15 engine revs (each over-rev or cold-rev takes 2)
      *  25 smoothness: rapid acceleration and hard braking per 10 km
      */
     fun ecoScore(t: Trip): Int {
         var eff = 24.0
-        val k = t.kmpl; val ref = try { ObdManager.longTermKmpl() } catch (_: Exception) { null }
+        val k = t.kmpl; val ref = Rated.km().takeIf { it > 0 } ?: try { ObdManager.longTermKmpl() } catch (_: Exception) { null }
         if (k != null && ref != null && ref > 0) eff = 40.0 * ((k / ref - 0.6) / 0.8).coerceIn(0.0, 1.0)
         val idleShare = if (t.durationS > 0) (t.idleS / t.durationS).coerceIn(0.0, 1.0) else 0.0
         val idle = 20.0 * (1.0 - (idleShare / 0.25).coerceIn(0.0, 1.0))
@@ -264,7 +264,13 @@ object XlsxBook {
             listOf(h("Avg. speed"), h("Max Speed"), h("Avg. RPM"), h("Max RPM")),
             listOf(r2(if (speeds.isNotEmpty()) speeds.average() else t.avgSpeed), Math.round(maxOf(t.maxSpeed, speeds.maxOrNull() ?: 0.0)).toInt(),
                 r2(if (rpms.isNotEmpty()) rpms.average() else 0.0), Math.round(maxOf(t.maxRpm, rpms.maxOrNull() ?: 0.0)).toInt())
-        )
+        ) + (if (Rated.km() > 0) listOf(
+            listOf(),
+            listOf(XC("Rated mileage", 4)),
+            listOf(h("Rated km/L"), h("Achieved km/L"), h("Vs rated %"), h("Extra fuel (L)")),
+            listOf(r2(Rated.km()), t.kmpl?.let { r2(it) } ?: 0.0, Rated.pct(t)?.let { r1(it) } ?: 0.0, Rated.extraFuel(t)?.let { r2(it) } ?: 0.0),
+            listOf(h("Main causes"), Rated.causes(t).joinToString("; ").ifEmpty { "-" })
+        ) else emptyList())
         val s2 = ArrayList<List<Any?>>()
         s2.add(listOf(XC("Driving Details", 3)))
         s2.add(listOf(h("Time"), h("Lat."), h("Lon.")) + DETAIL_COLS.map { h(it.first) })
@@ -278,7 +284,7 @@ object XlsxBook {
             s2.add(row)
         }
         return listOf(
-            XSheet("Driving records", s1, listOf("A1:D1", "A6:D6"), listOf(31, 34, 24, 34)),
+            XSheet("Driving records", s1, listOf("A1:D1", "A6:D6") + (if (Rated.km() > 0) listOf("A16:D16") else emptyList()), listOf(31, 34, 24, 34)),
             XSheet("Driving Details", s2, listOf("A1:AB1"), listOf(12) + List(27) { 14 })
         )
     }
@@ -315,4 +321,28 @@ object TripPlaces {
         if (lat == null || lon == null || (lat == 0.0 && lon == 0.0)) return ""
         return try { lookup(ctx, lat, lon) } catch (_: Exception) { null } ?: "%.5f, %.5f".format(java.util.Locale.US, lat, lon)
     }
+}
+
+
+/** The car's rated mileage (km per fuel unit) and how a trip compares with it. Same wording as the iPhone app. */
+object Rated {
+    fun km(): Double = try { ObdManager.vehicle.ratedKmpl.takeIf { it > 0 && !ObdManager.vehicle.isEv } ?: 0.0 } catch (_: Exception) { 0.0 }
+    /** The drive's economy as a percentage of the rated figure (100 = on the rating). */
+    fun pct(t: Trip): Double? { val r = km(); val k = t.kmpl ?: return null; return if (r > 0) k / r * 100.0 else null }
+    /** Fuel burnt over what the rated mileage would have used for the same distance (negative = saved). */
+    fun extraFuel(t: Trip): Double? { val r = km(); if (r <= 0 || t.distanceKm < 0.5 || t.fuel <= 0) return null; return t.fuel - t.distanceKm / r }
+    /** Habits that cost fuel on this drive, from the counters the trip already stores. */
+    fun causes(t: Trip): List<String> {
+        val c = ArrayList<String>()
+        val idleShare = if (t.durationS > 0) t.idleS / t.durationS else 0.0
+        if (idleShare >= 0.08) c.add("idling %.0f %% of the drive%s".format(java.util.Locale.US, idleShare * 100, if (t.idleFuel > 0.005) " (%.2f L)".format(java.util.Locale.US, t.idleFuel) else ""))
+        if (t.rapidAcc > 0) c.add("${t.rapidAcc} rapid acceleration${if (t.rapidAcc == 1) "" else "s"}")
+        val br = t.hardBrake + t.suddenBrake
+        if (br > 0) c.add("$br hard brake${if (br == 1) "" else "s"}")
+        if (t.overspeed > 0) c.add("${t.overspeed} speeding event${if (t.overspeed == 1) "" else "s"}")
+        if (t.overRev + t.coldRev > 0) c.add("${t.overRev + t.coldRev} high-rev moments")
+        return c
+    }
+    /** "90 % of rated 17 km/L" */
+    fun line(t: Trip): String? { val p = pct(t) ?: return null; return "%.0f %% of rated %s km/L".format(java.util.Locale.US, p, "%.1f".format(java.util.Locale.US, km()).replace(".0", "")) }
 }

@@ -537,6 +537,17 @@ class TripDetailPage(a: MainActivity) : Page(a) {
             addView(ui.dotRow("Fuel consumed", ui.vol(t.fuel, 2), Ic.FUEL))
             addView(ui.dotRow("Carbon emissions", ui.f(t.co2Kg, 2, " kg CO₂"), Ic.WIND))
             addView(ui.dotRow("Fuel cost (${Prefs.currency})", "%.2f".format(t.cost), Ic.DATABASE))
+            // rated mileage block: only when a rated km/L is set in Garage and this drive has fuel data
+            Rated.pct(t)?.let { pc ->
+                val good = pc >= 100.0
+                addView(ui.dotRow("Rated mileage", ui.econ(Rated.km(), u), Ic.LEAF))
+                addView(ui.dotRow("Vs rated", Rated.line(t) ?: "-", Ic.CHART, if (good) Ui.GOOD else if (pc >= 85) Ui.WARN else Ui.BAD))
+                Rated.extraFuel(t)?.let { ex ->
+                    addView(ui.dotRow(if (ex > 0) "Extra fuel vs rated" else "Fuel saved vs rated", "%s · %s%.2f".format(ui.vol(Math.abs(ex), 2), Prefs.currency, Math.abs(ex) * t.fuelPrice), Ic.FUEL, if (ex > 0) Ui.BAD else Ui.GOOD))
+                }
+                val why = Rated.causes(t)
+                if (!good && why.isNotEmpty()) addView(ui.tv("Why it fell short: " + why.joinToString(", ") + ".", 12.5f, Ui.DIM), ui.lp(4))
+            }
             addView(ui.dotRow("Rapid decel.", "${t.hardBrake + t.suddenBrake} times", Ic.WARN))
             addView(ui.dotRow("Rapid acc.", "${t.rapidAcc} times", Ic.BOLT))
             addView(ui.dotRow("Speeding", "${t.overspeed} times", Ic.GAUGE))
@@ -869,6 +880,7 @@ class ViolationsPage(a: MainActivity) : Page(a) {
         box.addView(ui.btn("Share report", Ui.ACC) {
             val txt = StringBuilder("Speed limit violation report\n${ui.date(t.start, "EEE dd MMM yyyy HH:mm")} · ${ui.dist(t.distanceKm)}\n")
             txt.append("${list.size} violations ($minor minor, $mod moderate, $sevN severe) · time over the limit %d min %02d s · %s\n\n".format((totalS / 60).toInt(), (totalS % 60).toInt(), ui.dist(totalKm)))
+            Rated.line(t)?.let { l -> txt.append("Mileage: %s km/L, %s%s\n".format(Locale.US, t.kmpl?.let { "%.1f".format(Locale.US, it) } ?: "-", l, Rated.extraFuel(t)?.let { ", %+.2f L vs rated".format(Locale.US, it) } ?: "")) }
             lines.filter { it.isNotEmpty() }.forEach { txt.append(it).append('\n') }
             txt.append("\n— Dr. Vittu OBDII Pro")
             a.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, txt.toString()) }, "Share report"))

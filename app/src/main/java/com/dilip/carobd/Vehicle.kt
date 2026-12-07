@@ -113,6 +113,8 @@ class Vehicle(var id: Long = 0) {
     var ve = 0.85
     var fuelPrice = 100.0
     var fuelCorr = 1.0
+    /** Manufacturer / owner rated economy in km per fuel unit (km/L); trips, range, eco score and the fuel log are compared with it. 0 = off. */
+    var ratedKmpl = 17.0
     var odoKm = 0.0
     var speedLimit = 90
     var rpmLimit = 4500
@@ -138,7 +140,7 @@ class Vehicle(var id: Long = 0) {
 
     fun toJson(): String = JSONObject().apply {
         put("name", name); put("make", make); put("model", model); put("year", year); put("fuel", fuel)
-        put("disp", dispL); put("tank", tankL); put("ve", ve); put("price", fuelPrice); put("corr", fuelCorr)
+        put("disp", dispL); put("tank", tankL); put("ve", ve); put("price", fuelPrice); put("corr", fuelCorr); put("rated", ratedKmpl)
         put("odo", odoKm); put("spd", speedLimit); put("rpm", rpmLimit); put("vin", vin)
         put("reg", regNo); put("ins", insurer); put("pol", policyNo); put("polExp", policyExpiry); put("gasTank", gasTank); put("gasPrice", gasPrice)
     }.toString()
@@ -150,7 +152,7 @@ class Vehicle(var id: Long = 0) {
                 name = o.optString("name", name); make = o.optString("make"); model = o.optString("model")
                 year = o.optInt("year"); fuel = o.optString("fuel", fuel); dispL = o.optDouble("disp", dispL)
                 tankL = o.optDouble("tank", tankL); ve = o.optDouble("ve", ve); fuelPrice = o.optDouble("price", fuelPrice)
-                fuelCorr = o.optDouble("corr", 1.0); odoKm = o.optDouble("odo", 0.0)
+                fuelCorr = o.optDouble("corr", 1.0); ratedKmpl = o.optDouble("rated", 17.0); odoKm = o.optDouble("odo", 0.0)
                 speedLimit = o.optInt("spd", 90); rpmLimit = o.optInt("rpm", 4500); vin = o.optString("vin")
                 regNo = o.optString("reg"); insurer = o.optString("ins"); policyNo = o.optString("pol"); policyExpiry = o.optLong("polExp"); gasTank = o.optDouble("gasTank", 0.0); gasPrice = o.optDouble("gasPrice", 0.0)
             }

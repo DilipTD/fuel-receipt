@@ -229,6 +229,7 @@ class GaragePage(a: MainActivity) : Page(a) {
         val ve = ui.edit("0.80–0.90", v.ve.toString(), true)
         val price = ui.edit("per unit", v.fuelPrice.toString(), true)
         val corr = ui.edit("1.00", "%.3f".format(Locale.US, v.fuelCorr), true)
+        val rated = ui.edit("km per litre (0 = off)", "%.1f".format(Locale.US, v.ratedKmpl).replace(".0", ""), true)
         val odo = ui.edit("km", "%.0f".format(Locale.US, v.odoKm), true)
         val spd = ui.edit("km/h", v.speedLimit.toString(), true)
         val rpm = ui.edit("rpm", v.rpmLimit.toString(), true)
@@ -239,6 +240,7 @@ class GaragePage(a: MainActivity) : Page(a) {
         val rGas = labeledRow("Gas tank", gasTank); val rGasPrice = labeledRow("Gas price", gasPrice)
         val rPrice = labeledRow("Fuel price", price); val rRpm = labeledRow("Over-rev alert (rpm)", rpm)
         val rCorr = labeledRow("Fuel correction factor", corr)
+        val rRated = labeledRow("Rated mileage (km/L)", rated)
         val fuelNote = ui.tv("", 11.5f, Ui.DIM)
         val suggest = ui.tv("", 12.5f, Ui.ACC).apply { visibility = View.GONE }
         val ecuCode = ObdManager.values[0x51]?.toInt()
@@ -266,6 +268,8 @@ class GaragePage(a: MainActivity) : Page(a) {
             rDisp.visibility = if (ev) View.GONE else View.VISIBLE
             rVe.visibility = if (ev) View.GONE else View.VISIBLE
             rRpm.visibility = if (ev) View.GONE else View.VISIBLE
+            rRated.visibility = if (ev) View.GONE else View.VISIBLE
+            lbl(rRated, "Rated mileage (km per ${sp.unit}) – trips, eco score and range are compared with it")
             lbl(rTank, when (sp.kind) { "ev" -> "Battery capacity (kWh)"; "h2" -> "Hydrogen tank capacity (kg)"; else -> "Tank capacity (${sp.unit})" })
             tank.hint = sp.unit
             lbl(rPrice, "Price per ${sp.unit} (${Prefs.currency})")
@@ -292,7 +296,7 @@ class GaragePage(a: MainActivity) : Page(a) {
         applyFuel(v.fuel); refreshSuggest()
         rawFormDialog(if (v.id == 0L) "Add vehicle" else "Edit ${v.name}", listOf(
             labeledRow("Name", name), labeledRow("Make", make), labeledRow("Model", model), labeledRow("Year", year), labeledRow("Vehicle type (road speed limits)", vtype), labeledRow("Fuel type", fuel), suggest, fuelNote,
-            rDisp, rTank, rGas, rVe, rPrice, rGasPrice, rCorr, labeledRow("Odometer (km)", odo),
+            rDisp, rTank, rGas, rVe, rPrice, rGasPrice, rCorr, rRated, labeledRow("Odometer (km)", odo),
             ui.btn("Vehicle photo", Ui.CARD) { if (v.id == 0L) ui.toast("Save the vehicle first") else changePhoto(v) },
             labeledRow("Overspeed alert (km/h)", spd), rRpm,
             labeledRow("VIN", vinE), labeledRow("Registration number", regE)
@@ -303,7 +307,7 @@ class GaragePage(a: MainActivity) : Page(a) {
             v.year = year.num()?.toInt() ?: 0
             v.fuel = Fuels.all[fuel.selectedItemPosition.coerceAtLeast(0)].name
             if (!v.isEv) disp.num()?.let { v.dispL = it }; tank.num()?.let { v.tankL = it }; ve.num()?.let { v.ve = it }
-            price.num()?.let { v.fuelPrice = it }; v.gasTank = if (v.isDual) (gasTank.num() ?: 0.0) else 0.0; v.gasPrice = if (v.isDual) (gasPrice.num() ?: 0.0) else 0.0; corr.num()?.let { v.fuelCorr = it }; odo.num()?.let { v.odoKm = it }
+            price.num()?.let { v.fuelPrice = it }; v.gasTank = if (v.isDual) (gasTank.num() ?: 0.0) else 0.0; v.gasPrice = if (v.isDual) (gasPrice.num() ?: 0.0) else 0.0; corr.num()?.let { v.fuelCorr = it }; rated.num()?.let { v.ratedKmpl = it.coerceIn(0.0, 100.0) }; odo.num()?.let { v.odoKm = it }
             spd.num()?.let { v.speedLimit = it.toInt() }; rpm.num()?.let { v.rpmLimit = it.toInt() }
             v.vin = vinE.text.toString().trim().uppercase().replace(" ", ""); v.regNo = regE.text.toString().trim().uppercase()
             Db.saveVehicle(v)
