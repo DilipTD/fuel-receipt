@@ -26,13 +26,36 @@ enum CarHealth {
         }
     }
 
+    /// Live result merged with the last known readings (same rule as Android): a reading that is missing now shows its last value
+    /// until a new reading clears the problem, so the AI watch survives disconnects and restarts.
     @MainActor static func items(_ obd: OBDManager, _ store: Store) -> [HealthItem] {
+        let live = liveItems(obd, store)
+        var snap: [String: [String: Any]] = [:]
+        if let d = UserDefaults.standard.string(forKey: "healthSnap")?.data(using: .utf8),
+           let o = try? JSONSerialization.jsonObject(with: d) as? [String: [String: Any]] { snap = o }
+        var out: [HealthItem] = []
+        var nsnap: [String: [String: Any]] = [:]
+        for i in live {
+            if i.status >= 0 {
+                out.append(i)
+                nsnap[i.name] = ["s": i.status, "d": i.detail]
+            } else if let o = snap[i.name], let st = o["s"] as? Int, let d = o["d"] as? String {
+                out.append(HealthItem(name: i.name, icon: i.icon, status: st, detail: d + " · last reading"))
+                nsnap[i.name] = o
+            } else { out.append(i) }
+        }
+        if let d = try? JSONSerialization.data(withJSONObject: nsnap, options: [.sortedKeys]), let str = String(data: d, encoding: .utf8),
+           str != UserDefaults.standard.string(forKey: "healthSnap") { UserDefaults.standard.set(str, forKey: "healthSnap") }
+        return out
+    }
+
+    @MainActor private static func liveItems(_ obd: OBDManager, _ store: Store) -> [HealthItem] {
         let v = obd.values
         func t(_ c: Double) -> String { Units.tempF ? String(format: "%.0f °F", c * 1.8 + 32) : String(format: "%.0f °C", c) }
         var o: [HealthItem] = []
         if let c = v[0x05] {
-            o.append(c >= store.vehicle.coolantMax + 9 ? HealthItem(name: "Cooling", icon: "thermometer.high", status: 2, detail: t(c) + " – overheating")
-                   : c >= store.vehicle.coolantMax ? HealthItem(name: "Cooling", icon: "thermometer.high", status: 1, detail: t(c) + " – running hot")
+            o.append(c >= store.vehicle.coolantMax ? HealthItem(name: "Cooling", icon: "thermometer.high", status: 2, detail: t(c) + " – overheating")
+                   : c >= store.vehicle.coolantMax - 8 ? HealthItem(name: "Cooling", icon: "thermometer.high", status: 1, detail: t(c) + " – running hot")
                    : HealthItem(name: "Cooling", icon: "thermometer.medium", status: 0, detail: t(c)))
         } else { o.append(HealthItem(name: "Cooling", icon: "thermometer.medium", status: -1, detail: "No live data")) }
         if let b = v[0x42] {
@@ -55,9 +78,10 @@ enum CarHealth {
                    : c > 850 ? HealthItem(name: "Catalyst", icon: "wind", status: 1, detail: t(c) + " – hot")
                    : HealthItem(name: "Catalyst", icon: "wind", status: 0, detail: t(c)))
         } else { o.append(HealthItem(name: "Catalyst", icon: "wind", status: -1, detail: "No live data")) }
-        if obd.lastScan == nil { o.append(HealthItem(name: "Fault codes", icon: "exclamationmark.triangle.fill", status: -1, detail: "Not scanned yet")) }
-        else if obd.milOn { o.append(HealthItem(name: "Fault codes", icon: "exclamationmark.triangle.fill", status: 2, detail: "Check-engine light on · \(obd.dtcs.count) code(s)")) }
-        else if !obd.dtcs.isEmpty { o.append(HealthItem(name: "Fault codes", icon: "exclamationmark.triangle.fill", status: 1, detail: "\(obd.dtcs.count) stored code(s)")) }
+        let recent30: Int = Set(store.dtcLog.filter { $0.date > Date().addingTimeInterval(-30 * 86400) }.map { $0.code }).count
+        if obd.milOn { o.append(HealthItem(name: "Fault codes", icon: "exclamationmark.triangle.fill", status: 2, detail: "Check-engine light on · \(obd.dtcs.count) code(s)")) }
+        else if recent30 > 0 { o.append(HealthItem(name: "Fault codes", icon: "exclamationmark.triangle.fill", status: 1, detail: "\(recent30) code(s) seen in last 30 days")) }
+        else if obd.lastScan == nil { o.append(HealthItem(name: "Fault codes", icon: "exclamationmark.triangle.fill", status: -1, detail: "Not scanned yet")) }
         else { o.append(HealthItem(name: "Fault codes", icon: "exclamationmark.triangle.fill", status: 0, detail: "No active codes")) }
         let due = store.dueList()
         let over = due.filter { $0.overdue }.count, soon = due.filter { $0.soon }.count
@@ -69,14 +93,21 @@ enum CarHealth {
             o.append(a > 65 ? HealthItem(name: "Intake air", icon: "wind", status: 1, detail: t(a) + " – heat soak")
                    : HealthItem(name: "Intake air", icon: "wind", status: 0, detail: t(a)))
         } else { o.append(HealthItem(name: "Intake air", icon: "wind", status: -1, detail: "No live data")) }
-        o.append(HealthItem(name: "Driving", icon: "speedometer", status: store.trips.isEmpty ? -1 : 0, detail: store.trips.isEmpty ? "No drives yet" : "\(store.trips.count) drives logged"))
+        let week = store.trips.filter { $0.start > Date().addingTimeInterval(-7 * 86400) }
+        let wkm: Double = week.reduce(0.0) { $0 + $1.distanceKm }
+        if wkm > 1 {
+            let sc: Double = week.reduce(0.0) { $0 + Double($1.driveScore) * $1.distanceKm } / wkm
+            o.append(sc < 55 ? HealthItem(name: "Driving", icon: "speedometer", status: 2, detail: String(format: "Score %.0f – rough", sc))
+                   : sc < 75 ? HealthItem(name: "Driving", icon: "speedometer", status: 1, detail: String(format: "Score %.0f", sc))
+                   : HealthItem(name: "Driving", icon: "speedometer", status: 0, detail: String(format: "Score %.0f – smooth", sc)))
+        } else { o.append(HealthItem(name: "Driving", icon: "speedometer", status: -1, detail: "No trips this week")) }
         return o
     }
 
     static func score(_ i: [HealthItem]) -> Int {
         guard i.contains(where: { $0.status >= 0 }) else { return -1 }
         let pen = i.reduce(0) { $0 + ($1.status == 2 ? 22 : $1.status == 1 ? 9 : 0) }
-        return max(0, 100 - pen)
+        return max(5, min(100, 100 - pen))
     }
 }
 
