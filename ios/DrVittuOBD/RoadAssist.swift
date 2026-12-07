@@ -322,6 +322,7 @@ final class RoadAssist: ObservableObject {
             }
         }
         Store.saveRoot("roadspan", spans)
+        objectWillChange.send()
         lastMatch = .distantPast
         objectWillChange.send()
     }
@@ -366,6 +367,13 @@ final class RoadAssist: ObservableObject {
         lastMatch = .distantPast
     }
 
+    /// Hazard dropped on the map at a chosen spot (Map review long-press).
+    func report(_ kind: String, _ label: String, at la: Double, _ lo: Double) {
+        mine.append(RHaz(id: "m\(Int(Date().timeIntervalSince1970 * 1000))", kind: kind, lat: la, lon: lo, label: label, mine: true, photo: nil))
+        Store.saveRoot("roadhaz", mine)
+        objectWillChange.send()
+    }
+
     func report(_ kind: String, _ label: String, photo: String? = nil) {
         guard lat != 0 else { return }
         mine.append(RHaz(id: "m\(Int(Date().timeIntervalSince1970))", kind: kind, lat: lat, lon: lon, label: label, mine: true, photo: photo))
@@ -395,7 +403,7 @@ final class RoadAssist: ObservableObject {
     var fixCount: Int { fixes.count }
     func clearFixes() { fixes = [:]; Store.saveRoot("roadfix", [String: Int]()); objectWillChange.send() }
 
-    func deleteMine(_ id: String) { mine.removeAll { $0.id == id }; Store.saveRoot("roadhaz", mine) }
+    func deleteMine(_ id: String) { mine.removeAll { $0.id == id }; Store.saveRoot("roadhaz", mine); objectWillChange.send() }
 
     /// Offline maps: export the downloaded road tiles to a file, or import them on another phone.
     func exportMaps() -> URL? {

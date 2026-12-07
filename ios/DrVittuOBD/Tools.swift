@@ -427,41 +427,172 @@ struct SmartGaugesView: View {
     }
 }
 
-// MARK: - Map review: every speed-limit correction and reported hazard
+// MARK: - Map review: every speed-limit correction and reported hazard (same flow as the Android Review page)
 
 struct MapReviewView: View {
     @ObservedObject private var road = RoadAssist.shared
-    @State private var cam: MapCameraPosition = .region(MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 20.6, longitude: 78.9), span: MKCoordinateSpan(latitudeDelta: 20, longitudeDelta: 20)))
+    @State private var cam: MapCameraPosition = .region(MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 22.3, longitude: 70.0), span: MKCoordinateSpan(latitudeDelta: 20, longitudeDelta: 20)))
+    @State private var showSaved = false
+    @State private var reviewed: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "reviewedKeys") ?? [])
+    @State private var pending: CLLocationCoordinate2D?
+    @State private var dropSheet = false
+    @State private var limitSheet = false
+    @State private var editStretch: Stretch?
+    @State private var removeAll = false
+    @State private var note = ""
+
+    /// A run of corrected points with the same limit, one row on the list.
+    struct Stretch: Identifiable {
+        let id: String
+        let pts: [(Double, Double)]
+        let limit: Int
+        var la: Double { pts[0].0 }
+        var lo: Double { pts[0].1 }
+    }
+
+    private static let kinds: [(String, String)] = [
+        ("bump", "Speed breaker"), ("camera", "Speed camera"), ("pothole", "Bad road"), ("cross", "Crossing"),
+        ("animal", "Animals"), ("work", "Road work"), ("accident", "Accident"), ("rail", "Level crossing")
+    ]
+
+    private func stretches() -> [Stretch] {
+        var out: [Stretch] = []
+        var cur: [(Double, Double)] = []
+        var lim = 0
+        func flush() { if !cur.isEmpty { out.append(Stretch(id: String(format: "s%.5f,%.5f", cur[0].0, cur[0].1), pts: cur, limit: lim)) }; cur = [] }
+        for p in road.spans {
+            if let l = cur.last, p.lim == lim, RoadGeo.meters(l.0, l.1, p.la, p.lo) <= 60 { cur.append((p.la, p.lo)) }
+            else { flush(); cur = [(p.la, p.lo)]; lim = p.lim }
+        }
+        flush()
+        return out
+    }
+
+    private func look(_ la: Double, _ lo: Double, _ span: Double = 0.01) {
+        cam = .region(MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: la, longitude: lo), span: MKCoordinateSpan(latitudeDelta: span, longitudeDelta: span)))
+    }
+    private func saveReviewed(_ r: Set<String>) { reviewed = r; UserDefaults.standard.set(Array(r), forKey: "reviewedKeys") }
+    private func hIcon(_ k: String) -> String {
+        switch k { case "camera": return "camera.fill"; case "bump": return "arrow.up.right.and.arrow.down.left"; case "cross": return "figure.walk"
+        case "animal": return "pawprint.fill"; case "work": return "cone.fill"; case "rail": return "tram.fill"; default: return "exclamationmark.triangle.fill" }
+    }
 
     var body: some View {
-        let hz = road.myHazards
+        let all = stretches()
+        let st = showSaved ? all : all.filter { !reviewed.contains($0.id) }
+        let allHz = road.myHazards
+        let hz = showSaved ? allHz : allHz.filter { !reviewed.contains("h" + $0.id) }
+        let savedN = all.filter { reviewed.contains($0.id) }.count + allHz.filter { reviewed.contains("h" + $0.id) }.count
         VStack(spacing: 0) {
-            Map(position: $cam) {
-                ForEach(hz) { h in
-                    Annotation("", coordinate: CLLocationCoordinate2D(latitude: h.lat, longitude: h.lon)) {
-                        Image(systemName: "exclamationmark.triangle.fill").foregroundColor(.yellow).padding(5).background(Color.black.opacity(0.7)).clipShape(Circle())
+            MapReader { proxy in
+                Map(position: $cam) {
+                    ForEach(st) { s in
+                        Annotation("", coordinate: CLLocationCoordinate2D(latitude: s.la, longitude: s.lo)) {
+                            Text("\(Int(Units.speed(Double(s.limit)).rounded()))").font(.system(size: 13, weight: .heavy)).foregroundColor(.black)
+                                .frame(width: 30, height: 30).background(Color.white).clipShape(Circle()).overlay(Circle().stroke(Color.red, lineWidth: 3))
+                        }
+                    }
+                    ForEach(hz) { h in
+                        Annotation("", coordinate: CLLocationCoordinate2D(latitude: h.lat, longitude: h.lon)) {
+                            Image(systemName: hIcon(h.kind)).foregroundColor(.yellow).padding(5).background(Color.black.opacity(0.7)).clipShape(Circle())
+                        }
+                    }
+                    if let c = pending { Marker("", coordinate: c).tint(.blue) }
+                }
+                .gesture(LongPressGesture(minimumDuration: 0.6).sequenced(before: DragGesture(minimumDistance: 0)).onEnded { v in
+                    if case .second(true, let d?) = v, let c = proxy.convert(d.location, from: .local) { pending = c; dropSheet = true }
+                })
+            }.frame(height: 300)
+            List {
+                Section {
+                    Text("Long-press the map to drop a pin, then set the speed limit or report a hazard. Tap a row to find it on the map.").font(.caption).foregroundColor(.secondary)
+                    Text(Lf("%@ road limits · %@ hazards", "\(st.count)", "\(hz.count)")).font(.system(size: 13, weight: .semibold))
+                    if !note.isEmpty { Text(note).font(.caption).foregroundColor(Theme.good) }
+                    if st.isEmpty && hz.isEmpty {
+                        Text(savedN > 0 ? "Nothing to review – all your corrections are saved and stay in force. Use Show saved to see them again." : "Road limits you correct and hazards you report appear here.").foregroundColor(.secondary)
+                    }
+                    if !showSaved && (!st.isEmpty || !hz.isEmpty) {
+                        Button("Save corrections") {
+                            saveReviewed(reviewed.union(st.map { $0.id }).union(hz.map { "h" + $0.id }))
+                            note = "Saved – they stay in force and are removed from this list"
+                        }
+                    }
+                    if savedN > 0 || showSaved { Button(showSaved ? "Hide saved corrections" : Lf("Show saved (%@)", "\(savedN)")) { showSaved.toggle() } }
+                }
+                if !st.isEmpty {
+                    Section("Road speed limits") {
+                        ForEach(st) { s in
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(s.pts.count > 1 ? "Stretch of road" : "Spot on the road").font(.system(size: 15, weight: .semibold))
+                                    Text("Limit \(Int(Units.speed(Double(s.limit)).rounded())) \(Units.speedLabel) · set by you").font(.caption).foregroundColor(.secondary)
+                                }
+                                Spacer()
+                                Button("Correct") { editStretch = s; limitSheet = true }.buttonStyle(.borderless)
+                                Button("Remove") { road.setSpan(s.pts, nil); note = "Correction removed" }.buttonStyle(.borderless).foregroundColor(.red)
+                            }
+                            .contentShape(Rectangle())
+                            .onTapGesture { look(s.la, s.lo) }
+                        }
                     }
                 }
-            }.frame(height: 280)
-            List {
-                Section(Lf("Hazards you reported (%@)", "\(hz.count)")) {
-                    if hz.isEmpty { Text("None yet – report hazards from Road assistant, Drive vision or by voice.").foregroundColor(.secondary) }
-                    ForEach(hz) { h in
-                        HStack {
-                            if let p = h.photo, let img = Receipts.load(p) { Image(uiImage: img).resizable().scaledToFill().frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 8)) }
-                            VStack(alignment: .leading) { Text(h.label.loc).bold(); Text(String(format: "%.5f, %.5f", h.lat, h.lon)).font(.caption).foregroundColor(.secondary) }
+                if !hz.isEmpty {
+                    Section("Hazard reports") {
+                        ForEach(hz) { h in
+                            HStack {
+                                if let p = h.photo, let img = Receipts.load(p) { Image(uiImage: img).resizable().scaledToFill().frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 8)) }
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(h.label.loc).font(.system(size: 15, weight: .semibold))
+                                    Text(String(format: "%.5f, %.5f", h.lat, h.lon)).font(.caption).foregroundColor(.secondary)
+                                }
+                                Spacer()
+                                Button("Delete") { road.deleteMine(h.id); note = "Hazard deleted" }.buttonStyle(.borderless).foregroundColor(.red)
+                            }
+                            .contentShape(Rectangle())
+                            .onTapGesture { look(h.lat, h.lon) }
                         }
-                        .onTapGesture { cam = .region(MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: h.lat, longitude: h.lon), span: MKCoordinateSpan(latitudeDelta: 0.01, longitudeDelta: 0.01))) }
-                    }.onDelete { idx in for i in idx { road.deleteMine(hz[i].id) } }
+                    }
                 }
-                Section(Lf("Speed limits you set (%@)", "\(road.fixCount)")) {
-                    if road.fixCount == 0 { Text("None yet – tap the limit sign in Road assistant to correct a road's limit.").foregroundColor(.secondary) }
-                    else { Button("Remove all my speed-limit corrections", role: .destructive) { road.clearFixes() } }
+                if road.fixCount > 0 || !all.isEmpty || !allHz.isEmpty {
+                    Section { Button("Remove all corrections and hazards", role: .destructive) { removeAll = true } }
                 }
             }
         }
         .navigationTitle("Map review").navigationBarTitleDisplayMode(.inline)
-        .onAppear { if let h = hz.first { cam = .region(MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: h.lat, longitude: h.lon), span: MKCoordinateSpan(latitudeDelta: 0.2, longitudeDelta: 0.2))) } }
+        .onAppear {
+            if let s = all.first { look(s.la, s.lo, 0.2) }
+            else if let h = allHz.first { look(h.lat, h.lon, 0.2) }
+            else if road.lat != 0 { look(road.lat, road.lon, 0.05) }
+        }
+        .confirmationDialog("Drop pin here", isPresented: $dropSheet, titleVisibility: .visible) {
+            Button("Set speed limit here") { editStretch = nil; limitSheet = true }
+            ForEach(Self.kinds, id: \.0) { k in
+                Button("Report: " + k.1) {
+                    if let c = pending { road.report(k.0, k.1, at: c.latitude, c.longitude); note = "Hazard added" }
+                    pending = nil
+                }
+            }
+            Button("Cancel", role: .cancel) { pending = nil }
+        }
+        .sheet(isPresented: $limitSheet) {
+            LimitPicker(current: editStretch?.limit, canRemove: editStretch != nil, place: "") { v in
+                if let e = editStretch { road.setSpan(e.pts, v) }
+                else if let c = pending {
+                    if let w = road.wayNear(c.latitude, c.longitude) { road.setFix(w, v) }
+                    road.setSpan([(c.latitude, c.longitude)], v)
+                }
+                pending = nil; editStretch = nil; limitSheet = false; note = "Saved"
+            }
+        }
+        .alert("Remove everything listed?", isPresented: $removeAll) {
+            Button("Remove all", role: .destructive) {
+                road.setSpan(road.spans.map { ($0.la, $0.lo) }, nil)
+                road.clearFixes()
+                for h in road.myHazards { road.deleteMine(h.id) }
+                saveReviewed([])
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("Roads go back to the saved map limit and all your hazard reports are deleted. This cannot be undone.") }
     }
 }
 
