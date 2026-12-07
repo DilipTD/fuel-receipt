@@ -451,9 +451,9 @@ class BatteryPage(a: MainActivity) : Page(a) {
     }
 
     override fun refresh() {
-        val v = ObdManager.batteryV
+        val v = ObdManager.shown(0x42)
         ring.value = v?.toFloat()
-        stateTv.text = v?.let { describe(it) } ?: "No reading – connect the adapter."
+        stateTv.text = v?.let { describe(it) + if (ObdManager.batteryV == null) " · last reading" else "" } ?: "No reading – connect the adapter."
         chart.set(ObdManager.battHist.values(), "Battery voltage", " V", Color.parseColor("#FFD54F"))
         val sig = "${ObdManager.lastCrank?.first}|${Prefs.crankHistory.length}"
         if (sig != lastSig) { lastSig = sig; onShow() }

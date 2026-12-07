@@ -73,7 +73,7 @@ object BattAi {
         val runAvg = if (charging.size >= 10) charging.average() else null
         val trend = if (list.size >= 6) list.takeLast(3).map { it.min }.average() - list.dropLast(3).takeLast(3).map { it.min }.average() else null
 
-        val live = ObdManager.batteryV
+        val live = ObdManager.shown(0x42)
         val running = ObdManager.engineOn && (ObdManager.values[0x0C] ?: 0.0) > 450
         val restV = if (!running) live ?: avgRest else avgRest
         val (soc, socNote) = if (restV != null) socFromRest(restV, type) else null to "Connect with the engine off for a rested reading."

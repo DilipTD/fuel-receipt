@@ -327,6 +327,9 @@ object Prefs {
         set(v) = sp.edit().putInt("battCca", v).apply()
     var battAh: Int get() = sp.getInt("battAh", 0)
         set(v) = sp.edit().putInt("battAh", v).apply()
+    /** Last battery voltages (newest last, comma separated) so the Battery AI chart and charging average survive a restart. */
+    var battHistSnap: String get() = sp.getString("battHistSnap", "") ?: ""
+        set(v) = sp.edit().putString("battHistSnap", v).apply()
     var battSince: Long get() = sp.getLong("battSince", 0L)
         set(v) = sp.edit().putLong("battSince", v).apply()
     var perfKg: Int get() = sp.getInt("perfKg", 1300)

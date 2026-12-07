@@ -96,6 +96,7 @@ object ObdManager {
         if (::app.isInitialized) return
         app = ctx.applicationContext
         Prefs.init(app)
+        Prefs.battHistSnap.split(",").forEach { x -> x.toFloatOrNull()?.let { battHist.add(it) } }
         Prefs.lastValues.split(";").forEach { e -> val kv = e.split("="); if (kv.size == 2) { val k = kv[0].toIntOrNull(); val d = kv[1].toDoubleOrNull(); if (k != null && d != null) savedVals[k] = d } }
         Db.init(app)
         Alerts.init(app)
@@ -278,7 +279,7 @@ object ObdManager {
             jobs.clear(); pendingDiag.set(0)
             busy = false
             engineOn = false
-            saveVals()
+            saveVals(); saveBattHist()
             state = State.DISCONNECTED
             CarWidget.update(app)
         }
@@ -579,12 +580,17 @@ object ObdManager {
         return ltKmpl
     }
 
+    private var battSaveN = 0
+    /** Keeps the last 300 battery readings in the preferences (see Prefs.battHistSnap). */
+    fun saveBattHist() { try { Prefs.battHistSnap = battHist.values().takeLast(300).joinToString(",") { "%.2f".format(java.util.Locale.US, it) } } catch (_: Exception) {} }
+
     @Volatile private var ecuVoltAt = 0L
     private fun recordVolt(v: Double, fromEcu: Boolean = false) {
         if (fromEcu) ecuVoltAt = System.currentTimeMillis()
         else if (Prefs.voltMethod == "ECU" && System.currentTimeMillis() - ecuVoltAt < 15_000) return
         batteryV = v
         battHist.add(v.toFloat())
+        if (++battSaveN >= 20) { battSaveN = 0; saveBattHist() }
         val now = System.currentTimeMillis()
         synchronized(vSamples) {
             vSamples.addLast(now to v)

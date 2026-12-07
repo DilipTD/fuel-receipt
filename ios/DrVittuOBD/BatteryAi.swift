@@ -71,7 +71,7 @@ enum BatteryAi {
         let runAvg = charging.count >= 10 ? avg(charging) : nil
         var trend: Double? = nil
         if list.count >= 6, let a = avg(list.suffix(3).map { $0.min }), let b = avg(list.dropLast(3).suffix(3).map { $0.min }) { trend = a - b }
-        let live = obd.batteryV
+        let live = obd.shown[0x42]
         let running = obd.engineOn && (obd.values[0x0C] ?? 0) > 450
         let restNow = running ? avgRest : (live ?? avgRest)
         let (socV, socNote) = restNow.map { soc($0, ty) } ?? (nil, "Connect with the engine off for a rested reading.")
@@ -138,7 +138,7 @@ struct BatteryView: View {
                     }.frame(width: 104, height: 104)
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Battery AI").font(.system(size: 20, weight: .bold)).foregroundColor(.white)
-                        Text(obd.batteryV.map { String(format: "%.2f V now", $0) } ?? "Connect to read the voltage").font(.system(size: 14)).foregroundColor(Theme.acc)
+                        Text(obd.shown[0x42].map { String(format: obd.batteryV == nil ? "%.2f V · last reading" : "%.2f V now", $0) } ?? "Connect to read the voltage").font(.system(size: 14)).foregroundColor(Theme.acc)
                         Text(Lf("%@ start(s) recorded", "\(r.crankN)")).font(.system(size: 12)).foregroundColor(Theme.dim)
                     }
                     Spacer()
@@ -222,7 +222,7 @@ struct ChargingView: View {
         ScrollView {
             VStack(spacing: 10) {
                 HStack(spacing: 10) {
-                    StatTile(icon: "battery.100", label: "Voltage now", value: obd.batteryV.map { String(format: "%.2f V", $0) } ?? "--", color: Theme.warn)
+                    StatTile(icon: "battery.100", label: "Voltage now", value: obd.shown[0x42].map { String(format: "%.2f V", $0) } ?? "--", color: Theme.warn)
                     StatTile(icon: "gauge.with.dots.needle.67percent", label: "Engine", value: obd.values[0x0C].map { String(format: "%.0f rpm", $0) } ?? "--", color: Theme.cyan)
                     StatTile(icon: "gauge.with.needle", label: "Load", value: obd.values[0x04].map { String(format: "%.0f %%", $0) } ?? "--", color: Theme.orange)
                 }

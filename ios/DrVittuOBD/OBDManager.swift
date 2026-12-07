@@ -47,9 +47,15 @@ final class OBDManager: ObservableObject {
     /// Raw bytes of PID 01 (MIL, code count, readiness monitors).
     @Published var monitorRaw: [UInt8]?
     /// Recent running voltages (for the battery / charging analysis).
-    var battHist: [Double] = []
+    var battHist: [Double] = Store.load("battHist") ?? []
     /// (volts, rpm, load %) while the engine runs, for the charging-circuit analysis.
-    var altSamples: [(Double, Double, Double)] = []
+    var altSamples: [(Double, Double, Double)] = (Store.load("altSamples") as [[Double]]?)?.compactMap { $0.count == 3 ? ($0[0], $0[1], $0[2]) : nil } ?? []
+    private var battSaveN = 0
+    /// Keeps the running-voltage history and charging samples on the phone so the Battery AI survives restarts and disconnects.
+    func saveBattData() {
+        Store.save("battHist", Array(battHist.suffix(300)))
+        Store.save("altSamples", altSamples.suffix(600).map { [$0.0, $0.1, $0.2] })
+    }
     private var restV: [Double] = []
     private var lastRpm = 0.0
     /// Performance timing: poll only vehicle speed, as fast as the adapter allows.
@@ -118,6 +124,7 @@ final class OBDManager: ObservableObject {
     /// Live readings, with the last known value for the ones kept above.
     var shown: [UInt8: Double] { saved.merging(values) { _, new in new } }
     private func saveValues() {
+        saveBattData()
         for p in Self.keepIds { if let v = values[p] { saved[p] = v } }
         UserDefaults.standard.set(Dictionary(uniqueKeysWithValues: saved.map { (String($0.key), $0.value) }), forKey: "lastValues")
         savedAt = Date(); dirty = false
@@ -292,6 +299,7 @@ final class OBDManager: ObservableObject {
             if let bv = values[0x42], (values[0x0C] ?? 0) > 450 {
                 battHist.append(bv); if battHist.count > 600 { battHist.removeFirst(battHist.count - 600) }
                 altSamples.append((bv, values[0x0C] ?? 0, values[0x04] ?? 0)); if altSamples.count > 900 { altSamples.removeFirst(altSamples.count - 900) }
+                battSaveN += 1; if battSaveN >= 25 { battSaveN = 0; saveBattData() }
             }
             // engine off: watch the adapter voltage closely so the start (crank) dip can be recorded
             let rpmNow = values[0x0C] ?? 0
