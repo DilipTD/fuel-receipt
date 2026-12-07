@@ -787,3 +787,91 @@ class TripDetailPage(a: MainActivity) : Page(a) {
         ui.toast(if (path != null) "Saved to $path" else "Export failed")
     }
 }
+
+/** One speed-limit violation: a run of points above the road limit (plus margin). Indexes are into the GPS points of the drive. */
+class Violation(val from: Int, val to: Int, val peakIdx: Int, val peak: Double, val limit: Int, val over: Double, val secs: Double, val km: Double)
+
+/** Sub page of the trip details: every speed-limit violation with time, place, speed, limit and duration, a summary and a shareable report. */
+class ViolationsPage(a: MainActivity) : Page(a) {
+    override val parent = "TripDetail"
+    private lateinit var box: LinearLayout
+
+    override fun build(): View { box = ui.col(); return ui.scroll(box) }
+
+    companion object {
+        fun compute(p: List<TrackPoint>, limits: List<Int?>, margin: Int): List<Violation> {
+            val out = ArrayList<Violation>()
+            var start = -1; var peakIdx = -1; var peakOver = 0.0; var lim = 0
+            fun close(end: Int) {
+                if (start < 0) return
+                var secs = 0.0; var km = 0.0
+                for (i in start + 1..end) { val dt = ((p[i].t - p[i - 1].t) / 1000.0).coerceIn(0.0, 5.0); secs += dt; km += p[i].speed * dt / 3600.0 }
+                out += Violation(start, end, peakIdx, p[peakIdx].speed, lim, peakOver, secs, km)
+                start = -1; peakIdx = -1; peakOver = 0.0
+            }
+            for (i in 1 until p.size) {
+                val v = p[i].speed; val l = limits.getOrNull(i)
+                if (v >= 3 && l != null && l > 0 && v - l > margin) {
+                    if (start < 0) { start = i; lim = l }
+                    if (v - l > peakOver) { peakOver = v - l; peakIdx = i; lim = l }
+                } else close(i - 1)
+            }
+            close(p.size - 1)
+            return out
+        }
+    }
+
+    private fun sev(over: Double) = if (over <= 10) "Minor" to Ui.WARN else if (over <= 20) "Moderate" to Color.rgb(255, 140, 40) else "Severe" to Ui.BAD
+
+    override fun onShow() {
+        box.removeAllViews()
+        val t = Db.trip(a.selectedTripId) ?: run { box.addView(ui.tv("Trip not found.", 14f, Ui.DIM)); return }
+        val p = Db.track(t.id).filter { it.lat != null && it.lon != null }
+        val limits = p.map { RoadData.effectiveAt(it.wid, it.lim, it.lat, it.lon)?.takeIf { v -> v > 0 } }
+        val list = compute(p, limits, Prefs.speedMargin)
+        box.addView(ui.section("Speed limit violations", Ic.WARN))
+        box.addView(ui.tv(ui.date(t.start, "EEE dd MMM yyyy HH:mm") + " · " + ui.dist(t.distanceKm), 12f, Ui.DIM), ui.lp(4))
+        val minor = list.count { it.over <= 10 }; val mod = list.count { it.over > 10 && it.over <= 20 }; val sevN = list.count { it.over > 20 }
+        val totalS = list.sumOf { it.secs }; val totalKm = list.sumOf { it.km }
+        box.addView(LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            background = ui.rounded(Ui.CARD, 20); setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(14))
+            addView(ui.row(
+                ui.vbox().apply { addView(ui.tv("${list.size}", 34f, if (list.isEmpty()) Ui.GOOD else Ui.BAD, true)); addView(ui.tv("violations", 11f, Ui.DIM)) },
+                ui.vbox().apply { gravity = android.view.Gravity.END; addView(ui.tv("+%.0f %s".format(Units.spd(list.maxOfOrNull { it.over } ?: 0.0), Units.spdLabel), 24f, Ui.WHITE, true).apply { gravity = android.view.Gravity.END }); addView(ui.tv("peak over limit", 11f, Ui.DIM).apply { gravity = android.view.Gravity.END }) }), ui.lp(2))
+            addView(ui.tv("● $minor minor   ● $mod moderate   ● $sevN severe", 12f, Ui.DIM), ui.lp(8))
+            addView(ui.dotRow("Time over the limit", "%d min %02d s".format((totalS / 60).toInt(), (totalS % 60).toInt()), Ic.TIMER))
+            addView(ui.dotRow("Distance over the limit", ui.dist(totalKm), Ic.ROUTE))
+            addView(ui.dotRow("Share of the drive", if (t.durationS > 0) "%.1f %%".format(totalS * 100 / t.durationS) else "--", Ic.CHART))
+            addView(ui.dotRow("Margin allowed", "${Prefs.speedMargin} ${Units.spdLabel}", Ic.GAUGE))
+        }, ui.lp(8))
+        if (list.isEmpty()) box.addView(ui.iconCard(Ic.CHECK, Ui.GOOD, "No violations", "You stayed within the road limit on this drive."), ui.lp(8))
+        val lines = ArrayList<String>()
+        for ((n, v) in list.withIndex()) {
+            val (sn, sc) = sev(v.over)
+            val place = ui.tv("…", 12f, Ui.DIM)
+            val time = ui.date(p[v.from].t, "HH:mm:ss")
+            val head = "#${n + 1}  $sn  +%.0f %s".format(Units.spd(v.over), Units.spdLabel)
+            val detail = "%s in a %s zone · %.0f s · %s".format(ui.spd(v.peak, 0), ui.spd(v.limit.toDouble(), 0), v.secs, ui.dist(v.km))
+            box.addView(LinearLayout(a).apply {
+                orientation = LinearLayout.VERTICAL
+                background = ui.rounded(Ui.CARD, 16); setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(10))
+                addView(ui.row(ui.tv(head, 15f, sc, true), ui.tv(time, 12f, Ui.DIM).apply { gravity = android.view.Gravity.END }))
+                addView(ui.tv(detail, 12.5f, Ui.WHITE))
+                addView(place)
+                addView(ui.tv("▶ Short replay of this spot  ›", 12.5f, Ui.ACC, true), ui.lp(4))
+                setOnClickListener { a.selectedTripId = t.id; a.replayAt = v.peakIdx; a.show("TripReplay") }
+                ui.pressAnim(this)
+            }, ui.lp(6))
+            Geo.name(a, p[v.peakIdx].lat!!, p[v.peakIdx].lon!!) { place.text = it }
+            lines += "#${n + 1} $time $sn: ${ui.spd(v.peak, 0)} in ${ui.spd(v.limit.toDouble(), 0)} zone (+%.0f), %.0f s, %s".format(Units.spd(v.over), v.secs, ui.dist(v.km))
+        }
+        box.addView(ui.btn("Share report", Ui.ACC) {
+            val txt = StringBuilder("Speed limit violation report\n${ui.date(t.start, "EEE dd MMM yyyy HH:mm")} · ${ui.dist(t.distanceKm)}\n")
+            txt.append("${list.size} violations ($minor minor, $mod moderate, $sevN severe) · time over the limit %d min %02d s · %s\n\n".format((totalS / 60).toInt(), (totalS % 60).toInt(), ui.dist(totalKm)))
+            lines.filter { it.isNotEmpty() }.forEach { txt.append(it).append('\n') }
+            txt.append("\n— Dr. Vittu OBDII Pro")
+            a.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, txt.toString()) }, "Share report"))
+        }, ui.lp(12))
+    }
+}

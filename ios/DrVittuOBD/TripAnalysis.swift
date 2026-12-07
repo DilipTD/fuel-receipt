@@ -364,8 +364,10 @@ struct TripAnalysisView: View {
         let moderate = a.viol.filter { $0.peakOver > 10 && $0.peakOver <= 20 }.count
         let severe = a.viol.filter { $0.peakOver > 20 }.count
         let peak = a.viol.map { $0.peakOver }.max() ?? 0
-        return card {
-            HStack { Image(systemName: "exclamationmark.triangle.fill").foregroundColor(Theme.bad); Text("Speed Limit Violations").font(.system(size: 16, weight: .semibold)).foregroundColor(.white); Spacer() }
+        let hasData = !((limits ?? []).allSatisfy { ($0 ?? 0) <= 0 })
+        let body = card {
+            HStack { Image(systemName: "exclamationmark.triangle.fill").foregroundColor(Theme.bad); Text("Speed Limit Violations").font(.system(size: 16, weight: .semibold)).foregroundColor(.white); Spacer()
+                if hasData { Image(systemName: "chevron.right").font(.system(size: 15, weight: .semibold)).foregroundColor(Theme.dim) } }
             if limits == nil {
                 Text("Checking the road speed limits…").font(.system(size: 13)).foregroundColor(Theme.dim)
             } else if (limits ?? []).allSatisfy({ ($0 ?? 0) <= 0 }) {
@@ -382,6 +384,11 @@ struct TripAnalysisView: View {
                     Label("\(severe) severe", systemImage: "circle.fill").foregroundColor(Theme.bad)
                 }.font(.system(size: 11)).labelStyle(SmallDot())
             }
+        }
+        return Group {
+            if hasData, let lim = limits {
+                NavigationLink { ViolationReportView(trip: trip, points: points, limits: lim, margin: margin) } label: { body }.buttonStyle(.plain)
+            } else { body }
         }
     }
 
@@ -506,5 +513,135 @@ struct TripAnalysisView: View {
         if hiShare > 0.4 { return ("Highway cruise", "Most of the drive was at higher speed with few stops.") }
         if a.stops.isEmpty { return ("Steady drive", "You drove without stopping for the whole trip.") }
         return ("Everyday run", "You drove steady for a while and then rested for a short pause.")
+    }
+}
+
+// MARK: - Speed limit violation report (sub page of the trip details; same content as the Android page)
+
+struct ViolationReportView: View {
+    let trip: Trip
+    let points: [TrackPoint]
+    let limits: [Int?]
+    let margin: Int
+
+    struct Item: Identifiable {
+        let id: Int
+        let from: Int, to: Int, peakIdx: Int
+        let peak: Double, over: Double, secs: Double, km: Double
+        let limit: Int
+    }
+
+    static func compute(_ p: [TrackPoint], _ limits: [Int?], _ margin: Int) -> [Item] {
+        var out: [Item] = []
+        guard p.count > 1, limits.count == p.count else { return out }
+        var start = -1, peakIdx = -1, lim = 0
+        var peakOver = 0.0
+        func close(_ end: Int) {
+            guard start >= 0 else { return }
+            var secs = 0.0, km = 0.0
+            if end >= start + 1 {
+                for i in (start + 1)...end { let dt = min(5, max(0, p[i].t - p[i - 1].t)); secs += dt; km += p[i].speed * dt / 3600 }
+            }
+            out.append(Item(id: out.count, from: start, to: end, peakIdx: peakIdx, peak: p[peakIdx].speed, over: peakOver, secs: secs, km: km, limit: lim))
+            start = -1; peakIdx = -1; peakOver = 0
+        }
+        for i in 1..<p.count {
+            let v = p[i].speed
+            if v >= 3, let l = limits[i], l > 0, v - Double(l) > Double(margin) {
+                if start < 0 { start = i; lim = l }
+                if v - Double(l) > peakOver { peakOver = v - Double(l); peakIdx = i; lim = l }
+            } else { close(i - 1) }
+        }
+        close(p.count - 1)
+        return out
+    }
+
+    private func sev(_ o: Double) -> (String, Color) { o <= 10 ? ("Minor", Theme.warn) : (o <= 20 ? ("Moderate", .orange) : ("Severe", Theme.bad)) }
+    private func spd(_ v: Double) -> String { String(format: "%.0f %@", Units.speed(v), Units.speedLabel) }
+    private func mmss(_ s: Double) -> String { String(format: "%d min %02d s", Int(s) / 60, Int(s) % 60) }
+
+    private func reportText(_ list: [Item]) -> String {
+        let fmt = DateFormatter(); fmt.dateFormat = "HH:mm:ss"
+        var t = "Speed limit violation report\n\(trip.start.text("EEE dd MMM yyyy HH:mm")) · \(Units.distText(trip.distanceKm, 1))\n"
+        let minor = list.filter { $0.over <= 10 }.count, mod = list.filter { $0.over > 10 && $0.over <= 20 }.count, sv = list.filter { $0.over > 20 }.count
+        t += "\(list.count) violations (\(minor) minor, \(mod) moderate, \(sv) severe) · time over the limit \(mmss(list.reduce(0) { $0 + $1.secs })) · \(Units.distText(list.reduce(0) { $0 + $1.km }, 1))\n\n"
+        for (n, v) in list.enumerated() {
+            t += "#\(n + 1) \(fmt.string(from: Date(timeIntervalSince1970: points[v.from].t))) \(sev(v.over).0): \(spd(v.peak)) in \(spd(Double(v.limit))) zone (+\(String(format: "%.0f", Units.speed(v.over)))), \(String(format: "%.0f", v.secs)) s, \(Units.distText(v.km, 1))\n"
+        }
+        return t + "\n— Dr. Vittu OBDII Pro"
+    }
+
+    var body: some View {
+        let list = Self.compute(points, limits, margin)
+        let minor = list.filter { $0.over <= 10 }.count, mod = list.filter { $0.over > 10 && $0.over <= 20 }.count, sv = list.filter { $0.over > 20 }.count
+        let totalS = list.reduce(0.0) { $0 + $1.secs }, totalKm = list.reduce(0.0) { $0 + $1.km }
+        let peak = list.map { $0.over }.max() ?? 0
+        ScrollView {
+            VStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("\(trip.start.text("EEE dd MMM yyyy HH:mm")) · \(Units.distText(trip.distanceKm, 1))").font(.system(size: 12)).foregroundColor(Theme.dim)
+                    HStack(alignment: .firstTextBaseline) {
+                        VStack(alignment: .leading, spacing: 0) { Text("\(list.count)").font(.system(size: 34, weight: .bold)).foregroundColor(list.isEmpty ? Theme.good : Theme.bad); Text("violations").font(.system(size: 11)).foregroundColor(Theme.dim) }
+                        Spacer()
+                        VStack(alignment: .trailing, spacing: 0) { Text(String(format: "+%.0f %@", Units.speed(peak), Units.speedLabel)).font(.system(size: 24, weight: .bold)).foregroundColor(.white); Text("peak over limit").font(.system(size: 11)).foregroundColor(Theme.dim) }
+                    }
+                    HStack(spacing: 14) {
+                        Label("\(minor) minor", systemImage: "circle.fill").foregroundColor(Theme.warn)
+                        Label("\(mod) moderate", systemImage: "circle.fill").foregroundColor(.orange)
+                        Label("\(sv) severe", systemImage: "circle.fill").foregroundColor(Theme.bad)
+                    }.font(.system(size: 11)).labelStyle(SmallDotStyle())
+                    stat("Time over the limit", mmss(totalS))
+                    stat("Distance over the limit", Units.distText(totalKm, 1))
+                    stat("Share of the drive", trip.durationS > 0 ? String(format: "%.1f %%", totalS * 100 / trip.durationS) : "--")
+                    stat("Margin allowed", "\(margin) \(Units.speedLabel)")
+                }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                if list.isEmpty {
+                    Label("No violations – you stayed within the road limit on this drive.", systemImage: "checkmark.seal.fill").foregroundColor(Theme.good).font(.system(size: 14)).padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                ForEach(list) { v in
+                    ViolRow(n: v.id + 1, v: v, p: points, sev: sev(v.over), spd: spd(v.peak), lim: spd(Double(v.limit)), over: String(format: "+%.0f %@", Units.speed(v.over), Units.speedLabel), dist: Units.distText(v.km, 1), trip: trip)
+                }
+                ShareLink(item: reportText(list)) {
+                    Label("Share report", systemImage: "square.and.arrow.up").font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 13).background(Theme.acc).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
+                }
+            }.padding(16)
+        }
+        .background(Theme.bg.ignoresSafeArea())
+        .navigationTitle("Speed limit violations").navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func stat(_ l: String, _ v: String) -> some View {
+        HStack { Text(l.loc).font(.system(size: 14)).foregroundColor(Theme.dim); Spacer(); Text(v).font(.system(size: 14, weight: .semibold)).foregroundColor(.white) }
+    }
+
+    private struct SmallDotStyle: LabelStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            HStack(spacing: 4) { configuration.icon.font(.system(size: 6)); configuration.title.foregroundColor(Theme.dim) }
+        }
+    }
+}
+
+private struct ViolRow: View {
+    let n: Int
+    let v: ViolationReportView.Item
+    let p: [TrackPoint]
+    let sev: (String, Color)
+    let spd: String, lim: String, over: String, dist: String
+    let trip: Trip
+    @State private var place = "…"
+
+    var body: some View {
+        let time = Date(timeIntervalSince1970: p[v.from].t).text("HH:mm:ss")
+        let mi = v.peakIdx
+        let from = max(0, v.from - 10), to = min(p.count - 1, v.to + 10)
+        NavigationLink { TripReplayView(trip: trip, points: Array(p[from...to]), startFrac: Double(mi - from) / Double(max(1, to - from))) } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack { Text("#\(n)  \(sev.0)  \(over)").font(.system(size: 15, weight: .bold)).foregroundColor(sev.1); Spacer(); Text(time).font(.system(size: 12)).foregroundColor(Theme.dim) }
+                Text("\(spd) in a \(lim) zone · \(String(format: "%.0f", v.secs)) s · \(dist)").font(.system(size: 12.5)).foregroundColor(.white)
+                Text(place.loc).font(.system(size: 12)).foregroundColor(Theme.dim).lineLimit(2)
+                HStack(spacing: 4) { Text("Short replay of this spot"); Image(systemName: "chevron.right") }.font(.system(size: 12.5, weight: .semibold)).foregroundColor(Theme.acc).padding(.top, 2)
+            }.padding(.horizontal, 14).padding(.vertical, 10).frame(maxWidth: .infinity, alignment: .leading).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }.buttonStyle(.plain)
+        .onAppear { Places.name(p[v.peakIdx].lat, p[v.peakIdx].lon) { place = $0 } }
     }
 }

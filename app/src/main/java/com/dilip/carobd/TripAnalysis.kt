@@ -306,7 +306,12 @@ class TripAnalysis(private val a: MainActivity, private val ui: Ui) {
         }, ui.lp(6))
         }
         if (TripSections.on("viol")) { title(parent, "Speed Limit Violations", "Counted against the road limit when it is known")
-        parent.addView(violations(an, limits), ui.lp(6)) }
+        parent.addView(violations(an, limits).apply {
+            if (limits != null && limits.any { (it ?: 0) > 0 }) {
+                setOnClickListener { a.selectedTripId = t.id; a.show("Violations") }
+                ui.pressAnim(this)
+            }
+        }, ui.lp(6)) }
         if (TripSections.on("accbrake")) {
         title(parent, "Acceleration & Braking", "Hard moments counted from the speed change")
         val acc = t.rapidAcc; val brk = t.hardBrake + t.suddenBrake
@@ -397,6 +402,7 @@ class TripAnalysis(private val a: MainActivity, private val ui: Ui) {
                 ui.vbox().apply { addView(ui.tv("${an.viol.size}", 32f, if (an.viol.isEmpty()) Ui.GOOD else Ui.BAD, true)); addView(ui.tv("violations", 11f, Ui.DIM)) },
                 ui.vbox().apply { gravity = Gravity.END; addView(ui.tv("+%.0f %s".format(Units.spd(peak), Units.spdLabel), 22f, Ui.WHITE, true).apply { gravity = Gravity.END }); addView(ui.tv("peak over limit", 11f, Ui.DIM).apply { gravity = Gravity.END }) }), ui.lp(8))
             addView(ui.tv("● $minor minor   ● $mod moderate   ● $sev severe", 11f, Ui.DIM), ui.lp(8))
+            addView(ui.tv("Open the full report  ›", 12.5f, Ui.ACC, true), ui.lp(8))
         }
     }
 

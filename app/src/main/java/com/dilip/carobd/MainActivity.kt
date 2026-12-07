@@ -46,7 +46,7 @@ class MainActivity : Activity() {
     private val navIcons = HashMap<String, IconDrawable>()
     private val navLabels = HashMap<String, TextView>()
     private val titles = mapOf(
-        "Connect" to "Connect", "Home" to "Home", "Road" to "Road assistant", "Signs" to "ADAS", "Vision" to "Drive vision", "Pro" to "Pro", "Welcome" to "Welcome", "Backup" to "Backup & Export", "ExportData" to "Export Data", "AutoExport" to "Export When a Trip Ends", "TripReplay" to "Driving replay", "Dash" to "Gauges", "Live" to "Live data", "Trips" to "Trips", "Diag" to "Diagnostics",
+        "Connect" to "Connect", "Home" to "Home", "Road" to "Road assistant", "Signs" to "ADAS", "Vision" to "Drive vision", "Pro" to "Pro", "Welcome" to "Welcome", "Backup" to "Backup & Export", "ExportData" to "Export Data", "AutoExport" to "Export When a Trip Ends", "TripReplay" to "Driving replay", "Violations" to "Speed limit violations", "Dash" to "Gauges", "Live" to "Live data", "Trips" to "Trips", "Diag" to "Diagnostics",
         "More" to "My car", "Garage" to "Garage", "Fuel" to "Fuel log", "Maint" to "Maintenance", "Analysis" to "Analysis",
         "Settings" to "Settings", "Alerts" to "Alert centre", "Review" to "Review", "ObdData" to "OBD Data", "Cloud" to "Web dashboard", "Perf" to "Performance", "Battery" to "Battery",
         "About" to "Help & about", "Docs" to "Documents", "Perms" to "Permissions", "Health" to "Car health", "Car" to "Drive mode", "FuelAdd" to "Fill-up", "TripDetail" to "Trip details", "HeartDetail" to "Heart rate", "HUD" to "HUD", "Reports" to "Reports", "Faq" to "Help & FAQ", "Calc" to "Calculator", "Reset" to "Service reset", "Stats" to "Statistics", "StatsDetail" to "Statistics"
@@ -55,7 +55,7 @@ class MainActivity : Activity() {
     private fun titleStyle(name: String): Pair<Ic, Int> = when (name) {
         "Connect" -> Ic.PLUG to Ui.CYAN; "Home" -> Ic.HOME to Ui.CYAN; "Road" -> Ic.NAV to Color.parseColor("#2FB67A")
         "Signs" -> Ic.SCAN to Ui.VIOLET; "Vision" -> Ic.SCAN to Ui.VIOLET; "Welcome" -> Ic.CHECK to Ui.CYAN
-        "Pro" -> Ic.BOLT to Color.parseColor("#FFB300"); "Backup" -> Ic.CLOUD to Ui.VIOLET; "ExportData" -> Ic.UPLOAD to Ui.CYAN; "AutoExport" -> Ic.REFRESH to Ui.GOOD; "TripReplay" -> Ic.ROUTE to Ui.CYAN; "Dash" -> Ic.GAUGE to Ui.CYAN
+        "Pro" -> Ic.BOLT to Color.parseColor("#FFB300"); "Backup" -> Ic.CLOUD to Ui.VIOLET; "ExportData" -> Ic.UPLOAD to Ui.CYAN; "AutoExport" -> Ic.REFRESH to Ui.GOOD; "TripReplay" -> Ic.ROUTE to Ui.CYAN; "Violations" -> Ic.WARN to Ui.BAD; "Dash" -> Ic.GAUGE to Ui.CYAN
         "More" -> Ic.CAR to Ui.CYAN; "Garage" -> Ic.CAR to Color.parseColor("#FF8A3D"); "Fuel", "FuelAdd" -> Ic.FUEL to Color.parseColor("#FFB300")
         "Maint" -> Ic.WRENCH to Color.parseColor("#FF8A3D"); "Analysis" -> Ic.CHART to Ui.VIOLET; "Settings" -> Ic.GEAR to Color.parseColor("#9AA7B5")
         "Review" -> Ic.NAV to Color.parseColor("#2FB67A"); "ObdData" -> Ic.DATABASE to Ui.CYAN; "Cloud" -> Ic.CLOUD to Ui.CYAN; "Alerts" -> Ic.BELL to Color.parseColor("#E5484D"); "Perf" -> Ic.TIMER to Color.parseColor("#FF8A3D"); "Battery" -> Ic.BATTERY to Color.parseColor("#2FB67A")
@@ -79,6 +79,8 @@ class MainActivity : Activity() {
     var selectedTripId = 0L
     /** Set by "Short replay of the max speed spot": index (in the GPS points of the trip) to centre a 30 s replay on, else -1. */
     var replayMaxIdx = -1
+    /** Index (in the GPS points of the drive) of a spot to open the short replay at, e.g. a speed-limit violation; -1 = none. */
+    var replayAt = -1
     var selectedFuelId = 0L
     private val tabs = listOf("Home", "Trips", "Fuel", "More")
     private val handler = Handler(Looper.getMainLooper())
@@ -231,6 +233,7 @@ class MainActivity : Activity() {
         pages["ExportData"] = ExportPage(this)
         pages["AutoExport"] = AutoExportPage(this)
         pages["TripReplay"] = TripReplayPage(this)
+        pages["Violations"] = ViolationsPage(this)
         pages["Dash"] = DashPage(this)
         pages["Live"] = LivePage(this)
         pages["Trips"] = TripsPage(this)

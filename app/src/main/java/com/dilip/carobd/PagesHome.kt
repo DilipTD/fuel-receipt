@@ -401,13 +401,13 @@ class TripReplayPage(a: MainActivity) : Page(a) {
         pts = Db.track(t.id).filter { it.lat != null && it.lon != null }
         // short replay of the max speed spot: 15 s before and after the fastest point, starting at that point
         var startFrac = 0f
-        if (a.replayMaxIdx >= 0 && pts.size > 4) {
-            val mi = pts.indices.maxByOrNull { pts[it].speed } ?: 0
+        if ((a.replayMaxIdx >= 0 || a.replayAt >= 0) && pts.size > 4) {
+            val mi = if (a.replayAt >= 0) a.replayAt.coerceIn(0, pts.size - 1) else (pts.indices.maxByOrNull { pts[it].speed } ?: 0)
             val from = (mi - 15).coerceAtLeast(0); val to = (mi + 15).coerceAtMost(pts.size - 1)
             pts = pts.subList(from, to + 1)
             startFrac = (mi - from).toFloat() / maxOf(1, to - from)
         }
-        a.replayMaxIdx = -1
+        a.replayMaxIdx = -1; a.replayAt = -1
         frac = startFrac
         box.addView(ui.tv(ui.date(t.start, "EEE/MMM/dd · HH:mm"), 20f, Ui.WHITE, true), ui.lp(4))
         if (pts.size < 2) { box.addView(ui.iconCard(Ic.ROUTE, Ui.WARN, "No GPS route", "Enable GPS in Settings to record routes"), ui.lp(12)); return }
