@@ -262,7 +262,12 @@ final class OBDManager: ObservableObject {
         var round = 0
         while !Task.isCancelled && state == .connected {
             var batch = fast.filter { supported.contains($0) }
-            if perfMode { batch = [0x0D] } else { for _ in 0..<min(1, slow.count) { batch.append(slow[i % slow.count]); i += 1 } }
+            if perfMode { batch = [0x0D] } else {
+                for _ in 0..<min(1, slow.count) { batch.append(slow[i % slow.count]); i += 1 }
+                // coolant and fuel level change slowly but are watched on every dashboard: read them every few rounds
+                if round % 4 == 0, supported.contains(0x05), !batch.contains(0x05) { batch.append(0x05) }
+                if round % 12 == 6, supported.contains(0x2F), !batch.contains(0x2F) { batch.append(0x2F) }
+            }
             for p in batch {
                 if Task.isCancelled || busy { break }
                 if let b = await l.pid(p), let v = Pids.decode(p, b) {

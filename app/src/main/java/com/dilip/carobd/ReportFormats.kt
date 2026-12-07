@@ -216,11 +216,23 @@ object XlsxBook {
     private fun r1(v: Double) = Math.round(v * 10.0) / 10.0
     private fun r2(v: Double) = Math.round(v * 100.0) / 100.0
 
-    /** Economic score 0-100 from the harsh-driving counts and idling (the app's own estimate). */
+    /**
+     * Economic score 0-100, built from what saves fuel in this car (same as the iPhone app):
+     *  40 fuel economy of the drive against this car's own average (equal = 20, 40 % better = 40; no fuel data = 24)
+     *  20 idling (none = 20, a quarter of the drive or more = 0)
+     *  15 engine revs (each over-rev or cold-rev takes 2)
+     *  25 smoothness: rapid acceleration and hard braking per 10 km
+     */
     fun ecoScore(t: Trip): Int {
-        val pen = t.rapidAcc * 2.0 + (t.hardBrake + t.suddenBrake) * 1.5 + t.overRev + t.coldRev + t.longIdle * 2.0
+        var eff = 24.0
+        val k = t.kmpl; val ref = try { ObdManager.longTermKmpl() } catch (_: Exception) { null }
+        if (k != null && ref != null && ref > 0) eff = 40.0 * ((k / ref - 0.6) / 0.8).coerceIn(0.0, 1.0)
         val idleShare = if (t.durationS > 0) (t.idleS / t.durationS).coerceIn(0.0, 1.0) else 0.0
-        return (100.0 - pen * 10.0 / maxOf(t.distanceKm, 5.0) - idleShare * 30.0).coerceIn(0.0, 100.0).toInt()
+        val idle = 20.0 * (1.0 - (idleShare / 0.25).coerceIn(0.0, 1.0))
+        val revs = (15.0 - (t.overRev + t.coldRev) * 2.0).coerceAtLeast(0.0)
+        val per10 = (t.rapidAcc + t.hardBrake + t.suddenBrake) * 10.0 / maxOf(t.distanceKm, 5.0)
+        val smooth = (25.0 - per10 * 5.0).coerceAtLeast(0.0)
+        return (eff + idle + revs + smooth).coerceIn(0.0, 100.0).toInt()
     }
 
     /**

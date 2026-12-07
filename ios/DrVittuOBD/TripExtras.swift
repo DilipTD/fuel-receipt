@@ -350,6 +350,10 @@ struct ReplayGraphView: View {
 struct TripReplayView: View {
     let trip: Trip
     let points: [TrackPoint]
+    init(trip: Trip, points: [TrackPoint], startFrac: Double = 0) {
+        self.trip = trip; self.points = points
+        _frac = State(initialValue: startFrac)
+    }
     @EnvironmentObject var store: Store
     @StateObject private var road = RoadAssist.shared
     @State private var limits: [Int?]? = nil

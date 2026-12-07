@@ -502,8 +502,19 @@ class TripDetailPage(a: MainActivity) : Page(a) {
 
         // general data
         val rpms = track.map { it.rpm }.filter { it > 300 }
-        val idleShare = if (t.durationS > 0) t.idleS / t.durationS else 0.0
-        val eco = (100 - idleShare * 80 - t.overRev * 3 - t.rapidAcc * 3 - t.coldRev * 3).coerceIn(0.0, 100.0)
+        val eco = ReportFmt.ecoScore(t).toDouble()
+        // values the drive did not store (older drives, GPS-only speed) are worked out from the route points
+        val maxIdx = track.indices.maxByOrNull { track[it].speed }
+        val maxSp = if (t.maxSpeed >= 1) t.maxSpeed else (maxIdx?.let { track[it].speed } ?: 0.0)
+        var movingPts = 0.0; var idlePts = 0.0
+        for (i in 1 until track.size) {
+            val dt = ((track[i].t - track[i - 1].t) / 1000.0).coerceIn(0.0, 10.0)
+            if (track[i].speed > 2) movingPts += dt else if (track[i].speed < 1 && track[i].rpm > 300) idlePts += dt
+        }
+        val movingSec = if (t.movingS > 1) t.movingS else movingPts
+        val avgSp = if (movingSec > 1) t.distanceKm / (movingSec / 3600.0) else if (t.durationS > 0) t.distanceKm / (t.durationS / 3600.0) else 0.0
+        val idleSec = if (t.idleS > 1) t.idleS else idlePts
+        val maxCool = if (t.maxCoolant > 0) t.maxCoolant else track.mapNotNull { it.pids?.get(0x05) ?: it.pids?.get(0x67) }.maxOrNull()
         box.addView(ui.section("General data", Ic.GRID))
         box.addView(LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL
@@ -518,12 +529,16 @@ class TripDetailPage(a: MainActivity) : Page(a) {
             addView(ui.dotRow("Rapid acc.", "${t.rapidAcc} times", Ic.BOLT))
             addView(ui.dotRow("Speeding", "${t.overspeed} times", Ic.GAUGE))
             addView(ui.dotRow("Harsh cornering", "${t.corner} times", Ic.ROUTE))
-            addView(ui.dotRow("Avg. speed", ui.spd(t.avgSpeed, 0), Ic.GAUGE))
-            addView(ui.dotRow("Max speed", ui.spd(t.maxSpeed, 0), Ic.GAUGE))
+            addView(ui.dotRow("Avg. speed", ui.spd(avgSp, 0), Ic.GAUGE))
+            addView(ui.dotRow("Max speed", ui.spd(maxSp, 0), Ic.GAUGE))
+            if (maxIdx != null && track.size > 4 && maxSp >= 1) addView(ui.dotRow("Short replay of the max speed spot  ›", "▶", Ic.GAUGE, Ui.ACC).apply {
+                setOnClickListener { a.selectedTripId = t.id; a.replayMaxIdx = maxIdx; a.show("TripReplay") }
+                ui.pressAnim(this)
+            })
             addView(ui.dotRow("Avg. RPM", if (rpms.isEmpty()) "-" else "%.0f RPM".format(rpms.average()), Ic.ENGINE))
             addView(ui.dotRow("Max RPM", ui.f(t.maxRpm, 0, " RPM"), Ic.ENGINE))
-            addView(ui.dotRow("Max coolant temp", ui.f(t.maxCoolant, 0, " °C"), Ic.THERM))
-            addView(ui.dotRow("Idle", ui.hms(t.idleS), Ic.TIMER))
+            addView(ui.dotRow("Max coolant temp", ui.f(maxCool, 0, " °C"), Ic.THERM))
+            addView(ui.dotRow("Idle", ui.hms(idleSec), Ic.TIMER))
             if (t.best0100 > 0) addView(ui.dotRow("0-100 km/h", ui.f(t.best0100, 1, " s"), Ic.TIMER))
         }, ui.lp(6))
 

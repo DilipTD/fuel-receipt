@@ -181,7 +181,7 @@ final class Recorder: ObservableObject {
             if let r = FuelMath.rateLph(v, store.vehicle) { idleFuel += r * dt / 3600 * store.vehicle.fuelCorr }
         } else { finishIdle(now) }
         if rpm > 300 { maxRpm = max(maxRpm, rpm); rpmSum += rpm; rpmN += 1 }
-        if let c = v[0x05] { maxCool = max(maxCool, c) }
+        if let c = v[0x05] ?? v[0x67] { maxCool = max(maxCool, c) }
         // longitudinal acceleration
         spdHist.append((now, speed))
         while spdHist.count > 2, let f = spdHist.first, now.timeIntervalSince(f.0) > 3 { spdHist.removeFirst() }

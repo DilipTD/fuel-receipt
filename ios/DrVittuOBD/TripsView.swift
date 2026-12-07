@@ -512,6 +512,22 @@ struct TripDetailView: View {
         .confirmationDialog("Delete this drive?", isPresented: $confirm, titleVisibility: .visible) { Button("Delete drive", role: .destructive) { store.delete(trip: t); dismiss() } }
     }
 
+    /// Values the drive did not store (older drives, GPS-only speed) are worked out from the route points.
+    private func facts(_ t: Trip) -> (maxIdx: Int?, maxSp: Double, avgSp: Double, idleSec: Double, maxCool: Double?) {
+        let maxIdx: Int? = points.indices.max { points[$0].speed < points[$1].speed }
+        let maxSp: Double = t.maxSpeed >= 1 ? t.maxSpeed : (maxIdx.map { points[$0].speed } ?? 0)
+        var moving = 0.0, idle = 0.0
+        for i in 1..<max(1, points.count) {
+            let dt = min(10, max(0, points[i].t - points[i - 1].t))
+            if points[i].speed > 2 { moving += dt } else if points[i].speed < 1 && points[i].rpm > 300 { idle += dt }
+        }
+        let movingSec: Double = t.movingS > 1 ? t.movingS : moving
+        let avgSp: Double = movingSec > 1 ? t.distanceKm / (movingSec / 3600) : t.distanceKm / (t.durationS / 3600)
+        let idleSec: Double = t.idleS > 1 ? t.idleS : idle
+        let maxCool: Double? = t.maxCoolant ?? points.compactMap { $0.pids?["5"] ?? $0.pids?["67"] }.max()
+        return (maxIdx, maxSp, avgSp, idleSec, maxCool)
+    }
+
     @ViewBuilder private func generalData(_ t: Trip, _ tc: Color) -> some View {
         let rpms = points.map { $0.rpm }.filter { $0 > 300 }
         let avgRpm: Double? = t.avgRpm ?? (rpms.isEmpty ? nil : rpms.reduce(0, +) / Double(rpms.count))
@@ -519,7 +535,9 @@ struct TripDetailView: View {
         let brakes: Int = brakeCount(t, ev)
         let accs: Int = t.hasCounters ? (t.rapidAcc ?? 0) : ev.filter { $0.kind == 2 }.count
         let speeding: Int = t.hasCounters ? (t.overspeed ?? 0) : ev.filter { $0.kind == 0 }.count
-        let eco: Double = ecoScore(t, accs)
+        let eco: Double = ecoScore(t, accs, brakes)
+        let f = facts(t)
+        let maxIdx = f.maxIdx, maxSp = f.maxSp, avgSp = f.avgSp, idleSec = f.idleSec, maxCool = f.maxCool
         dot("shield.fill", "Safety score", "\(t.driveScore) P", tc)
         dot("leaf.fill", "Economic score", String(format: "%.0f P", eco), Theme.good)
         dot("chart.bar.fill", "Fuel efficiency", t.kmpl.map { Units.econText($0) } ?? "--")
@@ -530,12 +548,23 @@ struct TripDetailView: View {
         dot("bolt.fill", "Rapid acc.", "\(accs) times")
         dot("gauge.with.needle", "Speeding", "\(speeding) times")
         dot("arrow.triangle.turn.up.right.diamond.fill", "Harsh cornering", "\(t.corner ?? 0) times")
-        dot("speedometer", "Avg. speed", String(format: "%.0f %@", Units.speed(t.avgSpeed), Units.speedLabel))
-        dot("speedometer", "Max speed", String(format: "%.0f %@", Units.speed(t.maxSpeed), Units.speedLabel))
+        dot("speedometer", "Avg. speed", String(format: "%.0f %@", Units.speed(avgSp), Units.speedLabel))
+        dot("speedometer", "Max speed", String(format: "%.0f %@", Units.speed(maxSp), Units.speedLabel))
+        if let mi = maxIdx, points.count > 4, maxSp >= 1 {
+            let from = max(0, mi - 15), to = min(points.count - 1, mi + 15)
+            NavigationLink { TripReplayView(trip: t, points: Array(points[from...to]), startFrac: Double(mi - from) / Double(max(1, to - from))) } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "play.circle.fill").foregroundColor(Theme.acc)
+                    Text("Short replay of the max speed spot").foregroundColor(Theme.acc)
+                    Spacer()
+                    Image(systemName: "chevron.right").foregroundColor(Theme.acc)
+                }.font(.system(size: 14, weight: .semibold)).padding(.vertical, 4)
+            }
+        }
         dot("gauge.with.dots.needle.67percent", "Avg. RPM", avgRpm.map { String(format: "%.0f RPM", $0) } ?? "-")
         dot("gauge.with.dots.needle.100percent", "Max RPM", maxRpmText(t))
-        dot("thermometer.medium", "Max coolant temp", t.maxCoolant.map { String(format: "%.0f %@", Units.temp($0), Units.tempLabel) } ?? "-")
-        dot("timer", "Idle", hms(t.idleS))
+        dot("thermometer.medium", "Max coolant temp", maxCool.map { String(format: "%.0f %@", Units.temp($0), Units.tempLabel) } ?? "-")
+        dot("timer", "Idle", hms(idleSec))
         if let b = t.best0100, b > 0 { dot("stopwatch", "0-100 km/h", String(format: "%.1f s", b)) }
     }
 
@@ -660,13 +689,20 @@ struct TripDetailView: View {
         return a + b
     }
 
-    private func ecoScore(_ t: Trip, _ accs: Int) -> Double {
+    /// Economic score 0-100, built from what saves fuel in this car:
+    ///  40  fuel economy of the drive against this car's own average (equal = 20, 40 % better = 40; no fuel data = 24)
+    ///  20  idling (none = 20, a quarter of the drive or more = 0)
+    ///  15  engine revs (each over-rev or cold-rev takes 2)
+    ///  25  smoothness: rapid acceleration and hard braking per 10 km
+    private func ecoScore(_ t: Trip, _ accs: Int, _ brakes: Int) -> Double {
+        var eff = 24.0
+        if let k = t.kmpl, let ref = store.avgEconomy(), ref > 0 { eff = 40 * max(0, min(1, (k / ref - 0.6) / 0.8)) }
         let idleShare: Double = t.durationS > 0 ? t.idleS / t.durationS : 0
-        var e: Double = 100 - idleShare * 80
-        e -= Double(t.overRev ?? 0) * 3
-        e -= Double(accs) * 3
-        e -= Double(t.coldRev ?? 0) * 3
-        return max(0, min(100, e))
+        let idle = 20 * (1 - max(0, min(1, idleShare / 0.25)))
+        let revs = max(0, 15 - Double((t.overRev ?? 0) + (t.coldRev ?? 0)) * 2)
+        let per10 = Double(accs + brakes) * 10 / max(t.distanceKm, 5)
+        let smooth = max(0, 25 - per10 * 5)
+        return max(0, min(100, eff + idle + revs + smooth))
     }
 
     private func maxRpmText(_ t: Trip) -> String {

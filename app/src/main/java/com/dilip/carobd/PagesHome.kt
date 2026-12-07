@@ -399,6 +399,16 @@ class TripReplayPage(a: MainActivity) : Page(a) {
         box.removeAllViews()
         val t = Db.trip(a.selectedTripId) ?: run { box.addView(ui.tv("Trip not found.", 14f, Ui.DIM)); return }
         pts = Db.track(t.id).filter { it.lat != null && it.lon != null }
+        // short replay of the max speed spot: 15 s before and after the fastest point, starting at that point
+        var startFrac = 0f
+        if (a.replayMaxIdx >= 0 && pts.size > 4) {
+            val mi = pts.indices.maxByOrNull { pts[it].speed } ?: 0
+            val from = (mi - 15).coerceAtLeast(0); val to = (mi + 15).coerceAtMost(pts.size - 1)
+            pts = pts.subList(from, to + 1)
+            startFrac = (mi - from).toFloat() / maxOf(1, to - from)
+        }
+        a.replayMaxIdx = -1
+        frac = startFrac
         box.addView(ui.tv(ui.date(t.start, "EEE/MMM/dd · HH:mm"), 20f, Ui.WHITE, true), ui.lp(4))
         if (pts.size < 2) { box.addView(ui.iconCard(Ic.ROUTE, Ui.WARN, "No GPS route", "Enable GPS in Settings to record routes"), ui.lp(12)); return }
         tripMs = (pts.last().t - pts.first().t).toFloat().coerceAtLeast(10_000f)
@@ -422,7 +432,7 @@ class TripReplayPage(a: MainActivity) : Page(a) {
             }
         }
         map.setPins(evs.filter { it.lat != null && it.lon != null }.map { Triple(it.lat!!, it.lon!!, Ui.eventName(it.type)) })
-        map.setProgress(0f)
+        map.setProgress(startFrac)
         refreshLimits()
 
         // map with the player on top of it

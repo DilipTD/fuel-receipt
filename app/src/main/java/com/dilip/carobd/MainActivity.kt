@@ -77,6 +77,8 @@ class MainActivity : Activity() {
     private var lastState = ObdManager.State.DISCONNECTED
     var btAdapter: BluetoothAdapter? = null
     var selectedTripId = 0L
+    /** Set by "Short replay of the max speed spot": index (in the GPS points of the trip) to centre a 30 s replay on, else -1. */
+    var replayMaxIdx = -1
     var selectedFuelId = 0L
     private val tabs = listOf("Home", "Trips", "Fuel", "More")
     private val handler = Handler(Looper.getMainLooper())
