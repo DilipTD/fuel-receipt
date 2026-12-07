@@ -28,6 +28,8 @@ struct FillInfo: Identifiable {
     var afterKm = 0.0
     var afterFuel = 0.0
     var afterCost = 0.0
+    /// odometer km driven after this fill-up (until the next fill-up, or now), to compare with the km the drives recorded
+    var afterOdoKm = 0.0
 }
 
 struct FuelPeriod { var total = 0.0, thisYear = 0.0, prevYear = 0.0, thisMonth = 0.0, prevMonth = 0.0 }
@@ -47,7 +49,7 @@ struct FuelResult {
 
 enum FuelStats {
     /// Newest first. Economy between consecutive full tanks; a "missed previous fill-up" breaks the chain.
-    static func infos(_ logs: [FuelLog], _ trips: [Trip], _ price: Double) -> [FillInfo] {
+    static func infos(_ logs: [FuelLog], _ trips: [Trip], _ price: Double, nowOdo: Double = 0) -> [FillInfo] {
         let asc = logs.sorted { ($0.date, $0.odo) < ($1.date, $1.odo) }
         var out: [FillInfo] = []
         var prev: FuelLog? = nil
@@ -79,6 +81,8 @@ enum FuelStats {
             out[i].afterKm = af.reduce(0.0) { $0 + $1.distanceKm }
             out[i].afterFuel = af.reduce(0.0) { $0 + $1.fuelL }
             out[i].afterCost = af.reduce(0.0) { $0 + $1.cost(price) }
+            let endOdo = i + 1 < out.count ? out[i + 1].log.odo : nowOdo
+            out[i].afterOdoKm = endOdo > out[i].log.odo ? endOdo - out[i].log.odo : 0
         }
         return out.reversed()
     }
@@ -190,7 +194,7 @@ struct FuelView: View {
     var body: some View {
         let gasView = store.vehicle.isDual && fuelTab == 1
         let logs = store.vehicle.isDual ? store.fuel.filter { ($0.gas ?? false) == gasView } : store.fuel
-        let info = FuelStats.infos(logs, gasView ? [] : store.trips, gasView ? store.vehicle.gasPrice : store.vehicle.fuelPrice)
+        let info = FuelStats.infos(logs, gasView ? [] : store.trips, gasView ? store.vehicle.gasPrice : store.vehicle.fuelPrice, nowOdo: store.vehicle.odoKm)
         ScrollViewReader { proxy in
         ZStack(alignment: .bottomTrailing) {
         ScrollView {
@@ -400,6 +404,13 @@ struct FuelView: View {
         return t + " · " + Units.distText(f.afterKm, 1) + " · " + String(format: "%.1f L · %@%.0f", f.afterFuel, cur, f.afterCost)
     }
 
+    /// Drives are matched to a fill-up by date and time (from this fill-up until the next). When the odometer moved
+    /// clearly more than the drives recorded, say how much was not recorded, so the gap is visible instead of hidden.
+    private func gapLine(_ f: FillInfo) -> String? {
+        guard f.afterOdoKm > 20, f.afterOdoKm - f.afterKm > max(10, f.afterOdoKm * 0.1) else { return nil }
+        return Lf("Odometer shows %@ driven, drives recorded %@ (%@ not recorded)", Units.distText(f.afterOdoKm, 0), Units.distText(f.afterKm, 0), Units.distText(f.afterOdoKm - f.afterKm, 0))
+    }
+
     private func infoRow(_ icon: String, _ c: Color, _ text: String, _ tc: Color = .white) -> some View {
         HStack(spacing: 10) {
             Image(systemName: icon).font(.system(size: 15)).foregroundColor(c).frame(width: 20)
@@ -435,7 +446,9 @@ struct FuelView: View {
             if !l.station.isEmpty || l.lat != nil { infoRow("mappin.and.ellipse", Theme.orange, l.station.isEmpty ? "Location saved" : l.station) }
             if let n = l.note, !n.isEmpty { infoRow("note.text", Theme.dim, n, Theme.dim) }
             if l.receipt != nil { Pill(text: "📄 Receipt attached", color: Theme.good) }
-            if !(l.gas ?? false) { infoRow("point.topleft.down.curvedto.point.bottomright.up", Theme.cyan, afterLine(f), f.afterN > 0 ? Theme.cyan : Theme.dim) }
+            if !(l.gas ?? false) { infoRow("point.topleft.down.curvedto.point.bottomright.up", Theme.cyan, afterLine(f), f.afterN > 0 ? Theme.cyan : Theme.dim)
+                if let g = gapLine(f) { infoRow("exclamationmark.triangle.fill", Theme.orange, g, Theme.orange) }
+            }
         }
         .padding(14).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .contentShape(Rectangle())
