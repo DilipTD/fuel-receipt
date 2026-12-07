@@ -502,7 +502,7 @@ class TripDetailPage(a: MainActivity) : Page(a) {
 
         // general data
         val rpms = track.map { it.rpm }.filter { it > 300 }
-        val eco = ReportFmt.ecoScore(t).toDouble()
+        val eco = XlsxBook.ecoScore(t).toDouble()
         // values the drive did not store (older drives, GPS-only speed) are worked out from the route points
         val maxIdx = track.indices.maxByOrNull { track[it].speed }
         val maxSp = if (t.maxSpeed >= 1) t.maxSpeed else (maxIdx?.let { track[it].speed } ?: 0.0)
