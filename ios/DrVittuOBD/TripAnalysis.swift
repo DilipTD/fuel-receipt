@@ -148,6 +148,7 @@ struct TripAnalysisView: View {
     @AppStorage("tripHidden") private var hiddenRaw = ""
     @State private var byDistance = false
     @State private var maxPlace = "…"
+    @State private var showShort = false
     @EnvironmentObject var store: Store
 
     /// Drives saved before the GPS-speed fix have max speed / moving time 0: fill them once from the route.
@@ -434,7 +435,16 @@ struct TripAnalysisView: View {
                 Spacer()
                 Text(Date(timeIntervalSince1970: p.t).text("HH:mm:ss")).font(.system(size: 12)).foregroundColor(Theme.dim)
             }.padding(14)
+            HStack(spacing: 6) { Image(systemName: "play.circle.fill"); Text("Tap to play the short replay of this spot") }
+                .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.acc).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).padding(.bottom, 12)
         }.background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .contentShape(Rectangle())
+        .onTapGesture { showShort = true }
+        .navigationDestination(isPresented: $showShort) {
+            let mi = a.maxIdx
+            let from = max(0, mi - 15), to = min(points.count - 1, mi + 15)
+            TripReplayView(trip: trip, points: Array(points[from...to]), startFrac: Double(mi - from) / Double(max(1, to - from)))
+        }
         .onAppear { Places.name(p.lat, p.lon) { maxPlace = $0 } }
     }
 

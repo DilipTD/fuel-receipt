@@ -340,6 +340,9 @@ class TripAnalysis(private val a: MainActivity, private val ui: Ui) {
                     }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
                     addView(ui.tv(ui.date(mp.t, "HH:mm:ss"), 12f, Ui.DIM))
                 })
+                addView(ui.tv("▶  Tap to play the short replay of this spot", 12f, Ui.ACC, true).apply { setPadding(ui.dp(14), 0, ui.dp(14), ui.dp(12)) })
+                setOnClickListener { a.selectedTripId = t.id; a.replayMaxIdx = an.maxIdx; a.show("TripReplay") }
+                ui.pressAnim(this)
             }, ui.lp(6))
             Geo.name(a, mp.lat, mp.lon) { place.text = it }
         }
