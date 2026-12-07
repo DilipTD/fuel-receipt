@@ -298,7 +298,8 @@ struct ConnectView: View {
                             .foregroundColor(obd.connected ? Theme.good : obd.state == .connecting ? Theme.orange : Theme.dim)
                         VStack(alignment: .leading, spacing: 2) {
                             Text((obd.connected ? "Connected" : obd.state == .connecting ? "Connecting…" : "Not connected").loc).font(.system(size: 15, weight: .bold))
-                            Text(obd.connected ? obd.adapterName : obd.status).font(.caption).foregroundColor(.secondary).lineLimit(2)
+                            let sub = obd.connected ? obd.adapterName : obd.status
+                            if !sub.isEmpty && sub != "Not connected" { Text(sub).font(.caption).foregroundColor(.secondary).lineLimit(2) }
                         }
                     }
                     if obd.connected || obd.state == .connecting {

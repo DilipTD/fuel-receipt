@@ -345,19 +345,17 @@ struct SettingsView: View {
 }
 
 struct AboutContent: View {
+    private var version: String {
+        let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"
+        let b = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "–"
+        return "Version \(v) (build \(b))"
+    }
     var body: some View {
             VStack(alignment: .leading, spacing: 12) {
                 CardBox {
                     Text("Dr. Vittu OBDII Pro for iPhone").font(.system(size: 20, weight: .bold)).foregroundColor(.white)
-                    Text("Version 1.1 · by Dilip Kumar TD").font(.system(size: 13)).foregroundColor(Theme.dim)
-                }
-                CardBox {
-                    Text("Adapters").font(.system(size: 15, weight: .bold)).foregroundColor(.white)
-                    Text("iPhone supports Bluetooth LE and WiFi ELM327 adapters. Classic Bluetooth adapters (the cheap blue ones) cannot be used on iOS because Apple does not allow it.").font(.system(size: 13)).foregroundColor(Theme.dim)
-                }
-                CardBox {
-                    Text("Drive recording").font(.system(size: 15, weight: .bold)).foregroundColor(.white)
-                    Text("Allow location access (choose \"Always\" to keep recording with the screen off). Drives start automatically above the start speed in Settings and end after the set time standing still.").font(.system(size: 13)).foregroundColor(Theme.dim)
+                    Text(version + " · by Dilip Kumar TD").font(.system(size: 13)).foregroundColor(Theme.dim)
+                    Text("Do not operate the app while driving. Diagnostics are a guide only – confirm faults with a qualified mechanic.").font(.system(size: 12)).foregroundColor(Theme.dim)
                 }
             }
     }
