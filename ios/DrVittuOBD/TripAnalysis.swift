@@ -426,6 +426,14 @@ struct TripAnalysisView: View {
             Map(initialPosition: .region(MKCoordinateRegion(center: c, span: MKCoordinateSpan(latitudeDelta: 0.012, longitudeDelta: 0.012))), interactionModes: []) {
                 Marker("", systemImage: "bolt.fill", coordinate: c).tint(.orange)
             }.frame(height: 150).allowsHitTesting(false)
+            .overlay(alignment: .topTrailing) {
+                HStack(spacing: 6) { Image(systemName: "play.fill"); Text("Play") }
+                    .font(.system(size: 14, weight: .bold)).foregroundColor(.white).padding(.horizontal, 14).padding(.vertical, 9)
+                    .background(Theme.acc).clipShape(Capsule()).shadow(radius: 4).padding(10)
+            }
+            .overlay {
+                Image(systemName: "play.circle.fill").font(.system(size: 46)).foregroundColor(.white).shadow(color: .black.opacity(0.5), radius: 5).offset(y: 34)
+            }
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("MAX SPEED").font(.system(size: 10, weight: .bold)).foregroundColor(Theme.dim)

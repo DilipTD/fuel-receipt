@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.math.abs
@@ -330,7 +331,15 @@ class TripAnalysis(private val a: MainActivity, private val ui: Ui) {
             parent.addView(LinearLayout(a).apply {
                 orientation = LinearLayout.VERTICAL
                 background = ui.rounded(Ui.CARD, 20); clipToOutline = true
-                addView(TileMapView(a, true).apply { setPlace(mp.lat, mp.lon, 15) }, LinearLayout.LayoutParams(Ui.MATCH, ui.dp(150)))
+                addView(FrameLayout(a).apply {
+                    addView(TileMapView(a, true).apply { setPlace(mp.lat, mp.lon, 15) }, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+                    addView(ui.tv("▶  Play", 14f, Ui.WHITE, true).apply {
+                        background = ui.rounded(Ui.ACC, 22); setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(8))
+                    }, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, android.view.Gravity.TOP or android.view.Gravity.END).apply { topMargin = ui.dp(10); rightMargin = ui.dp(10) })
+                    addView(ui.tv("▶", 26f, Ui.WHITE, true).apply {
+                        gravity = android.view.Gravity.CENTER; background = ui.rounded(Color.parseColor("#B0000000"), 40)
+                    }, FrameLayout.LayoutParams(ui.dp(52), ui.dp(52), android.view.Gravity.CENTER).apply { topMargin = ui.dp(40) })
+                }, LinearLayout.LayoutParams(Ui.MATCH, ui.dp(150)))
                 addView(LinearLayout(a).apply {
                     setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12))
                     addView(ui.vbox().apply {
