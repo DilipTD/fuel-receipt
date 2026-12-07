@@ -142,7 +142,10 @@ final class OBDManager: ObservableObject {
 
     /// Distance left in the tank from the fuel level and the average economy.
     func rangeKm(store: Store) -> Double? {
-        guard let f = fuelLevel, let e = store.avgEconomy() else { return nil }
+        // economy to use: the measured average, or the rated mileage while there is no measured data yet
+        let rated: Double? = store.vehicle.ratedKmpl > 0 ? store.vehicle.ratedKmpl : nil
+        guard let f = fuelLevel, let e = store.avgEconomy() ?? rated else { return nil }
+        // litres left (level % of the tank) multiplied by km per litre
         return f / 100 * store.vehicle.tankL * e
     }
 

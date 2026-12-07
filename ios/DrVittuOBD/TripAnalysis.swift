@@ -565,6 +565,8 @@ struct ViolationReportView: View {
         var t = "Speed limit violation report\n\(trip.start.text("EEE dd MMM yyyy HH:mm")) · \(Units.distText(trip.distanceKm, 1))\n"
         let minor = list.filter { $0.over <= 10 }.count, mod = list.filter { $0.over > 10 && $0.over <= 20 }.count, sv = list.filter { $0.over > 20 }.count
         t += "\(list.count) violations (\(minor) minor, \(mod) moderate, \(sv) severe) · time over the limit \(mmss(list.reduce(0) { $0 + $1.secs })) · \(Units.distText(list.reduce(0) { $0 + $1.km }, 1))\n\n"
+        // mileage line against the rated figure, when one is set and the trip has fuel data
+        if let l = Rated.line(trip) { t += "Mileage: " + (trip.kmpl.map { String(format: "%.1f", $0) } ?? "-") + " km/L, " + l + (Rated.extraFuel(trip).map { String(format: ", %+.2f L vs rated", $0) } ?? "") + "\n" }
         for (n, v) in list.enumerated() {
             t += "#\(n + 1) \(fmt.string(from: Date(timeIntervalSince1970: points[v.from].t))) \(sev(v.over).0): \(spd(v.peak)) in \(spd(Double(v.limit))) zone (+\(String(format: "%.0f", Units.speed(v.over)))), \(String(format: "%.0f", v.secs)) s, \(Units.distText(v.km, 1))\n"
         }

@@ -97,6 +97,7 @@ struct SettingsView: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var rec: Recorder
     @State private var tank = ""
+    @State private var rated = ""   // text of the "Rated mileage" box
     @State private var price = ""
     @State private var disp = ""
     @State private var odo = ""
@@ -152,6 +153,8 @@ struct SettingsView: View {
                     field("Odometer (\(Units.distLabel))", $odo) { store.vehicle.odoKm = (Units.miles ? $0 / 0.621371 : $0) }
                     field("Tank size (litres)", $tank) { store.vehicle.tankL = $0 }
                     field("Engine size (litres)", $disp) { store.vehicle.dispL = $0 }
+                    // rated km per litre; trips, eco score, range and the fuel log are compared with it (0 switches it off)
+                    field("Rated mileage (km/L)", $rated) { store.vehicle.ratedKmpl = min(100, max(0, $0)) }
                     HStack {
                         Label("Fuel type", systemImage: store.vehicle.fuelInfo.icon)
                         Spacer()
@@ -268,6 +271,7 @@ struct SettingsView: View {
         .keyboardDone()
         .navigationTitle(LocalizedStringKey(title)).navigationBarTitleDisplayMode(.inline)
         .onAppear {
+            rated = String(format: "%g", store.vehicle.ratedKmpl)   // show the saved rated mileage when the page opens
             tank = String(format: "%g", store.vehicle.tankL); price = String(format: "%g", store.vehicle.fuelPrice)
             disp = String(format: "%g", store.vehicle.dispL); odo = String(format: "%.0f", Units.dist(store.vehicle.odoKm))
             corr = String(format: "%.2f", store.vehicle.fuelCorr)

@@ -565,6 +565,18 @@ struct TripDetailView: View {
         dot("fuelpump.fill", "Fuel consumed", String(format: "%.2f L", t.fuelL))
         dot("wind", "Carbon emissions", String(format: "%.2f kg CO₂", t.co2Kg))
         dot("creditcard.fill", "Fuel cost (\(store.vehicle.currency))", String(format: "%.2f", t.cost(store.vehicle.fuelPrice)))
+        // rated mileage block: only when a rated km/L is set and this drive has fuel data
+        if let pc = Rated.pct(t) {
+            let good = pc >= 100   // at or above the rating
+            dot("leaf.fill", "Rated mileage", Units.econText(Rated.km))   // the rating itself
+            dot("chart.bar.fill", "Vs rated", Rated.line(t) ?? "-", good ? Theme.good : (pc >= 85 ? Theme.warn : Theme.bad))   // green / amber / red
+            if let ex = Rated.extraFuel(t) {
+                // extra litres (red) or saved litres (green) and what that is worth in money
+                dot("fuelpump.fill", ex > 0 ? "Extra fuel vs rated" : "Fuel saved vs rated", String(format: "%.2f L · %@%.2f", abs(ex), store.vehicle.currency, abs(ex) * (t.fuelPrice ?? store.vehicle.fuelPrice)), ex > 0 ? Theme.bad : Theme.good)
+            }
+            let why = Rated.causes(t)   // habits that cost fuel on this drive
+            if !good && !why.isEmpty { Text("Why it fell short: " + why.joined(separator: ", ") + ".").font(.system(size: 12.5)).foregroundColor(Theme.dim) }
+        }
         dot("exclamationmark.triangle.fill", "Rapid decel.", "\(brakes) times")
         dot("bolt.fill", "Rapid acc.", "\(accs) times")
         dot("gauge.with.needle", "Speeding", "\(speeding) times")
@@ -975,8 +987,10 @@ enum XlsxBook {
 
     /// Economic score 0-100 (same as the Android app and the trip details page); `ref` is this car's average km/L.
     static func ecoScore(_ t: Trip, ref: Double?) -> Int {
-        var eff = 24.0
-        if let k = t.kmpl, let r = ref, r > 0 { eff = 40 * max(0, min(1, (k / r - 0.6) / 0.8)) }
+        var eff = 24.0   // score when the drive has no fuel data
+        // reference economy: the rated mileage when one is set, otherwise the average passed in
+        let anchor: Double? = Rated.km > 0 ? Rated.km : ref
+        if let k = t.kmpl, let r = anchor, r > 0 { eff = 40 * max(0, min(1, (k / r - 0.6) / 0.8)) }
         let idleShare = t.durationS > 0 ? max(0, min(1, t.idleS / t.durationS)) : 0
         let idle = 20 * (1 - max(0, min(1, idleShare / 0.25)))
         let revs = max(0, 15 - Double((t.overRev ?? 0) + (t.coldRev ?? 0)) * 2)
@@ -1013,7 +1027,13 @@ enum XlsxBook {
             [],
             [h("Avg. speed"), h("Max Speed"), h("Avg. RPM"), h("Max RPM")],
             [r2(avgSp), rnd(max(t.maxSpeed, speeds.max() ?? 0)), r2(avgRpm), rnd(max(t.maxRpm ?? 0, rpms.max() ?? 0))]
-        ]
+        ] + (Rated.km > 0 ? [   // extra block only when a rated mileage is set
+            [],
+            [XC("Rated mileage", 4)],
+            [h("Rated km/L"), h("Achieved km/L"), h("Vs rated %"), h("Extra fuel (L)")],
+            [r2(Rated.km), t.kmpl.map { r2($0) } ?? 0.0, Rated.pct(t).map { r1($0) } ?? 0.0, Rated.extraFuel(t).map { r2($0) } ?? 0.0],
+            [h("Main causes"), Rated.causes(t).isEmpty ? "-" : Rated.causes(t).joined(separator: "; ")]
+        ] as [[Any?]] : [])
         var hdr: [Any?] = [h("Time"), h("Lat."), h("Lon.")]
         for c in detailCols { hdr.append(h(c.0)) }
         var s2: [[Any?]] = [[XC("Driving Details", 3)], hdr]
@@ -1026,8 +1046,49 @@ enum XlsxBook {
             s2.append(row)
         }
         return [
-            XSheet(name: "Driving records", rows: s1, merges: ["A1:D1", "A6:D6"], widths: [31, 34, 24, 34]),
+            XSheet(name: "Driving records", rows: s1, merges: ["A1:D1", "A6:D6"] + (Rated.km > 0 ? ["A16:D16"] : []), widths: [31, 34, 24, 34]),
             XSheet(name: "Driving Details", rows: s2, merges: ["A1:AB1"], widths: [12] + Array(repeating: 14, count: 27))
         ]
+    }
+}
+
+
+/// The car's rated mileage (km per litre) and how one trip compares with it. Same wording and maths as the Android app.
+enum Rated {
+    /// The rated km/L saved in the vehicle; 0 means the feature is off.
+    /// Store is main-actor isolated; every caller (trip page, Excel export, share) runs on the main thread, so read it with assumeIsolated.
+    static var km: Double { MainActor.assumeIsolated { Store.shared.vehicle.ratedKmpl } }
+    /// This drive's economy as a percentage of the rating (100 = exactly on the rating); nil without a rating or fuel data.
+    static func pct(_ t: Trip) -> Double? {
+        guard km > 0, let k = t.kmpl else { return nil }   // need both a rating and a measured economy
+        return k / km * 100                                 // achieved ÷ rated, as a percentage
+    }
+    /// Litres burnt above what the rating would have used for the same distance (negative = fuel saved).
+    static func extraFuel(_ t: Trip) -> Double? {
+        guard km > 0, t.distanceKm >= 0.5, t.fuelL > 0 else { return nil }   // too short or no fuel data: no figure
+        return t.fuelL - t.distanceKm / km                                  // used minus what 17 km/L would have used
+    }
+    /// Habits that cost fuel on this drive, taken from the counters the trip already stores.
+    static func causes(_ t: Trip) -> [String] {
+        var c: [String] = []
+        let idleShare = t.durationS > 0 ? t.idleS / t.durationS : 0   // fraction of the drive spent idling
+        if idleShare >= 0.08 {                                        // 8 % or more counts as a cause
+            let f = (t.idleFuel ?? 0) > 0.005 ? String(format: " (%.2f L)", t.idleFuel ?? 0) : ""   // litres burnt idling, when known
+            c.append(String(format: "idling %.0f %% of the drive", idleShare * 100) + f)
+        }
+        let acc = t.rapidAcc ?? 0                                      // rapid accelerations
+        if acc > 0 { c.append("\(acc) rapid acceleration" + (acc == 1 ? "" : "s")) }
+        let br = (t.hardBrake ?? 0) + (t.suddenBrake ?? 0)             // hard + sudden brakes together
+        if br > 0 { c.append("\(br) hard brake" + (br == 1 ? "" : "s")) }
+        let sp = t.overspeed ?? 0                                      // speeding events
+        if sp > 0 { c.append("\(sp) speeding event" + (sp == 1 ? "" : "s")) }
+        let rv = (t.overRev ?? 0) + (t.coldRev ?? 0)                   // over-rev and cold-rev moments
+        if rv > 0 { c.append("\(rv) high-rev moments") }
+        return c
+    }
+    /// "90 % of rated 17 km/L"
+    static func line(_ t: Trip) -> String? {
+        guard let p = pct(t) else { return nil }
+        return String(format: "%.0f %% of rated %@ km/L", p, String(format: "%g", (km * 10).rounded() / 10))
     }
 }

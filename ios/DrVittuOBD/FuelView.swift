@@ -441,6 +441,8 @@ struct FuelView: View {
             HStack(spacing: 10) {
                 Image(systemName: "chart.bar.fill").font(.system(size: 15)).foregroundColor(Theme.violet).frame(width: 20)
                 Text(f.econ.map { Units.econText($0, 2) } ?? "--").font(.system(size: 15, weight: .bold)).foregroundColor(econColor(f, avg))
+                // percentage of the rated mileage for this tank
+                if let e = f.econ, store.vehicle.ratedKmpl > 0 { Text(String(format: " · %.0f%%", e / store.vehicle.ratedKmpl * 100)).font(.system(size: 13)).foregroundColor(Theme.dim) }
                 Image(systemName: "banknote").font(.system(size: 15)).foregroundColor(Theme.violet).padding(.leading, 8)
                 Text(ckmText(f)).font(.system(size: 15)).foregroundColor(Theme.dim)
                 Spacer(minLength: 0)
@@ -548,6 +550,12 @@ struct FuelView: View {
         }
         CardBox {
             head("Average fuel consumption", ec(r.econAvg))
+            // compare the tank-to-tank average with the rated mileage
+            if store.vehicle.ratedKmpl > 0, let ea = r.econAvg {
+                let rt = store.vehicle.ratedKmpl   // rated km/L
+                Text(String(format: "Rated %g km/L · your tanks average %.0f %% of it", rt, ea / rt * 100))
+                    .font(.system(size: 12.5)).foregroundColor(ea >= rt ? Theme.good : (ea >= rt * 0.85 ? Theme.warn : Theme.bad))
+            }
             HStack { cell("leaf.fill", ec(r.econBest), "Best fuel consumption", Theme.good); cell("exclamationmark.triangle.fill", ec(r.econWorst), "Worst fuel consumption", Theme.bad) }
         }
         calibrationCard(info)

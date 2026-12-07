@@ -30,6 +30,8 @@ struct Vehicle: Codable {
     var coolantMax = 106.0
     var lowFuelPct = 10.0
     var fuelCorr = 1.0
+    /// Rated economy in km per litre (km/kg for CNG). Trips, eco score, range and the fuel log are compared with it. 0 = switched off.
+    var ratedKmpl = 17.0
     var autoStartKmh = 8.0
     var autoEndMin = 3.0
 
@@ -43,9 +45,10 @@ struct Vehicle: Codable {
         speedAlert = get(.speedAlert, speedAlert); odoKm = get(.odoKm, odoKm); currency = get(.currency, currency)
         miles = get(.miles, miles); wifiHost = get(.wifiHost, wifiHost); wifiPort = get(.wifiPort, wifiPort)
         coolantMax = get(.coolantMax, coolantMax); lowFuelPct = get(.lowFuelPct, lowFuelPct); fuelCorr = get(.fuelCorr, fuelCorr)
+        ratedKmpl = get(.ratedKmpl, ratedKmpl)   // older saved vehicles have no value, so they get the 17 default
         autoStartKmh = get(.autoStartKmh, autoStartKmh); autoEndMin = get(.autoEndMin, autoEndMin)
     }
-    enum K: String, CodingKey { case name, tankL, fuelPrice, dispL, diesel, fuelType, gasTank, gasPrice, speedAlert, odoKm, currency, miles, wifiHost, wifiPort, coolantMax, lowFuelPct, fuelCorr, autoStartKmh, autoEndMin }
+    enum K: String, CodingKey { case name, tankL, fuelPrice, dispL, diesel, fuelType, gasTank, gasPrice, speedAlert, odoKm, currency, miles, wifiHost, wifiPort, coolantMax, lowFuelPct, fuelCorr, ratedKmpl, autoStartKmh, autoEndMin }
 }
 
 struct MaintItem: Codable, Identifiable {
