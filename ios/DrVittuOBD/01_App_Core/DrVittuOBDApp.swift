@@ -64,8 +64,10 @@ struct DrVittuOBDApp: App {
                 .preferredColorScheme(.dark)
                 .modifier(LightAppearance())
                 .onChange(of: scenePhase) { _, p in
-                    obd.appActive = (p == .active)
-                    if p == .active { obd.autoConnect() } else if !obd.connected { obd.suspendSearch() }
+                    obd.appActive = (p == .active)   // true only while the app is in front
+                    // only a real move to the background drops a half-open connection attempt; .inactive (a system question such as the
+                    // Bluetooth / Local Network permission, Control Center, the app switcher) must not cancel it
+                    if p == .active { obd.autoConnect() } else if p == .background, !obd.connected { obd.suspendSearch() }
                 }
                 .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { KeyboardDismisser.shared.install() }; rec.begin(); MqttBridge.shared.attach(obd: obd, store: store, rec: rec); Notify.ask(); Notify.refreshReminders(store); BackupCenter.autoIfDue(store) }
         }

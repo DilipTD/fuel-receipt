@@ -91,7 +91,8 @@ final class OBDManager: ObservableObject {
     /// Reconnects to the adapter used last time (Bluetooth LE, WiFi or MFi classic).
     func autoConnect() {
         // in the background only when "background logging" is on and the adapter is Bluetooth LE (iOS can wake the app for it)
-        guard state == .disconnected, !userStopped, Prefs.autoConnect, appActive || (Prefs.bgLog && lastKind == "ble") else { return }
+        // not while the Connect screen is scanning for adapters (an automatic attempt would stop that scan)
+        guard state == .disconnected, !userStopped, Prefs.autoConnect, !ble.scanning, appActive || (Prefs.bgLog && lastKind == "ble") else { return }
         auto = true
         switch lastKind {
         case "ble":
@@ -154,8 +155,32 @@ final class OBDManager: ObservableObject {
         return f / 100 * store.vehicle.tankL * e
     }
 
+    // MARK: connection attempts
+
+    /// Number of the running connection attempt. Every callback of an attempt compares it with this number; a cancelled or
+    /// replaced attempt sees a different number and does nothing, so an old attempt can never spoil the next one.
+    private var attempt = 0
+    /// The adapter link that is still being opened (not yet handed to begin()), so Cancel can really stop it.
+    private var opening: Transport?
+
+    /// Ends the running attempt: its late callbacks become void and a half-open link is dropped.
+    private func cancelAttempt() {
+        attempt += 1                                  // a new number: the old attempt is void
+        opening?.close(); opening = nil               // drop a link that is still being opened
+    }
+
+    /// Drops a connection that is still being set up (state .connecting) and returns to .disconnected.
+    private func abortConnecting() {
+        guard state == .connecting else { return }    // nothing is being set up
+        cancelAttempt()                               // void the attempt and close its half-open link
+        pollTask?.cancel(); pollTask = nil            // stop the adapter set-up that may already run
+        transport?.close(); transport = nil; link = nil
+        state = .disconnected; status = "Not connected"
+    }
+
     /// Classic Bluetooth (MFi adapters only, through External Accessory).
     func connectClassic(_ acc: ExternalAccessoryRef, manual: Bool = true) {
+        if manual { abortConnecting() }               // an adapter chosen by hand replaces a running (automatic) attempt
         guard state == .disconnected else { return }
         if manual { userStopped = false; auto = false }
         kind = "classic"
@@ -165,20 +190,46 @@ final class OBDManager: ObservableObject {
     }
 
     func connectWiFi(host: String, port: Int, manual: Bool = true) {
+        if manual { abortConnecting() }               // an adapter chosen by hand replaces a running (automatic) attempt
         guard state == .disconnected else { return }
         if manual { userStopped = false; auto = false }
         kind = "wifi"
         state = .connecting; status = "Connecting to \(host)…"; adapterName = "WiFi adapter"
+        startWiFi(host: host, port: port, retries: 1)
+    }
+
+    /// One WiFi attempt. A quick failure (refused / reset: the adapter's server is still starting) is repeated `retries` more times;
+    /// no answer at all is not repeated, a second try would only wait again.
+    private func startWiFi(host: String, port: Int, retries: Int) {
+        attempt += 1                                  // number of this attempt
+        let mine = attempt
         let t = WiFiTransport()
+        opening = t                                   // so Cancel can stop it
         t.open(host: host, port: port) { [weak self] ok in
             Task { @MainActor in
-                guard let self = self else { return }
-                if ok { self.begin(t) } else { self.fail("Could not reach \(host):\(port). Join the adapter's WiFi network first.") }
+                guard let self = self, mine == self.attempt else { return }   // cancelled or replaced meanwhile
+                self.opening = nil                    // the link is open (or failed): no longer "opening"
+                if ok { self.begin(t); return }       // linked: start talking to the adapter
+                let why = t.failReason                // set when iOS told us the reason (for example Local Network switched off)
+                let quick = !t.timedOut && why.isEmpty   // refused / reset: worth another try
+                t.close()                             // drop the dead connection
+                if retries > 0 && quick {
+                    // second chance after a short pause; nothing happens when the attempt is cancelled in the meantime
+                    Task { [weak self] in
+                        try? await Task.sleep(nanoseconds: 1_500_000_000)
+                        guard let self = self, mine == self.attempt, self.state == .connecting else { return }
+                        self.startWiFi(host: host, port: port, retries: retries - 1)
+                    }
+                    return
+                }
+                let extra = why.isEmpty ? "" : " (\(why))"   // the reason, when there is one
+                self.fail("Could not reach \(host):\(port). Join the adapter's WiFi network first.\(extra)")
             }
         }
     }
 
     func connectBLE(id: UUID, name: String, manual: Bool = true) {
+        if manual { abortConnecting() }               // an adapter tapped by hand replaces a running (automatic) attempt
         guard state == .disconnected else { return }
         if manual { userStopped = false; auto = false }
         kind = "ble"
@@ -186,10 +237,35 @@ final class OBDManager: ObservableObject {
         // automatic attempt with background logging on: leave the request waiting (no timeout) so iOS wakes the app when the car starts
         let waiting = !manual && Prefs.bgLog
         if waiting { status = "Waiting for \(name) – connects when the car is on" }
+        startBLE(id: id, waiting: waiting, retries: 1)
+    }
+
+    /// One Bluetooth attempt. When it fails quickly it is repeated `retries` more times after a short pause: BLE adapters often need a second try.
+    private func startBLE(id: UUID, waiting: Bool, retries: Int) {
+        attempt += 1                                  // number of this attempt
+        let mine = attempt
+        let started = Date()                          // when this attempt began
+        opening = ble                                 // so Cancel can stop it
         ble.connect(id: id, waiting: waiting) { [weak self] ok in
             Task { @MainActor in
-                guard let self = self else { return }
-                if ok { self.begin(self.ble) } else { self.fail("Bluetooth connect failed – is the adapter plugged in and the ignition on?") }
+                guard let self = self, mine == self.attempt else { return }   // cancelled or replaced meanwhile
+                self.opening = nil                    // the link is open (or failed): no longer "opening"
+                if ok { self.begin(self.ble); return }                        // linked: start talking to the adapter
+                // a quick failure is a set-up glitch and deserves a second try; a failure after the full wait means the adapter is just not there
+                let quick = Date().timeIntervalSince(started) < 10
+                if retries > 0 && quick {
+                    // second chance after a short pause; nothing happens when the attempt is cancelled in the meantime
+                    Task { [weak self] in
+                        try? await Task.sleep(nanoseconds: 1_500_000_000)
+                        guard let self = self, mine == self.attempt, self.state == .connecting else { return }
+                        self.startBLE(id: id, waiting: waiting, retries: retries - 1)
+                    }
+                    return
+                }
+                // out of tries: with Bluetooth switched off say so, else the usual hint
+                self.fail(self.ble.isOn ? "Bluetooth connect failed – is the adapter plugged in and the ignition on?" : self.ble.btState)
+                // an automatic attempt that failed: look again soon (only while Bluetooth is on, so a switched-off Bluetooth does not loop)
+                if self.auto, self.ble.isOn { Task { [weak self] in try? await Task.sleep(nanoseconds: 10_000_000_000); self?.autoConnect() } }
             }
         }
     }
@@ -201,16 +277,13 @@ final class OBDManager: ObservableObject {
     func suspendSearch() {
         ble.stopScan()
         // background logging: keep the waiting Bluetooth request, iOS wakes the app when the adapter is powered
-        if state == .connecting, !(Prefs.bgLog && kind == "ble" && auto) {
-            pollTask?.cancel(); pollTask = nil
-            transport?.close(); transport = nil; link = nil
-            state = .disconnected; status = "Not connected"
-        }
+        if state == .connecting, !(Prefs.bgLog && kind == "ble" && auto) { abortConnecting() }
     }
 
     func disconnect() {
         userStopped = true
         saveValues()
+        cancelAttempt()                               // also stops an attempt that is still opening (the Cancel connecting button)
         pollTask?.cancel(); pollTask = nil
         transport?.close(); transport = nil; link = nil
         state = .disconnected; status = "Not connected"; values = [:]; texts = [:]; UIApplication.shared.isIdleTimerDisabled = false
@@ -218,6 +291,7 @@ final class OBDManager: ObservableObject {
 
     private func fail(_ msg: String) {
         saveValues()
+        cancelAttempt()                               // late callbacks of this attempt must not touch the next one
         pollTask?.cancel(); pollTask = nil
         transport?.close(); transport = nil; link = nil
         state = .disconnected; values = [:]; texts = [:]
@@ -233,13 +307,24 @@ final class OBDManager: ObservableObject {
     }
 
     private func begin(_ t: Transport) {
+        pollTask?.cancel(); pollTask = nil               // never two polling tasks (a duplicate begin() would double the traffic)
         transport = t
         let l = ELMLink(t)
         link = l
-        t.onClosed = { [weak self] in Task { @MainActor in self?.lost() } }
+        // a close only counts while this link is still THE current one: the late close of an older link must not drop a newer one
+        let tid = ObjectIdentifier(t)
+        t.onClosed = { [weak self] in
+            Task { @MainActor in
+                guard let self = self, let cur = self.transport, ObjectIdentifier(cur) == tid else { return }
+                self.lost()
+            }
+        }
         status = "Initialising adapter…"
         pollTask = Task { [weak self] in
             guard let self = self else { return }
+            // Bluetooth adapters need a moment after the notifications start before they take the first command
+            if self.kind == "ble" { try? await Task.sleep(nanoseconds: 300_000_000) }
+            if Task.isCancelled { return }
             var ok = await l.initialise()
             if Task.isCancelled { return }
             // adapter answers but the car is asleep: stay on the adapter and try again, like the Android app
