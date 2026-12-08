@@ -186,11 +186,16 @@ class TripAnalysis(private val a: MainActivity, private val ui: Ui) {
         }, ui.lp(0))
     }
 
-    private fun head(c: LinearLayout, ic: Ic, color: Int, t: String) {
+    /** Card heading: small icon and title; an optional [trailing] view (for example a chevron) sits at the right end. */
+    private fun head(c: LinearLayout, ic: Ic, color: Int, t: String, trailing: View? = null) {
         c.addView(LinearLayout(a).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(ui.iconView(ic, color, 18), LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)).apply { rightMargin = ui.dp(8) })
-            addView(ui.tv(t, 16f, Ui.WHITE, true))
+            if (trailing == null) addView(ui.tv(t, 16f, Ui.WHITE, true))
+            else {
+                addView(ui.tv(t, 16f, Ui.WHITE, true), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))   // title takes the free width so the chevron stays at the right edge
+                addView(trailing)
+            }
         })
     }
 
@@ -255,13 +260,16 @@ class TripAnalysis(private val a: MainActivity, private val ui: Ui) {
     fun more(parent: LinearLayout, t: Trip, track: List<TrackPoint>, limits: List<Int?>?, an: TripAn) {
         if (TripSections.on("speed")) { title(parent, "Time at Speed", "How long and how far you drove in each speed range")
         parent.addView(timeAtSpeed(an), ui.lp(6)) }
-        if (an.series.size > 2 && TripSections.on("speedtime")) {
+        if (an.series.size > 2) {
+            // Speed Over Time and G-Force each follow their own switch (as on the iPhone), only the data check is shared
+            if (TripSections.on("speedtime")) {
             title(parent, "Speed Over Time", "Speed through the drive")
             parent.addView(card().apply {
                 head(this, Ic.CHART, Ui.ACC, "Speed Over Time")
                 addView(LineChart(a, 130).apply { set(FloatArray(an.series.size) { Units.spd(an.series[it].toDouble()).toFloat() }, "", Units.spdLabel, Ui.ACC) }, ui.lp(8))
                 addView(ui.row(ui.tv("Peak %.0f %s".format(Units.spd(an.maxSpeed), Units.spdLabel), 12f, Ui.DIM), ui.tv("Avg moving %.0f %s".format(Units.spd(an.avgMoving), Units.spdLabel), 12f, Ui.DIM).apply { gravity = Gravity.END }), ui.lp(6))
             }, ui.lp(6))
+            }   // end of the Speed Over Time switch
             if (TripSections.on("gforce")) { title(parent, "G-Force", "Forward push when speeding up and braking, from the speed change")
             parent.addView(card().apply {
                 head(this, Ic.PULSE, Ui.ACC, "G-Force")
@@ -392,8 +400,10 @@ class TripAnalysis(private val a: MainActivity, private val ui: Ui) {
     }
 
     private fun violations(an: TripAn, limits: List<Int?>?): View = card().apply {
-        head(this, Ic.WARN, Ui.BAD, "Speed Limit Violations")
-        if (limits == null || limits.none { (it ?: 0) > 0 }) {
+        val hasData = limits != null && limits.any { (it ?: 0) > 0 }
+        // a dim chevron at the right of the heading shows that the card opens the full report (only when there is limit data), as on the iPhone
+        head(this, Ic.WARN, Ui.BAD, "Speed Limit Violations", if (hasData) ui.iconView(Ic.CHEV, Ui.DIM, 16) else null)
+        if (!hasData) {
             addView(ui.tv("No road speed-limit data was recorded on this drive. Turn on the Road assistant before driving to see violations.", 13f, Ui.DIM), ui.lp(8))
         } else {
             val peak = an.viol.maxOrNull() ?: 0.0
@@ -401,8 +411,18 @@ class TripAnalysis(private val a: MainActivity, private val ui: Ui) {
             addView(ui.row(
                 ui.vbox().apply { addView(ui.tv("${an.viol.size}", 32f, if (an.viol.isEmpty()) Ui.GOOD else Ui.BAD, true)); addView(ui.tv("violations", 11f, Ui.DIM)) },
                 ui.vbox().apply { gravity = Gravity.END; addView(ui.tv("+%.0f %s".format(Units.spd(peak), Units.spdLabel), 22f, Ui.WHITE, true).apply { gravity = Gravity.END }); addView(ui.tv("peak over limit", 11f, Ui.DIM).apply { gravity = Gravity.END }) }), ui.lp(8))
-            addView(ui.tv("● $minor minor   ● $mod moderate   ● $sev severe", 11f, Ui.DIM), ui.lp(8))
-            addView(ui.tv("Open the full report  ›", 12.5f, Ui.ACC, true), ui.lp(8))
+            // the three counts, each with its own coloured dot (yellow, orange, red), like the iPhone
+            val dots = android.text.SpannableStringBuilder()
+            fun part(col: Int, txt: String) {
+                val at = dots.length
+                dots.append("●")
+                dots.setSpan(android.text.style.ForegroundColorSpan(col), at, at + 1, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                dots.append(" ").append(txt)
+            }
+            part(Ui.WARN, "$minor minor"); dots.append("   ")
+            part(Color.parseColor("#FF9500"), "$mod moderate"); dots.append("   ")
+            part(Ui.BAD, "$sev severe")
+            addView(ui.tv("", 11f, Ui.DIM).apply { text = dots }, ui.lp(8))
         }
     }
 

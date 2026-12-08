@@ -104,4 +104,77 @@ class PlayShotsTest : SimBase() {
         try { ObdManager.disconnect() } catch (_: Throwable) {}
         Report.flush("Live data view styles")
     }
+
+    /**
+     * The Trip details page of a drive that has a route, a note, tags, a segment, road limits, noise and altitude, drawn from top to bottom,
+     * and a check that its cards come in the same order as on the iPhone page (the master).
+     */
+    @Test
+    fun tripDetail() {
+        prep()
+        Report.head("Trip details page: order of the cards (iPhone is the master)")
+        try { launch() } catch (e: Throwable) { Report.bad("start", e); Report.flush("Trip details order"); return }
+        val v = Db.activeVehicle(); v.name = "My car"; v.make = "Volkswagen"; v.model = "Polo"; v.fuel = "Petrol"; v.speedLimit = 90; Db.saveVehicle(v); ObdManager.reloadVehicle()
+        val t0 = System.currentTimeMillis() - 3_600_000L
+        val t = Trip(t0, v.id).apply {
+            end = t0 + 330_000L; distanceKm = 4.6; fuel = 0.31; movingS = 280.0; idleS = 40.0; maxSpeed = 96.0; maxRpm = 3300.0; maxCoolant = 91.0; odoStart = 45210.0
+            hardBrake = 2; rapidAcc = 1; overspeed = 3; overspeedS = 25.0; corner = 2; fuelPrice = 100.0
+            name = "Office run"; fav = true; note = "Morning drive through the city"; tags = "work,city"
+            segs = """[{"n":"Highway part","a":0.3,"b":0.7}]"""
+        }
+        Db.insertTrip(t)
+        // 330 seconds: a stop at the start, a pull away, a faster stretch above the 60 km/h limit, a brake to a stop in the middle and a second run
+        for (i in 0 until 330) {
+            val sp = when {
+                i < 20 -> 0.0
+                i < 80 -> (i - 20) * 1.1
+                i < 180 -> 66.0 + 30.0 * Math.sin((i - 80) / 15.0).coerceAtLeast(0.0)
+                i < 200 -> Math.max(0.0, 66.0 - (i - 180) * 3.3)
+                i < 230 -> 0.0
+                else -> Math.min(85.0, (i - 230) * 1.0)
+            }
+            Db.insertTrack(t.id, TrackPoint(t0 + i * 1000L, 22.30 + i * 0.0004, 69.80 + i * 0.0002, sp, 900.0 + sp * 22, sp + 1,
+                mapOf(0x05 to 88.0, 0x0B to 40.0, TrackKeys.ALT to 40.0 + 12.0 * Math.sin(i / 40.0), TrackKeys.NOISE to 58.0 + sp / 4.0 + (i % 7)), 60, 77L))
+        }
+        act.selectedTripId = t.id
+        if (!showPage("TripDetail")) { Report.flush("Trip details order"); return }
+        idle(800)
+        tall("TripDetail", "trip_detail", 24000)
+
+        // every heading the page carries, in the order they appear on the screen from top to bottom
+        val texts = allViews(act.pages["TripDetail"]!!.view).filterIsInstance<android.widget.TextView>().map { it.text.toString().trim() }
+        // the iPhone order (TripDetailView in TripsView.swift): title, insights, statistics grid, driving records, general data, speed profile,
+        // road speed limit vs actual, the analysis cards, segments, replay route, view route map, heart rate, noise, elevation, export, delete
+        val iphone = listOf("Office run", "Trip insights", "DISTANCE", "Driving records", "General data", "Speed profile", "Road speed limit vs actual",
+            "Time at Speed", "Speed Over Time", "G-Force", "Stops", "Distance by Hour", "Sprint Results", "Speed Limit Violations", "Acceleration & Braking", "Turns", "Max Speed Location",
+            "Segments", "Replay Route", "View Route Map", "Heart Rate", "Noise Level", "Elevation & Climb", "Export / manage", "Delete drive")
+        var last = -1; var lastName = ""; var inOrder = true; var found = 0
+        for (h in iphone) {
+            val at = texts.indexOfFirst { it == h || it.startsWith("$h ") }
+            if (at < 0) { Report.info("Heading '$h' is not on this drive's page (it only shows when the drive has the data for it)"); continue }
+            found++
+            if (at < last) { inOrder = false; Report.bad("'$h' comes before '$lastName' on the Android page, but after it on the iPhone page") } else { last = at; lastName = h }
+        }
+        if (inOrder && found >= 18) Report.ok("The Trip details cards follow the iPhone order ($found headings checked, from the title down to Delete drive)")
+        else if (inOrder) Report.bad("Only $found of ${iphone.size} headings were found, so the order could not be checked properly: ${texts.take(60)}")
+
+        // the things that used to be missing or hidden
+        if (texts.contains("Delete drive")) Report.ok("A Delete drive button closes the page, like the iPhone") else Report.bad("No Delete drive button")
+        if (texts.any { it.startsWith("You can write the total distance") }) Report.ok("The note under Driving records is shown, like the iPhone") else Report.bad("Driving records note is hidden")
+        if (texts.any { it.startsWith("#") && it.contains("work") } && texts.any { it.startsWith("#") && it.contains("city") }) Report.ok("Tags are shown as separate chips (#work, #city)") else Report.bad("Tag chips missing: ${texts.filter { it.startsWith("#") }}")
+
+        // the Delete drive button asks first and then removes the drive
+        val del = allViews(act.pages["TripDetail"]!!.view).filterIsInstance<android.widget.Button>().firstOrNull { it.text.toString() == "Delete drive" }
+        if (del == null) Report.bad("Delete drive button not found")
+        else {
+            del.performClick(); idle(300)
+            val dlg = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
+            if (dlg != null && dlg.isShowing) {
+                Report.ok("Delete drive asks 'Delete this drive?' first")
+                dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick(); idle(500)
+                if (Db.trip(t.id) == null) Report.ok("Confirming removes the drive from the list") else Report.bad("The drive is still in the database after confirming")
+            } else Report.bad("Delete drive did not ask for confirmation")
+        }
+        Report.flush("Trip details order")
+    }
 }

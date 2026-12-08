@@ -29,7 +29,7 @@ object TripSections {
         "insights" to "Trip Insights", "grid" to "Statistics grid", "speed" to "Time at Speed", "speedtime" to "Speed Over Time", "gforce" to "G-Force",
         "stops" to "Stops", "hours" to "Distance by Hour", "sprint" to "Sprint Results", "viol" to "Speed Limit Violations",
         "accbrake" to "Acceleration & Braking", "turns" to "Turns", "maxloc" to "Max Speed Location", "routes" to "Replay & Route Map",
-        "health" to "Heart Rate", "limit" to "Speed profile & limits")
+        "health" to "Heart Rate & Noise", "limit" to "Speed profile & limits")
     fun hidden(): Set<String> = Prefs.tripHidden.split(',').filter { it.isNotBlank() }.toSet()
     fun on(key: String) = key !in hidden()
 }
@@ -296,7 +296,14 @@ class TripTools(private val a: MainActivity, private val ui: Ui) {
                 background = ui.rounded(Ui.CARD, 20); clipToOutline = true
             }, LinearLayout.LayoutParams(Ui.MATCH, ui.dp(170)).apply { topMargin = ui.dp(8) })
         }
-        if (t.tags.isNotEmpty()) parent.addView(ui.tv(t.tags.split(',').joinToString("   ") { "#$it" }, 13f, Ui.ACC, true), ui.lp(8))
+        // tags as small accent capsules in a sideways-scrolling row, like the iPhone
+        val tagList = t.tags.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        if (tagList.isNotEmpty()) parent.addView(android.widget.HorizontalScrollView(a).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(LinearLayout(a).apply {
+                for (tg in tagList) addView(ui.chip("#$tg", Ui.ACC), LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { rightMargin = ui.dp(6) })
+            })
+        }, ui.lp(8))
         if (t.note.isNotEmpty()) parent.addView(ui.card("✎  ${t.note}", 13f, Ui.DIM), ui.lp(8))
     }
 

@@ -413,12 +413,28 @@ class TripDetailPage(a: MainActivity) : Page(a) {
 
         val tools = TripTools(a, ui)
         val gps0 = track.filter { it.lat != null && it.lon != null }
+        // Page order follows the iPhone Trip details page (the master):
+        //   title, photo, tags, note, route map, insights, statistics grid, Driving records, General data, Speed profile,
+        //   Road speed limit vs actual, the analysis cards, Segments, Replay Route / View Route Map, Heart rate / Noise / Elevation,
+        //   Export / manage, Delete drive.
+        // title: the name (or the date), then a yellow star for a favourite and a small chart icon when the drive is left out of the statistics
+        val titleTv = ui.tv(if (t.name.isNotBlank()) t.name else ui.date(t.start, "EEE/MMM/dd"), 28f, Ui.WHITE, true)
+        if (t.fav || t.excluded) {
+            val sp = android.text.SpannableStringBuilder(titleTv.text)
+            if (t.fav) {
+                sp.append(" ★")
+                sp.setSpan(android.text.style.ForegroundColorSpan(Color.parseColor("#FFD60A")), sp.length - 1, sp.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            if (t.excluded) {
+                val chartIc = ui.icon(Ic.CHART, Ui.DIM, 16).also { it.setBounds(0, 0, ui.dp(16), ui.dp(16)) }
+                sp.append(" ")     // one placeholder character that the icon is drawn over
+                sp.setSpan(android.text.style.ImageSpan(chartIc, android.text.style.ImageSpan.ALIGN_BASELINE), sp.length - 1, sp.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            titleTv.text = sp
+        }
         box.addView(LinearLayout(a).apply {
             gravity = android.view.Gravity.CENTER_VERTICAL
-            addView(ui.vbox().apply {
-                addView(ui.tv((if (t.fav) "★ " else "") + (if (t.name.isNotBlank()) t.name else ui.date(t.start, "EEE/MMM/dd")), 26f, Ui.WHITE, true))
-                if (t.name.isNotBlank()) addView(ui.tv(ui.date(t.start, "EEE/MMM/dd HH:mm"), 12f, Ui.DIM))
-            }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            addView(titleTv, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             addView(tools.header(t, track, { onShow() }, { if (gps0.size > 1) share(t, gps0.first(), gps0.last()) else ui.toast("No GPS route to share") }))
         }, ui.lp(6))
         tools.info(box, t)
@@ -465,11 +481,8 @@ class TripDetailPage(a: MainActivity) : Page(a) {
 
         val an = TripAn(track, track.map { RoadData.effectiveAt(it.wid, it.lim, it.lat, it.lon)?.takeIf { v -> v > 0 } }, Prefs.speedMargin)
         val anUi = TripAnalysis(a, ui)
+        // insights headline and the statistics grid come straight under the map; Segments, the route cards and the heart rate / noise / elevation cards follow the analysis cards further down
         if (track.size > 1) anUi.top(box, t, an)
-        tools.segmentsCard(box, t, track) { onShow() }
-        if (gpsTrack.size > 1) tools.routeCards(box, track)
-        if (Build.VERSION.SDK_INT >= 26 && TripSections.on("health")) TripHealthCards(a, ui).add(box, t, track)
-        if (track.size > 1 && TripSections.on("health")) { val env = TripEnvCards(a, ui); env.noise(box, track); env.elevation(box, track) }
 
         // driving record card
         val tagTxt = when { t.score >= 85 -> "Smooth" to Ui.GOOD; t.score >= 65 -> "Normal" to Ui.ACC; else -> "Aggressive" to Ui.BAD }
@@ -502,7 +515,7 @@ class TripDetailPage(a: MainActivity) : Page(a) {
             addView(ui.dotRow("Dist.", ui.dist(t.distanceKm, 2), Ic.CAR))
             addView(ui.dotRow("Odometer on Dep.", if (t.odoStart > 0) ui.dist(t.odoStart, 0) else "- km", Ic.CHECK, Ui.GOOD))
             addView(ui.dotRow("Odometer on Arr.", if (t.odoStart > 0) ui.dist(t.odoStart + t.distanceKm, 0) else "- km", Ic.CHECK, Ui.GOOD))
-            addView(ui.hint("You can write the total distance with edit function.", 12f), ui.lp(8))
+            addView(ui.tv("You can write the total distance with edit function.", 12f, Ui.DIM), ui.lp(8))   // shown, as on the iPhone
         }, ui.lp(6))
         Geo.endpoints(t.id) { ep ->
             if (ep == null) { depTv.text = "No GPS data"; arrTv.text = "No GPS data" }
@@ -567,10 +580,18 @@ class TripDetailPage(a: MainActivity) : Page(a) {
 
         if (TripSections.on("limit")) box.addView(speedProfile(track), ui.lp(6))
         if (TripSections.on("limit")) box.addView(limitReport(track), ui.lp(6))
+        // the analysis cards (time at speed, speed over time, G-force, stops, sprint, violations, ...)
         if (track.size > 1) anUi.more(box, t, track, track.map { RoadData.effectiveAt(it.wid, it.lim, it.lat, it.lon)?.takeIf { v -> v > 0 } }, an)
 
+        // then the Segments card, the Replay Route / View Route Map cards and the heart rate / noise / elevation cards, in the iPhone order
+        tools.segmentsCard(box, t, track) { onShow() }
+        if (gpsTrack.size > 1 && TripSections.on("routes")) tools.routeCards(box, track)
+        if (Build.VERSION.SDK_INT >= 26 && TripSections.on("health")) TripHealthCards(a, ui).add(box, t, track)
+        if (track.size > 1 && TripSections.on("health")) { val env = TripEnvCards(a, ui); env.noise(box, track); env.elevation(box, track) }
+
+        // everything above this line goes into the PDF; the export buttons and Delete drive do not
         val exportFrom = box.childCount
-        box.addView(ui.section("Export / manage"))
+        box.addView(ui.section("Export / manage", Ic.SHARE))
         box.addView(ui.row(
             ui.btn("PDF") { exportPdf(t, exportFrom) },
             ui.btn("GPX") { export(t, track, events, "gpx") },
@@ -580,6 +601,19 @@ class TripDetailPage(a: MainActivity) : Page(a) {
             ui.btn("CSV") { export(t, track, events, "csv") },
             ui.btn("Excel") { export(t, track, events, "xlsx") }
         ), ui.lp(8))
+        // red Delete drive button at the very bottom, asks first, like the iPhone
+        box.addView(ui.btn("Delete drive", Ui.CARD) { confirmDelete(t) }.apply {
+            setTextColor(Ui.BAD)                                       // red label, no icon: the iPhone shows only the red words
+            setCompoundDrawablesRelative(null, null, null, null)       // remove the automatic trash icon that btn() adds for "Delete"
+            gravity = android.view.Gravity.CENTER                      // centred label
+        }, ui.lp(8))
+    }
+
+    /** "Delete this drive?" question; on Delete the drive is removed and the Trips list opens. */
+    private fun confirmDelete(t: Trip) {
+        AlertDialog.Builder(a).setTitle("Delete this drive?")
+            .setPositiveButton("Delete drive") { _, _ -> Db.deleteTrip(t.id); a.show("Trips") }
+            .setNegativeButton("Cancel", null).show()
     }
 
 
@@ -674,7 +708,7 @@ class TripDetailPage(a: MainActivity) : Page(a) {
         val over = sec[1] + sec[2]
         root.addView(ui.tv(if (over < 1) "You stayed within the limit" else "Over the limit for ${ui.hms(over)} (${(over * 100 / known).toInt()} % of the time)",
             15f, if (over < 1) Ui.GOOD else if (sec[2] > 0) Ui.BAD else Ui.WARN, true), ui.lp(8))
-        if (maxOver > 0) root.addView(ui.hint("Highest speed above the limit: +${Units.spd(maxOver).toInt()} ${Units.spdLabel}", 12.5f), ui.lp(2))
+        if (maxOver > 0) root.addView(ui.tv("Highest speed above the limit: +${Units.spd(maxOver).toInt()} ${Units.spdLabel}", 12.5f, Ui.DIM), ui.lp(2))   // shown, as on the iPhone
         root.addView(LinearLayout(a).apply {
             for (i in 0..3) if (sec[i] > 0) addView(View(a).apply { background = ui.rounded(cols[i], 4) }, LinearLayout.LayoutParams(0, ui.dp(14), sec[i].toFloat()).apply { marginEnd = ui.dp(2) })
         }, ui.lp(10))
