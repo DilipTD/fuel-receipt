@@ -71,6 +71,8 @@ final class OBDManager: ObservableObject {
         bleSink = ble.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
         // like the Android app: connect to the last adapter by itself, and keep trying while it is away
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.autoConnect() }
+        // the phone moved while the app was closed/suspended: try the adapter now
+        NotificationCenter.default.addObserver(forName: .locationWake, object: nil, queue: .main) { [weak self] _ in Task { @MainActor in self?.autoConnect() } }
         autoTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in Task { @MainActor in self?.autoConnect() } }
     }
 
@@ -88,7 +90,8 @@ final class OBDManager: ObservableObject {
 
     /// Reconnects to the adapter used last time (Bluetooth LE, WiFi or MFi classic).
     func autoConnect() {
-        guard state == .disconnected, !userStopped, Prefs.autoConnect, appActive else { return }
+        // in the background only when "background logging" is on and the adapter is Bluetooth LE (iOS can wake the app for it)
+        guard state == .disconnected, !userStopped, Prefs.autoConnect, appActive || (Prefs.bgLog && lastKind == "ble") else { return }
         auto = true
         switch lastKind {
         case "ble":
@@ -180,7 +183,10 @@ final class OBDManager: ObservableObject {
         if manual { userStopped = false; auto = false }
         kind = "ble"
         state = .connecting; status = "Connecting to \(name)…"; adapterName = name
-        ble.connect(id: id) { [weak self] ok in
+        // automatic attempt with background logging on: leave the request waiting (no timeout) so iOS wakes the app when the car starts
+        let waiting = !manual && Prefs.bgLog
+        if waiting { status = "Waiting for \(name) – connects when the car is on" }
+        ble.connect(id: id, waiting: waiting) { [weak self] ok in
             Task { @MainActor in
                 guard let self = self else { return }
                 if ok { self.begin(self.ble) } else { self.fail("Bluetooth connect failed – is the adapter plugged in and the ignition on?") }
@@ -194,7 +200,8 @@ final class OBDManager: ObservableObject {
     /// so the app can be suspended by iOS and uses no power. Auto-reconnect resumes when the app is opened again.
     func suspendSearch() {
         ble.stopScan()
-        if state == .connecting {
+        // background logging: keep the waiting Bluetooth request, iOS wakes the app when the adapter is powered
+        if state == .connecting, !(Prefs.bgLog && kind == "ble" && auto) {
             pollTask?.cancel(); pollTask = nil
             transport?.close(); transport = nil; link = nil
             state = .disconnected; status = "Not connected"

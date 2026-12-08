@@ -212,6 +212,8 @@ enum Prefs {
     static var keepScreenOn: Bool { b("keepScreenOn", false) }
     static var autoConnect: Bool { b("autoConnect", true) }
     static var autoReconnect: Bool { b("autoReconnect", true) }
+    /// Background logging: keep waiting for the adapter and record drives while the app is in the background or was closed by iOS.
+    static var bgLog: Bool { b("bgLog", true) }
     /// 0 = full speed, 1 = balanced (default), 2 = eco: how much the app slows down while the car is parked or the app is in the background.
     static var powerMode: Int { UserDefaults.standard.object(forKey: "powerMode") as? Int ?? 1 }
     static var alertNotify: Bool { b("alertNotify", true) }

@@ -121,6 +121,7 @@ struct SettingsView: View {
     @AppStorage("autoDtc") private var autoDtc = false
     @AppStorage("keepScreenOn") private var keepOn = false
     @AppStorage("autoConnect") private var autoConn = true
+    @AppStorage("bgLog") private var bgLog = true   // background logging switch
     @AppStorage("autoReconnect") private var autoRe = true
     @AppStorage("powerMode") private var powerMode = 1
     @AppStorage("alertNotify") private var alertNotify = true
@@ -189,6 +190,9 @@ struct SettingsView: View {
                     Picker("OBD protocol", selection: $proto) { ForEach(protos, id: \.0) { Text($0.1).tag($0.0) } }
                     Stepper(Lf("Extra poll delay: %@ ms", "\(Int(pollDelay))"), value: $pollDelay, in: 0...2000, step: 50)
                     Toggle("Auto-connect to the last adapter when the app opens", isOn: $autoConn)
+                    // keeps the app waiting for the adapter in the background and records drives while the app is closed
+                    Toggle("Log drives in the background (Bluetooth LE adapter)", isOn: $bgLog)
+                    Text("Needs Location set to Always (Settings › Dr. Vittu OBD). The app then connects when the car starts and logs the drive even if the app was closed. Swiping the app away in the app switcher can stop this until you open it once; WiFi and classic adapters cannot wake the app.").font(.system(size: 12)).foregroundColor(Theme.dim)
                     Picker("Power saving", selection: $powerMode) { Text("Full speed").tag(0); Text("Balanced").tag(1); Text("Eco").tag(2) }
                     Text("Balanced and Eco slow the adapter polling while the car is parked and the app is in the background.").font(.system(size: 12)).foregroundColor(Theme.dim)
                     Toggle("Auto-reconnect if the link drops", isOn: $autoRe)

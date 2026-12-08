@@ -18,7 +18,10 @@ struct DrVittuOBDApp: App {
     init() {
         let o = OBDManager()
         _obd = StateObject(wrappedValue: o)
-        _rec = StateObject(wrappedValue: Recorder(obd: o))
+        // create the Recorder now (not lazily): a background launch never builds the screens, but trips must still be logged
+        let r = Recorder(obd: o)
+        _rec = StateObject(wrappedValue: r)
+        r.loc.armWake()   // wake the app when the phone moves, if "Always" location is already allowed
         Self.glassBars()
         #if targetEnvironment(simulator)
         DemoSeed.run()

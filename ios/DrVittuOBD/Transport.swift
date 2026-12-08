@@ -79,12 +79,24 @@ final class BLEManager: NSObject, ObservableObject, Transport, CBCentralManagerD
 
     override init() {
         super.init()
-        central = CBCentralManager(delegate: self, queue: .main)
+        // restore identifier: lets iOS relaunch the app in the background when the adapter appears, and hand back the pending connection
+        central = CBCentralManager(delegate: self, queue: .main, options: [CBCentralManagerOptionRestoreIdentifierKey: "com.dilip.carobd.central"])
     }
 
     var lastId: UUID? {
         get { UserDefaults.standard.string(forKey: "lastBLE").flatMap { UUID(uuidString: $0) } }
         set { UserDefaults.standard.set(newValue?.uuidString, forKey: "lastBLE") }
+    }
+
+    /// iOS relaunched the app for this Bluetooth manager: take back the adapter it was connected to / waiting for.
+    func centralManager(_ c: CBCentralManager, willRestoreState dict: [String: Any]) {
+        // list of peripherals iOS kept alive for us
+        let ps = dict[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral] ?? []
+        for p in ps {
+            peripherals[p.identifier] = p        // remember it so connect(id:) finds it
+            p.delegate = self                    // receive its callbacks again
+            if lastId == nil { lastId = p.identifier }
+        }
     }
 
     func centralManagerDidUpdateState(_ c: CBCentralManager) {
@@ -119,14 +131,18 @@ final class BLEManager: NSObject, ObservableObject, Transport, CBCentralManagerD
     }
 
     /// Connects and prepares the serial characteristics; completion(true) when the adapter can be used.
-    func connect(id: UUID, completion: @escaping (Bool) -> Void) {
+    /// `waiting`: do not give up after 15 s; the connection request stays pending and iOS completes it (even in the background)
+    /// as soon as the adapter is powered, i.e. when the ignition goes on.
+    func connect(id: UUID, waiting: Bool = false, completion: @escaping (Bool) -> Void) {
         stopScan()
         var p = peripherals[id]
         if p == nil { p = central.retrievePeripherals(withIdentifiers: [id]).first; if let q = p { peripherals[id] = q } }
         guard let per = p else { completion(false); return }
         current = per; readyCB = completion; ready = false; writeChar = nil; notifyChar = nil
         per.delegate = self
-        central.connect(per, options: nil)
+        if per.state == .connected { per.discoverServices(nil) }   // already linked (restored by iOS): just read its services
+        else { central.connect(per, options: nil) }                // otherwise ask iOS to connect; it waits until the adapter is there
+        if waiting { return }                                      // waiting mode: no 15 s timeout
         DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in
             guard let self = self, !self.ready, let cb = self.readyCB else { return }
             self.readyCB = nil; self.close(); cb(false)
