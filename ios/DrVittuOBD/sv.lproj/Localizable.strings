@@ -762,3 +762,19 @@
 "workshop" = "verkstad";
 "%@ drive" = "%@ resa";
 "%@ drives" = "%@ resor";
+/* Spoken alerts – machine translation, native review recommended */
+"Speed limit %@" = "Hastighetsgräns %@";
+"Sharp curve ahead, ease to %@" = "Skarp kurva framför, sänk till %@";
+"%@ ahead" = "%@ framför";
+"Warning. Engine overheating." = "Varning. Motorn överhettas.";
+"Engine oil hot" = "Motoroljan är het";
+"Catalyst temperature high" = "Katalysatortemperaturen är hög";
+"Battery not charging" = "Batteriet laddas inte";
+"Charging over-voltage" = "För hög laddspänning";
+"Battery low while parked" = "Lågt batteri vid parkering";
+"Check-engine light is on" = "Motorlampan lyser";
+"Over your speed alert" = "Över din hastighetsvarning";
+"Low fuel" = "Lite bränsle";
+"Voice alerts are working" = "Röstvarningar fungerar";
+"%@ saved" = "%@ sparad";
+"Speed limit %@ saved for this road" = "Hastighetsgräns %@ sparad för denna väg";

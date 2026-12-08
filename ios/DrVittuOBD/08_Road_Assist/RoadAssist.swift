@@ -385,7 +385,7 @@ final class RoadAssist: ObservableObject {
     private var signAt = Date.distantPast
     private var signLa = 0.0, signLo = 0.0
     func setSignLimit(_ v: Int) {
-        if signLimit != v { say("Speed limit \(v)") }
+        if signLimit != v { say(Lf("Speed limit %@", "\(v)")) }
         signLimit = v; signAt = Date(); signLa = lat; signLo = lon
     }
     /// Limit in force now: a recent camera sign wins over the map.
@@ -463,7 +463,7 @@ final class RoadAssist: ObservableObject {
             let useLim = effectiveLimit ?? lim
             if speedKmh > Double(useLim) * 1.05 + 2 {
                 overSec += dt
-                if now.timeIntervalSince(lastOver) > 25 { lastOver = now; alerts += 1; say("Speed limit \(useLim)") }
+                if now.timeIntervalSince(lastOver) > 25 { lastOver = now; alerts += 1; say(Lf("Speed limit %@", "\(useLim)")) }
             }
         } else if let sl = spanLimit(lat, lon) {
             info = RoadInfo(wayId: 0, road: "", ref: "", hw: "", limit: sl, estimated: false, basis: "Set by you")
@@ -480,7 +480,7 @@ final class RoadAssist: ObservableObject {
         if let c = curveAhead {
             let id = String(format: "curve_%.4f_%.4f", c.0, c.1)
             out.append(AheadHaz(haz: RHaz(id: id, kind: "curve", lat: c.0, lon: c.1, label: "Sharp curve · ease to \(c.3)"), dist: c.2))
-            if c.2 < 200, speed > Double(c.3) + 5, announced.insert(id).inserted { alerts += 1; say("Sharp curve ahead, ease to \(c.3)") }
+            if c.2 < 200, speed > Double(c.3) + 5, announced.insert(id).inserted { alerts += 1; say(Lf("Sharp curve ahead, ease to %@", "\(c.3)")) }
             seen.insert(id)
         }
         for h in all where seen.insert(h.id).inserted {
@@ -492,7 +492,7 @@ final class RoadAssist: ObservableObject {
         out.sort { $0.dist < $1.dist }
         ahead = Array(out.prefix(5))
         if let n = out.first, n.dist < 250, speed > 5, !["signal", "cross"].contains(n.haz.kind), announced.insert(n.haz.id).inserted {
-            alerts += 1; say("\(n.haz.label) ahead")
+            alerts += 1; say(Lf("%@ ahead", n.haz.label.loc))
         }
         if announced.count > 400 { announced.removeAll() }
     }
@@ -596,12 +596,22 @@ final class SpeechOut: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendabl
         }
         // a volume turned right down is the commonest "silent alert": say so (only checked once the audio started, as the value is not reliable before)
         if problem.isEmpty && session.outputVolume < 0.05 { problem = "The iPhone volume looks turned right down. Raise it with the side buttons." }
-        let u = AVSpeechUtterance(string: text)                       // the phrase
+        let u = AVSpeechUtterance(string: NSLocalizedString(text, comment: ""))   // the phrase, in the app's language (English when no translation)
+        if let v = SpeechOut.voice() { u.voice = v }                  // a voice for that language, so the words are pronounced properly
         u.rate = 0.5                                                  // normal speaking speed
         u.volume = 1                                                  // full volume (relative to the iPhone volume)
         if synth.isPaused { synth.continueSpeaking() }                // an earlier interruption left the speech paused: carry on
         synth.speak(u)                                                // queue the phrase
         return problem                                                // "" = all well
+    }
+
+    /// A voice for the language the app is showing (nil = the phone's default voice, used for English).
+    static func voice() -> AVSpeechSynthesisVoice? {
+        guard let lang = Bundle.main.preferredLocalizations.first, lang != "en" else { return nil }      // English: default voice
+        let want = lang == "zh-Hans" ? "zh-CN" : lang == "zh-Hant" ? "zh-TW" : lang                       // the voice list uses region codes for Chinese
+        let base = want.split(separator: "-").first.map(String.init) ?? want                               // "hi" from "hi-IN"
+        let all = AVSpeechSynthesisVoice.speechVoices()                                                    // every voice installed on the iPhone
+        return all.first { $0.language == want } ?? all.first { $0.language.hasPrefix(base) }              // exact match, else the same language in any region
     }
 
     /// Where the sound goes right now, in words (shown by the test button).

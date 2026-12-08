@@ -762,3 +762,19 @@
 "workshop" = "garage";
 "%@ drive" = "%@ rit";
 "%@ drives" = "%@ ritten";
+/* Spoken alerts – machine translation, native review recommended */
+"Speed limit %@" = "Snelheidslimiet %@";
+"Sharp curve ahead, ease to %@" = "Scherpe bocht voor je, vertraag naar %@";
+"%@ ahead" = "%@ voor je";
+"Warning. Engine overheating." = "Waarschuwing. Motor oververhit.";
+"Engine oil hot" = "Motorolie heet";
+"Catalyst temperature high" = "Katalysatortemperatuur hoog";
+"Battery not charging" = "Accu laadt niet op";
+"Charging over-voltage" = "Laadspanning te hoog";
+"Battery low while parked" = "Accu zwak tijdens parkeren";
+"Check-engine light is on" = "Motorstoringslampje brandt";
+"Over your speed alert" = "Boven je snelheidswaarschuwing";
+"Low fuel" = "Brandstof laag";
+"Voice alerts are working" = "Spraakmeldingen werken";
+"%@ saved" = "%@ opgeslagen";
+"Speed limit %@ saved for this road" = "Snelheidslimiet %@ opgeslagen voor deze weg";

@@ -780,3 +780,19 @@
 "fuel system fault" = "ईंधन सिस्टम में खराबी";
 "still in open loop" = "अभी ओपन लूप में";
 "Usual: %@" = "सामान्य: %@";
+/* Spoken alerts – machine translation, native review recommended */
+"Speed limit %@" = "स्पीड लिमिट %@";
+"Sharp curve ahead, ease to %@" = "आगे तेज़ मोड़, गति घटाकर %@ करें";
+"%@ ahead" = "आगे %@";
+"Warning. Engine overheating." = "चेतावनी। इंजन ज़्यादा गर्म हो रहा है।";
+"Engine oil hot" = "इंजन ऑयल गर्म है";
+"Catalyst temperature high" = "कैटालिस्ट का तापमान ज़्यादा है";
+"Battery not charging" = "बैटरी चार्ज नहीं हो रही";
+"Charging over-voltage" = "चार्जिंग वोल्टेज ज़्यादा है";
+"Battery low while parked" = "पार्किंग में बैटरी कम है";
+"Check-engine light is on" = "चेक-इंजन लाइट जल रही है";
+"Over your speed alert" = "स्पीड अलर्ट पार हो गया";
+"Low fuel" = "ईंधन कम है";
+"Voice alerts are working" = "वॉइस अलर्ट काम कर रहे हैं";
+"%@ saved" = "%@ सहेजा गया";
+"Speed limit %@ saved for this road" = "इस सड़क के लिए स्पीड लिमिट %@ सहेजी गई";

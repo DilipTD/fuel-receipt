@@ -762,3 +762,19 @@
 "workshop" = "мастерская";
 "%@ drive" = "%@ поездка";
 "%@ drives" = "%@ поездок";
+/* Spoken alerts – machine translation, native review recommended */
+"Speed limit %@" = "Ограничение скорости %@";
+"Sharp curve ahead, ease to %@" = "Впереди крутой поворот, снизьте скорость до %@";
+"%@ ahead" = "Впереди %@";
+"Warning. Engine overheating." = "Внимание. Двигатель перегревается.";
+"Engine oil hot" = "Моторное масло горячее";
+"Catalyst temperature high" = "Высокая температура катализатора";
+"Battery not charging" = "Аккумулятор не заряжается";
+"Charging over-voltage" = "Слишком высокое напряжение зарядки";
+"Battery low while parked" = "Низкий заряд аккумулятора на стоянке";
+"Check-engine light is on" = "Горит лампа проверки двигателя";
+"Over your speed alert" = "Превышено предупреждение о скорости";
+"Low fuel" = "Мало топлива";
+"Voice alerts are working" = "Голосовые оповещения работают";
+"%@ saved" = "%@ сохранено";
+"Speed limit %@ saved for this road" = "Ограничение скорости %@ сохранено для этой дороги";

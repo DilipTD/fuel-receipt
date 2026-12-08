@@ -762,3 +762,19 @@
 "workshop" = "майстерня";
 "%@ drive" = "%@ поїздка";
 "%@ drives" = "%@ поїздок";
+/* Spoken alerts – machine translation, native review recommended */
+"Speed limit %@" = "Обмеження швидкості %@";
+"Sharp curve ahead, ease to %@" = "Попереду різкий поворот, зменште швидкість до %@";
+"%@ ahead" = "Попереду %@";
+"Warning. Engine overheating." = "Увага. Двигун перегрівається.";
+"Engine oil hot" = "Моторна олива гаряча";
+"Catalyst temperature high" = "Висока температура каталізатора";
+"Battery not charging" = "Акумулятор не заряджається";
+"Charging over-voltage" = "Занадто висока напруга заряджання";
+"Battery low while parked" = "Низький заряд акумулятора на стоянці";
+"Check-engine light is on" = "Горить лампа перевірки двигуна";
+"Over your speed alert" = "Перевищено попередження про швидкість";
+"Low fuel" = "Мало пального";
+"Voice alerts are working" = "Голосові сповіщення працюють";
+"%@ saved" = "%@ збережено";
+"Speed limit %@ saved for this road" = "Обмеження швидкості %@ збережено для цієї дороги";

@@ -762,3 +762,19 @@
 "workshop" = "ورشة";
 "%@ drive" = "%@ رحلة";
 "%@ drives" = "%@ رحلات";
+/* Spoken alerts – machine translation, native review recommended */
+"Speed limit %@" = "حد السرعة %@";
+"Sharp curve ahead, ease to %@" = "منعطف حاد قادم، خفف السرعة إلى %@";
+"%@ ahead" = "%@ أمامك";
+"Warning. Engine overheating." = "تحذير. المحرك يسخن بشدة.";
+"Engine oil hot" = "زيت المحرك ساخن";
+"Catalyst temperature high" = "حرارة المحفز مرتفعة";
+"Battery not charging" = "البطارية لا تُشحن";
+"Charging over-voltage" = "جهد الشحن مرتفع";
+"Battery low while parked" = "البطارية ضعيفة أثناء الوقوف";
+"Check-engine light is on" = "مصباح فحص المحرك مضاء";
+"Over your speed alert" = "تجاوزت تنبيه السرعة";
+"Low fuel" = "الوقود منخفض";
+"Voice alerts are working" = "التنبيهات الصوتية تعمل";
+"%@ saved" = "تم حفظ %@";
+"Speed limit %@ saved for this road" = "تم حفظ حد السرعة %@ لهذا الطريق";

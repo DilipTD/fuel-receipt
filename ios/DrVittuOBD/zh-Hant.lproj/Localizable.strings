@@ -762,3 +762,19 @@
 "workshop" = "修理廠";
 "%@ drive" = "%@次行程";
 "%@ drives" = "%@次行程";
+/* Spoken alerts – machine translation, native review recommended */
+"Speed limit %@" = "限速 %@";
+"Sharp curve ahead, ease to %@" = "前方急彎，請減速至 %@";
+"%@ ahead" = "前方 %@";
+"Warning. Engine overheating." = "警告。引擎過熱。";
+"Engine oil hot" = "機油溫度過高";
+"Catalyst temperature high" = "觸媒溫度過高";
+"Battery not charging" = "電池未在充電";
+"Charging over-voltage" = "充電電壓過高";
+"Battery low while parked" = "停車時電池電量低";
+"Check-engine light is on" = "引擎故障燈亮起";
+"Over your speed alert" = "已超過速度提醒";
+"Low fuel" = "燃油不足";
+"Voice alerts are working" = "語音提醒正常運作";
+"%@ saved" = "已儲存%@";
+"Speed limit %@ saved for this road" = "已儲存此道路的限速 %@";

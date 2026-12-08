@@ -59,7 +59,7 @@ enum SignLib {
             lastSaid[s.word] = Date()
             switch s.action {
             case "limit": if let v = Int(s.arg) { RoadAssist.shared.setSignLimit(v) }
-            case "hazard": RoadAssist.shared.report(s.arg, s.arg.capitalized); RoadAssist.shared.say("\(s.arg) saved")
+            case "hazard": RoadAssist.shared.report(s.arg, s.arg.capitalized); RoadAssist.shared.say(Lf("%@ saved", s.arg.loc))
             case "ignore": break
             default: RoadAssist.shared.say(s.arg.isEmpty ? s.word : s.arg)
             }

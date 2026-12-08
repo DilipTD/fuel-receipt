@@ -762,3 +762,19 @@
 "workshop" = "garage";
 "%@ drive" = "%@ trajet";
 "%@ drives" = "%@ trajets";
+/* Spoken alerts – machine translation, native review recommended */
+"Speed limit %@" = "Limite de vitesse %@";
+"Sharp curve ahead, ease to %@" = "Virage serré devant, ralentissez à %@";
+"%@ ahead" = "%@ devant";
+"Warning. Engine overheating." = "Attention. Le moteur surchauffe.";
+"Engine oil hot" = "Huile moteur chaude";
+"Catalyst temperature high" = "Température du catalyseur élevée";
+"Battery not charging" = "La batterie ne charge pas";
+"Charging over-voltage" = "Surtension de charge";
+"Battery low while parked" = "Batterie faible à l'arrêt";
+"Check-engine light is on" = "Voyant moteur allumé";
+"Over your speed alert" = "Alerte de vitesse dépassée";
+"Low fuel" = "Carburant bas";
+"Voice alerts are working" = "Les alertes vocales fonctionnent";
+"%@ saved" = "%@ enregistré";
+"Speed limit %@ saved for this road" = "Limite de vitesse %@ enregistrée pour cette route";

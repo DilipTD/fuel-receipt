@@ -762,3 +762,19 @@
 "workshop" = "ವರ್ಕ್‌ಶಾಪ್";
 "%@ drive" = "%@ ಪ್ರಯಾಣ";
 "%@ drives" = "%@ ಪ್ರಯಾಣಗಳು";
+/* Spoken alerts – machine translation, native review recommended */
+"Speed limit %@" = "ವೇಗ ಮಿತಿ %@";
+"Sharp curve ahead, ease to %@" = "ಮುಂದೆ ತೀವ್ರ ತಿರುವು, ವೇಗವನ್ನು %@ಕ್ಕೆ ಇಳಿಸಿ";
+"%@ ahead" = "ಮುಂದೆ %@";
+"Warning. Engine overheating." = "ಎಚ್ಚರಿಕೆ. ಎಂಜಿನ್ ಅತಿಯಾಗಿ ಬಿಸಿಯಾಗುತ್ತಿದೆ.";
+"Engine oil hot" = "ಎಂಜಿನ್ ಆಯಿಲ್ ಬಿಸಿಯಾಗಿದೆ";
+"Catalyst temperature high" = "ಕ್ಯಾಟಲಿಸ್ಟ್ ತಾಪಮಾನ ಹೆಚ್ಚಾಗಿದೆ";
+"Battery not charging" = "ಬ್ಯಾಟರಿ ಚಾರ್ಜ್ ಆಗುತ್ತಿಲ್ಲ";
+"Charging over-voltage" = "ಚಾರ್ಜಿಂಗ್ ವೋಲ್ಟೇಜ್ ಹೆಚ್ಚಾಗಿದೆ";
+"Battery low while parked" = "ನಿಲ್ಲಿಸಿದಾಗ ಬ್ಯಾಟರಿ ಕಡಿಮೆ";
+"Check-engine light is on" = "ಚೆಕ್-ಎಂಜಿನ್ ದೀಪ ಉರಿಯುತ್ತಿದೆ";
+"Over your speed alert" = "ವೇಗ ಎಚ್ಚರಿಕೆ ಮೀರಿದೆ";
+"Low fuel" = "ಇಂಧನ ಕಡಿಮೆ";
+"Voice alerts are working" = "ಧ್ವನಿ ಎಚ್ಚರಿಕೆಗಳು ಕೆಲಸ ಮಾಡುತ್ತಿವೆ";
+"%@ saved" = "%@ ಉಳಿಸಲಾಗಿದೆ";
+"Speed limit %@ saved for this road" = "ಈ ರಸ್ತೆಗೆ ವೇಗ ಮಿತಿ %@ ಉಳಿಸಲಾಗಿದೆ";

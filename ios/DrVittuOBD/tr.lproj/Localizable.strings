@@ -762,3 +762,19 @@
 "workshop" = "servis";
 "%@ drive" = "%@ yolculuk";
 "%@ drives" = "%@ yolculuk";
+/* Spoken alerts – machine translation, native review recommended */
+"Speed limit %@" = "Hız sınırı %@";
+"Sharp curve ahead, ease to %@" = "İleride keskin viraj, hızı %@ değerine düşürün";
+"%@ ahead" = "İleride %@";
+"Warning. Engine overheating." = "Uyarı. Motor aşırı ısınıyor.";
+"Engine oil hot" = "Motor yağı sıcak";
+"Catalyst temperature high" = "Katalizör sıcaklığı yüksek";
+"Battery not charging" = "Akü şarj olmuyor";
+"Charging over-voltage" = "Şarj voltajı çok yüksek";
+"Battery low while parked" = "Park halinde akü düşük";
+"Check-engine light is on" = "Motor arıza lambası yanıyor";
+"Over your speed alert" = "Hız uyarınızı aştınız";
+"Low fuel" = "Yakıt az";
+"Voice alerts are working" = "Sesli uyarılar çalışıyor";
+"%@ saved" = "%@ kaydedildi";
+"Speed limit %@ saved for this road" = "Bu yol için %@ hız sınırı kaydedildi";

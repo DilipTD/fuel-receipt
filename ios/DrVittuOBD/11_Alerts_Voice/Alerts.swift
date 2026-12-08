@@ -67,24 +67,24 @@ final class AlertCenter: ObservableObject {
             raise("cool", 2, "Engine overheating – \(Int(Units.temp(c))) \(Units.tempLabel)", "Coolant is above the limit. Stop safely, let the engine idle briefly, then switch off. When cool, check coolant level, radiator fan and leaks.", minGap: 300, speak: "Warning. Engine overheating.")
         }
         if let o = v[0x5C], edge("oil", o >= 130, o < 120) {
-            raise("oil", 2, "Engine oil hot – \(Int(Units.temp(o))) \(Units.tempLabel)", "Oil temperature is very high. Reduce load and speed; check oil level.", minGap: 300)
+            raise("oil", 2, "Engine oil hot – \(Int(Units.temp(o))) \(Units.tempLabel)", "Oil temperature is very high. Reduce load and speed; check oil level.", minGap: 300, speak: "Engine oil hot")
         }
         if let i = v[0x0F], edge("iat", i >= 70, i < 60) {
             raise("iat", 0, "High intake air temperature – \(Int(Units.temp(i))) \(Units.tempLabel)", "Heat-soak reduces power and economy. Common after idling in traffic.", minGap: 1800)
         }
         if let cat = v[0x3C], edge("cat", cat >= 900, cat < 850) {
-            raise("cat", 1, "Catalyst temperature high – \(Int(cat)) °C", "Possible misfire or rich running. Avoid heavy load; scan for fault codes.", minGap: 900)
+            raise("cat", 1, "Catalyst temperature high – \(Int(cat)) °C", "Possible misfire or rich running. Avoid heavy load; scan for fault codes.", minGap: 900, speak: "Catalyst temperature high")
         }
         if let bv = m.batteryV {
             if running && runS > 30 {
                 if edge("chgLow", bv < BatteryAi.chargeMin, bv > BatteryAi.chargeMin + 0.3) {
-                    raise("chgLow", 1, String(format: "Battery not charging – %.1f V", bv), "With the engine running the voltage should be about 13.5–14.8 V. Check alternator, drive belt and battery terminals.", minGap: 900)
+                    raise("chgLow", 1, String(format: "Battery not charging – %.1f V", bv), "With the engine running the voltage should be about 13.5–14.8 V. Check alternator, drive belt and battery terminals.", minGap: 900, speak: "Battery not charging")
                 }
                 if edge("chgHigh", bv > BatteryAi.chargeMax, bv < BatteryAi.chargeMax - 0.3) {
-                    raise("chgHigh", 2, String(format: "Charging over-voltage – %.1f V", bv), "Charging voltage is too high – possible regulator fault. This can damage the battery and electronics.", minGap: 900)
+                    raise("chgHigh", 2, String(format: "Charging over-voltage – %.1f V", bv), "Charging voltage is too high – possible regulator fault. This can damage the battery and electronics.", minGap: 900, speak: "Charging over-voltage")
                 }
             } else if !m.engineOn, edge("park", bv < BatteryAi.parkLow, bv > BatteryAi.parkLow + 0.3) {
-                raise("park", 1, String(format: "Battery low while parked – %.1f V", bv), "Resting voltage is low. Start the engine or charge the battery. Unplug the adapter if the car will stand for days.", minGap: 3600)
+                raise("park", 1, String(format: "Battery low while parked – %.1f V", bv), "Resting voltage is low. Start the engine or charge the battery. Unplug the adapter if the car will stand for days.", minGap: 3600, speak: "Battery low while parked")
             }
         }
         if let f = v[0x2F], running, edge("fuel", f <= veh.lowFuelPct, f > veh.lowFuelPct + 5) {
@@ -93,10 +93,10 @@ final class AlertCenter: ObservableObject {
         }
         if let d = m.monitorRaw, !d.isEmpty {
             let mil = d[0] & 0x80 != 0
-            if edge("mil", mil, !mil) { raise("mil", 2, "Check-engine light is ON", "\(Int(d[0] & 0x7F)) fault code(s) stored. Open Diagnose → Read DTCs for details and fix hints.", minGap: 1800) }
+            if edge("mil", mil, !mil) { raise("mil", 2, "Check-engine light is ON", "\(Int(d[0] & 0x7F)) fault code(s) stored. Open Diagnose → Read DTCs for details and fix hints.", minGap: 1800, speak: "Check-engine light is on") }
         }
         if let s = v[0x0D], edge("speed", s > Double(veh.speedAlert) + 2, s < Double(veh.speedAlert) - 3) {
-            raise("speed", 1, "Over your speed alert – \(Int(Units.speed(s))) \(Units.speedLabel)", "Slow down.", minGap: 60)
+            raise("speed", 1, "Over your speed alert – \(Int(Units.speed(s))) \(Units.speedLabel)", "Slow down.", minGap: 60, speak: "Over your speed alert")
         }
     }
 }

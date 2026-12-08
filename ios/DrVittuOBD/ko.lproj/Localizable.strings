@@ -762,3 +762,19 @@
 "workshop" = "정비소";
 "%@ drive" = "%@회 주행";
 "%@ drives" = "%@회 주행";
+/* Spoken alerts – machine translation, native review recommended */
+"Speed limit %@" = "제한 속도 %@";
+"Sharp curve ahead, ease to %@" = "전방 급커브, %@로 감속하세요";
+"%@ ahead" = "전방 %@";
+"Warning. Engine overheating." = "경고. 엔진이 과열되고 있습니다.";
+"Engine oil hot" = "엔진 오일이 뜨겁습니다";
+"Catalyst temperature high" = "촉매 온도가 높습니다";
+"Battery not charging" = "배터리가 충전되지 않습니다";
+"Charging over-voltage" = "충전 전압이 너무 높습니다";
+"Battery low while parked" = "주차 중 배터리가 부족합니다";
+"Check-engine light is on" = "엔진 경고등이 켜졌습니다";
+"Over your speed alert" = "속도 경고를 초과했습니다";
+"Low fuel" = "연료가 부족합니다";
+"Voice alerts are working" = "음성 알림이 작동합니다";
+"%@ saved" = "%@ 저장됨";
+"Speed limit %@ saved for this road" = "이 도로의 제한 속도 %@ 저장됨";

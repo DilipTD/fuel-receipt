@@ -444,6 +444,6 @@ struct DriveVisionView: View {
         let name = eng.snapshot().flatMap { Receipts.save($0) }
         road.report(kind, label, photo: name)
         note = "\(label) saved here" + (name != nil ? " with photo" : "")
-        road.say("\(label) saved")
+        road.say(Lf("%@ saved", label.loc))
     }
 }

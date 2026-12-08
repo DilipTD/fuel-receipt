@@ -762,3 +762,19 @@
 "workshop" = "整備工場";
 "%@ drive" = "%@回の走行";
 "%@ drives" = "%@回の走行";
+/* Spoken alerts – machine translation, native review recommended */
+"Speed limit %@" = "制限速度 %@";
+"Sharp curve ahead, ease to %@" = "この先急カーブ、%@まで減速してください";
+"%@ ahead" = "この先 %@";
+"Warning. Engine overheating." = "警告。エンジンが過熱しています。";
+"Engine oil hot" = "エンジンオイルが高温です";
+"Catalyst temperature high" = "触媒の温度が高いです";
+"Battery not charging" = "バッテリーが充電されていません";
+"Charging over-voltage" = "充電電圧が高すぎます";
+"Battery low while parked" = "駐車中にバッテリーが低下しています";
+"Check-engine light is on" = "エンジン警告灯が点灯しています";
+"Over your speed alert" = "速度警告を超えています";
+"Low fuel" = "燃料が少なくなっています";
+"Voice alerts are working" = "音声アラートは動作しています";
+"%@ saved" = "%@を保存しました";
+"Speed limit %@ saved for this road" = "この道路の制限速度 %@ を保存しました";

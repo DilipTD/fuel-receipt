@@ -214,7 +214,7 @@ struct RoadView: View {
         var pts: [(Double, Double)] = [(la, lo)]
         for e in DriveLog.entries.suffix(40).reversed() where RoadGeo.meters(e.lat, e.lon, la, lo) < 400 { pts.append((e.lat, e.lon)) }
         road.setSpan(pts, v)
-        if let x = v { road.say("Speed limit \(x) saved for this road") } else { road.say("Correction removed") }
+        if let x = v { road.say(Lf("Speed limit %@ saved for this road", "\(x)")) } else { road.say("Correction removed") }
     }
 
     private func small(_ t: String, _ c: Color) -> some View {
