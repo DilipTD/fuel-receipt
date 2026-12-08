@@ -140,8 +140,16 @@ class SettingsPage(a: MainActivity) : Page(a) {
                 val tiles = rowDefs.mapIndexed { c, (ic, name) ->
                     ui.menuTile(ic, name, colors[(r * 3 + c) % colors.size]) { tab = r * 3 + c; populate() }
                 }
-                val cells = tiles.toMutableList<View>(); while (cells.size < 3) cells.add(View(a))
-                body.addView(ui.grid(*cells.toTypedArray()), ui.lp(10))
+                if (tiles.size == 3) body.addView(ui.grid(*tiles.toTypedArray()), ui.lp(10))
+                else {
+                    // an incomplete last row (the single "Data" tile) is centred, each tile keeping the width of a full-row tile
+                    val side = (3 - tiles.size) / 2f
+                    val rowBox = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false }
+                    rowBox.addView(View(a), LinearLayout.LayoutParams(0, 1, side))
+                    tiles.forEachIndexed { i, t -> rowBox.addView(t, LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { if (i > 0) leftMargin = ui.dp(10) }) }
+                    rowBox.addView(View(a), LinearLayout.LayoutParams(0, 1, side))
+                    body.addView(rowBox, ui.lp(10))
+                }
             }
             return
         }
