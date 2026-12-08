@@ -145,7 +145,7 @@ class CalcPage(a: MainActivity) : Page(a) {
         val ts = Db.trips(ObdManager.vehicle.id, 0, 200)
         val d = ts.sumOf { it.distanceKm }; val fl = ts.sumOf { it.fuel }
         val e = if (fl > 0.5 && d > 5) d / fl else null
-        return e ?: m.engine.instantKmpl ?: 15.0
+        return e ?: m.engine.instantKmpl ?: m.vehicle.ratedKmpl   // no history yet: use the rated mileage saved in Garage, not a made-up number
     }
 
     private fun draw() {

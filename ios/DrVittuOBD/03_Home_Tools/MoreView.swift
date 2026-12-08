@@ -382,7 +382,7 @@ struct CalcView: View {
     @State private var res: [(String, String)] = []
     private let modes = ["Trip cost", "Distance", "Consumption", "Required fuel"]
 
-    private var econ: Double { store.avgEconomy() ?? 15 }   // km per litre
+    private var econ: Double { store.avgEconomy() ?? store.vehicle.ratedKmpl }   // km per litre; no history yet -> the rated mileage saved in Garage
     private var cur: String { store.vehicle.currency }
 
     private func labels() -> [String] {

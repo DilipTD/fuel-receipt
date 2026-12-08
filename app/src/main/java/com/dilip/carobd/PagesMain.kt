@@ -144,7 +144,7 @@ class HudPage(a: MainActivity) : Page(a) {
         val g = SmartLive.gear
         val cool = m.shown(0x05)
         cells["RPM"]?.text = v[0x0C]?.let { "%.0f".format(it) } ?: "--"
-        cells["GEAR"]?.text = if (g > 0) "D$g" else if (m.engineOn && (spd ?: 0.0) > 1) "D" else "N"
+        cells["GEAR"]?.text = if (!m.engineOn) "--" else if (g > 0) "D$g" else if ((spd ?: 0.0) > 1) "D" else "N"   // no engine data = no gear to show
         cells["THROTTLE"]?.text = ui.f(v[0x11] ?: v[0x45], 0, "%")
         cells["COOLANT"]?.text = ui.temp(cool, 0); cells["COOLANT"]?.setTextColor(if (cool != null && cool >= Prefs.coolantMax) Color.parseColor("#FF5252") else Color.parseColor("#FF8A65"))
         cells["FUEL"]?.text = ui.f(m.shown(0x2F), 0, "%")
