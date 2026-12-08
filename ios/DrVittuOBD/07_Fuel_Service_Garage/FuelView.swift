@@ -410,7 +410,7 @@ struct FuelView: View {
     /// clearly more than the drives recorded, say how much was not recorded, so the gap is visible instead of hidden.
     private func gapLine(_ f: FillInfo) -> String? {
         guard f.afterOdoKm > 20, f.afterOdoKm - f.afterKm > max(10, f.afterOdoKm * 0.1) else { return nil }
-        return Lf("Odometer shows %@ driven, drives recorded %@ (%@ not recorded)", Units.distText(f.afterOdoKm, 0), Units.distText(f.afterKm, 0), Units.distText(f.afterOdoKm - f.afterKm, 0))
+        return Lf("%@ driven but not recorded", Units.distText(f.afterOdoKm - f.afterKm, 0))   // simple wording: only the missing distance
     }
 
     private func infoRow(_ icon: String, _ c: Color, _ text: String, _ tc: Color = .white) -> some View {
