@@ -55,6 +55,75 @@ struct LSpecBar: View {
     }
 }
 
+/// Half-circle dial: the ring is drawn in the reading's own zones (red, amber, green, amber, red) and the part up to the
+/// value is bright. A reading with no known normal range is scaled to what it did over the last minutes, in one neutral colour.
+struct DialGauge: View {
+    let spec: LSpec?
+    let value: Double?
+    let level: Int
+    let data: [Double]
+    let accent: Color
+    let text: String
+    let unit: String
+    let valueColor: Color
+
+    /// Scale (min, max), zones as (from, to, colour) and the value to point at.
+    private func layout() -> (Double, Double, [(Double, Double, Color)], Double?) {
+        if let s = spec, s.barMax > s.barMin {
+            return (s.barMin, s.barMax, [(s.barMin, s.wLo, Theme.bad), (s.wLo, s.lo, Theme.warn), (s.lo, s.hi, Theme.good),
+                                         (s.hi, s.wHi, Theme.warn), (s.wHi, s.barMax, Theme.bad)], value)
+        }
+        var lo = data.min() ?? 0, hi = data.max() ?? 1
+        if hi - lo < 1e-6 { let pad = max(1, abs(lo) * 0.1); lo -= pad; hi += pad }
+        return (lo, hi, [(lo, hi, accent)], data.last)
+    }
+
+    /// One piece of the ring; 0 is the left end, 1 the right end of the half circle.
+    private func piece(_ from: Double, _ to: Double, _ col: Color, rad: CGFloat, stroke: CGFloat, cx: CGFloat, cy: CGFloat) -> some View {
+        Circle().trim(from: 0.5 + 0.5 * from, to: 0.5 + 0.5 * to)
+            .stroke(col, style: StrokeStyle(lineWidth: stroke, lineCap: .butt))
+            .frame(width: rad * 2, height: rad * 2)
+            .position(x: cx, y: cy)
+    }
+
+    var body: some View {
+        GeometryReader { g in
+            let stroke: CGFloat = 9
+            let cx = g.size.width / 2
+            let cy = g.size.height - 20                      // centre of the half circle; the value text sits just above it
+            let r = min(g.size.width / 2 - 6, cy - 4)
+            let rad = r - stroke / 2                         // radius of the ring's centre line
+            let (mn, mx, zones, v) = layout()
+            let f: (Double) -> Double = { min(max(($0 - mn) / (mx - mn), 0), 1) }
+            let fv: Double? = v.map { f($0) }
+            // zones as 0...1 positions on the half circle; a "must be 0" normal band has no width, so it gets a small tick
+            let fz: [(Double, Double, Color)] = zones.map { z in
+                var a = f(z.0), b = f(z.1)
+                if z.2 == Theme.good && b - a < 0.01 { a = max(0, a - 0.0083); b = min(1, b + 0.0083) }
+                return (a, b, z.2)
+            }
+            ZStack {
+                ForEach(0..<fz.count, id: \.self) { i in
+                    let z = fz[i]
+                    if z.1 > z.0 {
+                        piece(z.0, z.1, z.2.opacity(0.28), rad: rad, stroke: stroke, cx: cx, cy: cy)                                  // dim track: the whole zone
+                        if let fv = fv, fv > z.0 { piece(z.0, min(z.1, fv), z.2.opacity(0.92), rad: rad, stroke: stroke, cx: cx, cy: cy) }   // bright: up to the value
+                    }
+                }
+                if let fv = fv {                              // marker on the ring, same look as the range bar
+                    let ang = Double.pi * (1 + fv)
+                    let mp = CGPoint(x: cx + rad * CGFloat(cos(ang)), y: cy + rad * CGFloat(sin(ang)))
+                    Circle().fill(Color.white).frame(width: 12.4, height: 12.4).position(mp)
+                    Circle().fill(spec == nil ? accent : levelColor(level)).frame(width: 7.2, height: 7.2).position(mp)
+                }
+                Text(text).font(.system(size: 21, weight: .bold)).foregroundColor(valueColor).lineLimit(1).minimumScaleFactor(0.45)
+                    .frame(width: r * 1.45).position(x: cx, y: cy - 12)
+                Text(unit).font(.system(size: 11)).foregroundColor(Theme.dim).lineLimit(1).position(x: cx, y: cy + 8)
+            }
+        }.frame(height: 86)
+    }
+}
+
 struct LiveEntry: Identifiable, Equatable {
     let key: String
     let name: String
@@ -80,7 +149,10 @@ struct LiveView: View {
     @State private var lastSpeed: (Double, Date)?
     @State private var accG = 0.0
     @AppStorage("livePins") private var pinsRaw = ""
-    @AppStorage("liveSortIssues") private var sortIssues = false
+    @AppStorage("liveSortIssues") private var sortIssues = true   // default must match the Android app
+    /// How the readings are drawn: cards, dials, list, tiles or words (same names and default as the Android app).
+    @AppStorage("liveStyle") private var style = "cards"
+    private static let styles = [("cards", "Cards"), ("dials", "Dials"), ("list", "List"), ("tiles", "Tiles"), ("words", "Words")]
 
     private var dieselCar: Bool { store.vehicle.diesel }
     private var cats: [String] { ["Issues", "Pinned", "All"] + (dieselCar ? ["Diesel"] : []) + ["Engine", "Fuel", "Air", "Temp", "Electrical", "Emission", "Custom"] }
@@ -103,7 +175,11 @@ struct LiveView: View {
             if on { content() }
         }
     }
-    private let cols = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+    /// Cards and dials sit two to a row, tiles three, list and words one per row.
+    private var gridCols: [GridItem] {
+        let n = style == "tiles" ? 3 : (style == "list" || style == "words") ? 1 : 2
+        return Array(repeating: GridItem(.flexible(), spacing: 10), count: n)
+    }
 
     private var pins: Set<String> { Set(pinsRaw.split(separator: ",").map(String.init)) }
     private func setPin(_ k: String, _ on: Bool) {
@@ -266,6 +342,7 @@ struct LiveView: View {
             LazyVStack(alignment: .leading, spacing: 10) {
                 summary(c)
                 catBar(c)
+                styleBar
                 readings(list, c)
                 fold("suggest", "AI suggestions", "shield.fill") { suggestionsView(c) }
                 fold("graph", "Graph", "chart.xyaxis.line") { graphs }
@@ -407,7 +484,7 @@ struct LiveView: View {
                 if !l.isEmpty { group(g, l, c) }
             }
         } else {
-            LazyVGrid(columns: cols, spacing: 10) { ForEach(list) { e in cell(e, c) } }
+            LazyVGrid(columns: gridCols, spacing: style == "list" || style == "words" ? 6 : 10) { ForEach(list) { e in anyCell(e, c) } }
         }
     }
 
@@ -426,7 +503,7 @@ struct LiveView: View {
                 Spacer()
                 Circle().fill(levelColor(groupLevel(l, c))).frame(width: 10, height: 10)
             }.padding(.top, 8)
-            LazyVGrid(columns: cols, spacing: 10) { ForEach(l) { e in cell(e, c) } }
+            LazyVGrid(columns: gridCols, spacing: style == "list" || style == "words" ? 6 : 10) { ForEach(l) { e in anyCell(e, c) } }
         }
     }
 
@@ -478,6 +555,153 @@ struct LiveView: View {
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(border(e, s), lineWidth: 2))
         .onTapGesture { pid1 = e.key; if pid2 == e.key { pid2 = nil } }
         .onLongPressGesture { info = e }
+    }
+
+    // MARK: other ways to show a reading (dials, list, tiles, words)
+
+    /// "View: Cards · Dials · List · Tiles · Words": the same readings drawn in a different way.
+    private var styleBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                Text("View".loc).font(.system(size: 12)).foregroundColor(Theme.dim).padding(.trailing, 4)
+                ForEach(Self.styles, id: \.0) { k, label in
+                    let on = style == k
+                    Text(label.loc).font(.system(size: 12.5, weight: on ? .bold : .regular)).foregroundColor(on ? .white : Theme.dim)
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(on ? Theme.violet : Theme.card).clipShape(Capsule())
+                        .onTapGesture { style = k }
+                }
+            }
+        }
+    }
+
+    /// Picks the drawing for the chosen style; tap = graph it, long-press = info sheet in every style.
+    @ViewBuilder private func anyCell(_ e: LiveEntry, _ c: SpecCtx) -> some View {
+        switch style {
+        case "dials": dialCell(e, c)
+        case "list": listRow(e, c)
+        case "tiles": tileCell(e, c)
+        case "words": wordsRow(e, c)
+        default: cell(e, c)
+        }
+    }
+
+    /// The frame every style shares: background (optionally tinted), selection or out-of-range border, tap and long-press.
+    private func chrome<V: View>(_ v: V, _ e: LiveEntry, _ s: LStatus?, radius: CGFloat = 16, tint: Color? = nil) -> some View {
+        let selected = e.key == pid1 || e.key == pid2
+        return v
+            .background(tint ?? Color.clear)
+            .background(selected ? Color.white.opacity(0.07) : Theme.card)
+            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(border(e, s), lineWidth: 2))
+            .onTapGesture { pid1 = e.key; if pid2 == e.key { pid2 = nil } }
+            .onLongPressGesture { info = e }
+    }
+
+    /// Name, pin star, optional trend arrow and the info button.
+    private func headRow(_ e: LiveEntry, _ tr: (String, Color)? = nil, size: CGFloat = 11.5) -> some View {
+        HStack(spacing: 4) {
+            Text(e.name.loc).font(.system(size: size)).foregroundColor(Theme.dim).lineLimit(1)
+            Spacer(minLength: 2)
+            if pins.contains(e.key) { Text("★").font(.system(size: 12, weight: .bold)).foregroundColor(Theme.warn) }
+            if let t = tr { Text(t.0.loc).font(.system(size: 13, weight: .bold)).foregroundColor(t.1) }
+            Image(systemName: "info.circle").font(.system(size: 14)).foregroundColor(Theme.dim).onTapGesture { info = e }
+        }
+    }
+
+    private func isBad(_ s: LStatus?) -> Bool { s != nil && s!.level >= 1 && s!.label != "Warming up" }
+    private func statusColor(_ s: LStatus?) -> Color {
+        guard let s = s else { return Theme.dim }
+        return s.label == "Warming up" ? Theme.cyan : levelColor(s.level)
+    }
+
+    /// Plain-language version of the status label.
+    private func verdict(_ s: LStatus?) -> String {
+        guard let s = s else { return "" }
+        switch s.label {
+        case "OK": return "normal"
+        case "Low": return "a little low"
+        case "High": return "a little high"
+        case "Out of spec ↓": return "too low"
+        case "Out of spec ↑": return "too high"
+        case "Off your norm": return s.dir > 0 ? "higher than usual for your car" : "lower than usual for your car"
+        case "Warming up": return "still warming up"
+        case "MIL ON": return "check-engine lamp is ON"
+        case "Fuel system fault": return "fuel system fault"
+        case "Still open loop": return "still in open loop"
+        default: return s.label
+        }
+    }
+
+    /// Dials: a half-circle gauge in the reading's own zones, value inside the ring.
+    private func dialCell(_ e: LiveEntry, _ c: SpecCtx) -> some View {
+        let s = st(e, c)
+        let data = series(e)
+        let spec: LSpec? = e.specPid.flatMap { SpecEngine.specFor($0, c) }
+        return chrome(VStack(spacing: 2) {
+            headRow(e, trend(data))
+            DialGauge(spec: spec, value: raw(e), level: s?.level ?? 0, data: data, accent: catColor(e.cat),
+                      text: text(e), unit: unitLabel(e), valueColor: isBad(s) ? levelColor(s!.level) : .white)
+            if let s = s { Text(s.label.loc).font(.system(size: 10.5, weight: .bold)).foregroundColor(statusColor(s)) }
+        }.padding(.horizontal, 10).padding(.top, 10).padding(.bottom, 8), e, s)
+    }
+
+    /// List: one compact line per reading (status dot, name, range bar, value).
+    private func listRow(_ e: LiveEntry, _ c: SpecCtx) -> some View {
+        let s = st(e, c)
+        let tr = trend(series(e))
+        let spec: LSpec? = e.specPid.flatMap { SpecEngine.specFor($0, c) }
+        return chrome(HStack(spacing: 8) {
+            Circle().fill(s == nil ? Theme.dim.opacity(0.5) : statusColor(s)).frame(width: 9, height: 9)
+            Text(e.name.loc).font(.system(size: 13)).foregroundColor(.white).lineLimit(1)
+            if pins.contains(e.key) { Text("★").font(.system(size: 12, weight: .bold)).foregroundColor(Theme.warn) }
+            Spacer(minLength: 4)
+            if let sp = spec { LSpecBar(spec: sp, value: raw(e), level: s?.level ?? 0).frame(width: 78) }
+            HStack(alignment: .lastTextBaseline, spacing: 3) {
+                Text(text(e)).font(.system(size: 15, weight: .bold)).foregroundColor(isBad(s) ? levelColor(s!.level) : .white).lineLimit(1).minimumScaleFactor(0.5)
+                Text(unitLabel(e)).font(.system(size: 10.5)).foregroundColor(Theme.dim).lineLimit(1)
+            }.layoutPriority(1)
+            Text(tr.0.loc).font(.system(size: 13, weight: .bold)).foregroundColor(tr.1).frame(width: 14)
+            Image(systemName: "info.circle").font(.system(size: 14)).foregroundColor(Theme.dim).onTapGesture { info = e }
+        }.padding(.horizontal, 12).padding(.vertical, 9), e, s, radius: 12)
+    }
+
+    /// Tiles: a colour-coded board (green fine, amber watch, red out of range) for a quick look at many readings.
+    private func tileCell(_ e: LiveEntry, _ c: SpecCtx) -> some View {
+        let s = st(e, c)
+        let tint: Color? = {
+            guard let s = s else { return nil }
+            if s.label == "Warming up" { return Theme.cyan.opacity(0.20) }
+            return levelColor(s.level).opacity(s.level == 0 ? 0.17 : (s.level == 1 ? 0.32 : 0.42))
+        }()
+        return chrome(VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 3) {
+                Text(e.name.loc).font(.system(size: 10.5)).foregroundColor(Theme.dim).lineLimit(1)
+                Spacer(minLength: 2)
+                if pins.contains(e.key) { Text("★").font(.system(size: 11, weight: .bold)).foregroundColor(Theme.warn) }
+            }
+            HStack(alignment: .lastTextBaseline, spacing: 3) {
+                Text(text(e)).font(.system(size: 17, weight: .bold)).foregroundColor(isBad(s) ? levelColor(s!.level) : .white).lineLimit(1).minimumScaleFactor(0.45)
+                Text(unitLabel(e)).font(.system(size: 10)).foregroundColor(Theme.dim).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }.padding(.horizontal, 10).padding(.vertical, 8).frame(maxWidth: .infinity, minHeight: 66, alignment: .topLeading), e, s, radius: 14, tint: tint)
+    }
+
+    /// Words: the value, a plain-language verdict and the usual range, e.g. "92 °C · normal".
+    private func wordsRow(_ e: LiveEntry, _ c: SpecCtx) -> some View {
+        let s = st(e, c)
+        let spec: LSpec? = e.specPid.flatMap { SpecEngine.specFor($0, c) }
+        let v = verdict(s)
+        return chrome(VStack(alignment: .leading, spacing: 3) {
+            headRow(e)
+            HStack(alignment: .lastTextBaseline, spacing: 8) {
+                Text((text(e) + " " + unitLabel(e)).trimmingCharacters(in: .whitespaces)).font(.system(size: 17, weight: .bold))
+                    .foregroundColor(isBad(s) ? levelColor(s!.level) : .white).lineLimit(1).minimumScaleFactor(0.6)
+                if !v.isEmpty { Text("· " + v.loc).font(.system(size: 13, weight: .bold)).foregroundColor(statusColor(s)).lineLimit(1) }
+            }
+            if let sp = spec, let p = e.specPid { Text(Lf("Usual: %@", SpecEngine.rangeText(p, sp))).font(.system(size: 11.5)).foregroundColor(Theme.dim) }
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 12).padding(.vertical, 10), e, s)
     }
 
     // MARK: graphs

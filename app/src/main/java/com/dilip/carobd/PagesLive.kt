@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
 import android.view.View
@@ -65,6 +66,95 @@ class SpecBar(ctx: Context) : View(ctx) {
     }
 }
 
+/**
+ * Half-circle dial for one reading. The ring is drawn in the reading's own zones (red, amber, green, amber, red) and the part
+ * up to the current value is bright, so you see "how far" and "is it OK" in one glance. A reading with no known normal range
+ * is scaled to what it did over the last minutes and drawn in one neutral colour (no claim is made about it).
+ */
+class DialView(ctx: Context) : View(ctx) {
+    private var spec: Spec? = null
+    private var value: Double? = null
+    private var level = 0
+    private var series = FloatArray(0)
+    private var accent = Ui.ACC
+    private var text = "…"
+    private var unit = ""
+    private var textColor = Color.WHITE
+    private val d = ctx.resources.displayMetrics.density
+    private val sd = ctx.resources.displayMetrics.scaledDensity
+    private val arc = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.BUTT }
+    private val dot = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val big = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD }
+    private val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; color = Ui.DIM }
+    private val box = RectF()
+
+    fun set(s: Spec?, v: Double?, lvl: Int, ser: FloatArray, acc: Int, txt: String, un: String, tc: Int) {
+        spec = s; value = v; level = lvl; series = ser; accent = acc; text = txt; unit = un; textColor = tc
+        invalidate()
+    }
+
+    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), (86 * d).toInt())
+
+    override fun onDraw(c: Canvas) {
+        val w = width.toFloat()
+        val stroke = 9 * d
+        val cy = height - 20 * d                       // centre of the half circle; the value text sits just above it
+        val r = minOf(w / 2 - 6 * d, cy - 4 * d)
+        if (r < 20 * d) return
+        val cx = w / 2
+        val rad = r - stroke / 2                       // radius of the ring's centre line
+        box.set(cx - rad, cy - rad, cx + rad, cy + rad)
+
+        // scale and zones: the reading's own range when known, else the recent min..max in one neutral colour
+        val s = spec
+        val mn: Double; val mx: Double
+        val v: Double?
+        val zones: List<Triple<Double, Double, Int>>
+        if (s != null && s.barMax > s.barMin) {
+            mn = s.barMin; mx = s.barMax; v = value
+            zones = listOf(Triple(s.barMin, s.wLo, Ui.BAD), Triple(s.wLo, s.lo, Ui.WARN), Triple(s.lo, s.hi, Ui.GOOD),
+                Triple(s.hi, s.wHi, Ui.WARN), Triple(s.wHi, s.barMax, Ui.BAD))
+        } else {
+            v = series.lastOrNull()?.toDouble()
+            var lo = if (series.isNotEmpty()) series.min().toDouble() else 0.0
+            var hi = if (series.isNotEmpty()) series.max().toDouble() else 1.0
+            if (hi - lo < 1e-6) { val pad = maxOf(1.0, Math.abs(lo) * 0.1); lo -= pad; hi += pad }
+            mn = lo; mx = hi
+            zones = listOf(Triple(lo, hi, accent))
+        }
+        fun f(x: Double) = ((x - mn) / (mx - mn)).coerceIn(0.0, 1.0)
+
+        arc.strokeWidth = stroke
+        val fv = if (v != null) f(v) else -1.0
+        for ((a, b, col) in zones) {
+            var f0 = f(a); var f1 = f(b)
+            if (col == Ui.GOOD && f1 - f0 < 0.01) { f0 = maxOf(0.0, f0 - 0.0083); f1 = minOf(1.0, f1 + 0.0083) }   // "must be 0": a small tick
+            if (f1 <= f0) continue
+            arc.color = Ui.alpha(col, 70)              // dim track: the whole zone
+            c.drawArc(box, (180 + f0 * 180).toFloat(), ((f1 - f0) * 180).toFloat(), false, arc)
+            if (fv > f0) {                             // bright part: the zone up to the value
+                arc.color = Ui.alpha(col, 235)
+                c.drawArc(box, (180 + f0 * 180).toFloat(), ((minOf(f1, fv) - f0) * 180).toFloat(), false, arc)
+            }
+        }
+        if (fv >= 0) {                                 // marker on the ring, same look as the range bar
+            val ang = Math.PI * (1 + fv)
+            val mxp = (cx + rad * Math.cos(ang)).toFloat(); val myp = (cy + rad * Math.sin(ang)).toFloat()
+            dot.color = Color.WHITE; c.drawCircle(mxp, myp, 6.2f * d, dot)
+            val core = when { s == null -> accent; level == 0 -> Ui.GOOD; level == 1 -> Ui.WARN; else -> Ui.BAD }
+            dot.color = core
+            c.drawCircle(mxp, myp, 3.6f * d, dot)
+        }
+        // value and unit inside the ring; long texts shrink to fit
+        big.textSize = 21 * sd; big.color = textColor
+        val maxW = r * 1.45f
+        while (big.measureText(text) > maxW && big.textSize > 10 * sd) big.textSize -= sd
+        c.drawText(text, cx, cy - 4 * d, big)
+        small.textSize = 11 * sd
+        c.drawText(unit, cx, cy + 12 * d, small)
+    }
+}
+
 /** Live data: range check for every reading, AI summary and suggestions, grouped signals, info sheet, recording. */
 @SuppressLint("SetTextI18n")
 class LivePage(a: MainActivity) : Page(a) {
@@ -74,14 +164,23 @@ class LivePage(a: MainActivity) : Page(a) {
         val specPid: Int? get() = pid ?: if (key == "calc:batt") SpecEngine.BATT else null
     }
 
-    private class Cell(val card: LinearLayout, val value: TextView, val trend: TextView, val spark: SparkView,
-                       val bar: SpecBar, val st: TextView, val star: TextView)
+    /** How one reading looks right now. Every view style (cards, dials, list, tiles, words) paints itself from this. */
+    private class Look(val e: Entry, val text: String, val unit: String, val data: FloatArray, val trend: String, val trendColor: Int,
+                       val st: Status?, val spec: Spec?, val raw: Double?, val pinned: Boolean, val sel: Boolean, val cmp: Boolean) {
+        val warming: Boolean get() = st?.label == "Warming up"
+        val level: Int get() = st?.level ?: 0
+        val bad: Boolean get() = st != null && st.level >= 1 && !warming
+    }
+
+    /** One drawn reading: its view and the function that repaints it from a [Look]. */
+    private class Cell(val card: LinearLayout, val paint: (Look) -> Unit)
 
     private lateinit var head: TextView
     private lateinit var summaryBox: LinearLayout
     private lateinit var sugBox: LinearLayout
     private lateinit var attnBox: LinearLayout
     private lateinit var catRow: LinearLayout
+    private lateinit var styleRow: LinearLayout
     private lateinit var insightBox: LinearLayout
     private lateinit var grid: LinearLayout
     private lateinit var chart1: LineChart
@@ -102,6 +201,8 @@ class LivePage(a: MainActivity) : Page(a) {
     private var lastIssueN = -1
     private val cats = listOf("Issues", "Pinned", "All", "Engine", "Fuel", "Air", "Temp", "Electrical", "Emission", "Custom")
     private val groups = listOf("Engine", "Fuel", "Air", "Temp", "Electrical", "Emission", "Custom")
+    /** The ways a reading can be drawn; the choice is remembered in Prefs.liveStyle. */
+    private val styles = listOf("cards" to "Cards", "dials" to "Dials", "list" to "List", "tiles" to "Tiles", "words" to "Words")
     private val hms = SimpleDateFormat("HH:mm:ss", Locale.US)
 
     private fun lc(l: Int) = when (l) { 0 -> Ui.GOOD; 1 -> Ui.WARN; else -> Ui.BAD }
@@ -128,6 +229,8 @@ class LivePage(a: MainActivity) : Page(a) {
         c.addView(ui.section("Readings", Ic.GRID))
         catRow = LinearLayout(a)
         c.addView(HorizontalScrollView(a).apply { isHorizontalScrollBarEnabled = false; addView(catRow) }, ui.lp(4))
+        styleRow = LinearLayout(a).apply { gravity = Gravity.CENTER_VERTICAL }
+        c.addView(HorizontalScrollView(a).apply { isHorizontalScrollBarEnabled = false; addView(styleRow) }, ui.lp(8))
         c.addView(ui.hint("Tap a card to graph it · ⓘ or long-press for range, history and explanation", 11f), ui.lp(6))
         grid = ui.vbox()
         c.addView(grid, ui.lp(6))
@@ -159,7 +262,21 @@ class LivePage(a: MainActivity) : Page(a) {
         return ui.scroll(c)
     }
 
-    override fun onShow() { sig = ""; lastSlow = 0L; paintCats() }
+    override fun onShow() { sig = ""; lastSlow = 0L; paintCats(); paintStyles() }
+
+    /** "View: Cards · Dials · List · Tiles · Words": the same readings drawn in a different way. */
+    private fun paintStyles() {
+        styleRow.removeAllViews()
+        styleRow.addView(ui.tv("View", 12f, Ui.DIM).apply { setPadding(0, 0, ui.dp(10), 0) })
+        for ((k, label) in styles) {
+            val on = Prefs.liveStyle == k
+            styleRow.addView(ui.tv(label, 12.5f, if (on) Ui.WHITE else Ui.DIM, on).apply {
+                background = ui.rounded(if (on) Ui.VIOLET else Ui.CARD, 16)
+                setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6))
+                setOnClickListener { Prefs.liveStyle = k; sig = ""; paintStyles() }
+            }, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { rightMargin = ui.dp(6) })
+        }
+    }
 
     private fun paintCats() {
         catRow.removeAllViews()
@@ -287,30 +404,88 @@ class LivePage(a: MainActivity) : Page(a) {
     }
 
     private fun addCells(list: List<Entry>) {
-        list.chunked(2).forEach { pair ->
-            val views = pair.map { e -> makeCell(e) }.toMutableList<View>()
-            if (views.size < 2) views.add(View(a))
-            grid.addView(ui.grid(*views.toTypedArray()), ui.lp(8))
+        // cards and dials sit two to a row, tiles three, list and words one per row
+        val style = Prefs.liveStyle
+        val per = if (style == "tiles") 3 else if (style == "list" || style == "words") 1 else 2
+        list.chunked(per).forEach { chunk ->
+            val views = chunk.map { e -> makeCell(e) }.toMutableList<View>()
+            while (views.size < per) views.add(View(a))
+            grid.addView(ui.grid(*views.toTypedArray()), ui.lp(if (per == 1) 6 else 8))
         }
     }
 
     private fun makeCell(e: Entry): View {
+        val cell = when (Prefs.liveStyle) {
+            "dials" -> dialCell(e)
+            "list" -> listCell(e)
+            "tiles" -> tileCell(e)
+            "words" -> wordsCell(e)
+            else -> cardCell(e)
+        }
+        cells[e.key] = cell
+        return cell.card
+    }
+
+    /** Tap = graph this reading, long-press = info sheet (the same in every style). */
+    private fun wire(card: View, e: Entry) {
+        if (e.pid != null || e.key.startsWith("calc")) {
+            card.setOnClickListener { pid1 = e.key; if (pid2 == e.key) pid2 = null }
+            card.setOnLongClickListener { showInfo(e); true }
+        }
+    }
+
+    private fun infoIcon(e: Entry): View? =
+        if (e.specPid != null || e.pid != null) ui.iconView(Ic.INFO, Ui.DIM, 15).apply { setOnClickListener { showInfo(e) } } else null
+
+    private fun addInfo(row: LinearLayout, e: Entry) {
+        infoIcon(e)?.let { row.addView(it, LinearLayout.LayoutParams(ui.dp(15), ui.dp(15)).apply { leftMargin = ui.dp(6) }) }
+    }
+
+    /** Border: selected (cyan) / compared (pink) / out of range (amber or red) / none. */
+    private fun cardBg(l: Look, r: Int) =
+        if (l.sel) ui.outlined(Ui.SEL, Ui.CYAN, r, 2) else if (l.cmp) ui.outlined(Ui.SEL, Ui.PINK, r, 2)
+        else if (l.bad) ui.outlined(Ui.CARD, Ui.alpha(lc(l.level), 200), r, 2) else ui.rounded(Ui.CARD, r)
+
+    private fun nameView(e: Entry, size: Float = 11.5f, color: Int = Ui.DIM) =
+        ui.tv(e.name, size, color).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+
+    private fun starView() = ui.tv("★", 12f, Ui.WARN, true).apply { visibility = View.GONE }
+
+    /** Plain-language version of the status label. */
+    private fun verdict(s: Status?): String = if (s == null) "" else Lang.t(when (s.label) {
+        "OK" -> "normal"
+        "Low" -> "a little low"
+        "High" -> "a little high"
+        "Out of spec ↓" -> "too low"
+        "Out of spec ↑" -> "too high"
+        "Off your norm" -> if (s.dir > 0) "higher than usual for your car" else "lower than usual for your car"
+        "Warming up" -> "still warming up"
+        "MIL ON" -> "check-engine lamp is ON"
+        "Fuel system fault" -> "fuel system fault"
+        "Still open loop" -> "still in open loop"
+        else -> s.label
+    })
+
+    private fun statusColor(l: Look) = if (l.st == null) Ui.DIM else if (l.warming) Ui.CYAN else lc(l.level)
+
+    /* ---- style 1: cards (value, range bar, status, small graph) ---- */
+
+    private fun cardCell(e: Entry): Cell {
         val value = ui.tv("…", 21f, Ui.WHITE, true)
         val unit = ui.tv(Units.label(e.unit), 11.5f, Ui.DIM)
         val trend = ui.tv("", 14f, Ui.DIM, true)
         val spark = SparkView(a).apply { color = catColor(e.cat) }
         val bar = SpecBar(a).apply { visibility = View.GONE }
         val st = ui.tv("", 10.5f, Ui.DIM, true)
-        val star = ui.tv("★", 12f, Ui.WARN, true).apply { visibility = if (e.key in pins()) View.VISIBLE else View.GONE }
+        val star = starView()
         val card = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(8))
             addView(LinearLayout(a).apply {
                 gravity = Gravity.CENTER_VERTICAL
-                addView(ui.tv(e.name, 11.5f, Ui.DIM).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                addView(nameView(e), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
                 addView(star, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { leftMargin = ui.dp(4) })
-                if (e.specPid != null || e.pid != null) addView(ui.iconView(Ic.INFO, Ui.DIM, 15).apply { setOnClickListener { showInfo(e) } },
-                    LinearLayout.LayoutParams(ui.dp(15), ui.dp(15)).apply { leftMargin = ui.dp(6) })
+                addInfo(this, e)
             })
             addView(LinearLayout(a).apply {
                 gravity = Gravity.BOTTOM
@@ -320,13 +495,164 @@ class LivePage(a: MainActivity) : Page(a) {
             addView(bar, ui.lp(4))
             addView(st, ui.lp(0))
             addView(spark, ui.lp(2))
-            if (e.pid != null || e.key.startsWith("calc")) {
-                setOnClickListener { pid1 = e.key; if (pid2 == e.key) pid2 = null }
-                setOnLongClickListener { showInfo(e); true }
-            }
+            wire(this, e)
         }
-        cells[e.key] = Cell(card, value, trend, spark, bar, st, star)
-        return card
+        return Cell(card) { l ->
+            value.text = l.text
+            unit.text = l.unit
+            spark.set(l.data)
+            if (l.trend.isNotEmpty()) { trend.text = l.trend; trend.setTextColor(l.trendColor) }
+            bar.set(l.spec, l.raw, l.level)
+            if (l.st != null) { st.text = l.st.label; st.setTextColor(if (l.warming) Ui.CYAN else lc(l.level)) } else st.text = ""
+            value.setTextColor(if (l.bad) Ui.lighten(lc(l.level), 1.2f) else Ui.WHITE)
+            star.visibility = if (l.pinned) View.VISIBLE else View.GONE
+            card.background = cardBg(l, 16)
+        }
+    }
+
+    /* ---- style 2: dials (half-circle gauge in the reading's own zones) ---- */
+
+    private fun dialCell(e: Entry): Cell {
+        val trend = ui.tv("", 13f, Ui.DIM, true)
+        val star = starView()
+        val dial = DialView(a)
+        val st = ui.tv("", 10.5f, Ui.DIM, true).apply { gravity = Gravity.CENTER_HORIZONTAL }
+        val card = LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(8))
+            addView(LinearLayout(a).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(nameView(e), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                addView(star, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { leftMargin = ui.dp(4) })
+                addView(trend, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { leftMargin = ui.dp(4) })
+                addInfo(this, e)
+            })
+            addView(dial, ui.lp(2))
+            addView(st, ui.lp(0))
+            wire(this, e)
+        }
+        return Cell(card) { l ->
+            dial.set(l.spec, l.raw, l.level, l.data, catColor(l.e.cat), l.text, l.unit, if (l.bad) Ui.lighten(lc(l.level), 1.2f) else Ui.WHITE)
+            if (l.trend.isNotEmpty()) { trend.text = l.trend; trend.setTextColor(l.trendColor) }
+            if (l.st != null) { st.text = l.st.label; st.setTextColor(statusColor(l)) } else st.text = ""
+            star.visibility = if (l.pinned) View.VISIBLE else View.GONE
+            card.background = cardBg(l, 16)
+        }
+    }
+
+    /* ---- style 3: list (one compact line per reading) ---- */
+
+    private fun listCell(e: Entry): Cell {
+        val dot = View(a)
+        val value = ui.tv("…", 15f, Ui.WHITE, true).apply { maxLines = 1; gravity = Gravity.END }
+        val unit = ui.tv(Units.label(e.unit), 10.5f, Ui.DIM)
+        val trend = ui.tv("", 13f, Ui.DIM, true)
+        val bar = SpecBar(a).apply { visibility = View.GONE }
+        val star = starView()
+        val card = LinearLayout(a).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9))
+            addView(dot, LinearLayout.LayoutParams(ui.dp(9), ui.dp(9)).apply { rightMargin = ui.dp(10) })
+            addView(nameView(e, 13f, Ui.WHITE), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            addView(star, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { leftMargin = ui.dp(4); rightMargin = ui.dp(4) })
+            addView(bar, LinearLayout.LayoutParams(ui.dp(78), Ui.WRAP).apply { rightMargin = ui.dp(10) })
+            addView(value, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP))
+            addView(unit, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { leftMargin = ui.dp(3) })
+            addView(trend, LinearLayout.LayoutParams(ui.dp(16), Ui.WRAP).apply { leftMargin = ui.dp(4) })
+            infoIcon(e)?.let { addView(it, LinearLayout.LayoutParams(ui.dp(15), ui.dp(15)).apply { leftMargin = ui.dp(6) }) }
+            wire(this, e)
+        }
+        return Cell(card) { l ->
+            dot.background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(if (l.st == null) Ui.alpha(Ui.DIM, 120) else statusColor(l))
+            }
+            value.text = l.text; unit.text = l.unit
+            value.setTextColor(if (l.bad) Ui.lighten(lc(l.level), 1.2f) else Ui.WHITE)
+            if (l.trend.isNotEmpty()) { trend.text = l.trend; trend.setTextColor(l.trendColor) }
+            bar.set(l.spec, l.raw, l.level)
+            star.visibility = if (l.pinned) View.VISIBLE else View.GONE
+            card.background = cardBg(l, 12)
+        }
+    }
+
+    /* ---- style 4: tiles (a colour-coded board: green fine, amber watch, red out of range) ---- */
+
+    private fun tileCell(e: Entry): Cell {
+        val value = ui.tv("…", 17f, Ui.WHITE, true).apply { maxLines = 1 }
+        val unit = ui.tv(Units.label(e.unit), 10f, Ui.DIM).apply { maxLines = 1 }
+        val star = starView()
+        val card = LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            minimumHeight = ui.dp(66)
+            setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8))
+            addView(LinearLayout(a).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(nameView(e, 10.5f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                addView(star, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { leftMargin = ui.dp(3) })
+            })
+            addView(LinearLayout(a).apply {
+                gravity = Gravity.BOTTOM
+                addView(value); addView(unit, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { leftMargin = ui.dp(3); bottomMargin = ui.dp(2) })
+            }, ui.lp(6))
+            wire(this, e)
+        }
+        return Cell(card) { l ->
+            value.text = l.text; unit.text = l.unit
+            // long texts (e.g. "Closed loop (O2)") get a smaller size so they still fit the tile
+            value.textSize = when { l.text.length <= 6 -> 17f; l.text.length <= 9 -> 14f; l.text.length <= 13 -> 12f; else -> 10.5f }
+            value.setTextColor(if (l.bad) Ui.lighten(lc(l.level), 1.3f) else Ui.WHITE)
+            star.visibility = if (l.pinned) View.VISIBLE else View.GONE
+            val tint = when {
+                l.st == null -> Ui.CARD
+                l.warming -> Ui.alpha(Ui.CYAN, 55)
+                l.level == 0 -> Ui.alpha(Ui.GOOD, 48)
+                l.level == 1 -> Ui.alpha(Ui.WARN, 85)
+                else -> Ui.alpha(Ui.BAD, 105)
+            }
+            card.background = if (l.sel) ui.outlined(Ui.SEL, Ui.CYAN, 14, 2) else if (l.cmp) ui.outlined(Ui.SEL, Ui.PINK, 14, 2)
+            else android.graphics.drawable.LayerDrawable(arrayOf<android.graphics.drawable.Drawable>(ui.rounded(Ui.CARD, 14), ui.rounded(tint, 14)))
+        }
+    }
+
+    /* ---- style 5: words (the value, a plain-language verdict and the usual range) ---- */
+
+    private fun wordsCell(e: Entry): Cell {
+        val value = ui.tv("…", 17f, Ui.WHITE, true).apply { maxLines = 1 }
+        val says = ui.tv("", 13f, Ui.DIM, true)
+        val usual = ui.tv("", 11.5f, Ui.DIM)
+        val star = starView()
+        val card = LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10))
+            addView(LinearLayout(a).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(nameView(e), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                addView(star, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { leftMargin = ui.dp(4) })
+                addInfo(this, e)
+            })
+            addView(LinearLayout(a).apply {
+                gravity = Gravity.BOTTOM
+                addView(value)
+                addView(says, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { leftMargin = ui.dp(8); bottomMargin = ui.dp(1) })
+            }, ui.lp(2))
+            addView(usual, ui.lp(2))
+            wire(this, e)
+        }
+        return Cell(card) { l ->
+            value.text = (l.text + " " + l.unit).trim()
+            value.setTextColor(if (l.bad) Ui.lighten(lc(l.level), 1.2f) else Ui.WHITE)
+            val v = verdict(l.st)
+            says.text = if (v.isEmpty()) "" else "· $v"
+            says.setTextColor(statusColor(l))
+            val sp = l.e.specPid
+            val range = if (sp != null && l.spec != null) SpecEngine.rangeText(sp, l.spec) else ""
+            usual.text = if (range.isEmpty()) "" else Lang.t("Usual:") + " " + range
+            usual.visibility = if (range.isEmpty()) View.GONE else View.VISIBLE
+            star.visibility = if (l.pinned) View.VISIBLE else View.GONE
+            card.background = cardBg(l, 16)
+        }
     }
 
     /* ---------------------------- info sheet ---------------------------- */
@@ -529,7 +855,7 @@ class LivePage(a: MainActivity) : Page(a) {
         val pids = m.supported.filter { !Pids.isBitmap(it) }
         val c = SpecEngine.ctx()
         val issueKey = if (cat == "Issues") allEntries().filter { (stOf(it, c)?.level ?: 0) >= 1 }.joinToString(",") { it.key } else ""
-        val s = pids.joinToString(",") + "|" + "|" + cat + "|" + Prefs.liveSortIssues + "|" + Prefs.livePins + "|" + issueKey
+        val s = pids.joinToString(",") + "|" + "|" + cat + "|" + Prefs.liveSortIssues + "|" + Prefs.livePins + "|" + issueKey + "|" + Prefs.liveStyle
         if (s != sig) { sig = s; rebuild() }
         head.text = "${pids.size} signals · ${m.cycleMs} ms cycle"
 
@@ -541,28 +867,19 @@ class LivePage(a: MainActivity) : Page(a) {
         val pn = pins()
         for (e in entries) {
             val cl = cells[e.key] ?: continue
-            cl.value.text = textOf(e)
             val d = series(e)
-            cl.spark.set(d)
+            var tr = ""; var trc = Ui.DIM
             if (d.size >= 12) {
                 val n = d.size
                 val recent = d.takeLast(6).average(); val prev = d.drop(n - 12).take(6).average()
                 val rng = (d.max() - d.min()).coerceAtLeast(1e-6f)
                 val dlt = (recent - prev) / rng
-                cl.trend.text = if (dlt > 0.08) "▲" else if (dlt < -0.08) "▼" else "▬"
-                cl.trend.setTextColor(if (dlt > 0.08) Ui.WARN else if (dlt < -0.08) Ui.CYAN else Ui.DIM)
+                tr = if (dlt > 0.08) "▲" else if (dlt < -0.08) "▼" else "▬"
+                trc = if (dlt > 0.08) Ui.WARN else if (dlt < -0.08) Ui.CYAN else Ui.DIM
             }
-            val st = stOf(e, c)
             val sp = e.specPid
             val spec = if (sp != null) SpecEngine.specFor(sp, c) else null
-            cl.bar.set(spec, rawOf(e), st?.level ?: 0)
-            if (st != null) { cl.st.text = st.label; cl.st.setTextColor(if (st.label == "Warming up") Ui.CYAN else lc(st.level)) } else cl.st.text = ""
-            cl.value.setTextColor(if (st != null && st.level >= 1 && st.label != "Warming up") lc(st.level).let { Ui.lighten(it, 1.2f) } else Ui.WHITE)
-            cl.star.visibility = if (e.key in pn) View.VISIBLE else View.GONE
-            val sel = e.key == pid1; val cmp = e.key == pid2
-            val lv = st?.level ?: 0
-            cl.card.background = if (sel) ui.outlined(Ui.SEL, Ui.CYAN, 16, 2) else if (cmp) ui.outlined(Ui.SEL, Ui.PINK, 16, 2)
-            else if (lv >= 1 && st?.label != "Warming up") ui.outlined(Ui.CARD, Ui.alpha(lc(lv), 200), 16, 2) else ui.rounded(Ui.CARD, 16)
+            cl.paint(Look(e, textOf(e), Units.label(e.unit), d, tr, trc, stOf(e, c), spec, rawOf(e), e.key in pn, e.key == pid1, e.key == pid2))
         }
 
         // graphs

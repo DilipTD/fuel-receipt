@@ -49,7 +49,12 @@ object Lang {
         "Rapid acceleration" to "तेज़ त्वरण", "Rapid deceleration (hard braking)" to "तेज़ मंदन (हार्ड ब्रेकिंग)", "Sudden braking" to "अचानक ब्रेक",
         "Over speed" to "ओवर स्पीड", "Engine" to "इंजन", "Coolant" to "कूलेंट", "Distance driven" to "तय की गई दूरी",
         "Service history" to "सर्विस इतिहास", "Home Assistant" to "होम असिस्टेंट", "Custom PIDs" to "कस्टम PID", "Connecting…" to "कनेक्ट हो रहा है…",
-        "Connected" to "कनेक्ट हो गया", "Disconnected" to "डिस्कनेक्ट", "Start" to "शुरू", "Stop" to "रोकें", "Reset" to "रीसेट"
+        "Connected" to "कनेक्ट हो गया", "Disconnected" to "डिस्कनेक्ट", "Start" to "शुरू", "Stop" to "रोकें", "Reset" to "रीसेट",
+        "View" to "दृश्य", "Cards" to "कार्ड", "Dials" to "डायल", "List" to "सूची", "Tiles" to "टाइल", "Words" to "शब्द",
+        "normal" to "सामान्य", "a little low" to "थोड़ा कम", "a little high" to "थोड़ा ज़्यादा", "too low" to "बहुत कम", "too high" to "बहुत ज़्यादा",
+        "higher than usual for your car" to "आपकी कार के लिए सामान्य से ज़्यादा", "lower than usual for your car" to "आपकी कार के लिए सामान्य से कम",
+        "still warming up" to "अभी गर्म हो रहा है", "check-engine lamp is ON" to "चेक-इंजन लैंप चालू है", "fuel system fault" to "ईंधन सिस्टम में खराबी",
+        "still in open loop" to "अभी ओपन लूप में", "Usual:" to "सामान्य:"
     )
 
     fun ttsLocale(): Locale = locale

@@ -445,6 +445,10 @@ object Prefs {
         set(v) = sp.edit().putString("livePins", v).apply()
     var liveSortIssues: Boolean get() = b("liveSortIssues", true)
         set(v) = putB("liveSortIssues", v)
+    /** How the Live data readings are drawn: cards, dials, list, tiles or words. */
+    var liveStyle: String
+        get() = sp.getString("liveStyle", "cards") ?: "cards"
+        set(v) = sp.edit().putString("liveStyle", v).apply()
     var wifiHost: String
         get() = sp.getString("host", "192.168.0.10") ?: "192.168.0.10"
         set(v) = sp.edit().putString("host", v).apply()
