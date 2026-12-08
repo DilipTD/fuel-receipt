@@ -46,7 +46,7 @@ final class AlertCenter: ObservableObject {
         log.insert(AlertRec(t: now, level: level, key: key, title: title, text: text), at: 0)
         if log.count > 300 { log = Array(log.prefix(300)) }
         Store.save("alerts", log)
-        if level >= 1 && Prefs.voiceAlerts { RoadAssist.shared.say(speak ?? title.replacingOccurrences(of: "–", with: ",")) }
+        if level >= 1 && Prefs.voiceAlerts { RoadAssist.shared.say(speak ?? title.replacingOccurrences(of: "–", with: ","), force: true) }   // car alerts follow the Voice alerts switch, not the road one
         if Prefs.alertNotify { Notify.post(title: (level == 2 ? "🔴 " : level == 1 ? "🟠 " : "ℹ️ ") + title, body: text, id: key) }
     }
 

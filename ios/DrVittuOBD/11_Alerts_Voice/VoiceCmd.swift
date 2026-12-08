@@ -71,6 +71,8 @@ final class VoiceCmd: ObservableObject {
     private var wakeTask: SFSpeechRecognitionTask?
     private var wakeReq: SFSpeechAudioBufferRecognitionRequest?
     private let wakeEngine = AVAudioEngine()
+    /// True while a microphone session really runs (hands-free listening or a voice command): spoken alerts must then leave the audio session as it is.
+    var micInUse: Bool { engine.isRunning || wakeEngine.isRunning }
     private var wakeTimer: Timer?
     private var awaiting = false
     private var awaitBase = ""
@@ -122,7 +124,8 @@ final class VoiceCmd: ObservableObject {
         guard wakeOn, !listening, let rec = SFSpeechRecognizer(), rec.isAvailable else { return }
         do {
             let s = AVAudioSession.sharedInstance()
-            try s.setCategory(.playAndRecord, mode: .measurement, options: [.duckOthers, .defaultToSpeaker, .mixWithOthers])
+            // mode .default, not .measurement: measurement mode switches off the speaker's output processing, which makes spoken alerts very quiet
+            try s.setCategory(.playAndRecord, mode: .default, options: [.duckOthers, .defaultToSpeaker, .mixWithOthers])
             try s.setActive(true)
             let r = SFSpeechAudioBufferRecognitionRequest(); r.shouldReportPartialResults = true
             r.contextualStrings = VoiceCmd.hints
@@ -166,7 +169,7 @@ final class VoiceCmd: ObservableObject {
             awaitBase = t
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             reply = "Yes? Say a command"
-            RoadAssist.shared.say("Yes")
+            RoadAssist.shared.say("Yes", force: true)   // an answer to your voice is always spoken
             DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in
                 guard let self else { return }
                 self.awaiting = false
@@ -230,7 +233,7 @@ final class VoiceCmd: ObservableObject {
 
     private func done(_ msg: String) {
         reply = msg
-        RoadAssist.shared.say(msg)
+        RoadAssist.shared.say(msg, force: true)   // an answer to your voice is always spoken
     }
 }
 

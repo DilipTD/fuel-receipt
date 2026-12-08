@@ -2,7 +2,8 @@
 // FILE: RoadAssist.swift
 // WHAT: Road assistant: speed limit lookup from map data, hazards ahead, tile cache.
 // DEBUG: RoadNet downloads map tiles; RoadGeo does geometry; RoadAssist combines them. Wrong
-//        limit: see DriveLog in Extras.swift.
+//        limit: see DriveLog in Extras.swift. Spoken alerts silent: SpeechOut (bottom of this file) sets up the
+//        audio session and speaks; "Test voice alert" in More > Alerts & voice shows where the sound goes.
 // ═══════════════════════════════════════════════════════════
 
 import Foundation
@@ -349,7 +350,6 @@ final class RoadAssist: ObservableObject {
     private var lastMatch = Date.distantPast, lastFetch = Date.distantPast, lastTick = Date()
     private var announced = Set<String>()
     private var lastOver = Date.distantPast
-    private let synth = AVSpeechSynthesizer()
 
     init() {
         tiles = Store.loadRoot("roadtiles") ?? []
@@ -497,16 +497,23 @@ final class RoadAssist: ObservableObject {
         if announced.count > 400 { announced.removeAll() }
     }
 
-    func say(_ s: String) {
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        guard voice else { return }
-        // while hands-free is listening keep the microphone session (switching to playback would stop the listener)
-        if !(VoiceCmd.shared.wakeOn || VoiceCmd.shared.listening) {
-            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .voicePrompt, options: [.duckOthers])
-            try? AVAudioSession.sharedInstance().setActive(true)
-        }
-        let u = AVSpeechUtterance(string: s); u.rate = 0.5
-        synth.speak(u)
+    /// Speaks `s` and gives a short buzz. `force` is for car alerts and replies to your voice: they have their own switches,
+    /// so the road "Spoken alerts" switch must not mute them.
+    func say(_ s: String, force: Bool = false) {
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()    // short buzz with every alert
+        guard voice || force else { return }                          // the road "Spoken alerts" switch is off and this is a road message
+        // while hands-free listening really runs, its microphone session is left as it is (switching to playback would stop the listener)
+        SpeechOut.shared.speak(s, micBusy: VoiceCmd.shared.micInUse)  // set up the audio and speak
+    }
+
+    /// "Test voice alert" button: speaks a short phrase the way real alerts are spoken and tells in words where the sound goes (or what is wrong).
+    func testVoice() -> String {
+        guard Prefs.voiceAlerts else { return "Voice alerts are switched off. Turn them on above and try again." }   // the switch above the button
+        let problem = SpeechOut.shared.speak("Voice alerts are working", micBusy: VoiceCmd.shared.micInUse)           // same path as a real alert
+        if !problem.isEmpty { return problem }                        // iOS refused the audio or the volume is down: say why
+        let r = SpeechOut.shared.route                                // where the sound goes
+        let car = r.hasPrefix("Bluetooth") || r.hasPrefix("the car")  // a car stereo is only heard on its Bluetooth source
+        return "Playing through \(r). Heard nothing? Check the iPhone volume" + (car ? " and that the car stereo is on its Bluetooth source." : ".")
     }
 
     /// "NH48 · Main Road", or a plain fallback.
@@ -555,5 +562,82 @@ final class RoadAssist: ObservableObject {
             return out
         }.value
         return res
+    }
+}
+
+/// Speaks the app's alerts. Sets up the iPhone's audio before each phrase (so it is heard with the screen off, over music and with the
+/// silent switch on) and hands the audio back to other apps afterwards, so their volume returns to normal.
+final class SpeechOut: NSObject, AVSpeechSynthesizerDelegate {
+    static let shared = SpeechOut()                                   // one speaker for the whole app
+    private let synth = AVSpeechSynthesizer()                         // kept for the life of the app, so a phrase is never cut off by it being freed
+    private var micBusy = false                                       // true while a microphone session (hands-free) must be left alone
+
+    override init() {
+        super.init()                                                  // NSObject set-up first
+        synth.delegate = self                                         // to hear when a phrase has ended
+        // a call, Siri or another app can take the sound away for a while: note when it is given back
+        NotificationCenter.default.addObserver(self, selector: #selector(interruptionChanged(_:)), name: AVAudioSession.interruptionNotification, object: nil)
+    }
+
+    /// Speaks `text` after any phrase that is already playing. Returns "" when it was handed to the speaker, otherwise the problem in words.
+    @discardableResult
+    func speak(_ text: String, micBusy busy: Bool) -> String {
+        micBusy = busy                                                // remember whether the microphone session is in use
+        var problem = ""                                              // what went wrong, if anything
+        let session = AVAudioSession.sharedInstance()                 // the app's audio session
+        if !busy {                                                    // no microphone running: set the session up for speech
+            do {
+                // .playback sounds with the silent switch on and while the app is in the background; duckOthers lowers music meanwhile
+                try session.setCategory(.playback, mode: .voicePrompt, options: [.duckOthers])
+                try session.setActive(true)                           // take the speaker
+            } catch {
+                problem = "iOS would not start the audio (code \((error as NSError).code)). Another app or a call may be using it."
+            }
+        }
+        // a volume turned right down is the commonest "silent alert": say so (only checked once the audio started, as the value is not reliable before)
+        if problem.isEmpty && session.outputVolume < 0.05 { problem = "The iPhone volume looks turned right down. Raise it with the side buttons." }
+        let u = AVSpeechUtterance(string: text)                       // the phrase
+        u.rate = 0.5                                                  // normal speaking speed
+        u.volume = 1                                                  // full volume (relative to the iPhone volume)
+        if synth.isPaused { synth.continueSpeaking() }                // an earlier interruption left the speech paused: carry on
+        synth.speak(u)                                                // queue the phrase
+        return problem                                                // "" = all well
+    }
+
+    /// Where the sound goes right now, in words (shown by the test button).
+    var route: String {
+        guard let out = AVAudioSession.sharedInstance().currentRoute.outputs.first else { return "no speaker" }   // nothing connected
+        switch out.portType {                                         // what kind of output it is
+        case .builtInSpeaker: return "the iPhone speaker"
+        case .builtInReceiver: return "the iPhone earpiece (quiet)"
+        case .bluetoothA2DP, .bluetoothHFP, .bluetoothLE: return "Bluetooth (\(out.portName))"
+        case .carAudio: return "the car (\(out.portName))"
+        case .headphones: return "the headphones"
+        default: return out.portName                                  // anything else: its own name
+        }
+    }
+
+    /// A phrase finished or was cut off.
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) { phraseEnded() }
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) { phraseEnded() }
+
+    /// After a phrase: a moment later, if nothing more is being spoken and no microphone session needs the audio, give it back
+    /// so music and navigation return to full volume.
+    private func phraseEnded() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in                 // wait: a queued phrase starts at once and keeps the audio
+            guard let self = self, !self.synth.isSpeaking, !self.micBusy else { return }       // still speaking, or hands-free needs the session
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)   // release it; others may resume
+        }
+    }
+
+    /// A call, Siri or another app took the audio away and gave it back: make sure a phrase that was waiting carries on.
+    @objc private func interruptionChanged(_ n: Notification) {
+        guard let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,                // what happened
+              AVAudioSession.InterruptionType(rawValue: raw) == .ended else { return }          // only when the interruption is over
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, self.synth.isPaused || self.synth.isSpeaking else { return } // nothing waiting to be spoken
+            if !self.micBusy { try? AVAudioSession.sharedInstance().setActive(true) }           // take the speaker back (hands-free keeps its own session)
+            if self.synth.isPaused { self.synth.continueSpeaking() }                            // carry on with the paused phrase
+        }
     }
 }

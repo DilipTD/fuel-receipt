@@ -136,6 +136,7 @@ struct SettingsView: View {
     @AppStorage("rpmLimit") private var rpmLimit = 4500.0
     @State private var clearAlerts = false
     @State private var unitTick = 0
+    @State private var voiceTest = ""   // result line of the "Test voice alert" button
 
     private let protos: [(String, String)] = [("0", "Auto"), ("6", "6 · CAN 11-bit 500k"), ("8", "8 · CAN 11-bit 250k"), ("7", "7 · CAN 29-bit 500k"), ("9", "9 · CAN 29-bit 250k"),
         ("5", "5 · KWP fast"), ("4", "4 · KWP 5-baud"), ("3", "3 · ISO 9141-2"), ("1", "1 · J1850 PWM"), ("2", "2 · J1850 VPW")]
@@ -223,6 +224,8 @@ struct SettingsView: View {
                 Section {
                     Toggle("Show alert notifications (overheat, charging, low fuel, check-engine…)", isOn: $alertNotify)
                     Toggle("Voice alerts (text-to-speech)", isOn: $voiceAlerts)
+                    Button("Test voice alert") { voiceTest = RoadAssist.shared.testVoice() }   // speaks a short phrase the way real alerts are spoken
+                    if !voiceTest.isEmpty { Text(voiceTest).font(.system(size: 12)).foregroundColor(Theme.dim) }   // what happened, in words
                     Stepper(String(format: "Charging min: %.1f V", chMin), value: $chMin, in: 11.5...14.5, step: 0.1)
                     Stepper(String(format: "Charging max: %.1f V", chMax), value: $chMax, in: 14.0...16.5, step: 0.1)
                     Button("Test notification") { Notify.ask(); Notify.post(title: "Test alert", body: "Notifications are working. Dr. Vittu OBDII Pro – software developed by Dilip Kumar TD", id: "test\(Date().timeIntervalSince1970)") }

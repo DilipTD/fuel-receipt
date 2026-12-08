@@ -33,7 +33,7 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIRequiresFullScreen: true
-        UIBackgroundModes: [location, bluetooth-central, external-accessory]
+        UIBackgroundModes: [location, bluetooth-central, external-accessory, audio]
         NSBluetoothAlwaysUsageDescription: Connects to your OBD-II Bluetooth LE adapter to read live car data.
         NSPhotoLibraryUsageDescription: Attach photos of receipts, documents and your car.
         NSMicrophoneUsageDescription: Listens for voice commands such as "report pothole".
