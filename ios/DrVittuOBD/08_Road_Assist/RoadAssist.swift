@@ -567,7 +567,7 @@ final class RoadAssist: ObservableObject {
 
 /// Speaks the app's alerts. Sets up the iPhone's audio before each phrase (so it is heard with the screen off, over music and with the
 /// silent switch on) and hands the audio back to other apps afterwards, so their volume returns to normal.
-final class SpeechOut: NSObject, AVSpeechSynthesizerDelegate {
+final class SpeechOut: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {   // used on the main thread only; "unchecked" silences the Sendable warning
     static let shared = SpeechOut()                                   // one speaker for the whole app
     private let synth = AVSpeechSynthesizer()                         // kept for the life of the app, so a phrase is never cut off by it being freed
     private var micBusy = false                                       // true while a microphone session (hands-free) must be left alone
