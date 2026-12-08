@@ -102,8 +102,16 @@ final class AlertCenter: ObservableObject {
 }
 
 /// Local notifications for alerts, service and document reminders.
+/// Lets notification banners and sound show while the app is open (iOS hides them in the foreground unless the app asks).
+final class NotifyShow: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = NotifyShow()                                       // one delegate for the whole app
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .list, .sound])                        // show it even though the app is in front
+    }
+}
+
 enum Notify {
-    static func ask() { UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in } }
+    static func ask() { UNUserNotificationCenter.current().delegate = NotifyShow.shared; UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in } }
 
     static func post(title: String, body: String, id: String) {
         let c = UNMutableNotificationContent(); c.title = title; c.body = body; c.sound = .default

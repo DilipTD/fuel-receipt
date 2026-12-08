@@ -25,7 +25,10 @@ enum BatteryAi {
     static var ratedCca: Int { get { d.integer(forKey: "battCca") } set { d.set(newValue, forKey: "battCca") } }
     static var since: Date? { get { d.object(forKey: "battSince") as? Date } set { d.set(newValue, forKey: "battSince") } }
     static var crankLowV: Double { get { d.object(forKey: "crankLowV") as? Double ?? 9.6 } set { d.set(newValue, forKey: "crankLowV") } }
-    static let chargeMin = 13.2, chargeMax = 15.0, parkLow = 12.2
+    static let parkLow = 12.2
+    /// Charging limits come from the "Charging min / max" steppers in More > Alerts & voice (same keys and defaults), so changing them changes the alerts.
+    static var chargeMin: Double { d.object(forKey: "chargeMinV") as? Double ?? 13.2 }
+    static var chargeMax: Double { d.object(forKey: "chargeMaxV") as? Double ?? 14.8 }
 
     static var cranks: [Crank] { Store.load("cranks") ?? [] }
     static func recordCrank(min: Double, rest: Double) {
