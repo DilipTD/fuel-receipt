@@ -59,7 +59,7 @@ class PlayShotsTest : SimBase() {
     }
 
     /** One page drawn from top to bottom (the normal shot shows only the first screen), so every row of a long page can be checked by eye. */
-    private fun tall(page: String, name: String, maxH: Int = 8000) {
+    private fun tall(page: String, name: String, maxH: Int = 16000) {
         try {
             val root = act.pages[page]!!.view
             val sv = if (root is android.widget.ScrollView) root else allViews(root).filterIsInstance<android.widget.ScrollView>().firstOrNull()

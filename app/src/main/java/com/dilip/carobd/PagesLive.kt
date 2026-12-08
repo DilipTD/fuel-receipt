@@ -115,10 +115,11 @@ class DialView(ctx: Context) : View(ctx) {
             zones = listOf(Triple(s.barMin, s.wLo, Ui.BAD), Triple(s.wLo, s.lo, Ui.WARN), Triple(s.lo, s.hi, Ui.GOOD),
                 Triple(s.hi, s.wHi, Ui.WARN), Triple(s.wHi, s.barMax, Ui.BAD))
         } else {
-            v = series.lastOrNull()?.toDouble()
             var lo = if (series.isNotEmpty()) series.min().toDouble() else 0.0
             var hi = if (series.isNotEmpty()) series.max().toDouble() else 1.0
-            if (hi - lo < 1e-6) { val pad = maxOf(1.0, Math.abs(lo) * 0.1); lo -= pad; hi += pad }
+            val flat = hi - lo < 1e-6
+            v = if (flat) null else series.last().toDouble()     // it has not moved (or is text): only the neutral track, no marker
+            if (flat) { val pad = maxOf(1.0, Math.abs(lo) * 0.1); lo -= pad; hi += pad }
             mn = lo; mx = hi
             zones = listOf(Triple(lo, hi, accent))
         }
@@ -554,11 +555,16 @@ class LivePage(a: MainActivity) : Page(a) {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9))
             addView(dot, LinearLayout.LayoutParams(ui.dp(9), ui.dp(9)).apply { rightMargin = ui.dp(10) })
-            addView(nameView(e, 13f, Ui.WHITE), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-            addView(star, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { leftMargin = ui.dp(4); rightMargin = ui.dp(4) })
-            addView(bar, LinearLayout.LayoutParams(ui.dp(78), Ui.WRAP).apply { rightMargin = ui.dp(10) })
-            addView(value, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP))
-            addView(unit, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { leftMargin = ui.dp(3) })
+            addView(nameView(e, 13f, Ui.WHITE), LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = ui.dp(8) })
+            addView(star, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { rightMargin = ui.dp(4) })
+            addView(bar, LinearLayout.LayoutParams(ui.dp(66), Ui.WRAP).apply { rightMargin = ui.dp(8) })
+            // value and unit share one box of a minimum width, so the range bars of all rows line up
+            addView(LinearLayout(a).apply {
+                gravity = Gravity.END or Gravity.BOTTOM
+                minimumWidth = ui.dp(76)
+                addView(value, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP))
+                addView(unit, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { leftMargin = ui.dp(3); bottomMargin = ui.dp(1) })
+            }, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP))
             addView(trend, LinearLayout.LayoutParams(ui.dp(16), Ui.WRAP).apply { leftMargin = ui.dp(4) })
             infoIcon(e)?.let { addView(it, LinearLayout.LayoutParams(ui.dp(15), ui.dp(15)).apply { leftMargin = ui.dp(6) }) }
             wire(this, e)
@@ -570,7 +576,8 @@ class LivePage(a: MainActivity) : Page(a) {
             }
             value.text = l.text; unit.text = l.unit
             value.setTextColor(if (l.bad) Ui.lighten(lc(l.level), 1.2f) else Ui.WHITE)
-            if (l.trend.isNotEmpty()) { trend.text = l.trend; trend.setTextColor(l.trendColor) }
+            trend.text = if (l.trend == "▬") "" else l.trend      // a short row only shows rising or falling
+            trend.setTextColor(l.trendColor)
             bar.set(l.spec, l.raw, l.level)
             star.visibility = if (l.pinned) View.VISIBLE else View.GONE
             card.background = cardBg(l, 12)

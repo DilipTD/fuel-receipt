@@ -74,7 +74,10 @@ struct DialGauge: View {
                                          (s.hi, s.wHi, Theme.warn), (s.wHi, s.barMax, Theme.bad)], value)
         }
         var lo = data.min() ?? 0, hi = data.max() ?? 1
-        if hi - lo < 1e-6 { let pad = max(1, abs(lo) * 0.1); lo -= pad; hi += pad }
+        if hi - lo < 1e-6 {                                  // it has not moved (or is text): only the neutral track, no marker
+            let pad = max(1, abs(lo) * 0.1); lo -= pad; hi += pad
+            return (lo, hi, [(lo, hi, accent)], nil)
+        }
         return (lo, hi, [(lo, hi, accent)], data.last)
     }
 
@@ -656,12 +659,12 @@ struct LiveView: View {
             Text(e.name.loc).font(.system(size: 13)).foregroundColor(.white).lineLimit(1)
             if pins.contains(e.key) { Text("★").font(.system(size: 12, weight: .bold)).foregroundColor(Theme.warn) }
             Spacer(minLength: 4)
-            if let sp = spec { LSpecBar(spec: sp, value: raw(e), level: s?.level ?? 0).frame(width: 78) }
+            if let sp = spec { LSpecBar(spec: sp, value: raw(e), level: s?.level ?? 0).frame(width: 66) }
             HStack(alignment: .lastTextBaseline, spacing: 3) {
                 Text(text(e)).font(.system(size: 15, weight: .bold)).foregroundColor(isBad(s) ? levelColor(s!.level) : .white).lineLimit(1).minimumScaleFactor(0.5)
                 Text(unitLabel(e)).font(.system(size: 10.5)).foregroundColor(Theme.dim).lineLimit(1)
-            }.layoutPriority(1)
-            Text(tr.0.loc).font(.system(size: 13, weight: .bold)).foregroundColor(tr.1).frame(width: 14)
+            }.frame(minWidth: 76, alignment: .trailing).layoutPriority(1)       // one box of a minimum width, so the range bars of all rows line up
+            Text(tr.0 == "▬" ? "" : tr.0.loc).font(.system(size: 13, weight: .bold)).foregroundColor(tr.1).frame(width: 14)   // a short row only shows rising or falling
             Image(systemName: "info.circle").font(.system(size: 14)).foregroundColor(Theme.dim).onTapGesture { info = e }
         }.padding(.horizontal, 12).padding(.vertical, 9), e, s, radius: 12)
     }
