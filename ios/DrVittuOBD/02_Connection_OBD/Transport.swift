@@ -60,23 +60,24 @@ final class WiFiTransport: Transport {
             case .ready:
                 // connected: report it once, stop the timer and start reading
                 if !self.finished { self.finished = true; self.giveUp?.cancel(); completion(true); self.receive() }
-            case .failed(let err):
+            case .failed:
                 // refused / reset: a failed attempt, or a link that died while in use
-                if !self.finished { self.finished = true; self.giveUp?.cancel(); self.failReason = WiFiTransport.describe(err); completion(false) } else { self.onClosed?() }
-            case .waiting(let err):
-                // no route yet: keep waiting (the timer above ends it) and remember the reason for the message
-                self.failReason = WiFiTransport.describe(err)
+                if !self.finished { self.finished = true; self.giveUp?.cancel(); completion(false) } else { self.onClosed?() }
+            case .waiting:
+                // no route yet: keep waiting (the timer above ends it); note it when the Local Network permission is the reason
+                self.noteWaiting()
             default: break
             }
         }
         c.start(queue: .main)                                                         // begin connecting
     }
 
-    /// Plain words for a network error (empty when there is nothing useful to say).
-    private static func describe(_ e: NWError) -> String {
-        // iOS never lets the connection out while "Local Network" is switched off for this app
-        if case .dns(let code) = e, code == -65570 { return "Local Network access is off for this app (iPhone Settings › Dr. Vittu OBD › Local Network)" }
-        return ""
+    /// While the connection waits for a route: when iOS says the Local Network permission is the reason, remember it for the message
+    /// (iOS never lets a connection to the adapter out while that permission is off or not answered yet).
+    private func noteWaiting() {
+        if conn?.currentPath?.unsatisfiedReason == .localNetworkDenied {
+            failReason = "Allow Local Network access for this app (iPhone Settings › Dr. Vittu OBD › Local Network)"
+        }
     }
 
     /// Reads whatever the adapter sends and passes it on; stops when the link closes.
