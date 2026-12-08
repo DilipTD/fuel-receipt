@@ -208,8 +208,8 @@ enum Prefs {
     static var drvMinDistKm: Double { d("drvMinDistKm", 0) }
     static var skipVin: Bool { b("skipVin", false) }
     static var warmStart: Bool { b("warmStart", false) }
-    static var autoDtc: Bool { b("autoDtc", false) }
-    static var keepScreenOn: Bool { b("keepScreenOn", false) }
+    static var autoDtc: Bool { b("autoDtc", true) }   // same default as the Android app
+    static var keepScreenOn: Bool { b("keepScreenOn", true) }   // same default as the Android app
     static var autoConnect: Bool { b("autoConnect", true) }
     static var autoReconnect: Bool { b("autoReconnect", true) }
     /// Background logging: keep waiting for the adapter and record drives while the app is in the background or was closed by iOS.

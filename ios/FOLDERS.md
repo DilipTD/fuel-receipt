@@ -46,7 +46,6 @@ Trip recording, GPS, the Drives list, trip details, analysis, map, tools, report
 - `TripAnalysis.swift`
 - `TripExtras.swift`
 - `TripReport.swift`
-- `TripBook.swift`
 
 ## 06_Diagnostics_Health
 Fault codes, guided diagnostic tests, the offline expert engine, Battery AI and the car health score.

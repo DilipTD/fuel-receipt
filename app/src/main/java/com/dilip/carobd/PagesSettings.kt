@@ -336,6 +336,11 @@ class SettingsPage(a: MainActivity) : Page(a) {
         toggle("Keep GPS on even when the adapter is disconnected or out of reach", { Prefs.gpsAlways }) {
             Prefs.gpsAlways = it
             if (it) { Gps.start(a); ObdService.start(a) }
+            else if (!Prefs.gpsKeep && ObdManager.state == ObdManager.State.DISCONNECTED) {
+                // switched off while no adapter is connected: stop the GPS (and the service if nothing else needs it)
+                Gps.stop()
+                if (!Prefs.backgroundWatch) a.stopService(android.content.Intent(a, ObdService::class.java))
+            }
         }
         hint("GPS keeps running in the background, so speed, the route and trips continue without the adapter. Uses more battery; switch both off to save power.")
         val carBt = toggle("Auto-start when the phone connects to the car's Bluetooth", { Prefs.autoStartCarBt }) { }

@@ -118,8 +118,8 @@ struct SettingsView: View {
     @AppStorage("pollDelayMs") private var pollDelay = 0.0
     @AppStorage("autoTrip") private var autoTrip = true
     @AppStorage("gpsTrips") private var gpsTrips = false
-    @AppStorage("autoDtc") private var autoDtc = false
-    @AppStorage("keepScreenOn") private var keepOn = false
+    @AppStorage("autoDtc") private var autoDtc = true   // default must match Prefs.autoDtc
+    @AppStorage("keepScreenOn") private var keepOn = true   // default must match Prefs.keepScreenOn
     @AppStorage("autoConnect") private var autoConn = true
     @AppStorage("bgLog") private var bgLog = true   // background logging switch
     @AppStorage("autoReconnect") private var autoRe = true
