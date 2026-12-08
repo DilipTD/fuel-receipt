@@ -22,6 +22,7 @@ struct DrVittuOBDApp: App {
         let r = Recorder(obd: o)
         _rec = StateObject(wrappedValue: r)
         r.loc.armWake()   // wake the app when the phone moves, if "Always" location is already allowed
+        r.begin()         // GPS stays off unless the adapter is connected or "Record a trip from GPS" is on
         Self.glassBars()
         #if targetEnvironment(simulator)
         DemoSeed.run()

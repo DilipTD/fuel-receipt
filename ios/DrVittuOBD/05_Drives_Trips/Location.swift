@@ -23,16 +23,23 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
         mgr.pausesLocationUpdatesAutomatically = false
         mgr.distanceFilter = 3
         mgr.allowsBackgroundLocationUpdates = true
-        mgr.showsBackgroundLocationIndicator = true
+        mgr.showsBackgroundLocationIndicator = false   // the blue pill is only turned on while a trip really needs GPS (see start/stop)
     }
 
-    /// GPS only runs while the OBD adapter is connected (or a manual GPS drive is on); set false to keep it fully off.
-    private var wanted = true
+    /// GPS only runs while the OBD adapter is connected (or a manual GPS drive is on).
+    /// Starts false: a background launch (wake-up from significant-change) must NOT switch full GPS on, or the
+    /// location arrow and the blue "background location" indicator would stay lit although no trip is running.
+    private var wanted = false
 
     /// True while normal GPS updates are wanted (adapter connected or GPS trip on). Fixes that arrive otherwise are only wake-ups.
-    private var running = true   // starts true so the first authorisation still begins updates like before; stop() turns it off
+    private var running = false  // false until start() is called (adapter connected / GPS trip on); stop() turns it off again
 
-    func stop() { wanted = false; running = false; mgr.stopUpdatingLocation(); speedKmh = 0 }
+    func stop() {
+        wanted = false; running = false                  // no normal GPS wanted any more
+        mgr.stopUpdatingLocation()                       // switch the GPS chip off
+        mgr.showsBackgroundLocationIndicator = false     // and hide the blue background-location pill
+        speedKmh = 0
+    }
 
     func start() {
         wanted = true
@@ -40,6 +47,7 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
         if mgr.authorizationStatus == .notDetermined { mgr.requestWhenInUseAuthorization() }
         // background logging needs "Always": ask once the app has "While Using" (iOS shows the upgrade prompt itself)
         if mgr.authorizationStatus == .authorizedWhenInUse, Prefs.bgLog { mgr.requestAlwaysAuthorization() }
+        mgr.showsBackgroundLocationIndicator = true      // honest indicator: GPS is really running for a trip
         mgr.startUpdatingLocation()
     }
 
