@@ -117,8 +117,8 @@ class DialView(ctx: Context) : View(ctx) {
         } else {
             var lo = if (series.isNotEmpty()) series.min().toDouble() else 0.0
             var hi = if (series.isNotEmpty()) series.max().toDouble() else 1.0
-            val flat = hi - lo < 1e-6
-            v = if (flat) null else series.last().toDouble()     // it has not moved (or is text): only the neutral track, no marker
+            val flat = series.isEmpty() || hi - lo < 1e-6
+            v = if (flat) null else series.last().toDouble()     // no history, or it has not moved (or is text): only the neutral track, no marker
             if (flat) { val pad = maxOf(1.0, Math.abs(lo) * 0.1); lo -= pad; hi += pad }
             mn = lo; mx = hi
             zones = listOf(Triple(lo, hi, accent))
