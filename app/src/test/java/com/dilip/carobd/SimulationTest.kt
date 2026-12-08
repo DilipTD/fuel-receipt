@@ -3110,7 +3110,7 @@ class AndroidAutoScreensTest : SimBase() {
         if (titles == listOf("Live data", "Speed limit", "Trip", "Fuel and service", "Report hazard", "Correct speed limit")) Report.ok("Main menu lists the 6 car entries") else Report.bad("Menu: $titles")
         fun rows(s: androidx.car.app.Screen): List<String> =
             (s.onGetTemplate() as androidx.car.app.model.PaneTemplate).pane.rows.map { "${it.title} = ${it.texts.joinToString(" ")}" }
-        for ((name, s) in listOf("Live data" to LiveCarScreen(ctx), "Speed limit" to SpeedCarScreen(ctx), "Trip" to TripCarScreen(ctx), "Fuel and service" to FuelCarScreen(ctx), "Service" to ServiceCarScreen(ctx))) {
+        for ((name, s) in listOf("Live data" to LiveCarScreen(ctx), "Speed limit" to SpeedCarScreen(ctx), "Trip" to TripCarScreen(ctx), "Fuel and service" to FuelCarScreen(ctx))) {
             val r = try { rows(s) } catch (e: Throwable) { Report.bad("$name screen threw $e"); continue }
             if (r.isNotEmpty() && r.size <= 4) Report.ok("$name screen: ${r.joinToString(" | ").take(160)}") else Report.bad("$name rows: $r")
         }

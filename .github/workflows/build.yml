@@ -58,6 +58,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
+      - name: Draw the real pages first (quick look at the layouts, with the car emulator)
+        continue-on-error: true
+        run: gradle :app:testDebugUnitTest --tests '*PlayShotsTest' --no-daemon --stacktrace
+      - name: Publish the page pictures
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p shots
+          (cd app/build/playshots && zip -qr ../../../shots/playshots.zip .) 2>/dev/null || echo "no pictures were produced" > shots/none.txt
+          gh release create "car-obd-shots-${{ github.run_number }}" shots/* --target "${{ github.sha }}" --title "Page pictures (build ${{ github.run_number }})" --notes "Real app pages drawn with the car emulator" --prerelease
       - name: Simulate the whole app (Robolectric + emulated ELM327 car)
         continue-on-error: true
         run: gradle :app:testDebugUnitTest --no-daemon --stacktrace --continue
