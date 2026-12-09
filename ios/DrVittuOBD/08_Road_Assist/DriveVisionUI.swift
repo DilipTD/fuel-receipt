@@ -15,7 +15,7 @@ import UIKit
 extension DriveVisionView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let speed = obd.speed ?? rec.liveSpeed
         let limit = road.effectiveLimit
         let over = limit.map { speed > Double($0) + 3 } ?? false

@@ -12,7 +12,7 @@ import SwiftUI
 extension DiagView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let res = obd.suite
         let (verdict, vs) = DiagSuite.verdict(res)
         ScrollView {
@@ -286,7 +286,7 @@ extension HealthView {
     }
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let items = CarHealth.items(obd, store)
         let score = CarHealth.score(items)
         let worst = items.filter { $0.status >= 1 }.sorted { $0.status > $1.status }

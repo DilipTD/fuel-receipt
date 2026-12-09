@@ -13,7 +13,7 @@ import UniformTypeIdentifiers
 extension ExportSections {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         Group {
             Section {
                 Button { if let u = store.backupCar(Garage.activeId, tracks: true) { share = PDFItem(url: u) } else { say("Could not create the backup.") } } label: { Label("Full Backup", systemImage: "doc.fill") }
@@ -45,7 +45,7 @@ extension ExportSections {
 extension CarBackupPicker {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         List {
             Section {
                 ForEach(Garage.list()) { c in
@@ -70,7 +70,7 @@ extension CarBackupPicker {
 extension AutoExportView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         Form {
             Section {
                 Toggle("Export When a Trip Ends".loc, isOn: $on)

@@ -14,7 +14,7 @@ import CoreLocation
 extension StatTile {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Image(systemName: icon).font(.system(size: 12, weight: .semibold)).foregroundColor(color)
@@ -33,7 +33,7 @@ extension StatTile {
 extension IconBadge {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         Image(systemName: icon).font(.system(size: size * 0.46, weight: .semibold)).foregroundColor(color)
             .frame(width: size, height: size).background(color.opacity(0.16))
             .clipShape(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
@@ -46,7 +46,7 @@ extension IconBadge {
 extension HomeView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let trips = monthTrips
         let km = trips.reduce(0) { $0 + $1.distanceKm }
         let litres = trips.reduce(0) { $0 + $1.fuelL }
@@ -231,7 +231,7 @@ extension ConnectView {
     }
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         NavigationStack {
             Form {
                 Section {
@@ -346,7 +346,7 @@ extension ConnectView {
 extension AdapterInfoView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Supported adapters").font(.system(size: 17, weight: .bold))

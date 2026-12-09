@@ -14,7 +14,7 @@ import UniformTypeIdentifiers
 extension TripFilterSheet {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
@@ -103,7 +103,7 @@ extension TripFilterSheet {
 extension FlowTags {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack {
                 ForEach(all, id: \.self) { t in
@@ -124,7 +124,7 @@ extension FlowTags {
 extension FilterChip {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         HStack(spacing: 5) { Image(systemName: icon).font(.system(size: 10)); Text(text.loc).font(.system(size: 11.5, weight: .semibold)) }
             .foregroundColor(Theme.acc).padding(.horizontal, 9).padding(.vertical, 5).background(Theme.acc.opacity(0.15)).clipShape(RoundedRectangle(cornerRadius: 8))
     }

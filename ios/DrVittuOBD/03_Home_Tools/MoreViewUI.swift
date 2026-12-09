@@ -19,7 +19,7 @@ import CoreBluetooth
 extension MoreView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         ScrollView {
             VStack(spacing: 10) {
                 SectionTitle(text: "Drive", icon: "steeringwheel")
@@ -101,7 +101,7 @@ extension SettingsView {
     }
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         ScrollView {
             VStack(spacing: 10) {
                 HStack(spacing: 10) {
@@ -306,7 +306,7 @@ extension SettingsView {
 extension AboutContent {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
             VStack(alignment: .leading, spacing: 12) {
                 CardBox {
                     Text("Dr. Vittu OBDII Pro for iPhone").font(.system(size: 20, weight: .bold)).foregroundColor(.white)
@@ -323,7 +323,7 @@ extension AboutContent {
 extension CalcView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -371,7 +371,7 @@ extension CalcView {
 extension HudView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let spd = obd.speed ?? (rec.loc.speedKmh)
         VStack(spacing: 10) {
             HStack {
@@ -413,7 +413,7 @@ extension HudView {
 extension ParkingView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 if let c = spot {
@@ -462,7 +462,7 @@ extension ParkingView {
 extension PermissionsView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         ScrollView {
             VStack(spacing: 10) {
                 ForEach(0..<rows.count, id: \.self) { i in
@@ -495,7 +495,7 @@ extension PermissionsView {
 extension LegalContent {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
             VStack(alignment: .leading, spacing: 14) {
                 ForEach(0..<secs.count, id: \.self) { i in
                     VStack(alignment: .leading, spacing: 4) {
@@ -513,7 +513,7 @@ extension LegalContent {
 extension HelpAboutView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 AboutContent()
@@ -534,7 +534,7 @@ extension HelpAboutView {
 extension ReportsView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Picker("", selection: $days) { ForEach(spans, id: \.0) { Text($0.1.loc).tag($0.0) } }.pickerStyle(.segmented)
@@ -570,7 +570,7 @@ extension DrivingSettingsSections {
     }
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         Group {
             Section {
                 Toggle("Auto-start trips with the engine", isOn: $autoTrip)

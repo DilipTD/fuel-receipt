@@ -12,7 +12,7 @@ import SwiftUI
 extension MaintView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let due = store.dueList()
         ScrollView {
             VStack(spacing: 10) {
@@ -112,7 +112,7 @@ extension MaintView {
 extension DoneSheet {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         Form {
             TextField(Lf("Odometer (%@)", "\(Units.distLabel)"), text: $odo).keyboardType(.decimalPad)
             TextField(Lf("Cost (%@)", "\(store.vehicle.currency)"), text: $cost).keyboardType(.decimalPad)
@@ -138,7 +138,7 @@ extension DoneSheet {
 extension EditSheet {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         Form {
             TextField("Name", text: $name)
             TextField("Interval km (0 = none)", text: $km).keyboardType(.numberPad)

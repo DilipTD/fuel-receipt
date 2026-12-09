@@ -13,7 +13,7 @@ import CoreLocation
 extension SignLibView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         Form {
             Section {
                 ForEach(list) { s in
@@ -45,7 +45,7 @@ extension SignLibView {
 extension TrafficCard {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Image(systemName: "car.2.fill").foregroundColor(t.inJam || t.ahead != nil ? Theme.bad : Theme.good)
@@ -67,7 +67,7 @@ extension TrafficCard {
 extension SxBox {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 4) {
                 Image(systemName: icon).font(.system(size: 10, weight: .bold)).foregroundColor(color)
@@ -89,7 +89,7 @@ extension SxBox {
 extension SxBars {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let top = max(values.max() ?? 0, 0.0001)
         VStack(spacing: 4) {
             HStack(alignment: .bottom, spacing: 3) {
@@ -116,7 +116,7 @@ extension SxBars {
 extension SxGroup {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             SectionTitle(text: title, icon: icon)
             VStack(spacing: 0) { content }
@@ -131,7 +131,7 @@ extension SxGroup {
 extension SxLink {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         NavigationLink { dest } label: {
             HStack(spacing: 12) {
                 Image(systemName: icon).foregroundColor(color).frame(width: 24)
@@ -152,7 +152,7 @@ extension SxLink {
 extension StatsHubView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let all = store.statTrips
         let a = SxAgg(all)
         let ach = SxCalc.achievements(all)
@@ -222,7 +222,7 @@ extension StatsHubView {
 extension SxPeriodView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let list = SxCalc.within(store.statTrips, range)
         let a = SxAgg(list)
         let b = buckets(list)
@@ -311,7 +311,7 @@ extension SxPeriodView {
 extension SxRecordsView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let ranked: [(Trip, Double)] = store.statTrips.compactMap { t in value(t).map { (t, $0) } }
             .sorted { $0.1 > $1.1 }.prefix(10).map { $0 }
         ScrollView {
@@ -364,7 +364,7 @@ extension SxRecordsView {
 extension SxAchievementsView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let list = SxCalc.achievements(store.statTrips)
         let groups = list.reduce(into: [String]()) { if !$0.contains($1.group) { $0.append($1.group) } }
         let cols = Array(repeating: GridItem(.flexible(), spacing: 10), count: 2)
@@ -403,7 +403,7 @@ extension SxAchievementsView {
 extension SxStreaksView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let s = SxCalc.streaks(store.statTrips)
         let days = Set(store.statTrips.map { SxCalc.cal.startOfDay(for: $0.start) }).count
         ScrollView {
@@ -439,7 +439,7 @@ extension SxStreaksView {
 extension SxMilestonesView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let a = SxAgg(store.statTrips)
         let dayCount = Set(store.statTrips.map { SxCalc.cal.startOfDay(for: $0.start) }).count
         ScrollView {
@@ -478,7 +478,7 @@ extension SxMilestonesView {
 extension SxFact {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         HStack(spacing: 14) {
             Image(systemName: icon).font(.system(size: 20)).foregroundColor(color).frame(width: 40, height: 40).background(color.opacity(0.15)).clipShape(Circle())
             VStack(alignment: .leading, spacing: 2) {

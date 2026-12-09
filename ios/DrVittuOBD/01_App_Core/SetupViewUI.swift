@@ -12,7 +12,7 @@ import SwiftUI
 extension SetupView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 6) { ForEach(0..<4) { i in Capsule().fill(i <= step ? Theme.acc : Theme.card).frame(height: 4) } }.padding(.horizontal, 20).padding(.top, 14)
             ScrollView {

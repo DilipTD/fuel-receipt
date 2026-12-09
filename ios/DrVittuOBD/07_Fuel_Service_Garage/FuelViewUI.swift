@@ -17,7 +17,7 @@ import UniformTypeIdentifiers
 extension FuelView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let gasView = store.vehicle.isDual && fuelTab == 1
         let logs = store.vehicle.isDual ? store.fuel.filter { ($0.gas ?? false) == gasView } : store.fuel
         let info = FuelStats.infos(logs, gasView ? [] : store.trips, gasView ? store.vehicle.gasPrice : store.vehicle.fuelPrice, nowOdo: store.vehicle.odoKm)
@@ -445,7 +445,7 @@ extension FuelView {
 extension FuelAddView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {

@@ -14,7 +14,7 @@ import UIKit
 extension RadarChart {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         GeometryReader { g in
             let c = CGPoint(x: g.size.width / 2, y: g.size.height / 2)
             let r = min(g.size.width, g.size.height) / 2 - 30
@@ -56,7 +56,7 @@ extension RadarChart {
 extension BehaviourRow {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         HStack(spacing: 10) {
             IconBadge(icon: icon, color: color, size: 32)
             Text(LocalizedStringKey(name)).font(.system(size: 14)).foregroundColor(.white)
@@ -75,7 +75,7 @@ extension BehaviourRow {
 extension TripBehaviourCard {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let s = StyleTotals([trip])
         let p = s.p100
         VStack(alignment: .leading, spacing: 8) {
@@ -110,7 +110,7 @@ extension TripBehaviourCard {
 extension DrivingStyleView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let ts = trips()
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {

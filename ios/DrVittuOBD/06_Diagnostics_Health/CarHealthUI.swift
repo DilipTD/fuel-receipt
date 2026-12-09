@@ -12,7 +12,7 @@ import SwiftUI
 extension CarHealthView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         GeometryReader { _ in
             ZStack {
                 LinearGradient(colors: [Color(red: 0.05, green: 0.12, blue: 0.16), Color(red: 0.02, green: 0.04, blue: 0.07)], startPoint: .top, endPoint: .bottom)

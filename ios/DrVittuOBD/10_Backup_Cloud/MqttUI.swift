@@ -16,7 +16,7 @@ import UIKit
 extension MqttSettingsSection {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         Section {
             Toggle("Send data to web dashboard", isOn: $on).onChange(of: on) { _, _ in save() }
             TextField("Broker address", text: $host).textInputAutocapitalization(.never).autocorrectionDisabled().onSubmit { save() }

@@ -16,7 +16,7 @@ import CoreLocation
 extension TripRow {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             ZStack(alignment: .topLeading) {
                 if pts.count > 1 {
@@ -76,7 +76,7 @@ extension RecordingBar {
     }
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if rec.active {
                 Text(line).font(.system(size: 13)).foregroundColor(.white).padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 14))
@@ -95,7 +95,7 @@ extension RecordingBar {
 extension TripsView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let r = TripFilter.range(filter, store)
         let query = TripQuery.load(qRaw)
         let list = filtered(r, query)
@@ -234,7 +234,7 @@ extension TripsView {
 extension ManualTripView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         Form {
             Section("Add a drive manually") {
                 DatePicker("Start", selection: $date)
@@ -264,7 +264,7 @@ extension ManualTripView {
 extension TripDetailView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let t = self.t
         let tagInfo = t.tag
         ScrollView {
@@ -575,7 +575,7 @@ extension TripDetailView {
 extension EditTripView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         Form {
             Section("Edit driving record") {
                 HStack { Text("Total distance (km)"); Spacer(); TextField("", text: $dist).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 110) }
@@ -603,7 +603,7 @@ extension EditTripView {
 extension SpeedBandsView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         Form {
             Section("Speed profile limits (km/h)") {
                 Stepper(Lf("City up to %@", "\(cityMax)"), value: $cityMax, in: 10...200, step: 5)

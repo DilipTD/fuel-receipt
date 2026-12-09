@@ -14,7 +14,7 @@ import MapKit
 extension AiDiagnosisView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let reps = SmartAi.analyze(codes, obd: obd, store: store)
         ScrollView {
             VStack(spacing: 10) {
@@ -87,7 +87,7 @@ extension AiDiagnosisView {
 extension ObdDataView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         List {
             Section {
                 if let v = obd.batteryV { row("ATRV", "Adapter voltage", String(format: "%.2f", v), "V") }
@@ -122,7 +122,7 @@ extension ObdDataView {
 extension TerminalView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         VStack(spacing: 8) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) { ForEach(quick, id: \.self) { q in Button(q) { send(q) }.font(.system(size: 12, weight: .semibold, design: .monospaced)).padding(.horizontal, 10).padding(.vertical, 6).background(Theme.card).clipShape(Capsule()) } }
@@ -156,7 +156,7 @@ extension TerminalView {
 extension PerformanceView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         ScrollView {
             VStack(spacing: 10) {
                 VStack(spacing: 4) {
@@ -201,7 +201,7 @@ extension PerformanceView {
 extension SmartGaugesView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         ScrollView {
             VStack(spacing: 12) {
                 HStack(spacing: 18) {
@@ -244,7 +244,7 @@ extension SmartGaugesView {
 extension MapReviewView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let all = stretches()
         let st = showSaved ? all : all.filter { !reviewed.contains($0.id) }
         let allHz = road.myHazards
@@ -369,7 +369,7 @@ extension MapReviewView {
 extension HelpContent {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
             VStack(spacing: 10) {
                 ForEach(Array(items.enumerated()), id: \.offset) { _, i in
                     HStack(alignment: .top, spacing: 12) {

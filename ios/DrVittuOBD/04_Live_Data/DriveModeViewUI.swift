@@ -47,7 +47,7 @@ extension DriveModeView {
     }
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let v = obd.values
         let spd = v[0x0D] ?? (rec.liveSpeed > 0 ? rec.liveSpeed : nil)
         let rpm = v[0x0C] ?? 0

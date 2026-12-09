@@ -12,7 +12,7 @@ import SwiftUI
 extension CodeDetailView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let sev = DtcDb.severity(code)
         let sevC = sev == 2 ? Theme.bad : sev == 1 ? Theme.warn : Theme.good
         let seen = store.dtcLog.filter { $0.code == code }.map { $0.date }.sorted(by: >)

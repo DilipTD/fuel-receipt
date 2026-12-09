@@ -14,7 +14,7 @@ import UniformTypeIdentifiers
 extension SxHeaderCard {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         HStack(spacing: 12) {
             Image(systemName: icon).font(.system(size: 18)).foregroundColor(color).frame(width: 40, height: 40).background(color.opacity(0.18)).clipShape(RoundedRectangle(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 3) {
@@ -32,7 +32,7 @@ extension SxHeaderCard {
 extension SxRankRow {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         HStack(spacing: 12) {
             Text("#\(rank)").font(.system(size: 13, weight: .bold)).foregroundColor(rank == 1 ? Theme.good : Theme.orange).frame(width: 34, alignment: .leading)
             VStack(alignment: .leading, spacing: 3) {
@@ -54,7 +54,7 @@ extension SxRankRow {
 extension SxDonut {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let total = max(parts.reduce(0, +), 0.0001)
         ZStack {
             ForEach(parts.indices, id: \.self) { i in
@@ -72,7 +72,7 @@ extension SxDonut {
 extension SxSpeedCards {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let bins = StatCalc.maxBins(trips)
         let at = StatCalc.atSpeed(trips, store)
         let vals = showDist ? at.km : at.time
@@ -117,7 +117,7 @@ extension SxSpeedCards {
 extension SxRankedView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let ranked = store.statTrips.map { ($0, val($0)) }.filter { $0.1 > 0 }.sorted { $0.1 > $1.1 }.prefix(10).map { $0 }
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
@@ -142,7 +142,7 @@ extension SxRankedView {
 extension SxSprintView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let ranked = store.statTrips.compactMap { t in best(t).map { (t, $0) } }.sorted { $0.1 < $1.1 }.prefix(10).map { $0 }
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
@@ -165,7 +165,7 @@ extension SxSprintView {
 extension SxTopDaysView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let d = Array(Self.days(store.statTrips).prefix(10))
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
@@ -199,7 +199,7 @@ extension SxTopDaysView {
 extension SxCitiesView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let now = Date()
         let c = Calendar.current
         let list = store.statTrips.filter { t in
@@ -268,7 +268,7 @@ extension SxCompareView {
     }
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         ScrollView {
             VStack(spacing: 12) {
                 SxHeaderCard(icon: "arrow.left.arrow.right", color: Theme.cyan, title: "Compare two trips side-by-side", text: "Pick two trips to see every difference in distance, speed, time and fuel.")
@@ -311,7 +311,7 @@ extension SxCompareView {
 extension SxGpxImportsView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let list = store.trips.filter { $0.imported == true }.sorted { $0.start > $1.start }
         ScrollView {
             VStack(spacing: 12) {
@@ -352,7 +352,7 @@ extension SxGpxImportsView {
 extension SxVideosView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         VStack(spacing: 10) {
             Image(systemName: "video.fill").font(.system(size: 40)).foregroundColor(Theme.dim)
             Text("No trip videos yet").font(.system(size: 16, weight: .semibold)).foregroundColor(.white)
@@ -368,7 +368,7 @@ extension SxVideosView {
 extension SxPeriodExtras {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let hrs = StatCalc.hours(trips)
         let wd = StatCalc.weekdayDist(trips)
         let days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map { String($0.prefix(1)) }
@@ -405,7 +405,7 @@ extension SxPeriodExtras {
 extension SxActivity {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let c = Calendar.current
         let start = c.dateInterval(of: .weekOfYear, for: range.0)?.start ?? range.0
         let end = min(range.1, Date().addingTimeInterval(86_400 * 7))
@@ -437,7 +437,7 @@ extension SxActivity {
 extension SxTimeInsightsView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let hrs = StatCalc.hours(trips)
         let parts: [(String, Range<Int>)] = [("Night (0–6)", 0..<6), ("Morning (6–12)", 6..<12), ("Afternoon (12–18)", 12..<18), ("Evening (18–24)", 18..<24)]
         ScrollView {
@@ -461,7 +461,7 @@ extension SxTimeInsightsView {
 extension SxDayCalendar {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let c = Calendar.current
         let monthStart = c.dateInterval(of: .month, for: anchor)?.start ?? anchor
         let lead = (c.component(.weekday, from: monthStart) + 5) % 7
@@ -501,7 +501,7 @@ extension SxDayCalendar {
 extension SxCardView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             if o.fields["Date Range"] == true || !o.title.isEmpty { Text(o.title.isEmpty ? range : o.title).font(.system(size: 22, weight: .bold, design: design)) }
             if o.fields["Period"] == true && o.title.isEmpty == false { Text(period).font(.system(size: 13, design: design)).opacity(0.8) }
@@ -525,7 +525,7 @@ extension SxCardView {
 extension SxCardEditor {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {

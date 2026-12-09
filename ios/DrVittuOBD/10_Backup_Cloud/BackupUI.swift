@@ -15,7 +15,7 @@ import UniformTypeIdentifiers
 extension BackupView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         Form {
             ExportSections()
             Section {

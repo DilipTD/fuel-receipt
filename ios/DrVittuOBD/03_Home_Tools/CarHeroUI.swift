@@ -20,7 +20,7 @@ extension CarHeroView {
     }
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !(state == 1 || state == 2))) { tl in
             let t = tl.date.timeIntervalSinceReferenceDate
             ZStack(alignment: .topLeading) {
@@ -56,7 +56,7 @@ extension CarHeroView {
 extension LinkGlyph {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         switch kind {
         case "wifi": Image(systemName: "wifi").font(.system(size: size * 0.85, weight: .semibold))
         case "ble", "classic":

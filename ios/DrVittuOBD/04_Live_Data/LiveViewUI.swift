@@ -14,7 +14,7 @@ import UIKit
 extension SparkLine {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         GeometryReader { g in
             Path { p in
                 let lo = data.min() ?? 0
@@ -35,7 +35,7 @@ extension SparkLine {
 extension LSpecBar {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.white.opacity(0.08))
@@ -63,7 +63,7 @@ extension DialGauge {
     }
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         GeometryReader { g in
             let stroke: CGFloat = 9
             let cx = g.size.width / 2
@@ -131,7 +131,7 @@ extension LiveView {
     }
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let c = SpecEngine.ctx(obd)
         let list = shown(c)
         ScrollView {

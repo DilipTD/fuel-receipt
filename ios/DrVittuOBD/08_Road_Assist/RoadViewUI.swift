@@ -13,7 +13,7 @@ import UniformTypeIdentifiers
 extension LimitSign {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         ZStack {
             Circle().fill(Color.white)
             Circle().stroke(Color(red: 0.86, green: 0.1, blue: 0.1), lineWidth: size * 0.12)
@@ -35,7 +35,7 @@ extension LimitSign {
 extension RoadView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let spd = rec.liveSpeed > 0 ? rec.liveSpeed : (obd.speed ?? road.speed)
         let lim = road.effectiveLimit
         let over = lim != nil && spd > Double(lim!) * 1.05 + 2
@@ -199,7 +199,7 @@ extension LimitPicker {
     func bg(_ o: Int) -> Color { current == o ? Theme.acc.opacity(0.3) : Theme.card }
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(title()).font(.system(size: 18, weight: .bold)).foregroundColor(.white)
             if !place.isEmpty { Text(place.loc).font(.system(size: 13)).foregroundColor(Theme.dim) }

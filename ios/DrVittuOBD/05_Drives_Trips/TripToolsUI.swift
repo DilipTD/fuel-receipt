@@ -16,7 +16,7 @@ import HealthKit
 extension TripMenuButton {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         Menu {
             Button { text = trip.name ?? ""; renaming = true } label: { Label("Rename Trip", systemImage: "pencil") }
             Button { store.edit(trip.id) { $0.fav = !($0.fav ?? false) } } label: { Label(trip.fav == true ? "Remove from Favorites" : "Add to Favorites", systemImage: trip.fav == true ? "star.fill" : "star") }
@@ -92,7 +92,7 @@ extension TripMenuButton {
 extension ChangeVehicleView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let cars = Garage.list().filter { $0.id != Garage.activeId }
         List {
             if cars.isEmpty { Text("Add another vehicle in the Garage first.").foregroundColor(.secondary) }
@@ -111,7 +111,7 @@ extension ChangeVehicleView {
 extension TripCutView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let lo = kind == .split ? at : a, hi = kind == .split ? at : b
         let part = TripCut.slice(points, lo, hi)
         let s = TripCut.stats(part)
@@ -163,7 +163,7 @@ extension TripCutView {
 extension ConfigureSectionsView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let h = TripSections.hiddenSet(hidden)
         List {
             Section { ForEach(TripSections.all, id: \.0) { k, n in
@@ -184,7 +184,7 @@ extension ConfigureSectionsView {
 extension TripRouteCards {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         VStack(spacing: 8) {
             NavigationLink { TripReplayView(trip: trip, points: points) } label: {
                 row("play.fill", Theme.acc, "Replay Route", "Animate your journey with live speed")
@@ -218,7 +218,7 @@ extension TripRouteCards {
 extension TripHealthCards {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if !health.hr.isEmpty {
                 NavigationLink { HealthDetailView(kind: .heart, trip: trip, points: points, samples: health.hr, source: health.source) } label: { summary(.heart) }.buttonStyle(.plain)
@@ -275,7 +275,7 @@ extension HealthDetailView {
     var tint: Color { heart ? Theme.bad : .orange }
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let st = HealthStats(samples)
         let t0 = points.first?.t ?? samples[0].t
         ScrollView {
@@ -438,7 +438,7 @@ extension HealthDetailView {
 extension ElevationCard {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let raw = points.compactMap { $0.pids?["FFA1"] }
         VStack(alignment: .leading, spacing: 10) {
             HStack { Image(systemName: "mountain.2.fill").foregroundColor(Theme.good); Text("Elevation & Climb").font(.system(size: 15, weight: .semibold)).foregroundColor(.white) }

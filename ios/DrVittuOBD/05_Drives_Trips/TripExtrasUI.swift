@@ -14,7 +14,7 @@ import CoreLocation
 extension ReplayGraphView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         GeometryReader { g in
             let w = g.size.width, h = g.size.height - 18
             let n = sigs.first?.vals.count ?? 0
@@ -74,7 +74,7 @@ extension ReplayGraphView {
 extension TripReplayView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 Text(trip.start.text("EEE/MMM/dd · HH:mm")).font(.system(size: 20, weight: .bold)).foregroundColor(.white)
@@ -247,7 +247,7 @@ extension TripReplayView {
 extension DataPicker {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Button { dismiss() } label: { Image(systemName: "chevron.left").font(.system(size: 20, weight: .semibold)).foregroundColor(.white) }

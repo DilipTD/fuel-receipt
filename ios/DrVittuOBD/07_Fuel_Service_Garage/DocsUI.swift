@@ -13,7 +13,7 @@ import PhotosUI
 extension DocsView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         ScrollView {
             VStack(spacing: 10) {
                 if docs.isEmpty { CardBox { Text("Keep your registration, insurance, emission certificate and licence here with a photo. You get a reminder 30 and 7 days before each expiry date.").font(.system(size: 13)).foregroundColor(Theme.dim) } }
@@ -60,7 +60,7 @@ extension DocsView {
 extension DocEditView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         Form {
             Section("Document") {
                 Picker("Type", selection: $kind) { ForEach(Docs.kinds, id: \.self) { Text($0).tag($0) } }

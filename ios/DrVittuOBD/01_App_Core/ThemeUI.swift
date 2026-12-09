@@ -13,7 +13,7 @@ import UIKit
 extension CardBox {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         content
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -28,7 +28,7 @@ extension CardBox {
 extension TileLabel {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         VStack(spacing: 8) {
             Image(systemName: icon).font(.system(size: 24, weight: .semibold)).foregroundColor(color)
             Text(LocalizedStringKey(title)).font(.system(size: 13, weight: .semibold)).foregroundColor(.white)
@@ -47,7 +47,7 @@ extension TileLabel {
 extension SectionTitle {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         HStack(spacing: 8) {
             Image(systemName: icon).foregroundColor(Theme.acc)
             Text(LocalizedStringKey(text)).font(.system(size: 18, weight: .bold)).foregroundColor(.white)
@@ -62,7 +62,7 @@ extension SectionTitle {
 extension Pill {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         Text(text.loc).font(.system(size: 12, weight: .semibold)).foregroundColor(color)
             .padding(.horizontal, 10).padding(.vertical, 4)
             .background(color.opacity(0.18)).clipShape(Capsule())
@@ -75,7 +75,7 @@ extension Pill {
 extension ArcGauge {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let f = max(0, min(1, maxValue > 0 ? value / maxValue : 0))
         ZStack {
             Circle().trim(from: 0.125, to: 0.875).stroke(Color.white.opacity(0.08), style: StrokeStyle(lineWidth: 12, lineCap: .round))
@@ -98,7 +98,7 @@ extension ArcGauge {
 extension SwipeDelete {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         ZStack(alignment: .trailing) {
             if off < -4 {
                 Button {
@@ -130,7 +130,7 @@ extension SwipeDelete {
 extension FloatingActions {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         VStack(spacing: 12) {
             Button { withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo("top", anchor: .top) } } label: {
                 Image(systemName: "chevron.up").font(.system(size: 18, weight: .bold)).frame(width: 46, height: 46)
@@ -151,7 +151,7 @@ extension FloatingActions {
 extension CollapsingTitle {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let p = min(1, max(0, (tracker.y - 6) / 40))
         Text(title.loc).font(.system(size: 34, weight: .bold)).foregroundColor(.white)
             .scaleEffect(1 - 0.18 * p, anchor: .leading).opacity(1 - p)
@@ -165,7 +165,7 @@ extension CollapsingTitle {
 extension BarTitle {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         Text(title.loc).font(.system(size: 17, weight: .semibold)).foregroundColor(.white)
             .opacity(min(1, max(0, (tracker.y - 24) / 24)))
     }
@@ -177,7 +177,7 @@ extension BarTitle {
 extension GlassIcon {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         Image(systemName: icon).font(.system(size: 16, weight: .semibold))
             .foregroundColor(filled ? .white : tint)
             .frame(width: 36, height: 36)

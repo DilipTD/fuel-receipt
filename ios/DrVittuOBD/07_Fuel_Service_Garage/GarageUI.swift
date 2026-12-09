@@ -13,7 +13,7 @@ import PhotosUI
 extension GarageView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         ScrollView {
             VStack(spacing: 10) {
                 ForEach(cars) { c in
@@ -55,7 +55,7 @@ extension GarageView {
 extension AddVehicleView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         Form {
             switch step {
             case 0:

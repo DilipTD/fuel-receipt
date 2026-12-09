@@ -16,7 +16,7 @@ import SwiftUI
 extension VoiceButton {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         Button { v.toggle() } label: {
             HStack(spacing: 10) {
                 Image(systemName: v.listening ? "waveform" : "mic.fill").font(.system(size: 18, weight: .bold))

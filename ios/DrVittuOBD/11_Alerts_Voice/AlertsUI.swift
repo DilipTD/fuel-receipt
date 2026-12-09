@@ -12,7 +12,7 @@ import SwiftUI
 extension AlertsView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         ScrollView {
             VStack(spacing: 10) {
                 HStack(spacing: 10) {
@@ -52,7 +52,7 @@ extension AlertsView {
 extension EmissionView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let r = EmissionAi.analyse(obd, store.vehicle)
         let col = r.level == 0 ? Theme.good : r.level == 1 ? Theme.warn : r.level == 2 ? Theme.bad : Theme.dim
         ScrollView {

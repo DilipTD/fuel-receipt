@@ -13,7 +13,7 @@ import UIKit
 extension RootView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         TabView {
             NavigationStack { HomeView() }.tabItem { Label("Home", systemImage: "house.fill") }
             NavigationStack { TripsView() }.tabItem { Label("Drives", systemImage: "point.topleft.down.curvedto.point.bottomright.up") }

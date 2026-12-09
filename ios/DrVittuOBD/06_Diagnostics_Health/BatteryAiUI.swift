@@ -12,7 +12,7 @@ import SwiftUI
 extension BatteryView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let r = BatteryAi.analyze(obd, store.vehicle)
         ScrollView {
             VStack(spacing: 10) {
@@ -77,7 +77,7 @@ extension BatteryView {
 extension ChargingView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let r = ChargingAi.analyze(obd.altSamples)
         ScrollView {
             VStack(spacing: 10) {

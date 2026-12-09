@@ -15,7 +15,7 @@ import CoreLocation
 extension TripAnalysisView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let a = an
         VStack(alignment: .leading, spacing: 8) {
             if part == .top { top(a) } else { more(a) }
@@ -356,7 +356,7 @@ extension TripAnalysisView {
 extension ViolationReportView {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let list = Self.compute(points, limits, margin)
         let minor = list.filter { $0.over <= 10 }.count, mod = list.filter { $0.over > 10 && $0.over <= 20 }.count, sv = list.filter { $0.over > 20 }.count
         let totalS = list.reduce(0.0) { $0 + $1.secs }, totalKm = list.reduce(0.0) { $0 + $1.km }
@@ -407,7 +407,7 @@ extension ViolationReportView {
 extension ViolRow {
 
     // Layout part: body
-    var body: some View {
+    @ViewBuilder var body: some View {
         let time = Date(timeIntervalSince1970: p[v.from].t).text("HH:mm:ss")
         let mi = v.peakIdx
         let from = max(0, v.from - 10), to = min(p.count - 1, v.to + 10)
