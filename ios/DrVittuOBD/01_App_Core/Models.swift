@@ -270,7 +270,7 @@ final class Store: ObservableObject {
     @Published var records: [MaintRecord] { didSet { Store.save("records", records) } }
     @Published var dtcLog: [DtcSeen] { didSet { Store.save("dtclog", dtcLog) } }
 
-    private init() {
+    init() {
         let v: Vehicle = Store.load("vehicle") ?? Vehicle()
         vehicle = v
         trips = Store.load("trips") ?? []

@@ -45,20 +45,20 @@ enum SpecEngine {
     static let BASE_READY = 150
     static let rpmLimitPetrol = 6000.0, rpmLimitDiesel = 4500.0
 
-    private static var stats: [Int: [Double]] = [:]   // n, min, max, sum
-    private static var ema: [Int: Double] = [:]
-    private static var lastLevel: [Int: Int] = [:]
-    private static var streak: [Int: Int] = [:]
-    private static var lastBaseAt: [String: Date] = [:]
+    static var stats: [Int: [Double]] = [:]   // n, min, max, sum
+    static var ema: [Int: Double] = [:]
+    static var lastLevel: [Int: Int] = [:]
+    static var streak: [Int: Int] = [:]
+    static var lastBaseAt: [String: Date] = [:]
     static private(set) var events: [LEv] = []
-    private static var bases: [String: LBase] = loadBases()
-    private static var savedAt = Date.distantPast
+    static var bases: [String: LBase] = loadBases()
+    static var savedAt = Date.distantPast
 
     static private(set) var recording = false
-    private static var recRows: [String] = []
-    private static var recLast = Date.distantPast
-    private static var recStart = Date()
-    private static var recPids: [Int] = []
+    static var recRows: [String] = []
+    static var recLast = Date.distantPast
+    static var recStart = Date()
+    static var recPids: [Int] = []
 
     static var chargeMinV: Double { UserDefaults.standard.object(forKey: "chargeMinV") as? Double ?? 13.2 }
     static var chargeMaxV: Double { UserDefaults.standard.object(forKey: "chargeMaxV") as? Double ?? 14.8 }
@@ -121,7 +121,7 @@ enum SpecEngine {
         }
     }
 
-    private static func voltSpec(_ c: SpecCtx) -> LSpec {
+    static func voltSpec(_ c: SpecCtx) -> LSpec {
         c.running ? LSpec(lo: chargeMinV, hi: chargeMaxV, wLo: 12.6, wHi: chargeMaxV + 0.5, barMin: 10, barMax: 16, note: "engine running")
             : LSpec(lo: 12.4, hi: 13.3, wLo: 11.9, wHi: 14.8, barMin: 10, barMax: 16, note: "engine off")
     }
@@ -151,9 +151,9 @@ enum SpecEngine {
 
     // MARK: baseline
 
-    private static let baseMinDelta: [String: Double] = ["idle_rpm": 60, "cool": 6, "chg_v": 0.35, "ltft": 4, "idle_load": 6, "idle_map": 5, "idle_maf": 0.8, "idle_adv": 4, "idle_thr": 4]
+    static let baseMinDelta: [String: Double] = ["idle_rpm": 60, "cool": 6, "chg_v": 0.35, "ltft": 4, "idle_load": 6, "idle_map": 5, "idle_maf": 0.8, "idle_adv": 4, "idle_thr": 4]
 
-    private static func baseKey(_ pid: Int, _ c: SpecCtx) -> String? {
+    static func baseKey(_ pid: Int, _ c: SpecCtx) -> String? {
         switch pid {
         case 0x0C: return c.idle && c.warm ? "idle_rpm" : nil
         case 0x05: return c.running && c.warm && c.runS > 900 ? "cool" : nil
@@ -171,11 +171,11 @@ enum SpecEngine {
     static let baseNames: [String: String] = ["idle_rpm": "Warm idle RPM", "cool": "Operating coolant temp", "chg_v": "Charging voltage", "ltft": "Long-term fuel trim",
         "idle_load": "Idle load", "idle_map": "Idle MAP", "idle_maf": "Idle air flow", "idle_adv": "Idle timing", "idle_thr": "Idle throttle"]
 
-    private static func loadBases() -> [String: LBase] { Store.load("liveBaseline") ?? [:] }
-    private static func saveBases() { Store.save("liveBaseline", bases) }
+    static func loadBases() -> [String: LBase] { Store.load("liveBaseline") ?? [:] }
+    static func saveBases() { Store.save("liveBaseline", bases) }
     static func resetBaseline() { bases = [:]; saveBases() }
 
-    private static func learn(_ pid: Int, _ v: Double, _ c: SpecCtx, _ now: Date) {
+    static func learn(_ pid: Int, _ v: Double, _ c: SpecCtx, _ now: Date) {
         guard let k = baseKey(pid, c) else { return }
         if now.timeIntervalSince(lastBaseAt[k] ?? .distantPast) < 2 { return }
         lastBaseAt[k] = now
@@ -264,7 +264,7 @@ enum SpecEngine {
 
     static func nameOf(_ pid: Int) -> String { pid == SOOT ? "Soot load (estimate)" : pid == BATT ? "Battery voltage" : Pids.nameOf(UInt8(truncatingIfNeeded: pid)) }
 
-    private static func log(_ pid: Int, _ v: Double, _ st: LStatus) {
+    static func log(_ pid: Int, _ v: Double, _ st: LStatus) {
         events.append(LEv(t: Date(), pid: pid, name: nameOf(pid), level: 2, text: fmt(pid, v) + " · " + st.label))
         if events.count > 200 { events.removeFirst() }
     }
@@ -286,7 +286,7 @@ enum SpecEngine {
 
     static func recordingSeconds() -> Int { recording ? Int(Date().timeIntervalSince(recStart)) : 0 }
 
-    private static func record(_ now: Date, _ c: SpecCtx) {
+    static func record(_ now: Date, _ c: SpecCtx) {
         recLast = now
         if recRows.count > 20000 { return }
         var row = String(format: "%.1f", now.timeIntervalSince(recStart))
@@ -311,7 +311,7 @@ enum SpecEngine {
 
     // MARK: explanations
 
-    private static let info: [Int: LInfo] = [
+    static let info: [Int: LInfo] = [
         0x05: LInfo(what: "Engine coolant temperature measured at the thermostat housing. The ECU uses it for fuelling, fan control and warm-up.",
                     low: "Thermostat stuck open or a faulty sensor: slow warm-up, poor economy, weak cabin heat.",
                     high: "Overheating: low coolant, failed fan, blocked radiator, weak water pump or thermostat stuck closed.",

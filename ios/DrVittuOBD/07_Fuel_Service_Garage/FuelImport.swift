@@ -30,10 +30,10 @@ enum FuelImport {
         return out
     }
 
-    private static let formats: [String] = ["yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd HH:mm", "dd/MM/yyyy HH:mm:ss", "dd/MM/yyyy HH:mm", "dd-MM-yyyy HH:mm",
+    static let formats: [String] = ["yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd HH:mm", "dd/MM/yyyy HH:mm:ss", "dd/MM/yyyy HH:mm", "dd-MM-yyyy HH:mm",
         "dd.MM.yyyy HH:mm", "MM/dd/yyyy HH:mm", "yyyy-MM-dd", "dd MMM yyyy", "d MMM yyyy", "MMM d, yyyy", "dd/MM/yyyy", "dd-MM-yyyy", "dd.MM.yyyy", "MM/dd/yyyy", "yyyy/MM/dd"]
 
-    private static func date(_ sIn: String, _ fileFormat: String?) -> Date? {
+    static func date(_ sIn: String, _ fileFormat: String?) -> Date? {
         let s = sIn.trimmingCharacters(in: .whitespaces)
         var tries: [String] = []
         if let f = fileFormat { tries.append(f) }
@@ -77,7 +77,7 @@ enum FuelImport {
         return Double(s)
     }
 
-    private static func delimiterOf(_ line: String) -> Character {
+    static func delimiterOf(_ line: String) -> Character {
         var best: Character = ","
         var n = -1
         for c in [",", ";", "\t", "|"] as [Character] {
@@ -89,17 +89,17 @@ enum FuelImport {
         return best
     }
 
-    private static let dateNames: Set<String> = ["date", "data", "datum", "fecha", "datetime", "day", "filldate", "refueldate"]
-    private static let odoNames: Set<String> = ["odo", "odometer", "mileage", "odometerkm", "odokm", "km", "distance", "odom"]
-    private static let fuelNames: Set<String> = ["fuel", "litres", "liters", "litre", "liter", "quantity", "volume", "qty", "fuelqty", "fuelquantity", "fuelvolume", "fuell"]
-    private static let priceNames: Set<String> = ["price", "cost", "total", "totalcost", "totalprice", "amount", "totalamount", "pricetotal", "fuelcost"]
-    private static let unitPriceNames: Set<String> = ["volumeprice", "priceperlitre", "priceperliter", "unitprice", "rate", "priceperunit", "ppl"]
+    static let dateNames: Set<String> = ["date", "data", "datum", "fecha", "datetime", "day", "filldate", "refueldate"]
+    static let odoNames: Set<String> = ["odo", "odometer", "mileage", "odometerkm", "odokm", "km", "distance", "odom"]
+    static let fuelNames: Set<String> = ["fuel", "litres", "liters", "litre", "liter", "quantity", "volume", "qty", "fuelqty", "fuelquantity", "fuelvolume", "fuell"]
+    static let priceNames: Set<String> = ["price", "cost", "total", "totalcost", "totalprice", "amount", "totalamount", "pricetotal", "fuelcost"]
+    static let unitPriceNames: Set<String> = ["volumeprice", "priceperlitre", "priceperliter", "unitprice", "rate", "priceperunit", "ppl"]
 
-    private static func colOf(_ head: [String], _ names: Set<String>) -> Int {
+    static func colOf(_ head: [String], _ names: Set<String>) -> Int {
         head.map { norm($0) }.firstIndex { names.contains($0) } ?? -1
     }
 
-    private static func isSection(_ line: String, _ name: String) -> Bool {
+    static func isSection(_ line: String, _ name: String) -> Bool {
         line.trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "\"")).lowercased() == name.lowercased()
     }
 
@@ -187,7 +187,7 @@ enum FuelImport {
 
     // MARK: duplicates and import
 
-    private static func isDup(_ r: Row, _ ex: [FuelLog]) -> Bool {
+    static func isDup(_ r: Row, _ ex: [FuelLog]) -> Bool {
         ex.contains { abs($0.date.timeIntervalSince(r.t)) < 36 * 3600 && abs($0.odo - r.odo) < 1 && abs($0.litres - r.qty) < 0.05 }
     }
     static func duplicates(_ rows: [Row], _ ex: [FuelLog]) -> Int { rows.filter { isDup($0, ex) }.count }
@@ -212,7 +212,7 @@ enum FuelImport {
     static let columns: [String] = ["Date", "Odo (km)", "Fuel (l)", "Full", "Price", "km/l", "latitude", "longitude", "City", "Notes", "Missed", "TankNumber", "FuelType",
         "VolumePrice", "StationID", "ExcludeDistance", "UniqueId", "TankCalc", "Weather", "guid", "lastupdated"]
 
-    private static func r2(_ v: Double) -> Double { (v * 100).rounded() / 100 }
+    static func r2(_ v: Double) -> Double { (v * 100).rounded() / 100 }
 
     /// One line per fill-up, oldest first; km/l like Fuelio (distance since previous full tank / fuel since then).
     static func logRows(_ logs: [FuelLog]) -> [[Any]] {
@@ -241,7 +241,7 @@ enum FuelImport {
         return out
     }
 
-    private static func q(_ x: String) -> String { "\"" + x.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }
+    static func q(_ x: String) -> String { "\"" + x.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }
 
     static func csv(_ vehicle: String, _ logs: [FuelLog]) -> String {
         var s = "\"## Vehicle\"\n\"Name\",\"DistUnit\",\"FuelUnit\",\"ConsumptionUnit\",\"ImportCSVDateFormat\"\n"
@@ -268,12 +268,12 @@ enum FuelImport {
 
     // MARK: xlsx reading
 
-    private static func unxml(_ s: String) -> String {
+    static func unxml(_ s: String) -> String {
         s.replacingOccurrences(of: "&lt;", with: "<").replacingOccurrences(of: "&gt;", with: ">").replacingOccurrences(of: "&quot;", with: "\"")
             .replacingOccurrences(of: "&apos;", with: "'").replacingOccurrences(of: "&amp;", with: "&")
     }
 
-    private static func matches(_ pattern: String, _ s: String) -> [[String]] {
+    static func matches(_ pattern: String, _ s: String) -> [[String]] {
         guard let re = try? NSRegularExpression(pattern: pattern, options: [.dotMatchesLineSeparators]) else { return [] }
         let ns = s as NSString
         return re.matches(in: s, range: NSRange(location: 0, length: ns.length)).map { m in
@@ -281,15 +281,15 @@ enum FuelImport {
         }
     }
 
-    private static func first(_ pattern: String, _ s: String) -> String? { matches(pattern, s).first.map { $0.count > 1 ? $0[1] : "" } }
+    static func first(_ pattern: String, _ s: String) -> String? { matches(pattern, s).first.map { $0.count > 1 ? $0[1] : "" } }
 
-    private static func colIndex(_ ref: String) -> Int {
+    static func colIndex(_ ref: String) -> Int {
         var n = 0
         for c in ref.unicodeScalars { if c.value >= 65 && c.value <= 90 { n = n * 26 + Int(c.value - 64) } else { break } }
         return n - 1
     }
 
-    private static func isDateFmt(_ id: Int, _ custom: [Int: String]) -> Bool {
+    static func isDateFmt(_ id: Int, _ custom: [Int: String]) -> Bool {
         if (14...22).contains(id) || (45...47).contains(id) { return true }
         guard var c = custom[id] else { return false }
         for p in ["\"[^\"]*\"", "\\\\.", "\\[[^\\]]*\\]"] { c = c.replacingOccurrences(of: p, with: "", options: .regularExpression) }
@@ -360,8 +360,8 @@ enum FuelImport {
 
 /// Minimal Excel writer (inline strings, stored zip).
 enum Xlsx {
-    private static func esc(_ s: String) -> String { s.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;") }
-    private static func col(_ i: Int) -> String { var n = i; var s = ""; repeat { s = String(UnicodeScalar(65 + n % 26)!) + s; n = n / 26 - 1 } while n >= 0; return s }
+    static func esc(_ s: String) -> String { s.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;") }
+    static func col(_ i: Int) -> String { var n = i; var s = ""; repeat { s = String(UnicodeScalar(65 + n % 26)!) + s; n = n / 26 - 1 } while n >= 0; return s }
 
     static func sheet(_ rows: [[Any]]) -> String {
         var x = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>"

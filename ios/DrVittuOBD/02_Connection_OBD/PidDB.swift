@@ -18,15 +18,15 @@ struct PidInfo {
 }
 
 enum Pids {
-    private static func a(_ b: [UInt8]) -> Double? { b.first.map(Double.init) }
-    private static func ab(_ b: [UInt8]) -> Double? { b.count >= 2 ? Double(Int(b[0]) * 256 + Int(b[1])) : nil }
-    private static func pct(_ b: [UInt8]) -> Double? { a(b).map { $0 * 100 / 255 } }
-    private static func trim(_ b: [UInt8]) -> Double? { a(b).map { ($0 - 128) * 100 / 128 } }
-    private static func temp(_ b: [UInt8]) -> Double? { a(b).map { $0 - 40 } }
-    private static func lam(_ b: [UInt8]) -> Double? { ab(b).map { $0 * 2 / 65536 } }
-    private static func b1t(_ b: [UInt8]) -> Double? { b.count >= 2 ? Double(b[1]) - 40 : nil }
-    private static func b12(_ b: [UInt8]) -> Double? { b.count >= 3 ? Double(Int(b[1]) * 256 + Int(b[2])) : nil }
-    private static func P(_ id: UInt8, _ name: String, _ unit: String, _ icon: String, _ dec: Int, _ d: @escaping ([UInt8]) -> Double?) -> PidInfo {
+    static func a(_ b: [UInt8]) -> Double? { b.first.map(Double.init) }
+    static func ab(_ b: [UInt8]) -> Double? { b.count >= 2 ? Double(Int(b[0]) * 256 + Int(b[1])) : nil }
+    static func pct(_ b: [UInt8]) -> Double? { a(b).map { $0 * 100 / 255 } }
+    static func trim(_ b: [UInt8]) -> Double? { a(b).map { ($0 - 128) * 100 / 128 } }
+    static func temp(_ b: [UInt8]) -> Double? { a(b).map { $0 - 40 } }
+    static func lam(_ b: [UInt8]) -> Double? { ab(b).map { $0 * 2 / 65536 } }
+    static func b1t(_ b: [UInt8]) -> Double? { b.count >= 2 ? Double(b[1]) - 40 : nil }
+    static func b12(_ b: [UInt8]) -> Double? { b.count >= 3 ? Double(Int(b[1]) * 256 + Int(b[2])) : nil }
+    static func P(_ id: UInt8, _ name: String, _ unit: String, _ icon: String, _ dec: Int, _ d: @escaping ([UInt8]) -> Double?) -> PidInfo {
         PidInfo(id: id, name: name, unit: unit, icon: icon, decimals: dec, decode: d)
     }
 
@@ -120,11 +120,11 @@ enum Pids {
     static func isBitmap(_ p: UInt8) -> Bool { p % 0x20 == 0 }
     static func nameOf(_ p: UInt8) -> String { byId[p]?.name ?? String(format: "PID %02X", p) }
 
-    private static let fuelSys: [Int: String] = [0: "Off", 1: "Open loop (cold)", 2: "Closed loop (O2)", 4: "Open loop (load/decel)", 8: "Open loop (fault)", 16: "Closed loop (fault)"]
-    private static let fuelTypes: [Int: String] = [0: "Not available", 1: "Petrol", 2: "Methanol", 3: "Ethanol", 4: "Diesel", 5: "LPG", 6: "CNG", 7: "Propane", 8: "Electric",
+    static let fuelSys: [Int: String] = [0: "Off", 1: "Open loop (cold)", 2: "Closed loop (O2)", 4: "Open loop (load/decel)", 8: "Open loop (fault)", 16: "Closed loop (fault)"]
+    static let fuelTypes: [Int: String] = [0: "Not available", 1: "Petrol", 2: "Methanol", 3: "Ethanol", 4: "Diesel", 5: "LPG", 6: "CNG", 7: "Propane", 8: "Electric",
         9: "Bifuel petrol", 10: "Bifuel methanol", 11: "Bifuel ethanol", 12: "Bifuel LPG", 13: "Bifuel CNG", 14: "Bifuel propane", 15: "Bifuel electric",
         16: "Bifuel electric + engine", 17: "Hybrid petrol", 18: "Hybrid ethanol", 19: "Hybrid diesel", 20: "Hybrid electric", 21: "Hybrid mixed fuel", 22: "Hybrid regenerative", 23: "Bifuel diesel"]
-    private static let obdStd: [Int: String] = [1: "OBD-II (CARB)", 2: "OBD (EPA)", 3: "OBD + OBD-II", 6: "EOBD", 7: "EOBD + OBD-II", 9: "EOBD + OBD + OBD-II", 13: "JOBD", 17: "EMD", 30: "BS-VI / other"]
+    static let obdStd: [Int: String] = [1: "OBD-II (CARB)", 2: "OBD (EPA)", 3: "OBD + OBD-II", 6: "EOBD", 7: "EOBD + OBD-II", 9: "EOBD + OBD + OBD-II", 13: "JOBD", 17: "EMD", 30: "BS-VI / other"]
 
     /// Readings shown as text instead of a number (same as the Android app).
     static func text(_ p: UInt8, _ b: [UInt8]) -> String? {

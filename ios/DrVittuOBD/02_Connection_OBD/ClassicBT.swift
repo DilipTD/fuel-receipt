@@ -15,8 +15,8 @@ import ExternalAccessory
 final class ClassicBTTransport: NSObject, Transport, StreamDelegate {
     var onData: ((String) -> Void)?
     var onClosed: (() -> Void)?
-    private var session: EASession?
-    private var pending = Data()
+    var session: EASession?
+    var pending = Data()
 
     /// Protocol strings of known MFi OBD adapters (also listed in Info.plist under UISupportedExternalAccessoryProtocols).
     static let protocols = ["com.obdlink", "com.scantool.obdlink", "com.kiwi.obd", "com.plxdevices.kiwi", "com.innova.obd", "com.bluedriver.obd", "com.foxwell.obd", "com.vgate.obd"]
@@ -42,7 +42,7 @@ final class ClassicBTTransport: NSObject, Transport, StreamDelegate {
         return true
     }
 
-    @objc private func gone(_ n: Notification) { onClosed?() }
+    @objc func gone(_ n: Notification) { onClosed?() }
 
     func stream(_ st: Stream, handle ev: Stream.Event) {
         switch ev {
@@ -62,7 +62,7 @@ final class ClassicBTTransport: NSObject, Transport, StreamDelegate {
 
     func write(_ s: String) { pending.append(Data(s.utf8)); flush() }
 
-    private func flush() {
+    func flush() {
         guard let out = session?.outputStream, out.hasSpaceAvailable, !pending.isEmpty else { return }
         let n = pending.withUnsafeBytes { p in out.write(p.bindMemory(to: UInt8.self).baseAddress!, maxLength: pending.count) }
         if n > 0 { pending.removeFirst(n) }

@@ -11,10 +11,10 @@ import Foundation
 /// Sends AT / OBD commands to an ELM327 and waits for the '>' prompt.
 final class ELMLink: @unchecked Sendable {
     let transport: Transport
-    private let lock = NSLock()
-    private var buffer = ""
-    private var waiter: CheckedContinuation<String, Never>?
-    private var seq = 0
+    let lock = NSLock()
+    var buffer = ""
+    var waiter: CheckedContinuation<String, Never>?
+    var seq = 0
     var canProtocol = true
 
     init(_ t: Transport) {
@@ -22,7 +22,7 @@ final class ELMLink: @unchecked Sendable {
         t.onData = { [weak self] s in self?.incoming(s) }
     }
 
-    private func incoming(_ s: String) {
+    func incoming(_ s: String) {
         lock.lock()
         buffer += s
         var out: CheckedContinuation<String, Never>?
@@ -61,7 +61,7 @@ final class ELMLink: @unchecked Sendable {
         return ok
     }
 
-    private func lines(_ r: String) -> [String] {
+    func lines(_ r: String) -> [String] {
         r.replacingOccurrences(of: ">", with: "")
             .components(separatedBy: CharacterSet(charactersIn: "\r\n"))
             .map { $0.replacingOccurrences(of: " ", with: "").uppercased() }

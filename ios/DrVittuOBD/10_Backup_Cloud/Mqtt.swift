@@ -13,9 +13,9 @@ import UIKit
 
 /// Minimal MQTT 3.1.1 client over NWConnection (plain or TLS). QoS 0 only.
 final class MqttConn: @unchecked Sendable {
-    private let c: NWConnection
-    private let lock = NSLock()
-    private var buf = Data()
+    let c: NWConnection
+    let lock = NSLock()
+    var buf = Data()
     private(set) var closed = false
     var lastWrite = Date()
 
@@ -40,9 +40,9 @@ final class MqttConn: @unchecked Sendable {
         }
     }
 
-    private func markClosed() { lock.lock(); closed = true; lock.unlock() }
+    func markClosed() { lock.lock(); closed = true; lock.unlock() }
 
-    private func receiveLoop() {
+    func receiveLoop() {
         c.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] data, _, fin, err in
             guard let self else { return }
             if let d = data, !d.isEmpty { self.lock.lock(); self.buf.append(d); self.lock.unlock() }
@@ -129,7 +129,7 @@ final class MqttConn: @unchecked Sendable {
 }
 
 enum MqttPrefs {
-    private static let d = UserDefaults.standard
+    static let d = UserDefaults.standard
     static var on: Bool { get { d.bool(forKey: "mqttOn") } set { d.set(newValue, forKey: "mqttOn") } }
     static var host: String { get { d.string(forKey: "mqttHost") ?? "" } set { d.set(newValue, forKey: "mqttHost") } }
     static var port: Int { get { d.object(forKey: "mqttPort") as? Int ?? 1883 } set { d.set(newValue, forKey: "mqttPort") } }
@@ -149,12 +149,12 @@ final class MqttBridge: ObservableObject {
     @Published var status = "Off"
     @Published var sent = 0
 
-    private weak var obd: OBDManager?
-    private weak var store: Store?
-    private weak var rec: Recorder?
-    private var task: Task<Void, Never>?
-    private var reconnect = false
-    private var sigs: [String: String] = [:]
+    weak var obd: OBDManager?
+    weak var store: Store?
+    weak var rec: Recorder?
+    var task: Task<Void, Never>?
+    var reconnect = false
+    var sigs: [String: String] = [:]
 
     func attach(obd: OBDManager, store: Store, rec: Recorder) {
         self.obd = obd; self.store = store; self.rec = rec
@@ -163,13 +163,13 @@ final class MqttBridge: ObservableObject {
 
     func apply() { reconnect = true; if MqttPrefs.on { start() } else { status = "Off" } }
 
-    private func start() { if task == nil { task = Task { [weak self] in await self?.loop() } } }
+    func start() { if task == nil { task = Task { [weak self] in await self?.loop() } } }
 
     var deviceId: String { "carobd_" + (UIDevice.current.identifierForVendor?.uuidString.prefix(8).lowercased() ?? "ios") }
     var root: String { (MqttPrefs.base.trimmingCharacters(in: CharacterSet(charactersIn: "/ ")).isEmpty ? "carobd" : MqttPrefs.base.trimmingCharacters(in: CharacterSet(charactersIn: "/ "))) + "/" + deviceId }
 
-    private func newConn() -> MqttConn { MqttConn(host: MqttPrefs.host.trimmingCharacters(in: .whitespaces), port: MqttPrefs.port, tls: MqttPrefs.tls) }
-    private func clientId() -> String { "carobd-ios-" + deviceId + "-" + String(Int.random(in: 100...999)) }
+    func newConn() -> MqttConn { MqttConn(host: MqttPrefs.host.trimmingCharacters(in: .whitespaces), port: MqttPrefs.port, tls: MqttPrefs.tls) }
+    func clientId() -> String { "carobd-ios-" + deviceId + "-" + String(Int.random(in: 100...999)) }
 
     func test(_ done: @escaping (String) -> Void) {
         guard !MqttPrefs.host.isEmpty else { done("Enter the broker address first"); return }
@@ -181,11 +181,11 @@ final class MqttBridge: ObservableObject {
         }
     }
 
-    private func js(_ o: Any) -> String { (try? String(data: JSONSerialization.data(withJSONObject: o), encoding: .utf8)) ?? "{}" }
-    private func f(_ v: Double?, _ d: Int = 0) -> String? { v.map { String(format: "%.\(d)f", $0) } }
-    private func ms(_ d: Date) -> Int64 { Int64(d.timeIntervalSince1970 * 1000) }
+    func js(_ o: Any) -> String { (try? String(data: JSONSerialization.data(withJSONObject: o), encoding: .utf8)) ?? "{}" }
+    func f(_ v: Double?, _ d: Int = 0) -> String? { v.map { String(format: "%.\(d)f", $0) } }
+    func ms(_ d: Date) -> Int64 { Int64(d.timeIntervalSince1970 * 1000) }
 
-    private func snapshot() -> [String: String] {
+    func snapshot() -> [String: String] {
         guard let obd, let store else { return [:] }
         let v = obd.values; let veh = store.vehicle; let on = obd.connected
         var o: [String: String?] = [:]
@@ -210,12 +210,12 @@ final class MqttBridge: ObservableObject {
         return o.compactMapValues { $0 }
     }
 
-    private func putIfChanged(_ c: MqttConn, _ topic: String, _ s: String, retain: Bool) async throws {
+    func putIfChanged(_ c: MqttConn, _ topic: String, _ s: String, retain: Bool) async throws {
         if sigs[topic] == s { return }
         sigs[topic] = s; try await c.publish(topic, s, retain: retain); sent += 1
     }
 
-    private func settingsJson() -> String {
+    func settingsJson() -> String {
         guard let store else { return "{}" }
         let v = store.vehicle
         return js(["speedLimit": v.speedAlert, "fuelPrice": v.fuelPrice, "currency": v.currency, "name": v.name, "odo": Int(v.odoKm.rounded()),
@@ -223,7 +223,7 @@ final class MqttBridge: ObservableObject {
                    "autoStartKmh": v.autoStartKmh, "autoEndMin": v.autoEndMin, "mqttSec": MqttPrefs.sec, "v": MqttPrefs.remoteV] as [String: Any])
     }
 
-    private func maintJson() -> String {
+    func maintJson() -> String {
         guard let store else { return "{}" }
         let items: [[String: Any]] = store.dueList().map { d in
             var m: [String: Any] = ["id": d.item.id.uuidString, "n": d.item.name, "ikm": Int(d.item.intervalKm), "idays": d.item.intervalDays,
@@ -235,7 +235,7 @@ final class MqttBridge: ObservableObject {
         return js(["items": items, "records": rec])
     }
 
-    private func tripsJson() -> String {
+    func tripsJson() -> String {
         guard let store else { return "[]" }
         func r2(_ x: Double) -> Double { (x * 100).rounded() / 100 }
         var arr: [[String: Any]] = []
@@ -251,18 +251,18 @@ final class MqttBridge: ObservableObject {
         return js(arr)
     }
 
-    private func fuelJson() -> String {
+    func fuelJson() -> String {
         guard let store else { return "[]" }
         return js(store.fuel.sorted { $0.date > $1.date }.prefix(120).map { ["t": ms($0.date), "odo": $0.odo, "qty": $0.litres, "cost": $0.cost, "full": $0.full, "station": $0.station] as [String: Any] })
     }
 
-    private func healthJson() -> String {
+    func healthJson() -> String {
         guard let obd, let store else { return "{}" }
         let it = CarHealth.items(obd, store)
         return js(["score": CarHealth.score(it), "items": it.map { ["n": $0.name, "s": $0.status, "d": $0.detail] as [String: Any] }] as [String: Any])
     }
 
-    private static let ents: [HAEnt] = [
+    static let ents: [HAEnt] = [
         HAEnt("sensor", "speed", "Speed", "km/h", "speed", "mdi:speedometer", "measurement", false, true),
         HAEnt("sensor", "rpm", "Engine speed", "rpm", nil, "mdi:engine", "measurement", false, true),
         HAEnt("sensor", "coolant", "Coolant temperature", "°C", "temperature", nil, "measurement", false, true),
@@ -292,7 +292,7 @@ final class MqttBridge: ObservableObject {
     static var isPublicBroker: Bool { ["broker.emqx.io", "broker.hivemq.com", "test.mosquitto.org", "mqtt.eclipseprojects.io"].contains(MqttPrefs.host.trimmingCharacters(in: .whitespaces).lowercased()) }
 
     /// Home Assistant MQTT discovery, so the car shows up as a device with sensors.
-    private func discovery(_ c: MqttConn) async throws {
+    func discovery(_ c: MqttConn) async throws {
         if MqttBridge.isPublicBroker || !MqttPrefs.haDisc { return }
         let id = deviceId, b = root, disc = "homeassistant"
         let dev: [String: Any] = ["identifiers": [id], "name": store?.vehicle.name ?? "Car", "manufacturer": "Dr. Vittu OBDII Pro", "model": "OBD-II vehicle", "sw_version": "iOS 1.0"]
@@ -310,7 +310,7 @@ final class MqttBridge: ObservableObject {
     }
 
     /// One summary per day for the last year (dashboard database tab).
-    private func dailyJson() -> String {
+    func dailyJson() -> String {
         guard let store else { return "[]" }
         var days: [String: [Double]] = [:]
         let from = Date().addingTimeInterval(-365 * 86400)
@@ -325,7 +325,7 @@ final class MqttBridge: ObservableObject {
     }
 
     /// Every OBD reading (name, value, unit) for the dashboard's OBD data table.
-    private func pidsJson() -> String {
+    func pidsJson() -> String {
         guard let obd, obd.connected else { return "[]" }
         return js(Pids.all.compactMap { p -> [String: Any]? in
             guard let v = obd.values[p.id] else { return nil }
@@ -334,12 +334,12 @@ final class MqttBridge: ObservableObject {
     }
 
     /// Fault codes seen recently, as the dashboard's alert list.
-    private func alertsJson() -> String {
+    func alertsJson() -> String {
         guard let store else { return "[]" }
         return js(store.dtcLog.prefix(120).map { ["t": ms($0.date), "l": 2, "title": "Fault code \($0.code)", "text": DtcDb.describe($0.code)] as [String: Any] })
     }
 
-    private func extras(_ c: MqttConn) async throws {
+    func extras(_ c: MqttConn) async throws {
         let b = root
         try await putIfChanged(c, b + "/daily", dailyJson(), retain: true)
         try await putIfChanged(c, b + "/alerts", alertsJson(), retain: true)
@@ -353,7 +353,7 @@ final class MqttBridge: ObservableObject {
     }
 
     /// Settings the web dashboard may change; anything else is ignored.
-    private func applyRemote(_ c: MqttConn, _ payload: String) async {
+    func applyRemote(_ c: MqttConn, _ payload: String) async {
         guard let store, let o = (try? JSONSerialization.jsonObject(with: Data(payload.utf8))) as? [String: Any] else { return }
         let v = (o["v"] as? NSNumber)?.int64Value ?? 0
         if v <= MqttPrefs.remoteV { return }
@@ -388,7 +388,7 @@ final class MqttBridge: ObservableObject {
         try? await c.publish(root + "/ack", js(["v": v, "ok": true, "n": done.count, "applied": done, "t": ms(Date())] as [String: Any]), retain: true)
     }
 
-    private func loop() async {
+    func loop() async {
         var conn: MqttConn?; var backoff: UInt64 = 3
         var last: [String: String] = [:]; var lastT: [String: Date] = [:]
         var lastLoc = ""; var lastLocT = Date.distantPast; var extraAt = Date.distantPast; var pidsAt = Date.distantPast
@@ -451,37 +451,19 @@ final class MqttBridge: ObservableObject {
 enum MqttErr: Error { case msg(String) }
 
 struct MqttSettingsSection: View {
-    @ObservedObject private var m = MqttBridge.shared
-    @State private var on = MqttPrefs.on
-    @State private var host = MqttPrefs.host
-    @State private var port = String(MqttPrefs.port)
-    @State private var tls = MqttPrefs.tls
-    @State private var user = MqttPrefs.user
-    @State private var pass = MqttPrefs.pass
-    @State private var base = MqttPrefs.base
-    @State private var sec = MqttPrefs.sec
-    @State private var ha = MqttPrefs.haDisc
-    @State private var result = ""
+    @ObservedObject var m = MqttBridge.shared
+    @State var on = MqttPrefs.on
+    @State var host = MqttPrefs.host
+    @State var port = String(MqttPrefs.port)
+    @State var tls = MqttPrefs.tls
+    @State var user = MqttPrefs.user
+    @State var pass = MqttPrefs.pass
+    @State var base = MqttPrefs.base
+    @State var sec = MqttPrefs.sec
+    @State var ha = MqttPrefs.haDisc
+    @State var result = ""
 
-    var body: some View {
-        Section {
-            Toggle("Send data to web dashboard", isOn: $on).onChange(of: on) { _, _ in save() }
-            TextField("Broker address", text: $host).textInputAutocapitalization(.never).autocorrectionDisabled().onSubmit { save() }
-            HStack { Text("Port"); Spacer(); TextField("1883", text: $port).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(maxWidth: 90).onSubmit { save() } }
-            Toggle("Use TLS", isOn: $tls).onChange(of: tls) { _, _ in save() }
-            TextField("Username", text: $user).textInputAutocapitalization(.never).autocorrectionDisabled().onSubmit { save() }
-            SecureField("Password", text: $pass).onSubmit { save() }
-            TextField("Topic prefix", text: $base).textInputAutocapitalization(.never).autocorrectionDisabled().onSubmit { save() }
-            Stepper("Update every \(sec) s", value: $sec, in: 1...60).onChange(of: sec) { _, _ in save() }
-            Toggle("Home Assistant discovery", isOn: $ha).onChange(of: ha) { _, _ in save() }
-            HStack { Text("Topic"); Spacer(); Text(m.root.loc).font(.system(size: 12)).foregroundColor(.secondary).textSelection(.enabled) }
-            HStack { Text("Status"); Spacer(); Text(m.status.loc).font(.system(size: 13)).foregroundColor(.secondary).multilineTextAlignment(.trailing) }
-            Button("Save & test connection") { save(); m.test { r in Task { @MainActor in result = r } } }
-            if !result.isEmpty { Text(result.loc).font(.footnote).foregroundColor(.secondary) }
-        } header: { Text("Web dashboard (MQTT)") } footer: { Text("Publishes live readings, drives, fill-ups, service and location to your MQTT broker, and applies settings changed from the dashboard. Free public brokers are shared by everyone, so keep the topic prefix secret.") }
-    }
-
-    private func save() {
+    func save() {
         MqttPrefs.on = on; MqttPrefs.host = host; MqttPrefs.port = Int(port) ?? 1883; MqttPrefs.tls = tls
         MqttPrefs.user = user; MqttPrefs.pass = pass; MqttPrefs.base = base; MqttPrefs.sec = sec; MqttPrefs.haDisc = ha
         m.apply()
@@ -497,7 +479,7 @@ struct HAEnt {
 
 /// Thread-safe "only the first call wins" flag.
 final class Once: @unchecked Sendable {
-    private let lock = NSLock()
-    private var done = false
+    let lock = NSLock()
+    var done = false
     func fire() -> Bool { lock.lock(); defer { lock.unlock() }; if done { return false }; done = true; return true }
 }

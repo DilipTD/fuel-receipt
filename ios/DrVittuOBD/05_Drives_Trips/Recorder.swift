@@ -19,38 +19,38 @@ final class Recorder: ObservableObject {
     @Published var liveKm = 0.0
     @Published var liveSpeed = 0.0
     @Published var liveScore: Int?
-    private var scoreAt = Date.distantPast
+    var scoreAt = Date.distantPast
 
     let loc = LocationService()
-    private let obd: OBDManager
-    private let store = Store.shared
+    let obd: OBDManager
+    let store = Store.shared
 
-    private var points: [TrackPoint] = []
+    var points: [TrackPoint] = []
     private(set) var start = Date()
-    private var odoStart = 0.0
-    private var km = 0.0
-    private var fuelL = 0.0
+    var odoStart = 0.0
+    var km = 0.0
+    var fuelL = 0.0
     private(set) var maxSpeed = 0.0
-    private var idleS = 0.0
+    var idleS = 0.0
     private(set) var movingS = 0.0
-    private var lastFix: CLLocation?
+    var lastFix: CLLocation?
     private(set) var lastLocation: CLLocation? { didSet { Recorder.lastShared = lastLocation } }
     static var lastShared: CLLocation?
-    private var lastT = Date()
-    private var stillSince: Date?
-    private var lastAlert = Date.distantPast
-    private var timer: Timer?
+    var lastT = Date()
+    var stillSince: Date?
+    var lastAlert = Date.distantPast
+    var timer: Timer?
     enum Source { case obd, gps }
     private(set) var source = Source.obd
-    private var zeroRpmSince: Date?
-    private var lostSince: Date?
-    private var gpsMoveN = 0
-    private var obdT: Date?
+    var zeroRpmSince: Date?
+    var lostSince: Date?
+    var gpsMoveN = 0
+    var obdT: Date?
     /// Last GPS fix time while an adapter trip has no adapter speed (GPS then supplies speed and moving time).
-    private var gpsObdT: Date?
+    var gpsObdT: Date?
     /// Readings saved with every second of a drive (same list as the Android app's TRACK_PIDS).
-    private static let trackPids: [UInt8] = [0x49, 0x11, 0x23, 0x10, 0x2F, 0x63, 0x04, 0x0B, 0x5C, 0x05, 0x06, 0x08, 0x07, 0x09, 0x46, 0x33, 0x5B, 0x7A, 0x7C, 0x0F, 0x78, 0x79, 0x42, 0x0E, 0x5E, 0x44, 0x34, 0x24]
-    private func point(_ t: Double, _ la: Double, _ lo: Double, _ speed: Double, gps: Double?) -> TrackPoint {
+    static let trackPids: [UInt8] = [0x49, 0x11, 0x23, 0x10, 0x2F, 0x63, 0x04, 0x0B, 0x5C, 0x05, 0x06, 0x08, 0x07, 0x09, 0x46, 0x33, 0x5B, 0x7A, 0x7C, 0x0F, 0x78, 0x79, 0x42, 0x0E, 0x5E, 0x44, 0x34, 0x24]
+    func point(_ t: Double, _ la: Double, _ lo: Double, _ speed: Double, gps: Double?) -> TrackPoint {
         var m: [String: Double] = [:]
         for p in Recorder.trackPids { if let v = obd.values[p] { m[String(format: "%X", p)] = v } }
         if let l = lastLocation, l.verticalAccuracy >= 0 { m["FFA1"] = l.altitude }
@@ -61,10 +61,10 @@ final class Recorder: ObservableObject {
         return tp
     }
     // Android-style driving counters for the current drive
-    private var cRapid = 0, cHard = 0, cSudden = 0, cCorner = 0, cOver = 0, cOverRev = 0, cCold = 0, cLongIdle = 0
-    private var overS = 0.0, maxRpm = 0.0, maxCool = 0.0, idleFuel = 0.0, fuelStart: Double?, rpmSum = 0.0, rpmN = 0.0
-    private var best0100 = 0.0, launchAt: Date?, prevSpeed = 0.0, prevT: Date?, prevCourse: Double?
-    private var wasOver = false, wasOverRev = false, wasCold = false, idleRun = 0.0, longIdleCounted = false, lastEventAt = Date.distantPast
+    var cRapid = 0, cHard = 0, cSudden = 0, cCorner = 0, cOver = 0, cOverRev = 0, cCold = 0, cLongIdle = 0
+    var overS = 0.0, maxRpm = 0.0, maxCool = 0.0, idleFuel = 0.0, fuelStart: Double?, rpmSum = 0.0, rpmN = 0.0
+    var best0100 = 0.0, launchAt: Date?, prevSpeed = 0.0, prevT: Date?, prevCourse: Double?
+    var wasOver = false, wasOverRev = false, wasCold = false, idleRun = 0.0, longIdleCounted = false, lastEventAt = Date.distantPast
 
     init(obd: OBDManager) {
         self.obd = obd
@@ -92,10 +92,10 @@ final class Recorder: ObservableObject {
             }
         }
     }
-    private var gpsSub: AnyCancellable?
-    private var powerGen = 0
+    var gpsSub: AnyCancellable?
+    var powerGen = 0
 
-    private func startTimer() {
+    func startTimer() {
         guard timer == nil else { return }
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
@@ -113,7 +113,7 @@ final class Recorder: ObservableObject {
     func startManual() { if !active { loc.start(); startTimer(); manualGps = !obd.connected; startTrip(obd.connected ? .obd : .gps) } }
     func stopManual() { if active { endTrip(); if !obd.connected { loc.stop(); timer?.invalidate(); timer = nil } } }
 
-    private func startTrip(_ src: Source) {
+    func startTrip(_ src: Source) {
         source = src
         zeroRpmSince = nil; lostSince = nil; obdT = nil; gpsObdT = nil
         if resumeLast() { return }
@@ -130,7 +130,7 @@ final class Recorder: ObservableObject {
     }
 
     /// Stops shorter than the merge time (fuel stop, traffic light) continue the last trip, like the Android app.
-    private func resumeLast() -> Bool {
+    func resumeLast() -> Bool {
         let merge = Prefs.tripMergeMin
         guard merge > 0, let last = store.trips.max(by: { $0.start < $1.start }), Date().timeIntervalSince(last.end) < merge * 60, Date().timeIntervalSince(last.end) >= 0 else { return false }
         points = store.track(last.id)
@@ -154,16 +154,16 @@ final class Recorder: ObservableObject {
     }
 
     // Android TripEngine state: episodes are counted once, at their end, with hysteresis (re-arm at 60 % of the threshold)
-    private var spdHist: [(Date, Double)] = []
-    private var inAcc = false, inBrk = false, accPeak = 0.0, brkPeak = 0.0
-    private var osStart: Date?, osPeak = 0.0
-    private var revArmed = true, lastColdRev = Date.distantPast
-    private var idleStart: Date?
-    private var zeroT: Date?
-    private var cornerArmed = true
-    private var cornerFix: CLLocation?
+    var spdHist: [(Date, Double)] = []
+    var inAcc = false, inBrk = false, accPeak = 0.0, brkPeak = 0.0
+    var osStart: Date?, osPeak = 0.0
+    var revArmed = true, lastColdRev = Date.distantPast
+    var idleStart: Date?
+    var zeroT: Date?
+    var cornerArmed = true
+    var cornerFix: CLLocation?
 
-    private func resetEngine() {
+    func resetEngine() {
         spdHist = []; inAcc = false; inBrk = false; accPeak = 0; brkPeak = 0
         osStart = nil; osPeak = 0; revArmed = true; idleStart = nil; zeroT = nil; cornerArmed = true; cornerFix = nil
     }
@@ -171,7 +171,7 @@ final class Recorder: ObservableObject {
     /// Same rules as the Android TripEngine.update(): rapid acceleration / hard and sudden braking over a ~1 s window,
     /// overspeed episodes of 3 s or more, over-rev with re-arm 500 rpm below the limit, cold high RPM at most once a minute,
     /// long idle counted when the idle ends, 0–100 km/h timing.
-    private func counters(_ speed: Double, _ now: Date, _ dt: Double) {
+    func counters(_ speed: Double, _ now: Date, _ dt: Double) {
         let v = obd.values
         let rpm = v[0x0C] ?? 0
         let running = rpm > 300
@@ -217,16 +217,16 @@ final class Recorder: ObservableObject {
         }
     }
 
-    private func finishOverspeed(_ now: Date) {
+    func finishOverspeed(_ now: Date) {
         if let s = osStart { if now.timeIntervalSince(s) >= 3 { cOver += 1 }; osStart = nil }
     }
 
-    private func finishIdle(_ now: Date) {
+    func finishIdle(_ now: Date) {
         if let s = idleStart { if now.timeIntervalSince(s) > Prefs.longIdleS { cLongIdle += 1 }; idleStart = nil }
     }
 
     /// Harsh cornering from the GPS bearing rate between fixes (Android TripEngine.onGps).
-    private func cornering(_ l: CLLocation) {
+    func cornering(_ l: CLLocation) {
         let p = cornerFix
         cornerFix = l
         guard let p = p, l.speed >= 0, l.horizontalAccuracy <= 25 else { return }
@@ -238,7 +238,7 @@ final class Recorder: ObservableObject {
         else if lat < Prefs.cornerG * 0.6 { cornerArmed = true }
     }
 
-    private func endTrip() {
+    func endTrip() {
         finishOverspeed(Date()); finishIdle(Date())
         active = false
         manualGps = false; zeroRpmSince = nil; lostSince = nil; obdT = nil
@@ -266,19 +266,19 @@ final class Recorder: ObservableObject {
         AutoExport.run(t, points, store)
     }
 
-    private var obdSpeed: Double? {
+    var obdSpeed: Double? {
         guard obd.connected, Prefs.speedSource != "gps", let s = obd.speed else { return nil }
         return s * (1 + Prefs.speedCorrPct / 100)
     }
 
     /// Engine running as the Android app sees it: RPM above 400 (speed when the car has no RPM reading).
-    private var engineRunning: Bool {
+    var engineRunning: Bool {
         guard obd.connected else { return false }
         if let r = obd.values[0x0C] { return r > 400 }
         return (obd.speed ?? 0) > 0.5
     }
 
-    private func fix(_ l: CLLocation) {
+    func fix(_ l: CLLocation) {
         guard l.horizontalAccuracy >= 0, l.horizontalAccuracy < 65 else { return }
         let gpsKmh = l.speed >= 0 ? l.speed * 3.6 : 0
         let speed = obdSpeed ?? gpsKmh
@@ -311,7 +311,7 @@ final class Recorder: ObservableObject {
     }
 
     /// Trips from GPS alone when the adapter is not connected (Android: "Record a trip from GPS…", off by default).
-    private func gpsDrive(_ l: CLLocation, _ kmh: Double, _ now: Date) {
+    func gpsDrive(_ l: CLLocation, _ kmh: Double, _ now: Date) {
         if !Prefs.gpsTrips { if active && source == .gps && !manualGps { endTrip() }; gpsMoveN = 0; if !(active && manualGps) { return } }
         if obd.connected && engineRunning { gpsMoveN = 0; return }
         if !active {
@@ -339,10 +339,10 @@ final class Recorder: ObservableObject {
         if let s = stillSince, now.timeIntervalSince(s) > Prefs.drvEndMin * 60, now.timeIntervalSince(start) > Prefs.drvIgnoreEarlyMin * 60, !manualGps { gpsMoveN = 0; endTrip() }
     }
 
-    private var manualGps = false
-    private var lastTripEnd = Date.distantPast
+    var manualGps = false
+    var lastTripEnd = Date.distantPast
 
-    private func updateScore(_ now: Date) {
+    func updateScore(_ now: Date) {
         guard now.timeIntervalSince(scoreAt) > 10, km > 0.2 else { return }
         scoreAt = now
         var tmp = Trip(start: start, end: now, distanceKm: km, fuelL: 0, maxSpeed: 0, idleS: 0, movingS: 0, odoStart: 0)
@@ -351,7 +351,7 @@ final class Recorder: ObservableObject {
     }
 
     /// Every second: the adapter-based trip engine (same rules as the Android ObdManager).
-    private func tick() {
+    func tick() {
         let now = Date()
         if obd.connected {
             lostSince = nil
@@ -392,7 +392,7 @@ final class Recorder: ObservableObject {
         }
     }
 
-    private func speedAlertDue(_ now: Date) -> Bool {
+    func speedAlertDue(_ now: Date) -> Bool {
         guard liveSpeed > Double(store.vehicle.speedAlert), now.timeIntervalSince(lastAlert) > 6 else { return false }
         lastAlert = now
         return true

@@ -305,7 +305,7 @@ final class RoadAssist: ObservableObject {
     @Published var mine: [RHaz] = []
 
     var enabled: Bool { get { UserDefaults.standard.object(forKey: "roadOn") as? Bool ?? true } set { UserDefaults.standard.set(newValue, forKey: "roadOn"); objectWillChange.send() } }
-    private var curveAhead: (Double, Double, Double, Int)?
+    var curveAhead: (Double, Double, Double, Int)?
     var curvesOn: Bool { get { UserDefaults.standard.object(forKey: "roadCurves") as? Bool ?? true } set { UserDefaults.standard.set(newValue, forKey: "roadCurves"); objectWillChange.send() } }
     var voice: Bool { get { UserDefaults.standard.object(forKey: "roadVoice") as? Bool ?? true } set { UserDefaults.standard.set(newValue, forKey: "roadVoice"); objectWillChange.send() } }
 
@@ -366,9 +366,9 @@ final class RoadAssist: ObservableObject {
     private(set) var lat = 0.0
     private(set) var lon = 0.0
     var hasFix: Bool { lat != 0 }
-    private var lastMatch = Date.distantPast, lastFetch = Date.distantPast, lastTick = Date()
-    private var announced = Set<String>()
-    private var lastOver = Date.distantPast
+    var lastMatch = Date.distantPast, lastFetch = Date.distantPast, lastTick = Date()
+    var announced = Set<String>()
+    var lastOver = Date.distantPast
 
     init() {
         tiles = Store.loadRoot("roadtiles") ?? []
@@ -401,8 +401,8 @@ final class RoadAssist: ObservableObject {
 
     /// Limit read from a sign by the camera (kept for about 2 km / 5 minutes, like Android).
     @Published var signLimit: Int?
-    private var signAt = Date.distantPast
-    private var signLa = 0.0, signLo = 0.0
+    var signAt = Date.distantPast
+    var signLa = 0.0, signLo = 0.0
     func setSignLimit(_ v: Int) {
         if signLimit != v { say(Lf("Speed limit %@", "\(v)")) }
         signLimit = v; signAt = Date(); signLa = lat; signLo = lon
@@ -438,13 +438,13 @@ final class RoadAssist: ObservableObject {
 
     func clearMaps() { tiles = []; tileCount = 0; Store.saveRoot("roadtiles", tiles); info = nil }
 
-    private func covered(_ la: Double, _ lo: Double, margin: Double) -> Bool {
+    func covered(_ la: Double, _ lo: Double, margin: Double) -> Bool {
         tiles.contains { RoadGeo.meters($0.la, $0.lo, la, lo) < $0.r - margin }
     }
 
     func downloadHere() { if lat != 0 { Task { await fetchTile(lat, lon, force: true) } } }
 
-    private func fetchTile(_ la: Double, _ lo: Double, force: Bool = false) async {
+    func fetchTile(_ la: Double, _ lo: Double, force: Bool = false) async {
         if fetching { return }
         if !force && Date().timeIntervalSince(lastFetch) < 60 { return }
         fetching = true; lastFetch = Date(); status = "Downloading road data…"
@@ -492,7 +492,7 @@ final class RoadAssist: ObservableObject {
         Traffic.shared.onLocation(lat: lat, lon: lon, heading: heading, speed: speedKmh)
     }
 
-    private func updateAhead() {
+    func updateAhead() {
         var out: [AheadHaz] = []
         let all = tiles.filter { RoadGeo.meters($0.la, $0.lo, lat, lon) < $0.r }.flatMap { $0.hz } + mine
         var seen = Set<String>()
@@ -588,8 +588,8 @@ final class RoadAssist: ObservableObject {
 /// silent switch on) and hands the audio back to other apps afterwards, so their volume returns to normal.
 final class SpeechOut: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {   // used on the main thread only; "unchecked" silences the Sendable warning
     static let shared = SpeechOut()                                   // one speaker for the whole app
-    private let synth = AVSpeechSynthesizer()                         // kept for the life of the app, so a phrase is never cut off by it being freed
-    private var micBusy = false                                       // true while a microphone session (hands-free) must be left alone
+    let synth = AVSpeechSynthesizer()                         // kept for the life of the app, so a phrase is never cut off by it being freed
+    var micBusy = false                                       // true while a microphone session (hands-free) must be left alone
 
     override init() {
         super.init()                                                  // NSObject set-up first
@@ -663,7 +663,7 @@ final class SpeechOut: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendabl
 
     /// After a phrase: a moment later, if nothing more is being spoken and no microphone session needs the audio, give it back
     /// so music and navigation return to full volume.
-    private func phraseEnded() {
+    func phraseEnded() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in                 // wait: a queued phrase starts at once and keeps the audio
             guard let self = self, !self.synth.isSpeaking, !self.micBusy else { return }       // still speaking, or hands-free needs the session
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)   // release it; others may resume
@@ -671,7 +671,7 @@ final class SpeechOut: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendabl
     }
 
     /// A call, Siri or another app took the audio away and gave it back: make sure a phrase that was waiting carries on.
-    @objc private func interruptionChanged(_ n: Notification) {
+    @objc func interruptionChanged(_ n: Notification) {
         guard let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,                // what happened
               AVAudioSession.InterruptionType(rawValue: raw) == .ended else { return }          // only when the interruption is over
         DispatchQueue.main.async { [weak self] in

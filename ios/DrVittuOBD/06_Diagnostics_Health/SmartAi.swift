@@ -52,7 +52,7 @@ enum SmartAi {
 
     static let rules: [R] = makeRules()
 
-    private static func makeRules() -> [R] {
+    static func makeRules() -> [R] {
         var r: [R] = []
         r.append(R(2, { inR($0, 0x300, 0x312) }, [
             C(PLUG, 30, ["Let the engine cool, remove the plug of the affected cylinder.", "Check electrode wear, deposits and gap (spec in the manual).", "Replace the whole set if worn – never just one."], parts: "Spark plugs", why: "Spark plug service is overdue", boost: { x in ((x.overdue.contains("spark") ? 25 : 0)) + ((x.odo > 40000 ? 8 : 0)) }),

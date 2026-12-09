@@ -41,8 +41,8 @@ struct VisualSign: Codable, Identifiable {
 /// no-parking signs, text on boards, and any sign you taught. Warnings only – the driver stays in control.
 final class SignClassifier: @unchecked Sendable {
     static let shared = SignClassifier()
-    private let lock = NSLock()
-    private var taught: [(VisualSign, VNFeaturePrintObservation)] = []
+    let lock = NSLock()
+    var taught: [(VisualSign, VNFeaturePrintObservation)] = []
 
     init() { reload() }
 
@@ -153,7 +153,7 @@ final class SignClassifier: @unchecked Sendable {
         ("PARKING", "info", "Parking"), ("REST", "info", "Rest area"), ("FUEL", "info", "Fuel station"),
     ]
 
-    private func crop(_ pb: CVPixelBuffer, _ ctx: CIContext, _ r: CGRect, _ W: Int, _ H: Int) -> CGImage? {
+    func crop(_ pb: CVPixelBuffer, _ ctx: CIContext, _ r: CGRect, _ W: Int, _ H: Int) -> CGImage? {
         let pad = 0.08
         let x = max(0, r.minX - r.width * pad) * Double(W), w = min(1, r.width * (1 + 2 * pad)) * Double(W)
         let yTop = max(0, r.minY - r.height * pad) * Double(H), hh = min(1, r.height * (1 + 2 * pad)) * Double(H)
@@ -163,13 +163,13 @@ final class SignClassifier: @unchecked Sendable {
         return ctx.createCGImage(ci.cropped(to: rect), from: rect)
     }
 
-    private func featurePrint(_ img: CGImage) -> VNFeaturePrintObservation? {
+    func featurePrint(_ img: CGImage) -> VNFeaturePrintObservation? {
         let rq = VNGenerateImageFeaturePrintRequest()
         try? VNImageRequestHandler(cgImage: img, options: [:]).perform([rq])
         return rq.results?.first
     }
 
-    private func text(_ img: CGImage) -> [String] {
+    func text(_ img: CGImage) -> [String] {
         let rq = VNRecognizeTextRequest()
         rq.recognitionLevel = .accurate
         rq.usesLanguageCorrection = false

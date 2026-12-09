@@ -25,15 +25,15 @@ struct AlertRec: Codable, Identifiable {
 final class AlertCenter: ObservableObject {
     static let shared = AlertCenter()
     @Published var log: [AlertRec] = Store.load("alerts") ?? []
-    private var armed: [String: Bool] = [:]
-    private var lastAt: [String: Date] = [:]
-    private var lastCheck = Date.distantPast
-    private var runningSince: Date?
+    var armed: [String: Bool] = [:]
+    var lastAt: [String: Date] = [:]
+    var lastCheck = Date.distantPast
+    var runningSince: Date?
 
     var enabled: Bool { get { UserDefaults.standard.object(forKey: "alertsOn") as? Bool ?? true } set { UserDefaults.standard.set(newValue, forKey: "alertsOn"); objectWillChange.send() } }
 
     /// true once when `bad` becomes true; re-arms when `ok` is true.
-    private func edge(_ key: String, _ bad: Bool, _ ok: Bool) -> Bool {
+    func edge(_ key: String, _ bad: Bool, _ ok: Bool) -> Bool {
         if ok { armed[key] = true; return false }
         if bad && (armed[key] ?? true) { armed[key] = false; return true }
         return false
@@ -150,41 +150,9 @@ enum Notify {
 }
 
 struct AlertsView: View {
-    @ObservedObject private var ac = AlertCenter.shared
-    @State private var confirm = false
+    @ObservedObject var ac = AlertCenter.shared
+    @State var confirm = false
 
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 10) {
-                HStack(spacing: 10) {
-                    StatTile(icon: "exclamationmark.octagon.fill", label: "Critical", value: "\(ac.log.filter { $0.level == 2 }.count)", color: Theme.bad)
-                    StatTile(icon: "exclamationmark.triangle.fill", label: "Warnings", value: "\(ac.log.filter { $0.level == 1 }.count)", color: Theme.warn)
-                    StatTile(icon: "info.circle.fill", label: "Info", value: "\(ac.log.filter { $0.level == 0 }.count)", color: Theme.acc)
-                }
-                Toggle("Car alerts (voice + notification)", isOn: Binding(get: { ac.enabled }, set: { ac.enabled = $0; if $0 { Notify.ask() } }))
-                    .padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 16)).foregroundColor(.white).tint(Theme.acc)
-                if ac.log.isEmpty {
-                    CardBox { Text("No alerts yet. Overheating, charging, low fuel, check-engine light and similar problems are logged here while the adapter is connected.").font(.system(size: 13)).foregroundColor(Theme.dim) }
-                }
-                ForEach(ac.log) { a in
-                    HStack(alignment: .top, spacing: 12) {
-                        IconBadge(icon: a.level == 2 ? "exclamationmark.octagon.fill" : a.level == 1 ? "exclamationmark.triangle.fill" : "info.circle.fill",
-                                  color: a.level == 2 ? Theme.bad : a.level == 1 ? Theme.warn : Theme.acc, size: 38)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(a.title.loc).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
-                            Text(a.text.loc).font(.system(size: 12)).foregroundColor(Theme.dim)
-                            Text(a.t.text("dd MMM yyyy, HH:mm")).font(.system(size: 11)).foregroundColor(Theme.dim)
-                        }
-                        Spacer()
-                    }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                }
-                if !ac.log.isEmpty { Button("Clear alert log", role: .destructive) { confirm = true }.padding(.top, 6) }
-            }.padding(16)
-        }
-        .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Alerts").navigationBarTitleDisplayMode(.inline)
-        .confirmationDialog("Clear all alerts?", isPresented: $confirm, titleVisibility: .visible) { Button("Clear", role: .destructive) { ac.clear() } }
-    }
 }
 
 // MARK: - Emission readiness
@@ -247,38 +215,4 @@ enum EmissionAi {
 struct EmissionView: View {
     @EnvironmentObject var obd: OBDManager
     @EnvironmentObject var store: Store
-    var body: some View {
-        let r = EmissionAi.analyse(obd, store.vehicle)
-        let col = r.level == 0 ? Theme.good : r.level == 1 ? Theme.warn : r.level == 2 ? Theme.bad : Theme.dim
-        ScrollView {
-            VStack(spacing: 10) {
-                HStack(spacing: 12) {
-                    IconBadge(icon: r.level == 0 ? "leaf.fill" : "smoke.fill", color: col, size: 54)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(r.headline.loc).font(.system(size: 17, weight: .bold)).foregroundColor(.white)
-                        Text(r.detail.loc).font(.system(size: 12)).foregroundColor(Theme.dim)
-                    }
-                    Spacer()
-                }.padding(14).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                if !r.monitors.isEmpty {
-                    SectionTitle(text: Lf("Readiness monitors (%@/%@ ready)", "\(r.monitors.filter { $0.ready }.count)", "\(r.monitors.count)"), icon: "checklist")
-                    ForEach(r.monitors) { m in
-                        HStack {
-                            Image(systemName: m.ready ? "checkmark.circle.fill" : "clock.fill").foregroundColor(m.ready ? Theme.good : Theme.warn)
-                            Text(m.name.loc).foregroundColor(.white)
-                            Spacer()
-                            Text(m.ready ? "Complete" : "Not ready").foregroundColor(m.ready ? Theme.good : Theme.warn).bold()
-                        }.font(.system(size: 14)).padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 14))
-                    }
-                }
-                if !r.extra.isEmpty { CardBox { ForEach(r.extra, id: \.self) { Text($0).font(.system(size: 13)).foregroundColor(.white) } } }
-                if !r.tips.isEmpty {
-                    SectionTitle(text: "How to get ready", icon: "lightbulb.fill")
-                    CardBox { ForEach(r.tips, id: \.self) { t in HStack(alignment: .top, spacing: 8) { Image(systemName: "arrow.right.circle.fill").foregroundColor(Theme.acc); Text(t.loc).foregroundColor(.white) }.font(.system(size: 13)) } }
-                }
-            }.padding(16)
-        }
-        .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Emission readiness").navigationBarTitleDisplayMode(.inline)
-    }
 }

@@ -40,7 +40,7 @@ enum DiagSuite {
 
     static func statusColor(_ s: Int) -> Color { s == 2 ? Theme.bad : s == 1 ? Theme.warn : s == 0 ? Theme.good : Theme.dim }
 
-    private static func sample(_ l: ELMLink, _ pids: [UInt8], n: Int, gapMs: UInt64 = 250) async -> [UInt8: [Double]] {
+    static func sample(_ l: ELMLink, _ pids: [UInt8], n: Int, gapMs: UInt64 = 250) async -> [UInt8: [Double]] {
         var out: [UInt8: [Double]] = [:]
         for _ in 0..<n {
             for p in pids { if let b = await l.pid(p, timeout: 1.5), let v = Pids.decode(p, b) { out[p, default: []].append(v) } }
@@ -48,8 +48,8 @@ enum DiagSuite {
         }
         return out
     }
-    private static func mean(_ a: [Double]) -> Double { a.isEmpty ? 0 : a.reduce(0, +) / Double(a.count) }
-    private static func sd(_ a: [Double]) -> Double { let m = mean(a); return a.count < 2 ? 0 : (a.reduce(0) { $0 + ($1 - m) * ($1 - m) } / Double(a.count)).squareRoot() }
+    static func mean(_ a: [Double]) -> Double { a.isEmpty ? 0 : a.reduce(0, +) / Double(a.count) }
+    static func sd(_ a: [Double]) -> Double { let m = mean(a); return a.count < 2 ? 0 : (a.reduce(0) { $0 + ($1 - m) * ($1 - m) } / Double(a.count)).squareRoot() }
 
     @MainActor static func run(_ id: String, _ l: ELMLink, _ obd: OBDManager, _ store: Store) async -> TestResult {
         let def = tests.first { $0.id == id }!

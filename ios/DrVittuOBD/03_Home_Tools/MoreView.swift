@@ -11,75 +11,6 @@ struct MoreView: View {
     @EnvironmentObject var obd: OBDManager
     @EnvironmentObject var store: Store
 
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 10) {
-                SectionTitle(text: "Drive", icon: "steeringwheel")
-                grid([
-                    ("chart.xyaxis.line", "Live data", Theme.acc, AnyView(LiveView())),
-                    ("gauge.with.dots.needle.67percent", "Drive mode", Theme.cyan, AnyView(DriveModeView())),
-                    ("gauge.open.with.lines.needle.33percent", "Smart gauges", Theme.cyan, AnyView(SmartGaugesView())),
-                    ("signpost.right.fill", "Road assistant", Theme.good, AnyView(RoadView())),
-                    ("speedometer", "HUD", Theme.acc, AnyView(HudView())),
-                    ("camera.viewfinder", "Drive vision", Theme.cyan, AnyView(DriveVisionView())),
-                    ("flag.checkered", "Performance", Theme.pink, AnyView(PerformanceView())),
-                    ("signpost.right.and.left.fill", "Taught signs", Theme.cyan, AnyView(SignLibView()))])
-                SectionTitle(text: "Trips & statistics", icon: "chart.bar.xaxis")
-                grid([
-                    ("point.topleft.down.curvedto.point.bottomright.up", "Drives", Theme.cyan, AnyView(TripsView())),
-                    ("chart.bar.xaxis", "Statistics", Theme.cyan, AnyView(StatsHubView())),
-                    ("chart.pie.fill", "Driving style", Theme.violet, AnyView(DrivingStyleView())),
-                    ("map.fill", "Map review", Theme.good, AnyView(MapReviewView())),
-                    ("chart.bar.doc.horizontal.fill", "Reports", Theme.violet, AnyView(ReportsView()))])
-                SectionTitle(text: "Health & diagnosis", icon: "waveform.path.ecg")
-                grid([
-                    ("waveform.path.ecg", "Diagnose", Theme.pink, AnyView(DiagView())),
-                    ("brain.head.profile", "AI diagnosis", Theme.violet, AnyView(AiDiagnosisView())),
-                    ("shield.fill", "Car health", Theme.good, AnyView(HealthView())),
-                    ("battery.100.bolt", "Battery AI", Theme.good, AnyView(BatteryView())),
-                    ("bolt.car.fill", "Alternator", Theme.warn, AnyView(ChargingView())),
-                    ("leaf.fill", "Emission test", Theme.good, AnyView(EmissionView())),
-                    ("bell.badge.fill", "Alerts", Theme.bad, AnyView(AlertsView())),
-                    ("tablecells", "OBD data", Theme.cyan, AnyView(ObdDataView())),
-                    ("terminal.fill", "Terminal", Theme.dim, AnyView(TerminalView()))])
-                SectionTitle(text: "Ownership", icon: "car.2.fill")
-                grid([
-                    ("fuelpump.fill", "Fill-ups", Theme.orange, AnyView(FuelView())),
-                    ("wrench.and.screwdriver.fill", "Service", Theme.warn, AnyView(MaintView())),
-                    ("doc.text.fill", "Documents", Theme.violet, AnyView(DocsView())),
-                    ("car.2.fill", "Garage", Theme.acc, AnyView(GarageView())),
-                    ("parkingsign.circle.fill", "Parking", Theme.orange, AnyView(ParkingView())),
-                    ("function", "Calculator", Theme.good, AnyView(CalcView()))])
-                SectionTitle(text: "Settings & help", icon: "gearshape.fill")
-                grid([
-                    ("gearshape.fill", "Settings", Theme.violet, AnyView(SettingsView())),
-                    ("lock.shield.fill", "Permissions", Theme.orange, AnyView(PermissionsView())),
-                    ("questionmark.circle.fill", "Help & about", Theme.warn, AnyView(HelpAboutView()))])
-                Text("Dr. Vittu OBDII Pro\nSoftware developed by Dilip Kumar TD").font(.system(size: 12)).foregroundColor(Theme.dim)
-                    .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 14)
-            }.padding(16)
-        }
-        .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("More").navigationBarTitleDisplayMode(.inline)
-    }
-
-    private func grid(_ items: [(String, String, Color, AnyView)]) -> some View {
-        VStack(spacing: 10) {
-            ForEach(Array(stride(from: 0, to: items.count, by: 3)), id: \.self) { start in
-                HStack(spacing: 10) {
-                    ForEach(0..<3, id: \.self) { k in
-                        if start + k < items.count {
-                            let t = items[start + k]
-                            NavigationLink { t.3 } label: { TileLabel(icon: t.0, title: t.1, color: t.2) }
-                        } else {
-                            Color.clear.frame(maxWidth: .infinity, minHeight: 1)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
 }
 
 struct Backup: Codable {
@@ -96,278 +27,71 @@ struct Backup: Codable {
 struct SettingsView: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var rec: Recorder
-    @State private var tank = ""
-    @State private var rated = ""   // text of the "Rated mileage" box
-    @State private var price = ""
-    @State private var disp = ""
-    @State private var odo = ""
-    @State private var gtank = ""
-    @State private var gprice = ""
-    @State private var corr = ""
-    @State private var share: PDFItem?
-    @State private var restoring = false
-    @State private var clearing = false
-    @State private var note = ""
-    @State private var showNote = false
-    @State private var autoCal = UserDefaults.standard.object(forKey: "autoCal") as? Bool ?? true
-    @AppStorage("lightTheme") private var light = false
-    @AppStorage("wakeWord") private var wake = true
-    @AppStorage("speedSource") private var speedSource = "car"
-    @AppStorage("speedCorrPct") private var speedCorr = 0.0
-    @AppStorage("obdProtocol") private var proto = "0"
-    @AppStorage("pollDelayMs") private var pollDelay = 0.0
-    @AppStorage("autoTrip") private var autoTrip = true
-    @AppStorage("gpsTrips") private var gpsTrips = false
-    @AppStorage("autoDtc") private var autoDtc = true   // default must match Prefs.autoDtc
-    @AppStorage("keepScreenOn") private var keepOn = true   // default must match Prefs.keepScreenOn
-    @AppStorage("autoConnect") private var autoConn = true
-    @AppStorage("bgLog") private var bgLog = true   // background logging switch
-    @AppStorage("autoReconnect") private var autoRe = true
-    @AppStorage("powerMode") private var powerMode = 1
-    @AppStorage("alertNotify") private var alertNotify = true
-    @AppStorage("voiceAlerts") private var voiceAlerts = true
-    @AppStorage("chargeMinV") private var chMin = 13.2
-    @AppStorage("chargeMaxV") private var chMax = 14.8
-    @AppStorage("accelG") private var accelG = 0.22
-    @AppStorage("brakeG") private var brakeG = 0.24
-    @AppStorage("suddenG") private var suddenG = 0.40
-    @AppStorage("cornerG") private var cornerG = 0.30
-    @AppStorage("longIdleS") private var longIdle = 300.0
-    @AppStorage("rpmLimit") private var rpmLimit = 4500.0
-    @State private var clearAlerts = false
-    @State private var unitTick = 0
-    @AppStorage("voiceGender") private var voiceGender = "any"      // spoken voice: any / female / male
-    @AppStorage("voiceAccent") private var voiceAccent = "auto"     // English accent: auto / en-GB / en-US / en-IN
-    @State private var voiceTest = ""   // result line of the "Test voice alert" button
+    @State var tank = ""
+    @State var rated = ""   // text of the "Rated mileage" box
+    @State var price = ""
+    @State var disp = ""
+    @State var odo = ""
+    @State var gtank = ""
+    @State var gprice = ""
+    @State var corr = ""
+    @State var share: PDFItem?
+    @State var restoring = false
+    @State var clearing = false
+    @State var note = ""
+    @State var showNote = false
+    @State var autoCal = UserDefaults.standard.object(forKey: "autoCal") as? Bool ?? true
+    @AppStorage("lightTheme") var light = false
+    @AppStorage("wakeWord") var wake = true
+    @AppStorage("speedSource") var speedSource = "car"
+    @AppStorage("speedCorrPct") var speedCorr = 0.0
+    @AppStorage("obdProtocol") var proto = "0"
+    @AppStorage("pollDelayMs") var pollDelay = 0.0
+    @AppStorage("autoTrip") var autoTrip = true
+    @AppStorage("gpsTrips") var gpsTrips = false
+    @AppStorage("autoDtc") var autoDtc = true   // default must match Prefs.autoDtc
+    @AppStorage("keepScreenOn") var keepOn = true   // default must match Prefs.keepScreenOn
+    @AppStorage("autoConnect") var autoConn = true
+    @AppStorage("bgLog") var bgLog = true   // background logging switch
+    @AppStorage("autoReconnect") var autoRe = true
+    @AppStorage("powerMode") var powerMode = 1
+    @AppStorage("alertNotify") var alertNotify = true
+    @AppStorage("voiceAlerts") var voiceAlerts = true
+    @AppStorage("chargeMinV") var chMin = 13.2
+    @AppStorage("chargeMaxV") var chMax = 14.8
+    @AppStorage("accelG") var accelG = 0.22
+    @AppStorage("brakeG") var brakeG = 0.24
+    @AppStorage("suddenG") var suddenG = 0.40
+    @AppStorage("cornerG") var cornerG = 0.30
+    @AppStorage("longIdleS") var longIdle = 300.0
+    @AppStorage("rpmLimit") var rpmLimit = 4500.0
+    @State var clearAlerts = false
+    @State var unitTick = 0
+    @AppStorage("voiceGender") var voiceGender = "any"      // spoken voice: any / female / male
+    @AppStorage("voiceAccent") var voiceAccent = "auto"     // English accent: auto / en-GB / en-US / en-IN
+    @State var voiceTest = ""   // result line of the "Test voice alert" button
 
-    private let protos: [(String, String)] = [("0", "Auto"), ("6", "6 · CAN 11-bit 500k"), ("8", "8 · CAN 11-bit 250k"), ("7", "7 · CAN 29-bit 500k"), ("9", "9 · CAN 29-bit 250k"),
+    let protos: [(String, String)] = [("0", "Auto"), ("6", "6 · CAN 11-bit 500k"), ("8", "8 · CAN 11-bit 250k"), ("7", "7 · CAN 29-bit 500k"), ("9", "9 · CAN 29-bit 250k"),
         ("5", "5 · KWP fast"), ("4", "4 · KWP 5-baud"), ("3", "3 · ISO 9141-2"), ("1", "1 · J1850 PWM"), ("2", "2 · J1850 VPW")]
 
-    private func tile(_ icon: String, _ title: String, _ color: Color, @ViewBuilder _ c: @escaping () -> some View) -> some View {
-        NavigationLink { page(title, c) } label: { TileLabel(icon: icon, title: title, color: color) }
-    }
-
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 10) {
-                HStack(spacing: 10) {
-                tile("car.fill", "Vehicle", Theme.acc) {
-                Section { 
-                    TextField("Name", text: $store.vehicle.name)
-                    field("Odometer (\(Units.distLabel))", $odo) { store.vehicle.odoKm = (Units.miles ? $0 / 0.621371 : $0) }
-                    field("Tank size (litres)", $tank) { store.vehicle.tankL = $0 }
-                    field("Engine size (litres)", $disp) { store.vehicle.dispL = $0 }
-                    // rated km per litre; trips, eco score, range and the fuel log are compared with it (0 switches it off)
-                    field("Rated mileage (km/L)", $rated) { store.vehicle.ratedKmpl = min(100, max(0, $0)) }
-                    HStack {
-                        Label("Fuel type", systemImage: store.vehicle.fuelInfo.icon)
-                        Spacer()
-                        Picker("", selection: $store.vehicle.fuelType) { ForEach(FuelType.all) { Text(LocalizedStringKey($0.name)).tag($0.id) } }.pickerStyle(.menu)
-                    }
-                    if store.vehicle.isDual {
-                        field("\(store.vehicle.gasName) tank size (\(store.vehicle.gasName == "CNG" ? "kg" : "litres"))", $gtank) { store.vehicle.gasTank = $0 }
-                        field("\(store.vehicle.gasName) price per \(store.vehicle.gasName == "CNG" ? "kg" : "litre")", $gprice) { store.vehicle.gasPrice = $0 }
-                    }
-                } header: { Label("Vehicle", systemImage: "car.fill") }
-                }
-                tile("paintbrush.fill", "Display & units", Theme.violet) {
-                Section {
-                    Toggle("Light appearance", isOn: $light)
-                    Toggle("Hands-free “Hi Vittu” in Drive mode and ADAS", isOn: $wake)
-                } header: { Label("Appearance & voice", systemImage: "paintbrush.fill") } footer: { Text("Language follows the iPhone setting (Settings → Dr. Vittu OBD → Language). “Hi Vittu” listens only while Drive mode or Drive vision is open on screen – iOS does not allow always-on listening.") }
-                Section {
-                    unitMenu("Distance", "ruler", Binding(get: { store.vehicle.miles ? "mi" : "km" }, set: { store.vehicle.miles = ($0 == "mi"); unitTick += 1 }), [("km", "Kilometres (km)"), ("mi", "Miles (mi)")])
-                unitMenu("Speed", "speedometer", prefBinding("u_speed", Units.speedMph ? "mph" : "kmh"), [("kmh", "km/h"), ("mph", "mph")])
-                unitMenu("Temperature", "thermometer.medium", prefBinding("u_temp", Units.tempF ? "f" : "c"), [("c", "Celsius (°C)"), ("f", "Fahrenheit (°F)")])
-                unitMenu("Fuel economy", "leaf.fill", prefBinding("u_econ", Units.econ), [("kmpl", "km/L"), ("l100", "L/100 km"), ("mpgus", "mpg (US)"), ("mpguk", "mpg (UK)")])
-                unitMenu("Pressure", "gauge", prefBinding("u_press", Units.press), [("kpa", "kPa"), ("psi", "psi"), ("bar", "bar")])
-                Button { let imp = !store.vehicle.miles; store.vehicle.miles = imp
-                    for (k, v) in [("u_speed", imp ? "mph" : "kmh"), ("u_temp", imp ? "f" : "c"), ("u_econ", imp ? "mpgus" : "kmpl"), ("u_press", imp ? "psi" : "kpa")] { UserDefaults.standard.set(v, forKey: k) }
-                    unitTick += 1 } label: { Label("Switch all: Metric ⇄ Imperial", systemImage: "arrow.left.arrow.right") }
-                field("Fuel price per litre", $price) { store.vehicle.fuelPrice = $0 }
-                    TextField("Currency symbol", text: $store.vehicle.currency)
-                } header: { Label("Units", systemImage: "ruler") } footer: { Text("Pick each unit from its list. Fuel price stays per litre.") }
-                }
-                tile("antenna.radiowaves.left.and.right", "Connection", Theme.cyan) {
-                Section {
-                    Picker("OBD protocol", selection: $proto) { ForEach(protos, id: \.0) { Text($0.1).tag($0.0) } }
-                    Stepper(Lf("Extra poll delay: %@ ms", "\(Int(pollDelay))"), value: $pollDelay, in: 0...2000, step: 50)
-                    Toggle("Auto-connect to the last adapter when the app opens", isOn: $autoConn)
-                    // keeps the app waiting for the adapter in the background and records drives while the app is closed
-                    Toggle("Log drives in the background (Bluetooth LE adapter)", isOn: $bgLog)
-                    Text("Needs Location set to Always (Settings › Dr. Vittu OBD). The app then connects when the car starts and logs the drive even if the app was closed. Swiping the app away in the app switcher can stop this until you open it once; WiFi and classic adapters cannot wake the app.").font(.system(size: 12)).foregroundColor(Theme.dim)
-                    Picker("Power saving", selection: $powerMode) { Text("Full speed").tag(0); Text("Balanced").tag(1); Text("Eco").tag(2) }
-                    Text("Balanced and Eco slow the adapter polling while the car is parked and the app is in the background.").font(.system(size: 12)).foregroundColor(Theme.dim)
-                    Toggle("Auto-reconnect if the link drops", isOn: $autoRe)
-                    Toggle("Keep screen on while connected", isOn: $keepOn)
-                    Toggle("Scan fault codes automatically on connect", isOn: $autoDtc)
-                } header: { Label("Protocol & speed", systemImage: "antenna.radiowaves.left.and.right") } footer: { Text("Auto works for nearly every car. A poll delay helps slow clone adapters. Protocol changes apply the next time you connect.") }
-                Section { 
-                    TextField("Address", text: $store.vehicle.wifiHost).autocorrectionDisabled().keyboardType(.numbersAndPunctuation)
-                    Stepper(Lf("Port: %@", "\(store.vehicle.wifiPort)"), value: $store.vehicle.wifiPort, in: 1...65535)
-                } header: { Label("WiFi adapter address", systemImage: "wifi") }
-                }
-                }
-                HStack(spacing: 10) {
-                tile("speedometer", "Speed & fuel", Theme.orange) {
-                Section {
-                    Picker("Vehicle speed from", selection: $speedSource) { Text("Car (OBD)").tag("car"); Text("GPS").tag("gps"); Text("Auto (car, else GPS)").tag("auto") }
-                    Stepper(String(format: "Speed correction: %+.1f %%", speedCorr), value: $speedCorr, in: -30...30, step: 0.5)
-                } header: { Label("Speed", systemImage: "speedometer") } footer: { Text("Car uses the speed the car reports over OBD, GPS uses the phone's GPS speed. Use a positive correction if the car shows less than the true (GPS) speed, e.g. with larger tyres.") }
-                Section {
-                    field("Fuel correction ×", $corr) { if $0 > 0.3 && $0 < 3 { store.vehicle.fuelCorr = $0 } }
-                    Toggle("Learn it automatically from full-tank fill-ups", isOn: $autoCal).onChange(of: autoCal) { _, v in UserDefaults.standard.set(v, forKey: "autoCal") }
-                } header: { Label("Corrections", systemImage: "slider.horizontal.3") } footer: { Text("Multiplies the fuel the app estimates, so trip economy matches the pump. 1.00 = no correction.") }
-                }
-                tile("point.topleft.down.curvedto.point.bottomright.up", "Trips & driving", Theme.good) {
-                DrivingSettingsSections()
-                }
-                tile("bell.badge.fill", "Alerts & voice", Theme.bad) {
-                Section {
-                    Toggle("Show alert notifications (overheat, charging, low fuel, check-engine…)", isOn: $alertNotify)
-                    Toggle("Voice alerts (text-to-speech)", isOn: $voiceAlerts)
-                    Picker("Voice gender", selection: $voiceGender) {                      // male or female voice
-                        Text("Any").tag("any"); Text("Female").tag("female"); Text("Male").tag("male")
-                    }
-                    Picker("English accent", selection: $voiceAccent) {                    // UK, US or India English
-                        Text("Automatic").tag("auto"); Text("UK English").tag("en-GB"); Text("US English").tag("en-US"); Text("India English").tag("en-IN")
-                    }
-                    Button("Test voice alert") { voiceTest = RoadAssist.shared.testVoice() }   // speaks a short phrase the way real alerts are spoken
-                    if !voiceTest.isEmpty { Text(voiceTest).font(.system(size: 12)).foregroundColor(Theme.dim) }   // what happened, in words
-                    Stepper(String(format: "Charging min: %.1f V", chMin), value: $chMin, in: 11.5...14.5, step: 0.1)
-                    Stepper(String(format: "Charging max: %.1f V", chMax), value: $chMax, in: 14.0...16.5, step: 0.1)
-                    Button("Test notification") { Notify.ask(); Notify.post(title: "Test alert", body: "Notifications are working. Dr. Vittu OBDII Pro – software developed by Dilip Kumar TD", id: "test\(Date().timeIntervalSince1970)") }
-                } header: { Label("Notifications & voice", systemImage: "bell.badge.fill") } footer: { Text("Lead-acid defaults 13.2 / 14.8 V. For an LFP starter battery try 13.4 / 14.8 V.") }
-                Section { 
-                    Stepper(Lf("Speed alert: %@ %@", "\(Int(Units.speed(Double(store.vehicle.speedAlert))))", "\(Units.speedLabel)"), value: $store.vehicle.speedAlert, in: 40...250, step: 5)
-                    Stepper(Lf("Coolant warning: %@ %@", "\(Int(Units.temp(store.vehicle.coolantMax)))", "\(Units.tempLabel)"), value: $store.vehicle.coolantMax, in: 90...125, step: 1)
-                    Stepper(Lf("Low fuel: %@ %%", "\(Int(store.vehicle.lowFuelPct))"), value: $store.vehicle.lowFuelPct, in: 5...30, step: 1)
-                } header: { Label("Alert limits", systemImage: "exclamationmark.triangle.fill") }
-                }
-                }
-                HStack(spacing: 10) {
-                tile("gauge.with.dots.needle.67percent", "Driving events", Theme.pink) {
-                Section {
-                    Stepper(String(format: "Rapid acceleration: %.2f g", accelG), value: $accelG, in: 0.1...1.0, step: 0.01)
-                    Stepper(String(format: "Hard braking: %.2f g", brakeG), value: $brakeG, in: 0.1...1.0, step: 0.01)
-                    Stepper(String(format: "Sudden braking: %.2f g", suddenG), value: $suddenG, in: 0.2...1.2, step: 0.01)
-                    Stepper(String(format: "Harsh cornering: %.2f g", cornerG), value: $cornerG, in: 0.1...1.0, step: 0.01)
-                    Stepper(Lf("Long idle: %@ s", "\(Int(longIdle))"), value: $longIdle, in: 30...1800, step: 30)
-                    Stepper(Lf("Over-rev above: %@ rpm", "\(Int(rpmLimit))"), value: $rpmLimit, in: 2000...9000, step: 250)
-                } header: { Label("Driving-event thresholds", systemImage: "gauge.with.dots.needle.67percent") } footer: { Text("Defaults 0.22 g and 0.24 g follow published telematics calibration (about 7.8 and 8.5 km/h per second).") }
-                }
-                tile("network", "Web dashboard", Theme.cyan) {
-                MqttSettingsSection()
-                }
-                tile("externaldrive.fill", "Backup & data", Theme.warn) {
-                Section {
-                    NavigationLink { BackupView() } label: { Label("Backup & Export", systemImage: "externaldrive.badge.checkmark") }
-                } footer: { Text("Choose what to include, protect with a password, schedule automatic copies, keep several versions and merge or replace on restore.") }
-                Section {
-                    Button("Create backup") { makeBackup() }
-                    Button("Restore from backup (iPhone or Android .carobd)") { restoring = true }
-                    if !note.isEmpty { Text(note.loc).font(.footnote).foregroundColor(.secondary) }
-                } header: { Label("Backup & restore", systemImage: "externaldrive.fill") } footer: { Text("The backup holds your vehicle, drives, fill-ups and service records (not the GPS tracks). To move your Android history: in the Android app use Settings → Backup, send the .carobd file to the iPhone (AirDrop, Files, WhatsApp, Drive), then tap Restore above and choose it.") }
-                Section { 
-                    Button("Clear alert log", role: .destructive) { clearAlerts = true }
-                    Button("Delete all drives, fill-ups and service data", role: .destructive) { clearing = true }
-                } header: { Label("Clear", systemImage: "trash.fill") }
-                }
-                }
-            }.padding(16)
-        }
-        .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
-    }
-
-    private func page<C: View>(_ title: String, @ViewBuilder _ c: () -> C) -> some View {
-        Form { c() }
-        .scrollContentBackground(.hidden).background(Theme.bg.ignoresSafeArea())
-        .keyboardDone()
-        .navigationTitle(LocalizedStringKey(title)).navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            rated = String(format: "%g", store.vehicle.ratedKmpl)   // show the saved rated mileage when the page opens
-            tank = String(format: "%g", store.vehicle.tankL); price = String(format: "%g", store.vehicle.fuelPrice)
-            disp = String(format: "%g", store.vehicle.dispL); odo = String(format: "%.0f", Units.dist(store.vehicle.odoKm))
-            corr = String(format: "%.2f", store.vehicle.fuelCorr)
-            gtank = String(format: "%g", store.vehicle.gasTank); gprice = String(format: "%g", store.vehicle.gasPrice)
-        }
-        .sheet(item: $share) { ShareSheet(items: [$0.url]) }
-        .fileImporter(isPresented: $restoring, allowedContentTypes: [.json, .zip, .data, .item]) { r in
-            switch r {
-            case .failure(let e): note = "Could not open the file: \(e.localizedDescription)"
-            case .success(let u):
-                let ok = u.startAccessingSecurityScopedResource(); defer { if ok { u.stopAccessingSecurityScopedResource() } }
-                guard let d = try? Data(contentsOf: u), !d.isEmpty else { note = "Could not read that file."; showNote = true; return }
-                let head = [UInt8](d.prefix(16))
-                if head.starts(with: [0x50, 0x4B]) || head.starts(with: Array("SQLite format 3".utf8)) {
-                    switch AndroidImport.run(d) {
-                    case .success(let res):
-                        note = "Imported from the Android app: \(res.vehicles) vehicle(s), \(res.trips) drives, \(res.fuel) fill-ups, \(res.service) service records, \(res.codes) fault codes, \(res.docs) documents and \(res.hazards) hazards."
-                    case .failure(let e): note = e.message
-                    }
-                } else {
-                    let dec = JSONDecoder(); dec.dateDecodingStrategy = .iso8601
-                    if let b = try? dec.decode(Backup.self, from: d) {
-                        store.vehicle = b.vehicle; store.trips = b.trips; store.fuel = b.fuel; store.maint = b.maint; store.records = b.records
-                        note = "Backup restored."
-                    } else { note = "That file is not a backup from this app or the Android app." }
-                }
-            }
-            showNote = true
-        }
-        .alert("Backup", isPresented: $showNote) { Button("OK", role: .cancel) {} } message: { Text(note.loc) }
-        .confirmationDialog("Clear the alert log?", isPresented: $clearAlerts, titleVisibility: .visible) {
-            Button("Clear", role: .destructive) { AlertCenter.shared.clear(); note = "Alert log cleared"; showNote = true }
-        }
-        .confirmationDialog("Delete all drives, fill-ups and service data? This cannot be undone.", isPresented: $clearing, titleVisibility: .visible) {
-            Button("Delete everything", role: .destructive) { store.trips = []; store.fuel = []; store.maint = []; store.records = []; store.dtcLog = []; note = "Data cleared." }
-        }
-    }
-
-    private func prefBinding(_ key: String, _ cur: String) -> Binding<String> {
+    func prefBinding(_ key: String, _ cur: String) -> Binding<String> {
         Binding(get: { _ = unitTick; return UserDefaults.standard.string(forKey: key) ?? cur }, set: { UserDefaults.standard.set($0, forKey: key); unitTick += 1 })
     }
 
-    private func unitMenu(_ title: String, _ icon: String, _ sel: Binding<String>, _ opts: [(String, String)]) -> some View {
-        HStack {
-            Label(LocalizedStringKey(title), systemImage: icon)
-            Spacer()
-            Picker("", selection: sel) { ForEach(opts, id: \.0) { Text(LocalizedStringKey($0.1)).tag($0.0) } }.pickerStyle(.menu)
-        }
-    }
-
-    private func makeBackup() {
+    func makeBackup() {
         let enc = JSONEncoder(); enc.dateEncodingStrategy = .iso8601; enc.outputFormatting = .prettyPrinted
         let b = Backup(vehicle: store.vehicle, trips: store.trips, fuel: store.fuel, maint: store.maint, records: store.records)
         let u = FileManager.default.temporaryDirectory.appendingPathComponent("DrVittuOBD_backup_\(Date().text("yyyyMMdd_HHmm")).carobd")
         if let d = try? enc.encode(b), (try? d.write(to: u)) != nil { share = PDFItem(url: u) }
     }
 
-    private func field(_ title: String, _ text: Binding<String>, _ apply: @escaping (Double) -> Void) -> some View {
-        HStack {
-            Text(title.loc)
-            Spacer()
-            TextField("", text: text).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(maxWidth: 110)
-                .onChange(of: text.wrappedValue) { _, v in if let d = Double(v.replacingOccurrences(of: ",", with: ".")) { apply(d) } }
-        }
-    }
 }
 
 struct AboutContent: View {
-    private var version: String {
+    var version: String {
         let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"
         let b = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "–"
         return "Version \(v) (build \(b))"
-    }
-    var body: some View {
-            VStack(alignment: .leading, spacing: 12) {
-                CardBox {
-                    Text("Dr. Vittu OBDII Pro for iPhone").font(.system(size: 20, weight: .bold)).foregroundColor(.white)
-                    Text(version + " · by Dilip Kumar TD").font(.system(size: 13)).foregroundColor(Theme.dim)
-                    Text("Do not operate the app while driving. Diagnostics are a guide only – confirm faults with a qualified mechanic.").font(.system(size: 12)).foregroundColor(Theme.dim)
-                }
-            }
     }
 }
 
@@ -388,15 +112,15 @@ import CoreBluetooth
 
 struct CalcView: View {
     @EnvironmentObject var store: Store
-    @State private var mode = 0
-    @State private var f: [String] = ["100", "", "", ""]
-    @State private var res: [(String, String)] = []
-    private let modes = ["Trip cost", "Distance", "Consumption", "Required fuel"]
+    @State var mode = 0
+    @State var f: [String] = ["100", "", "", ""]
+    @State var res: [(String, String)] = []
+    let modes = ["Trip cost", "Distance", "Consumption", "Required fuel"]
 
-    private var econ: Double { store.avgEconomy() ?? store.vehicle.ratedKmpl }   // km per litre; no history yet -> the rated mileage saved in Garage
-    private var cur: String { store.vehicle.currency }
+    var econ: Double { store.avgEconomy() ?? store.vehicle.ratedKmpl }   // km per litre; no history yet -> the rated mileage saved in Garage
+    var cur: String { store.vehicle.currency }
 
-    private func labels() -> [String] {
+    func labels() -> [String] {
         let d = Units.distLabel
         switch mode {
         case 0: return ["Distance (\(d))", "Economy (\(d)/L)", "Fuel price (\(cur)/L)"]
@@ -406,7 +130,7 @@ struct CalcView: View {
         }
     }
 
-    private func defaults() {
+    func defaults() {
         let e = String(format: "%.2f", Units.dist(econ))
         switch mode {
         case 0: f = ["100", e, String(format: "%.2f", store.vehicle.fuelPrice), ""]
@@ -417,7 +141,7 @@ struct CalcView: View {
         res = []
     }
 
-    private func calc() {
+    func calc() {
         let x = f.map { Double($0.replacingOccurrences(of: ",", with: ".")) ?? 0 }
         let d = Units.distLabel
         func km(_ v: Double) -> Double { Units.miles ? v / 0.621371 : v }
@@ -441,46 +165,6 @@ struct CalcView: View {
         _ = km(0)
     }
 
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(0..<modes.count, id: \.self) { i in
-                            Button { mode = i; defaults() } label: {
-                                Text(modes[i].loc).font(.system(size: 13, weight: i == mode ? .bold : .regular)).foregroundColor(i == mode ? .white : Theme.dim)
-                                    .padding(.horizontal, 14).padding(.vertical, 8)
-                                    .background(i == mode ? Theme.acc.opacity(0.35) : Theme.card).clipShape(Capsule())
-                            }
-                        }
-                    }
-                }
-                let ls = labels()
-                ForEach(0..<ls.count, id: \.self) { i in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(ls[i]).font(.system(size: 13)).foregroundColor(Theme.dim)
-                        TextField("0", text: $f[i]).keyboardType(.decimalPad).font(.system(size: 17)).foregroundColor(.white)
-                            .padding(12).background(Color.white.opacity(0.06)).clipShape(RoundedRectangle(cornerRadius: 12))
-                    }
-                }
-                Button { calc() } label: {
-                    Text("Calculate").font(.system(size: 16, weight: .bold)).frame(maxWidth: .infinity).padding(.vertical, 13)
-                        .background(Theme.good).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 14))
-                }
-                ForEach(0..<res.count, id: \.self) { i in
-                    CardBox {
-                        Text(res[i].0).font(.system(size: 22, weight: .bold)).foregroundColor(.white)
-                        Text(res[i].1.loc).font(.system(size: 13)).foregroundColor(Theme.dim)
-                    }
-                }
-                Text("Defaults come from your car's logged economy, fuel price and tank size.").font(.system(size: 12)).foregroundColor(Theme.dim)
-            }.padding(16)
-        }
-        .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Calculator").navigationBarTitleDisplayMode(.inline)
-        .keyboardDone()
-        .onAppear { defaults() }
-    }
 }
 
 // MARK: HUD
@@ -489,14 +173,14 @@ struct HudView: View {
     @EnvironmentObject var obd: OBDManager
     @EnvironmentObject var rec: Recorder
     @EnvironmentObject var store: Store
-    @Environment(\.dismiss) private var dismiss
-    @State private var mirrored = false
-    @State private var now = Date()
-    private let tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+    @Environment(\.dismiss) var dismiss
+    @State var mirrored = false
+    @State var now = Date()
+    let tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
-    private func v(_ pid: UInt8, _ fmt: String = "%.0f") -> String { obd.values[pid].map { String(format: fmt, $0) } ?? "--" }
+    func v(_ pid: UInt8, _ fmt: String = "%.0f") -> String { obd.values[pid].map { String(format: fmt, $0) } ?? "--" }
 
-    private var cells: [(String, String, Color)] {
+    var cells: [(String, String, Color)] {
         let range = obd.rangeKm(store: store).map { Units.distText($0, 0) } ?? "--"
         let eco = store.avgEconomy().map { Units.econText($0) } ?? "--"
         let head = rec.loc.last.flatMap { $0.course >= 0 ? String(format: "%.0f°", $0.course) : nil } ?? "--"
@@ -506,40 +190,6 @@ struct HudView: View {
                 ("LOAD", v(0x04) + (obd.values[0x04] != nil ? "%" : ""), Theme.pink), ("RANGE", range, Theme.cyan), ("ECONOMY", eco, Theme.good), ("HEADING", head, Theme.cyan)]
     }
 
-    var body: some View {
-        let spd = obd.speed ?? (rec.loc.speedKmh)
-        VStack(spacing: 10) {
-            HStack {
-                Text(now, style: .time).font(.system(size: 20, weight: .bold)).foregroundColor(.gray)
-                Spacer()
-                Text(obd.connected ? "OBD" : "Not connected").font(.system(size: 13)).foregroundColor(obd.connected ? Theme.good : Theme.warn)
-            }
-            Spacer(minLength: 0)
-            Text(String(format: "%.0f", Units.speed(spd))).font(.system(size: 130, weight: .bold, design: .rounded)).foregroundColor(Theme.cyan).minimumScaleFactor(0.5).lineLimit(1)
-            Text(Units.speedLabel).font(.system(size: 16)).foregroundColor(.gray)
-            Spacer(minLength: 0)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 8) {
-                ForEach(0..<cells.count, id: \.self) { i in
-                    VStack(spacing: 2) {
-                        Text(cells[i].1).font(.system(size: 22, weight: .bold)).foregroundColor(cells[i].2).lineLimit(1).minimumScaleFactor(0.6)
-                        Text(cells[i].0).font(.system(size: 10)).foregroundColor(.gray)
-                    }
-                }
-            }
-            Text("tap: mirror for windscreen · long-press: exit\nSoftware developed by Dilip Kumar TD").font(.system(size: 11)).foregroundColor(Color(white: 0.35)).multilineTextAlignment(.center)
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.black.ignoresSafeArea())
-        .scaleEffect(x: mirrored ? -1 : 1, y: 1)
-        .contentShape(Rectangle())
-        .onTapGesture { mirrored.toggle() }
-        .onLongPressGesture { dismiss() }
-        .navigationBarHidden(true).statusBarHidden(true)
-        .onReceive(tick) { now = $0 }
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = Prefs.keepScreenOn && obd.connected }
-    }
 }
 
 // MARK: Parking
@@ -559,14 +209,14 @@ enum ParkSpot {
 }
 
 struct ParkingView: View {
-    @State private var spot = ParkSpot.coord
-    @State private var when = ParkSpot.date
-    @State private var address = ""
-    @State private var busy = false
-    @State private var msg = ""
-    private let one = OneShotLocation()
+    @State var spot = ParkSpot.coord
+    @State var when = ParkSpot.date
+    @State var address = ""
+    @State var busy = false
+    @State var msg = ""
+    let one = OneShotLocation()
 
-    private func refresh() {
+    func refresh() {
         spot = ParkSpot.coord; when = ParkSpot.date; address = ""
         if let c = spot {
             CLGeocoder().reverseGeocodeLocation(CLLocation(latitude: c.latitude, longitude: c.longitude)) { p, _ in
@@ -576,54 +226,14 @@ struct ParkingView: View {
         }
     }
 
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                if let c = spot {
-                    Map(initialPosition: .region(MKCoordinateRegion(center: c, latitudinalMeters: 400, longitudinalMeters: 400))) {
-                        Marker("Car", coordinate: c).tint(.orange)
-                    }.id("\(c.latitude),\(c.longitude)").frame(height: 220).clipShape(RoundedRectangle(cornerRadius: 16)).allowsHitTesting(false)
-                    CardBox {
-                        Text("Your car is parked here").font(.system(size: 16, weight: .bold)).foregroundColor(.white)
-                        if !address.isEmpty { Text(address).font(.system(size: 13)).foregroundColor(.white) }
-                        Text(String(format: "%.5f, %.5f", c.latitude, c.longitude)).font(.system(size: 12)).foregroundColor(Theme.dim)
-                        if let w = when { Text(w.formatted(date: .abbreviated, time: .shortened)).font(.system(size: 12)).foregroundColor(Theme.dim) }
-                    }
-                    Button {
-                        let it = MKMapItem(placemark: MKPlacemark(coordinate: c)); it.name = "My car"
-                        it.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeWalking])
-                    } label: { big("Walk to my car", "figure.walk", Theme.acc) }
-                    Button { ParkSpot.clear(); refresh() } label: { big("Clear", "xmark", Color.white.opacity(0.1)) }
-                } else {
-                    CardBox { Text("No parking spot saved yet.").foregroundColor(.white); Text("The app also saves it by itself when the OBD adapter disconnects after a drive.").font(.system(size: 12)).foregroundColor(Theme.dim) }
-                }
-                Button {
-                    busy = true; msg = ""
-                    one.get { l in
-                        busy = false
-                        if let l = l { ParkSpot.save(l.coordinate); refresh() } else { msg = "Location not available. Allow location access in Settings." }
-                    }
-                } label: { big(busy ? "Getting location…" : "Save my parking spot here", "mappin.and.ellipse", Theme.good) }.disabled(busy)
-                if !msg.isEmpty { Text(msg.loc).font(.system(size: 12)).foregroundColor(Theme.warn) }
-            }.padding(16)
-        }
-        .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Parking").navigationBarTitleDisplayMode(.inline)
-        .onAppear { refresh() }
-    }
-
-    private func big(_ t: String, _ icon: String, _ c: Color) -> some View {
-        Label(t.loc, systemImage: icon).font(.system(size: 15, weight: .bold)).frame(maxWidth: .infinity).padding(.vertical, 13)
-            .background(c).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 14))
-    }
 }
 
 // MARK: Permissions
 
 struct PermissionsView: View {
-    @State private var rows: [(String, String, String, Bool)] = []
+    @State var rows: [(String, String, String, Bool)] = []
 
-    private func load() {
+    func load() {
         var r: [(String, String, String, Bool)] = []
         let loc = CLLocationManager().authorizationStatus
         r.append(("location.fill", "Location", loc == .authorizedAlways ? "Always" : loc == .authorizedWhenInUse ? "While using" : loc == .notDetermined ? "Not asked yet" : "Off", loc == .authorizedAlways || loc == .authorizedWhenInUse))
@@ -644,37 +254,12 @@ struct PermissionsView: View {
         }
     }
 
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 10) {
-                ForEach(0..<rows.count, id: \.self) { i in
-                    HStack(spacing: 12) {
-                        Image(systemName: rows[i].0).foregroundColor(rows[i].3 ? Theme.good : Theme.warn).frame(width: 28)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(rows[i].1.loc).font(.system(size: 15, weight: .semibold)).foregroundColor(.white)
-                            Text(rows[i].2.loc).font(.system(size: 12)).foregroundColor(Theme.dim)
-                        }
-                        Spacer()
-                        Image(systemName: rows[i].3 ? "checkmark.circle.fill" : "exclamationmark.circle.fill").foregroundColor(rows[i].3 ? Theme.good : Theme.warn)
-                    }.padding(14).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                }
-                Button { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } } label: {
-                    Text("Open iPhone Settings").font(.system(size: 15, weight: .bold)).frame(maxWidth: .infinity).padding(.vertical, 13)
-                        .background(Theme.acc).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 14))
-                }.padding(.top, 6)
-                Text("Choose \"Always\" for Location to keep recording drives with the screen off.").font(.system(size: 12)).foregroundColor(Theme.dim).multilineTextAlignment(.center)
-            }.padding(16)
-        }
-        .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Permissions").navigationBarTitleDisplayMode(.inline)
-        .onAppear { load() }
-    }
 }
 
 // MARK: Privacy & legal
 
 struct LegalContent: View {
-    private let secs: [(String, String)] = [
+    let secs: [(String, String)] = [
         ("Your data", "All trips, fill-ups, service records, documents and photos stay on your iPhone. The developer collects nothing, shows no ads and sells no data. Backups and the web dashboard (MQTT) only go to a place you choose."),
         ("Location", "Your precise location is used for trip routes, speed, road speed-limit announcements and fuel-station positions. It is only active while the OBD adapter is connected or while you record a GPS drive."),
         ("Bluetooth / Wi-Fi", "Used only to find and talk to your OBD adapter."),
@@ -683,46 +268,23 @@ struct LegalContent: View {
         ("Safety", "Do not use the app while driving. Warnings and diagnostics are a guide only and not a safety system. A reading can be wrong; check the car with a qualified mechanic."),
         ("Contact", "Dr. Vittu OBDII Pro · software developed by Dilip Kumar TD")
     ]
-    var body: some View {
-            VStack(alignment: .leading, spacing: 14) {
-                ForEach(0..<secs.count, id: \.self) { i in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(secs[i].0.uppercased().loc).font(.system(size: 13, weight: .bold)).foregroundColor(Theme.acc)
-                        Text(secs[i].1.loc).font(.system(size: 14)).foregroundColor(.white)
-                    }
-                }
-            }.frame(maxWidth: .infinity, alignment: .leading)
-    }
 }
 
 /// One page for About, Help and Privacy & legal.
 struct HelpAboutView: View {
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                AboutContent()
-                SectionTitle(text: "Help", icon: "questionmark.circle.fill")
-                HelpContent()
-                SectionTitle(text: "Privacy & legal", icon: "hand.raised.fill")
-                LegalContent()
-            }.padding(16)
-        }
-        .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Help & about").navigationBarTitleDisplayMode(.inline)
-    }
 }
 
 // MARK: Reports
 
 struct ReportsView: View {
     @EnvironmentObject var store: Store
-    @State private var days = 30
-    @State private var pdf: ShareFile?
-    private let spans = [(7, "7 days"), (30, "30 days"), (90, "90 days"), (365, "1 year")]
+    @State var days = 30
+    @State var pdf: ShareFile?
+    let spans = [(7, "7 days"), (30, "30 days"), (90, "90 days"), (365, "1 year")]
 
-    private var from: Date { Calendar.current.date(byAdding: .day, value: -days, to: Date()) ?? Date() }
+    var from: Date { Calendar.current.date(byAdding: .day, value: -days, to: Date()) ?? Date() }
 
-    private var text: String {
+    var text: String {
         let v = store.vehicle, cur = v.currency
         let ts = store.trips.filter { $0.start >= from }
         let fl = store.fuel.filter { $0.date >= from && $0.gas != true }
@@ -745,7 +307,7 @@ struct ReportsView: View {
         return s
     }
 
-    private func makePdf() {
+    func makePdf() {
         let r = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 595, height: 842))
         let data = r.pdfData { ctx in
             ctx.beginPage()
@@ -757,26 +319,6 @@ struct ReportsView: View {
         pdf = ShareFile(url: url)
     }
 
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                Picker("", selection: $days) { ForEach(spans, id: \.0) { Text($0.1.loc).tag($0.0) } }.pickerStyle(.segmented)
-                CardBox { Text(text).font(.system(size: 13, design: .monospaced)).foregroundColor(.white).frame(maxWidth: .infinity, alignment: .leading) }
-                HStack(spacing: 10) {
-                    ShareLink(item: text) { rbtn("Share text", "square.and.arrow.up", Theme.acc) }
-                    Button { makePdf() } label: { rbtn("Share PDF", "doc.richtext", Theme.violet) }
-                }
-            }.padding(16)
-        }
-        .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Reports").navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $pdf) { ShareSheet(items: [$0.url]) }
-    }
-
-    private func rbtn(_ t: String, _ i: String, _ c: Color) -> some View {
-        Label(t.loc, systemImage: i).font(.system(size: 14, weight: .bold)).frame(maxWidth: .infinity).padding(.vertical, 12)
-            .background(c).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 14))
-    }
 }
 
 struct ShareFile: Identifiable { let id = UUID(); let url: URL }
@@ -785,51 +327,17 @@ struct ShareFile: Identifiable { let id = UUID(); let url: URL }
 
 struct DrivingSettingsSections: View {
     @EnvironmentObject var rec: Recorder
-    @AppStorage("autoTrip") private var autoTrip = true
-    @AppStorage("gpsTrips") private var gpsTrips = false
-    @AppStorage("drvStartSpeed") private var startSpeed = 8.0
-    @AppStorage("drvStartSecs") private var startSecs = 4.0
-    @AppStorage("drvCooldownS") private var cooldown = 15.0
-    @AppStorage("drvEndMin") private var endMin = 3.0
-    @AppStorage("drvIgnoreEarlyMin") private var ignoreEarly = 0.0
-    @AppStorage("drvOffSecs") private var offSecs = 90.0
-    @AppStorage("tripMergeMin") private var merge = 3.0
-    @AppStorage("drvMinLenMin") private var minLen = 0.0
-    @AppStorage("drvMinDistKm") private var minDist = 0.0
+    @AppStorage("autoTrip") var autoTrip = true
+    @AppStorage("gpsTrips") var gpsTrips = false
+    @AppStorage("drvStartSpeed") var startSpeed = 8.0
+    @AppStorage("drvStartSecs") var startSecs = 4.0
+    @AppStorage("drvCooldownS") var cooldown = 15.0
+    @AppStorage("drvEndMin") var endMin = 3.0
+    @AppStorage("drvIgnoreEarlyMin") var ignoreEarly = 0.0
+    @AppStorage("drvOffSecs") var offSecs = 90.0
+    @AppStorage("tripMergeMin") var merge = 3.0
+    @AppStorage("drvMinLenMin") var minLen = 0.0
+    @AppStorage("drvMinDistKm") var minDist = 0.0
 
-    private func pick(_ title: String, _ sel: Binding<Double>, _ opts: [(Double, String)]) -> some View {
-        Picker(LocalizedStringKey(title), selection: sel) {
-            ForEach(opts, id: \.0) { Text($0.1).tag($0.0) }
-        }
-    }
-
-    var body: some View {
-        Group {
-            Section {
-                Toggle("Auto-start trips with the engine", isOn: $autoTrip)
-                Toggle("Record a trip from GPS without the adapter", isOn: $gpsTrips)
-                    .onChange(of: gpsTrips) { _, _ in rec.applyGpsSetting() }
-                pick("GPS start speed", $startSpeed, [(5, "5 km/h"), (8, "8 km/h"), (12, "12 km/h"), (15, "15 km/h"), (20, "20 km/h"), (30, "30 km/h")])
-                pick("Sustained for", $startSecs, [(2, "2 s"), (3, "3 s"), (4, "4 s"), (5, "5 s"), (8, "8 s"), (10, "10 s")])
-                pick("Restart cooldown", $cooldown, [(0, "Off"), (15, "15 s"), (30, "30 s"), (60, "1 min"), (120, "2 min")])
-            } header: { Text("Auto-start") } footer: {
-                Text("GPS trips begin when the speed stays at or above the start speed for the sustained time. Restart cooldown is a short wait after a trip ends before another can begin on its own.")
-            }
-            Section {
-                pick("GPS trip ends after standing still", $endMin, [(1, "1 min"), (2, "2 min"), (3, "3 min"), (5, "5 min"), (10, "10 min"), (15, "15 min")])
-                pick("Ignore stops in the first", $ignoreEarly, [(0, "Off"), (2, "2 min"), (5, "5 min"), (10, "10 min")])
-                pick("Adapter trip ends after engine off", $offSecs, [(30, "30 s"), (60, "1 min"), (90, "90 s"), (180, "3 min"), (300, "5 min")])
-                pick("Merge stops shorter than", $merge, [(0, "Off"), (1, "1 min"), (3, "3 min"), (5, "5 min"), (10, "10 min"), (15, "15 min")])
-            } header: { Text("Auto-end") } footer: {
-                Text("Stops shorter than the merge time (fuel stop, traffic light) continue the same trip. Ignore early stops keeps a trip alive during stops right after it begins.")
-            }
-            Section {
-                pick("Minimum trip length", $minLen, [(0, "Off"), (1, "1 min"), (2, "2 min"), (5, "5 min"), (10, "10 min")])
-                pick("Minimum trip distance", $minDist, [(0, "Off"), (0.1, "0.1 km"), (0.25, "0.25 km"), (0.5, "0.5 km"), (1, "1 km"), (2, "2 km"), (5, "5 km")])
-            } header: { Text("Auto-delete short trips") } footer: {
-                Text("Trips shorter than the duration or distance limit are discarded automatically when they end, including manual stops. Each limit works independently. Off by default.")
-            }
-        }
-    }
 }
 

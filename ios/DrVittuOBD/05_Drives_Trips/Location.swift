@@ -13,7 +13,7 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
     @Published var speedKmh = 0.0
     @Published var auth: CLAuthorizationStatus = .notDetermined
     var onFix: ((CLLocation) -> Void)?
-    private let mgr = CLLocationManager()
+    let mgr = CLLocationManager()
 
     override init() {
         super.init()
@@ -29,10 +29,10 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
     /// GPS only runs while the OBD adapter is connected (or a manual GPS drive is on).
     /// Starts false: a background launch (wake-up from significant-change) must NOT switch full GPS on, or the
     /// location arrow and the blue "background location" indicator would stay lit although no trip is running.
-    private var wanted = false
+    var wanted = false
 
     /// True while normal GPS updates are wanted (adapter connected or GPS trip on). Fixes that arrive otherwise are only wake-ups.
-    private var running = false  // false until start() is called (adapter connected / GPS trip on); stop() turns it off again
+    var running = false  // false until start() is called (adapter connected / GPS trip on); stop() turns it off again
 
     func stop() {
         wanted = false; running = false                  // no normal GPS wanted any more

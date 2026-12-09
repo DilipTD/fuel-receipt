@@ -22,10 +22,10 @@ protocol Transport: AnyObject {
 final class WiFiTransport: Transport {
     var onData: ((String) -> Void)?
     var onClosed: (() -> Void)?
-    private var conn: NWConnection?                  // the TCP connection
-    private var finished = false                     // open() has already reported its result
-    private var closedByUs = false                   // close() was called: everything the old connection still reports is ignored
-    private var giveUp: DispatchWorkItem?            // timer that ends an attempt that neither connects nor fails
+    var conn: NWConnection?                  // the TCP connection
+    var finished = false                     // open() has already reported its result
+    var closedByUs = false                   // close() was called: everything the old connection still reports is ignored
+    var giveUp: DispatchWorkItem?            // timer that ends an attempt that neither connects nor fails
     /// Why the last attempt failed, in words for the user (empty when unknown).
     private(set) var failReason = ""
     /// True when the attempt ended because nothing answered in time (a second try would only wait again).
@@ -74,14 +74,14 @@ final class WiFiTransport: Transport {
 
     /// While the connection waits for a route: when iOS says the Local Network permission is the reason, remember it for the message
     /// (iOS never lets a connection to the adapter out while that permission is off or not answered yet).
-    private func noteWaiting() {
+    func noteWaiting() {
         if conn?.currentPath?.unsatisfiedReason == .localNetworkDenied {
             failReason = "Allow Local Network access for this app (iPhone Settings › Dr. Vittu OBD › Local Network)"
         }
     }
 
     /// Reads whatever the adapter sends and passes it on; stops when the link closes.
-    private func receive() {
+    func receive() {
         conn?.receive(minimumIncompleteLength: 1, maximumLength: 1024) { [weak self] data, _, complete, err in
             guard let self = self, !self.closedByUs else { return }                   // closed by us: nothing more to do
             if let d = data, !d.isEmpty {
@@ -114,29 +114,29 @@ final class BLEManager: NSObject, ObservableObject, Transport, CBCentralManagerD
     var onData: ((String) -> Void)?
     var onClosed: (() -> Void)?
 
-    private var central: CBCentralManager!
-    private var peripherals: [UUID: CBPeripheral] = [:]
-    private var current: CBPeripheral?
-    private var writeChar: CBCharacteristic?
-    private var notifyChar: CBCharacteristic?
-    private var readyCB: ((Bool) -> Void)?
-    private var pendingScan = false
-    private var servicesLeft = 0
-    private var ready = false
+    var central: CBCentralManager!
+    var peripherals: [UUID: CBPeripheral] = [:]
+    var current: CBPeripheral?
+    var writeChar: CBCharacteristic?
+    var notifyChar: CBCharacteristic?
+    var readyCB: ((Bool) -> Void)?
+    var pendingScan = false
+    var servicesLeft = 0
+    var ready = false
     /// Number of the running connect attempt; timers and callbacks of older attempts see another number and do nothing.
-    private var attemptId = 0
+    var attemptId = 0
     /// The adapter the running attempt is for.
-    private var wantId: UUID?
+    var wantId: UUID?
     /// True for a "waiting" attempt (no time limit while its request is pending).
-    private var wantWaiting = false
+    var wantWaiting = false
     /// The running attempt waits for Bluetooth to finish starting.
-    private var waitingForPower = false
+    var waitingForPower = false
     /// The running attempt is scanning because iOS does not know the saved adapter.
-    private var findingWanted = false
+    var findingWanted = false
     /// We asked iOS to drop a link and its didDisconnect has not come yet (that disconnect is not a "lost link").
-    private var closing = false
+    var closing = false
     /// Numbers the scans, so the stop timer of an old scan cannot stop a newer scan.
-    private var scanToken = 0
+    var scanToken = 0
     /// Bluetooth is on and ready (the app uses it to decide whether a quick retry makes sense).
     var isOn: Bool { central.state == .poweredOn }
 
@@ -182,7 +182,7 @@ final class BLEManager: NSObject, ObservableObject, Transport, CBCentralManagerD
     }
 
     /// Bluetooth went away (switched off, reset, permission removed): the cached adapters are invalid and the link is gone.
-    private func bluetoothLost() {
+    func bluetoothLost() {
         let wasReady = ready                                // was a link in use?
         peripherals.removeAll(); closing = false            // adapter objects are void after Bluetooth went away
         stopScan()                                          // no scan is running any more
@@ -252,7 +252,7 @@ final class BLEManager: NSObject, ObservableObject, Transport, CBCentralManagerD
     }
 
     /// Next step of attempt `token`: Bluetooth must be on, then the adapter object is found and connected.
-    private func proceed(_ token: Int) {
+    func proceed(_ token: Int) {
         guard token == attemptId, readyCB != nil, let id = wantId else { return }   // the attempt is over
         switch central.state {
         case .poweredOn:
@@ -284,7 +284,7 @@ final class BLEManager: NSObject, ObservableObject, Transport, CBCentralManagerD
     }
 
     /// Starts the link to `per` once the previous link of this adapter (if any) is really gone.
-    private func startLink(_ per: CBPeripheral, token: Int, tries: Int) {
+    func startLink(_ per: CBPeripheral, token: Int, tries: Int) {
         guard token == attemptId, readyCB != nil else { return }                    // the attempt is over
         current = per; per.delegate = self                                          // this is the adapter we talk to
         if (closing || per.state == .disconnecting) && tries < 10 {
@@ -302,7 +302,7 @@ final class BLEManager: NSObject, ObservableObject, Transport, CBCentralManagerD
     }
 
     /// The link is up: the serial characteristics must be ready within 10 s, else the attempt fails (a half-working link would block every later attempt).
-    private func watchSetup(_ token: Int) {
+    func watchSetup(_ token: Int) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
             guard let self = self, token == self.attemptId, !self.ready, self.readyCB != nil else { return }   // stale timer or already done
             self.failAttempt()
@@ -310,7 +310,7 @@ final class BLEManager: NSObject, ObservableObject, Transport, CBCentralManagerD
     }
 
     /// Ends the running attempt as failed: drops any half-open link and reports `false` exactly once.
-    private func failAttempt() {
+    func failAttempt() {
         attemptId += 1                                       // timers and callbacks of this attempt are void from now on
         waitingForPower = false; findingWanted = false       // nothing is waited for any more
         stopScan()                                           // a search for the adapter ends here
@@ -320,7 +320,7 @@ final class BLEManager: NSObject, ObservableObject, Transport, CBCentralManagerD
     }
 
     /// Asks iOS to drop the link (or the pending request) to the current adapter.
-    private func dropLink() {
+    func dropLink() {
         ready = false                                        // not usable any more
         writeChar = nil; notifyChar = nil
         guard central.state == .poweredOn, let p = current, p.state == .connected || p.state == .connecting else { return }   // nothing to drop
@@ -352,8 +352,8 @@ final class BLEManager: NSObject, ObservableObject, Transport, CBCentralManagerD
 
     /// Known serial services of BLE OBD adapters, best first (vLinker / Veepeak / OBDLink CX / generic HM-10 clones).
     static let serialServices = ["FFF0", "FFE0", "18F0", "E7810A71-73AE-499D-8C15-FAA9AEF0C3F2", "49535343-FE7D-4AE5-8FA9-9FAFD205E455", "0000FFF0-0000-1000-8000-00805F9B34FB"]
-    private static let skip: Set<String> = ["1800", "1801", "180A", "180F", "1805", "FE59"]
-    private var discovered: [CBService] = []
+    static let skip: Set<String> = ["1800", "1801", "180A", "180F", "1805", "FE59"]
+    var discovered: [CBService] = []
 
     func peripheral(_ p: CBPeripheral, didDiscoverServices error: Error?) {
         guard readyCB != nil, p === current else { return }  // late answer of an old attempt

@@ -91,9 +91,9 @@ enum FuelStats {
         v.indices.map { i in let s = v[max(0, i - n + 1)...i]; return s.reduce(0, +) / Double(s.count) }
     }
 
-    private static func ym(_ d: Date) -> Int { let c = Calendar.current.dateComponents([.year, .month], from: d); return (c.year ?? 0) * 12 + (c.month ?? 1) - 1 }
+    static func ym(_ d: Date) -> Int { let c = Calendar.current.dateComponents([.year, .month], from: d); return (c.year ?? 0) * 12 + (c.month ?? 1) - 1 }
 
-    private static func per(_ info: [FillInfo], _ cur: Int, _ sel: (FillInfo) -> Double) -> FuelPeriod {
+    static func per(_ info: [FillInfo], _ cur: Int, _ sel: (FillInfo) -> Double) -> FuelPeriod {
         var p = FuelPeriod()
         let year = cur / 12
         for i in info {
@@ -108,7 +108,7 @@ enum FuelStats {
         return p
     }
 
-    private static func avg(_ a: [Double]) -> Double? { a.isEmpty ? nil : a.reduce(0, +) / Double(a.count) }
+    static func avg(_ a: [Double]) -> Double? { a.isEmpty ? nil : a.reduce(0, +) / Double(a.count) }
 
     static func compute(_ info: [FillInfo], now: Date = Date()) -> FuelResult {
         var r = FuelResult()
@@ -174,94 +174,24 @@ extension Store {
 
 struct FuelView: View {
     @EnvironmentObject var store: Store
-    @State private var showAdd = false
-    @State private var edit: FuelLog?
-    @AppStorage("fuelMode") private var mode = 0
-    @AppStorage("fuelStatTab") private var statTab = 0
-    @AppStorage("fuelTab") private var fuelTab = 0
-    @State private var importing = false
-    @State private var exportChoice = false
-    @State private var share: PDFItem?
-    @State private var pending: FuelImport.Parsed?
-    @State private var alertText: String?
-    @State private var confirmDelete: FuelLog?
-    @State private var scroll = ScrollTracker()
+    @State var showAdd = false
+    @State var edit: FuelLog?
+    @AppStorage("fuelMode") var mode = 0
+    @AppStorage("fuelStatTab") var statTab = 0
+    @AppStorage("fuelTab") var fuelTab = 0
+    @State var importing = false
+    @State var exportChoice = false
+    @State var share: PDFItem?
+    @State var pending: FuelImport.Parsed?
+    @State var alertText: String?
+    @State var confirmDelete: FuelLog?
+    @State var scroll = ScrollTracker()
 
-    private var cur: String { store.vehicle.currency }
-    private func money(_ v: Double) -> String { cur + String(format: "%.0f", v) }
-    private func money2(_ v: Double?) -> String { v.map { cur + String(format: "%.2f", $0) } ?? "--" }
+    var cur: String { store.vehicle.currency }
+    func money(_ v: Double) -> String { cur + String(format: "%.0f", v) }
+    func money2(_ v: Double?) -> String { v.map { cur + String(format: "%.2f", $0) } ?? "--" }
 
-    var body: some View {
-        let gasView = store.vehicle.isDual && fuelTab == 1
-        let logs = store.vehicle.isDual ? store.fuel.filter { ($0.gas ?? false) == gasView } : store.fuel
-        let info = FuelStats.infos(logs, gasView ? [] : store.trips, gasView ? store.vehicle.gasPrice : store.vehicle.fuelPrice, nowOdo: store.vehicle.odoKm)
-        ScrollViewReader { proxy in
-        ZStack(alignment: .bottomTrailing) {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
-                CollapsingTitle(title: "Fill-ups", tracker: scroll).id("top").trackScroll(scroll)
-                if store.vehicle.isDual {
-                    HStack(spacing: 8) {
-                        ForEach(Array([("Petrol", "fuelpump.fill"), (store.vehicle.gasName, "leaf.fill")].enumerated()), id: \.offset) { i, o in
-                            Label(LocalizedStringKey(i == 0 ? (store.vehicle.diesel ? "Diesel" : "Petrol") : o.0), systemImage: o.1).font(.system(size: 14, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 10)
-                                .background(fuelTab == i ? Theme.orange : Theme.card).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
-                                .onTapGesture { fuelTab = i }
-                        }
-                    }
-                    if gasView { Text("Gas fill-ups are counted separately: kg for CNG, litres for LPG.").font(.system(size: 12)).foregroundColor(Theme.dim) }
-                }
-                modeBar
-                if info.isEmpty {
-                    Button { showAdd = true } label: {
-                        HStack(spacing: 12) {
-                            IconBadge(icon: "fuelpump.fill", color: Theme.orange, size: 40)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("No fill-ups yet").font(.system(size: 15, weight: .bold)).foregroundColor(.white)
-                                Text("Tap + to add your first one").font(.system(size: 12)).foregroundColor(Theme.dim)
-                            }
-                            Spacer()
-                        }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    }.buttonStyle(.plain).padding(.top, 8)
-                } else if mode == 0 { list(info) } else if mode == 1 { stats(info) } else { charts(info) }
-            }.padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 120)
-        }.coordinateSpace(name: "scrollSpace")
-        FloatingActions(proxy: proxy) { showAdd = true }
-        }
-        }
-        .background(Theme.bg.ignoresSafeArea())
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .principal) { BarTitle(title: "Fill-ups", tracker: scroll) }
-            ToolbarItemGroup(placement: .navigationBarTrailing) {
-                Menu {
-                    Button { importing = true } label: { Label("Import fuel log", systemImage: "square.and.arrow.down") }
-                    Button { exportChoice = true } label: { Label("Export fuel log", systemImage: "square.and.arrow.up") }
-                    Button { showAdd = true } label: { Label("Add fill-up", systemImage: "plus") }
-                } label: { GlassIcon(icon: "ellipsis.circle") }
-            }
-        }
-        .sheet(isPresented: $showAdd) { NavigationStack { FuelAddView() } }
-        .sheet(item: $edit) { f in NavigationStack { FuelAddView(editing: f) } }
-        .sheet(item: $share) { ShareSheet(items: [$0.url]) }
-        .confirmationDialog("Export fuel log", isPresented: $exportChoice, titleVisibility: .visible) {
-            Button("Excel (.xlsx)") { exportFile(csv: false) }
-            Button("CSV (.csv)") { exportFile(csv: true) }
-            Button("Cancel", role: .cancel) {}
-        } message: { Text("Both formats can be imported back (also into Fuelio).") }
-        .fileImporter(isPresented: $importing, allowedContentTypes: importTypes) { r in picked(r) }
-        .alert("Import fuel log", isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } })) {
-            if let p = pending, !p.rows.isEmpty {
-                Button("Import") { doImport(p) }
-                Button("Cancel", role: .cancel) { pending = nil }
-            } else { Button("OK", role: .cancel) { pending = nil } }
-        } message: { Text(importMessage()) }
-        .alert(alertText ?? "", isPresented: Binding(get: { alertText != nil }, set: { if !$0 { alertText = nil } })) { Button("OK", role: .cancel) {} }
-        .confirmationDialog("Delete this fill-up?", isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } }), titleVisibility: .visible) {
-            Button("Delete", role: .destructive) { if let l = confirmDelete { deleteFill(l) }; confirmDelete = nil }
-        } message: { Text(deleteMessage()) }
-    }
-
-    private var importTypes: [UTType] {
+    var importTypes: [UTType] {
         var t: [UTType] = [.commaSeparatedText, .plainText, .text, .spreadsheet, .data]
         if let x = UTType("org.openxmlformats.spreadsheetml.sheet") { t.insert(x, at: 0) }
         return t
@@ -269,33 +199,7 @@ struct FuelView: View {
 
     // MARK: header
 
-    private var header: some View {
-        HStack(spacing: 8) {
-            Text("Fill-ups").font(.system(size: 30, weight: .bold)).foregroundColor(.white)
-            Spacer()
-            Button { importing = true } label: { roundLabel("square.and.arrow.down") }
-            Button { exportChoice = true } label: { roundLabel("square.and.arrow.up") }
-            Button { showAdd = true } label: {
-                Image(systemName: "plus").font(.system(size: 20, weight: .bold)).frame(width: 48, height: 48).background(Theme.acc).foregroundColor(.white).clipShape(Circle())
-            }
-        }
-    }
-
-    private var modeBar: some View {
-        HStack(spacing: 8) {
-            ForEach(Array(["List", "Stats", "Charts"].enumerated()), id: \.offset) { i, l in
-                Text(LocalizedStringKey(l)).font(.system(size: 14, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 10)
-                    .background(mode == i ? Theme.acc : Theme.card).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { mode = i }
-            }
-        }
-    }
-
-    private func roundLabel(_ icon: String) -> some View {
-        Image(systemName: icon).font(.system(size: 17)).frame(width: 44, height: 44).background(Theme.card).foregroundColor(.white).clipShape(Circle())
-    }
-
-    private func exportFile(csv: Bool) {
+    func exportFile(csv: Bool) {
         guard !store.fuel.isEmpty else { alertText = "No fill-ups to export"; return }
         let name = store.vehicle.name.isEmpty ? "My car" : store.vehicle.name
         let label = "fuel-log-" + Date().text("yyyy-MM-dd")
@@ -305,7 +209,7 @@ struct FuelView: View {
         } else if let u = FuelImport.xlsx(name, store.fuel, label) { share = PDFItem(url: u) } else { alertText = "Could not save the file" }
     }
 
-    private func picked(_ r: Result<URL, Error>) {
+    func picked(_ r: Result<URL, Error>) {
         guard case .success(let u) = r else { return }
         let ok = u.startAccessingSecurityScopedResource()
         defer { if ok { u.stopAccessingSecurityScopedResource() } }
@@ -313,7 +217,7 @@ struct FuelView: View {
         pending = FuelImport.parse(FuelImport.decodeAny(d))
     }
 
-    private func importMessage() -> String {
+    func importMessage() -> String {
         guard let p = pending else { return "" }
         if p.rows.isEmpty {
             var s = p.note.isEmpty ? "No fill-ups found in this file" : p.note
@@ -334,73 +238,43 @@ struct FuelView: View {
         return s + "\nImport into " + v + "?"
     }
 
-    private func doImport(_ p: FuelImport.Parsed) {
+    func doImport(_ p: FuelImport.Parsed) {
         let r = FuelImport.importRows(p.rows, into: store)
         pending = nil
         alertText = "Imported \(r.added) fill-ups" + (r.dup > 0 ? ", skipped \(r.dup) duplicates" : "")
     }
 
-    private func deleteFill(_ l: FuelLog) {
+    func deleteFill(_ l: FuelLog) {
         if let r = l.receipt { Receipts.delete(r) }
         store.fuel.removeAll { $0.id == l.id }
         store.repriceTrips()
     }
 
-    private func deleteMessage() -> String {
+    func deleteMessage() -> String {
         guard let l = confirmDelete else { return "" }
         return l.date.text("dd MMM yyyy") + " · " + money2(l.cost) + (l.receipt != nil ? " (the attached receipt is removed too)" : "")
     }
 
     // MARK: list
 
-    @ViewBuilder private func list(_ info: [FillInfo]) -> some View {
-        let avgs = info.compactMap { $0.econ }
-        let avg: Double? = avgs.isEmpty ? nil : avgs.reduce(0, +) / Double(avgs.count)
-        let spent: Double = info.reduce(0.0) { $0 + $1.log.cost }
-        HStack(spacing: 10) {
-            StatTile(icon: "creditcard.fill", label: "Total spent", value: money(spent), color: Theme.orange)
-            StatTile(icon: "leaf.fill", label: "Avg economy", value: avg.map { String(format: "%.1f", $0) } ?? "--", color: Theme.good)
-            StatTile(icon: "calendar", label: "Last fill-up", value: info.map { $0.log.date }.max()?.text("dd MMM") ?? "--", color: Theme.cyan)
-        }
-        Text("Swipe a fill-up to the left to delete it").font(.system(size: 11.5)).foregroundColor(Theme.dim)
-        let months = Dictionary(grouping: info) { $0.log.date.text("yyyy-MM") }
-        let firstIds = Set(months.values.compactMap { $0.first?.id })
-        ForEach(info) { f in
-            if firstIds.contains(f.id) {
-                HStack {
-                    Text(f.log.date.text("MMMM yyyy")).font(.system(size: 16, weight: .bold)).foregroundColor(.white)
-                    Spacer()
-                    Text(monthLine(months[f.log.date.text("yyyy-MM")] ?? [])).font(.system(size: 12)).foregroundColor(Theme.dim)
-                }.padding(.top, 12)
-            }
-            SwipeDelete(onDelete: { confirmDelete = f.log }) { card(f, avg) }
-        }
-    }
-
-    private func monthLine(_ g: [FillInfo]) -> String {
+    func monthLine(_ g: [FillInfo]) -> String {
         let cost: Double = g.reduce(0) { $0 + $1.log.cost }
         let lit: Double = g.reduce(0) { $0 + $1.log.litres }
         let n = g.count
         return money(cost) + " · " + String(format: "%.1f L", lit) + " · \(n) fill-up" + (n == 1 ? "" : "s")
     }
 
-    private func econColor(_ f: FillInfo, _ avg: Double?) -> Color {
-        guard let e = f.econ else { return Theme.dim }
-        if let a = avg, e < a * 0.95 { return Theme.bad }
-        return Theme.good
-    }
-
-    private func qtyLine(_ l: FuelLog) -> String {
+    func qtyLine(_ l: FuelLog) -> String {
         let ppu: Double = l.litres > 0 ? l.cost / l.litres : 0
         return String(format: "%.2f L → %@%.2f/L", l.litres, cur, ppu) + (l.full ? "" : "  (partial)")
     }
 
-    private func ckmText(_ f: FillInfo) -> String {
+    func ckmText(_ f: FillInfo) -> String {
         guard f.sinceKm > 0, f.log.cost > 0 else { return "--" }
         return String(format: "%@%.3f/%@", cur, f.log.cost / Units.dist(f.sinceKm), Units.distLabel)
     }
 
-    private func afterLine(_ f: FillInfo) -> String {
+    func afterLine(_ f: FillInfo) -> String {
         if f.afterN == 0 { return "No trips after this fill-up" }
         let t = f.afterN == 1 ? "1 trip" : "\(f.afterN) trips"
         return t + " · " + Units.distText(f.afterKm, 1) + " · " + String(format: "%.1f L · %@%.0f", f.afterFuel, cur, f.afterCost)
@@ -408,92 +282,14 @@ struct FuelView: View {
 
     /// Drives are matched to a fill-up by date and time (from this fill-up until the next). When the odometer moved
     /// clearly more than the drives recorded, say how much was not recorded, so the gap is visible instead of hidden.
-    private func gapLine(_ f: FillInfo) -> String? {
+    func gapLine(_ f: FillInfo) -> String? {
         guard f.afterOdoKm > 20, f.afterOdoKm - f.afterKm > max(10, f.afterOdoKm * 0.1) else { return nil }
         return Lf("%@ driven but not recorded", Units.distText(f.afterOdoKm - f.afterKm, 0))   // simple wording: only the missing distance
     }
 
-    private func infoRow(_ icon: String, _ c: Color, _ text: String, _ tc: Color = .white) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon).font(.system(size: 15)).foregroundColor(c).frame(width: 20)
-            Text(text.loc).font(.system(size: 15)).foregroundColor(tc).lineLimit(2)
-            Spacer(minLength: 0)
-        }
-    }
-
-    private func card(_ f: FillInfo, _ avg: Double?) -> some View {
-        let l = f.log
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 12) {
-                IconBadge(icon: "fuelpump.fill", color: Theme.violet)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(l.date.text("dd-MM-yyyy")).font(.system(size: 17, weight: .bold)).foregroundColor(.white)
-                    Text(money2(l.cost)).font(.system(size: 19, weight: .bold)).foregroundColor(.white)
-                }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 4) {
-                    Text(String(format: "%.0f %@", Units.dist(l.odo), Units.distLabel)).font(.system(size: 17, weight: .bold)).foregroundColor(.white)
-                    if f.sinceKm > 0 { Pill(text: Units.distText(f.sinceKm, 1), color: Theme.violet) }
-                }
-            }
-            Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1).padding(.vertical, 2)
-            infoRow("drop.fill", Theme.violet, qtyLine(l))
-            HStack(spacing: 10) {
-                Image(systemName: "chart.bar.fill").font(.system(size: 15)).foregroundColor(Theme.violet).frame(width: 20)
-                Text(f.econ.map { Units.econText($0, 2) } ?? "--").font(.system(size: 15, weight: .bold)).foregroundColor(econColor(f, avg))
-                // percentage of the rated mileage for this tank
-                if let e = f.econ, store.vehicle.ratedKmpl > 0 { Text(String(format: " · %.0f%%", e / store.vehicle.ratedKmpl * 100)).font(.system(size: 13)).foregroundColor(Theme.dim) }
-                Image(systemName: "banknote").font(.system(size: 15)).foregroundColor(Theme.violet).padding(.leading, 8)
-                Text(ckmText(f)).font(.system(size: 15)).foregroundColor(Theme.dim)
-                Spacer(minLength: 0)
-            }
-            if !l.station.isEmpty || l.lat != nil { infoRow("mappin.and.ellipse", Theme.orange, l.station.isEmpty ? "Location saved" : l.station) }
-            if let n = l.note, !n.isEmpty { infoRow("note.text", Theme.dim, n, Theme.dim) }
-            if l.receipt != nil { Pill(text: "📄 Receipt attached", color: Theme.good) }
-            if !(l.gas ?? false) { infoRow("point.topleft.down.curvedto.point.bottomright.up", Theme.cyan, afterLine(f), f.afterN > 0 ? Theme.cyan : Theme.dim)
-                if let g = gapLine(f) { infoRow("exclamationmark.triangle.fill", Theme.orange, g, Theme.orange) }
-            }
-        }
-        .padding(14).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .contentShape(Rectangle())
-        .onTapGesture { edit = l }
-        .contextMenu {
-            Button { edit = l } label: { Label("Edit", systemImage: "pencil") }
-            Button(role: .destructive) { confirmDelete = l } label: { Label("Delete", systemImage: "trash") }
-        }
-    }
-
     // MARK: stats (Fuelio style)
 
-    private func hero(_ a: String, _ b: String) -> some View {
-        HStack(spacing: 22) {
-            Image(systemName: a).font(.system(size: 46, weight: .semibold)).foregroundColor(.white)
-            Image(systemName: b).font(.system(size: 34, weight: .semibold)).foregroundColor(Color(red: 1, green: 0.85, blue: 0.88))
-        }
-        .frame(maxWidth: .infinity, minHeight: 110)
-        .background(LinearGradient(colors: [Color(red: 0.61, green: 0.48, blue: 1), Color(red: 0.48, green: 0.33, blue: 0.91)], startPoint: .topLeading, endPoint: .bottomTrailing))
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-    }
-
-    private func head(_ title: String, _ big: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(LocalizedStringKey(title)).font(.system(size: 14)).foregroundColor(Theme.dim)
-            Text(big.loc).font(.system(size: 24, weight: .bold)).foregroundColor(.white).padding(.bottom, 6)
-        }
-    }
-
-    private func cell(_ icon: String?, _ value: String, _ caption: String, _ color: Color = Theme.violet, arrow: (String, Color)? = nil) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 6) {
-                if let i = icon { Image(systemName: i).font(.system(size: 15)).foregroundColor(color) }
-                if let a = arrow { Text(a.0.loc).font(.system(size: 16, weight: .bold)).foregroundColor(a.1) }
-                Text(value.loc).font(.system(size: 15, weight: .bold)).foregroundColor(.white).lineLimit(1).minimumScaleFactor(0.7)
-            }
-            if !caption.isEmpty { Text(LocalizedStringKey(caption)).font(.system(size: 11)).foregroundColor(Theme.dim) }
-        }.frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func arrow(_ c: Double, _ p: Double, _ trend: Bool) -> (String, Color)? {
+    func arrow(_ c: Double, _ p: Double, _ trend: Bool) -> (String, Color)? {
         guard trend, p > 0 else { return nil }
         let ch = (c - p) / p
         if ch < -0.05 { return ("↘", Theme.good) }
@@ -501,104 +297,15 @@ struct FuelView: View {
         return ("→", Theme.dim)
     }
 
-    private func periods(_ p: FuelPeriod, _ f: @escaping (Double) -> String, _ icon: String?, trend: Bool = false) -> some View {
-        VStack(spacing: 12) {
-            HStack {
-                cell(trend ? nil : icon, f(p.thisYear), "This year", arrow: arrow(p.thisYear, p.prevYear, trend))
-                cell(trend ? nil : icon, f(p.thisMonth), "This month", arrow: arrow(p.thisMonth, p.prevMonth, trend))
-            }
-            HStack {
-                cell(nil, f(p.prevYear), "Previous year")
-                cell(nil, f(p.prevMonth), "Previous month")
-            }
-        }
-    }
-
-    private func divider() -> some View { Rectangle().fill(Color.white.opacity(0.1)).frame(height: 1).padding(.vertical, 6) }
-    private func small(_ t: String) -> some View { Text(t.uppercased()).font(.system(size: 11, weight: .bold)).foregroundColor(Theme.dim).frame(maxWidth: .infinity, alignment: .leading) }
-
-    private func lit(_ x: Double?) -> String { x.map { String(format: "%.2f L", $0) } ?? "--" }
-    private func lit1(_ x: Double) -> String { String(format: "%.1f L", x) }
-    private func ec(_ x: Double?) -> String { x.map { String(format: "%.2f %@/L", Units.dist($0), Units.distLabel) } ?? "--" }
-    private func perKm(_ x: Double?) -> String { x.map { String(format: "%@%.3f/%@", cur, Units.miles ? $0 * 1.609344 : $0, Units.distLabel) } ?? "--" }
-    private func dist0(_ x: Double?) -> String { x.map { Units.distText($0, 0) } ?? "--" }
-    private func dist1(_ x: Double?) -> String { x.map { Units.distText($0, 1) } ?? "--" }
-
-    @ViewBuilder private func stats(_ info: [FillInfo]) -> some View {
-        let r = FuelStats.compute(info)
-        HStack(spacing: 8) {
-            ForEach(Array(["Fill-ups", "Costs", "Distance"].enumerated()), id: \.offset) { i, t in
-                Text(LocalizedStringKey(t)).font(.system(size: 14, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 10)
-                    .background(statTab == i ? Theme.acc : Theme.card).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { statTab = i }
-            }
-        }
-        if statTab == 0 { statFills(r, info) } else if statTab == 1 { statCosts(r, info) } else { statDistance(r) }
-    }
-
-    @ViewBuilder private func statFills(_ r: FuelResult, _ info: [FillInfo]) -> some View {
-        hero("fuelpump.fill", "drop.fill").padding(.top, 4)
-        CardBox {
-            head("Fill-ups", String(format: "%.0f", r.count.total))
-            periods(r.count, { String(format: "%.0f", $0) }, "fuelpump.fill")
-        }
-        CardBox {
-            head("Fuel", lit(r.qty.total))
-            periods(r.qty, { lit1($0) }, "drop.fill")
-            divider()
-            HStack { cell("arrow.down.circle", lit(r.minFill), "Min fill-up"); cell("arrow.up.circle", lit(r.maxFill), "Max fill-up") }
-        }
-        CardBox {
-            head("Average fuel consumption", ec(r.econAvg))
-            // compare the tank-to-tank average with the rated mileage
-            if store.vehicle.ratedKmpl > 0, let ea = r.econAvg {
-                let rt = store.vehicle.ratedKmpl   // rated km/L
-                Text(String(format: "Rated %g km/L · your tanks average %.0f %% of it", rt, ea / rt * 100))
-                    .font(.system(size: 12.5)).foregroundColor(ea >= rt ? Theme.good : (ea >= rt * 0.85 ? Theme.warn : Theme.bad))
-            }
-            HStack { cell("leaf.fill", ec(r.econBest), "Best fuel consumption", Theme.good); cell("exclamationmark.triangle.fill", ec(r.econWorst), "Worst fuel consumption", Theme.bad) }
-        }
-        calibrationCard(info)
-    }
-
-    @ViewBuilder private func statCosts(_ r: FuelResult, _ info: [FillInfo]) -> some View {
-        let trips: Double = info.reduce(0.0) { $0 + $1.tripCost }
-        hero("fuelpump.fill", "cylinder.split.1x2.fill").padding(.top, 4)
-        CardBox {
-            head("Costs", money2(r.cost.total))
-            periods(r.cost, { cur + String(format: "%.2f", $0) }, nil, trend: true)
-        }
-        CardBox {
-            HStack { small("Bills"); small("Fuel price") }
-            HStack { cell("doc.text.fill", money2(r.lowBill), "Lowest bill", Theme.good); cell("fuelpump.fill", money2(r.bestPrice), "Best price", Theme.good) }.padding(.top, 8)
-            HStack { cell("doc.text.fill", money2(r.highBill), "Highest bill", Theme.bad); cell("fuelpump.fill", money2(r.worstPrice), "Worst price", Theme.bad) }.padding(.top, 8)
-        }
-        CardBox {
-            head("Average cost per kilometre", perKm(r.ckmAvg))
-            HStack { cell("banknote", perKm(r.ckmBest), "Best cost per kilometre", Theme.good); cell("banknote", perKm(r.ckmWorst), "Worst cost per kilometre", Theme.bad) }
-        }
-        CardBox {
-            HStack { small("Average cost per day"); small("Average cost per month") }
-            HStack { cell("calendar", money2(r.costPerDay), "", Theme.bad); cell("calendar", money2(r.costPerMonth), "", Theme.bad) }.padding(.top, 8)
-        }
-        if trips > 0 { CardBox { head("Cost of OBD-recorded trips", money2(trips)) } }
-    }
-
-    @ViewBuilder private func statDistance(_ r: FuelResult) -> some View {
-        hero(vehicleIcon, "gauge.medium").padding(.top, 4)
-        CardBox { head("Distance driven (first to last fill-up)", dist0(r.distTotal)) }
-        CardBox {
-            head("Last odo counter value", dist0(r.lastOdo))
-            periods(r.dist, { Units.distText($0, 0) }, "gauge.medium")
-        }
-        CardBox {
-            HStack { small("Avg mileage per day"); small("Avg mileage per month") }
-            HStack { cell(vehicleIcon, dist1(r.kmPerDay), ""); cell(vehicleIcon, dist1(r.kmPerMonth), "") }.padding(.top, 8)
-        }
-    }
+    func lit(_ x: Double?) -> String { x.map { String(format: "%.2f L", $0) } ?? "--" }
+    func lit1(_ x: Double) -> String { String(format: "%.1f L", x) }
+    func ec(_ x: Double?) -> String { x.map { String(format: "%.2f %@/L", Units.dist($0), Units.distLabel) } ?? "--" }
+    func perKm(_ x: Double?) -> String { x.map { String(format: "%@%.3f/%@", cur, Units.miles ? $0 * 1.609344 : $0, Units.distLabel) } ?? "--" }
+    func dist0(_ x: Double?) -> String { x.map { Units.distText($0, 0) } ?? "--" }
+    func dist1(_ x: Double?) -> String { x.map { Units.distText($0, 1) } ?? "--" }
 
     /// Pump litres between the last two full tanks vs. what the app measured for the drives in between.
-    private func calibration(_ info: [FillInfo]) -> (app: Double, real: Double, factor: Double)? {
+    func calibration(_ info: [FillInfo]) -> (app: Double, real: Double, factor: Double)? {
         guard let i = info.firstIndex(where: { $0.econ != nil }) else { return nil }
         let l = info[i].log
         guard let pf = info.dropFirst(i + 1).first(where: { $0.log.full })?.log else { return nil }
@@ -608,118 +315,15 @@ struct FuelView: View {
         return (app, real, min(3, max(0.3, real / app * store.vehicle.fuelCorr)))
     }
 
-    @ViewBuilder private func calibrationCard(_ info: [FillInfo]) -> some View {
-        if let c = calibration(info) {
-            SectionTitle(text: "Calibration", icon: "slider.horizontal.3")
-            CardBox {
-                HStack { Text("App measured").foregroundColor(Theme.dim); Spacer(); Text(String(format: "%.2f L", c.app)).bold().foregroundColor(.white) }
-                HStack { Text("Real (pump)").foregroundColor(Theme.dim); Spacer(); Text(String(format: "%.2f L", c.real)).bold().foregroundColor(.white) }
-                HStack { Text("Suggested ×").foregroundColor(Theme.dim); Spacer(); Text(String(format: "%.3f", c.factor)).bold().foregroundColor(Theme.good) }
-                Button { store.vehicle.fuelCorr = c.factor; alertText = "Applied" } label: {
-                    Text("Apply calibration").bold().frame(maxWidth: .infinity).padding(.vertical, 10).background(Theme.acc).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
-                }
-            }.font(.system(size: 14))
-        }
-    }
-
     // MARK: charts
 
-    private func lineCard(_ title: String, _ data: [Double], _ unit: String, _ c: Color) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(title.loc).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
-                Spacer()
-                if let l = data.last { Text(String(format: "%.2f", l) + unit).font(.system(size: 12)).foregroundColor(Theme.dim) }
-            }
-            Chart(Array(data.enumerated()), id: \.offset) { i, v in
-                LineMark(x: .value("n", i), y: .value("v", v)).foregroundStyle(c).interpolationMethod(.monotone)
-                PointMark(x: .value("n", i), y: .value("v", v)).foregroundStyle(c)
-            }.chartXAxis(.hidden).frame(height: 140)
-        }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-
-    private func barCard(_ title: String, _ labels: [String], _ vals: [Double], _ c: Color) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title.loc).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
-            Chart(Array(vals.enumerated()), id: \.offset) { i, v in
-                BarMark(x: .value("m", "\(i)·" + labels[i]), y: .value("v", v)).foregroundStyle(c).cornerRadius(3)
-            }
-            .chartXAxis { AxisMarks { v in AxisValueLabel { if let s = v.as(String.self) { Text(s.components(separatedBy: "·").last ?? s).font(.system(size: 9)) } } } }
-            .frame(height: 140)
-        }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-
-    private func donut(_ trips: Double, _ spend: Double) -> some View {
-        let other: Double = max(0, spend - trips)
-        let f: Double = spend > 0 ? min(1, trips / spend) : 0
-        return HStack(spacing: 20) {
-            ZStack {
-                Circle().stroke(Theme.violet, lineWidth: 22)
-                Circle().trim(from: 0, to: f).stroke(Theme.cyan, lineWidth: 22).rotationEffect(.degrees(-90))
-                VStack(spacing: 0) {
-                    Text(money(spend)).font(.system(size: 17, weight: .bold)).foregroundColor(.white).minimumScaleFactor(0.6)
-                    Text("spent").font(.system(size: 11)).foregroundColor(Theme.dim)
-                }.padding(24)
-            }.frame(width: 150, height: 150)
-            VStack(alignment: .leading, spacing: 10) {
-                legend(Theme.cyan, "OBD trips", money(trips))
-                legend(Theme.violet, "Other", money(other))
-            }
-            Spacer(minLength: 0)
-        }.padding(14).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-
-    private func legend(_ c: Color, _ t: String, _ v: String) -> some View {
-        HStack(spacing: 8) {
-            Circle().fill(c).frame(width: 10, height: 10)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(LocalizedStringKey(t)).font(.system(size: 12)).foregroundColor(Theme.dim)
-                Text(v.loc).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
-            }
-        }
-    }
-
-    @ViewBuilder private func charts(_ info: [FillInfo]) -> some View {
-        let r = FuelStats.compute(info)
-        let asc = Array(info.reversed())
-        let econ = asc.compactMap { $0.econ }
-        let price = asc.filter { $0.log.litres > 0 && $0.log.cost > 0 }.map { $0.log.cost / $0.log.litres }
-        let ckm = asc.filter { $0.sinceKm > 0 && $0.log.cost > 0 }.map { $0.log.cost / $0.sinceKm }
-        let sizes = asc.filter { $0.log.litres > 0 }.map { $0.log.litres }
-        let labels = r.months.map { $0.label }
-        let spendTrips: Double = info.reduce(0.0) { $0 + $1.tripCost }
-        let spend: Double = info.reduce(0.0) { $0 + $1.log.cost }
-        if econ.count >= 2 {
-            SectionTitle(text: "Fuel economy", icon: "leaf.fill")
-            lineCard("Economy per fill", econ.map { Units.econVal($0) }, " " + Units.econLabel, Theme.good)
-            lineCard("Trend (3-fill average)", FuelStats.movingAvg(econ, 3).map { Units.econVal($0) }, " " + Units.econLabel, Theme.cyan)
-        }
-        if price.count >= 2 {
-            SectionTitle(text: "Fuel price", icon: "drop.fill")
-            lineCard("Price per litre", price, " " + cur, Theme.warn)
-        }
-        if ckm.count >= 2 { lineCard("Cost per km", ckm, " " + cur, Theme.pink) }
-        if sizes.count >= 2 { lineCard("Fill-up size", sizes, " L", Theme.violet) }
-        if r.months.contains(where: { $0.cost > 0 }) {
-            SectionTitle(text: "Last 12 months", icon: "calendar")
-            barCard("Spend per month (" + cur + ")", labels, r.months.map { $0.cost }, Theme.orange)
-            barCard("Fuel per month (L)", labels, r.months.map { $0.qty }, Theme.cyan)
-            if r.months.contains(where: { $0.km > 0 }) { barCard("Distance per month (km)", labels, r.months.map { $0.km }, Theme.acc) }
-            barCard("Fill-ups per month", labels, r.months.map { Double($0.fills) }, Theme.violet)
-        }
-        SectionTitle(text: "Spending split", icon: "chart.pie.fill")
-        donut(spendTrips, spend)
-        if econ.count < 2 && price.count < 2 {
-            Text("Add two or more full-tank fill-ups to see more charts.").font(.system(size: 13)).foregroundColor(Theme.dim).padding(.top, 12)
-        }
-    }
 }
 
 // MARK: - One-shot location for the fill-up page
 
 final class OneShotLocation: NSObject, CLLocationManagerDelegate {
-    private let mgr = CLLocationManager()
-    private var done: (@MainActor (CLLocation?) -> Void)?
+    let mgr = CLLocationManager()
+    var done: (@MainActor (CLLocation?) -> Void)?
     override init() { super.init(); mgr.delegate = self; mgr.desiredAccuracy = kCLLocationAccuracyBest }
     @MainActor func get(_ cb: @escaping @MainActor (CLLocation?) -> Void) {
         if let l = Recorder.lastShared, Date().timeIntervalSince(l.timestamp) < 120 { cb(l); return }
@@ -751,7 +355,6 @@ final class OneShotLocation: NSObject, CLLocationManagerDelegate {
     }
 }
 
-
 // MARK: - Add / edit fill-up
 
 struct FuelAddView: View {
@@ -760,149 +363,44 @@ struct FuelAddView: View {
     var editing: FuelLog? = nil
 
     enum Field { case qty, price, cost }
-    @FocusState private var focus: Field?
-    @State private var order: [Field] = []
-    @State private var guarding = false
+    @FocusState var focus: Field?
+    @State var order: [Field] = []
+    @State var guarding = false
 
-    @State private var tripMeter = false
-    @State private var date = Date()
-    @State private var odo = ""
-    @State private var qty = ""
-    @State private var price = ""
-    @State private var cost = ""
-    @State private var full = true
-    @State private var missed = false
-    @State private var gas = false
-    @State private var note = ""
-    @State private var station = ""
-    @State private var lat: Double?
-    @State private var lon: Double?
-    @State private var address = ""
-    @State private var pick: PhotosPickerItem?
-    @State private var receipt: UIImage?
-    @State private var receiptName: String?
-    @State private var camera = false
-    @State private var fullSize = false
-    @State private var confirmRemove = false
-    @State private var confirmDelete = false
-    @State private var msg: String?
-    @State private var locator = OneShotLocation()
-    @State private var loaded = false
+    @State var tripMeter = false
+    @State var date = Date()
+    @State var odo = ""
+    @State var qty = ""
+    @State var price = ""
+    @State var cost = ""
+    @State var full = true
+    @State var missed = false
+    @State var gas = false
+    @State var note = ""
+    @State var station = ""
+    @State var lat: Double?
+    @State var lon: Double?
+    @State var address = ""
+    @State var pick: PhotosPickerItem?
+    @State var receipt: UIImage?
+    @State var receiptName: String?
+    @State var camera = false
+    @State var fullSize = false
+    @State var confirmRemove = false
+    @State var confirmDelete = false
+    @State var msg: String?
+    @State var locator = OneShotLocation()
+    @State var loaded = false
 
-    private var cur: String { store.vehicle.currency }
-    private func num(_ s: String) -> Double? { FuelImport.num(s) }
-    private var lastOdo: Double {
+    var cur: String { store.vehicle.currency }
+    func num(_ s: String) -> Double? { FuelImport.num(s) }
+    var lastOdo: Double {
         let others = store.fuel.filter { $0.id != editing?.id }
         return others.map { $0.odo }.max() ?? store.vehicle.odoKm
     }
 
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
-                    Button { dismiss() } label: { btn("Cancel", Theme.card) }
-                    Button { save() } label: { btn(editing == nil ? "Save" : "Update", Theme.good) }
-                }
-                Text(editing == nil ? "New fill-up" : "Edit fill-up").font(.system(size: 26, weight: .bold)).foregroundColor(.white).padding(.top, 4)
-                if store.vehicle.isDual {
-                    Picker("Tank", selection: $gas) {
-                        Text(store.vehicle.diesel ? "Diesel" : "Petrol").tag(false)
-                        Text(LocalizedStringKey(store.vehicle.gasName)).tag(true)
-                    }.pickerStyle(.segmented)
-                    if gas { Text("Enter kg for CNG, litres for LPG.").font(.system(size: 12)).foregroundColor(Theme.dim) }
-                }
-                amountCard
-                SectionTitle(text: "Date", icon: "calendar")
-                HStack {
-                    DatePicker("", selection: $date, displayedComponents: .date).labelsHidden()
-                    Spacer()
-                    DatePicker("", selection: $date, displayedComponents: .hourAndMinute).labelsHidden()
-                }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                VStack(alignment: .leading, spacing: 10) {
-                    Toggle("Full tank", isOn: $full)
-                    Toggle("Missed previous fill-up", isOn: $missed)
-                    field("Note", $note, keyboard: .default)
-                }.foregroundColor(.white).padding(14).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                SectionTitle(text: "Location", icon: "mappin.and.ellipse")
-                locationCard
-                SectionTitle(text: "Receipt", icon: "doc.text.fill")
-                receiptCard
-                if editing != nil {
-                    Button { confirmDelete = true } label: { btn("Delete fill-up", Theme.bad) }.padding(.top, 6)
-                }
-            }.padding(16)
-        }
-        .background(Theme.bg.ignoresSafeArea())
-        .keyboardDone()
-        .navigationTitle(editing == nil ? "Add fill-up" : "Edit fill-up").navigationBarTitleDisplayMode(.inline)
-        .onAppear(perform: load)
-        .onChange(of: qty) { _, _ in if focus == .qty { calc(.qty) } }
-        .onChange(of: price) { _, _ in if focus == .price { calc(.price) } }
-        .onChange(of: cost) { _, _ in if focus == .cost { calc(.cost) } }
-        .onChange(of: pick) { _, it in
-            Task { if let d = try? await it?.loadTransferable(type: Data.self), let img = UIImage(data: d) { receipt = img; receiptName = nil } }
-        }
-        .sheet(isPresented: $camera) { CameraPicker { img in receipt = img; receiptName = nil } }
-        .fullScreenCover(isPresented: $fullSize) { fullView }
-        .confirmationDialog("Remove this receipt?", isPresented: $confirmRemove, titleVisibility: .visible) {
-            Button("Remove", role: .destructive) { receipt = nil; receiptName = nil }
-        }
-        .confirmationDialog("Delete this fill-up?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Delete", role: .destructive) {
-                if let e = editing {
-                    if let r = e.receipt { Receipts.delete(r) }
-                    store.fuel.removeAll { $0.id == e.id }
-                    store.repriceTrips()
-                }
-                dismiss()
-            }
-        }
-        .alert(msg ?? "", isPresented: Binding(get: { msg != nil }, set: { if !$0 { msg = nil } })) { Button("OK", role: .cancel) {} }
-    }
-
-    private func btn(_ t: String, _ c: Color) -> some View {
-        Text(LocalizedStringKey(t)).font(.system(size: 15, weight: .bold)).frame(maxWidth: .infinity).padding(.vertical, 12).background(c).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 14))
-    }
-
-    private func field(_ ph: String, _ b: Binding<String>, keyboard: UIKeyboardType = .decimalPad) -> some View {
-        TextField(ph, text: b).keyboardType(keyboard).font(.system(size: 17)).foregroundColor(.white)
-            .padding(12).background(Color.white.opacity(0.06)).clipShape(RoundedRectangle(cornerRadius: 12))
-    }
-
-    private func labeled(_ t: String, _ b: Binding<String>, _ f: Field) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(t.loc).font(.system(size: 13)).foregroundColor(Theme.dim)
-            field("0", b).focused($focus, equals: f)
-        }
-    }
-
-    private func seg(_ t: String, _ on: Bool, _ a: @escaping () -> Void) -> some View {
-        Button(action: a) {
-            Text(LocalizedStringKey(t)).font(.system(size: 14, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 10)
-                .background(on ? Theme.acc : Color.white.opacity(0.06)).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
-        }.buttonStyle(.plain)
-    }
-
-    private var amountCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                seg("Odo counter", !tripMeter) { tripMeter = false }
-                seg("Trip meter", tripMeter) { tripMeter = true }
-            }
-            Text(tripMeter ? "Trip meter (" + Units.distLabel + " since last fill-up)" : "Odo counter (" + Units.distLabel + ")").font(.system(size: 14)).foregroundColor(.white).padding(.top, 4)
-            field("0", $odo)
-            Text("Last value: " + String(format: "%.0f %@", Units.dist(lastOdo), Units.distLabel)).font(.system(size: 12)).foregroundColor(Theme.dim)
-            HStack(spacing: 10) {
-                labeled("Fuel (L)", $qty, .qty)
-                labeled("Fuel price (" + cur + "/L)", $price, .price)
-            }.padding(.top, 4)
-            labeled("Total cost (" + cur + ")", $cost, .cost)
-            Pill(text: "⚡ Auto-calculates any 2 → 3rd", color: Theme.cyan).padding(.top, 2)
-        }.padding(14).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-    }
-
     /// The field edited least recently is worked out from the other two.
-    private func calc(_ changed: Field) {
+    func calc(_ changed: Field) {
         if guarding { return }
         order.removeAll { $0 == changed }
         order.append(changed)
@@ -923,30 +421,7 @@ struct FuelAddView: View {
         DispatchQueue.main.async { guarding = false }
     }
 
-    private var locationCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                IconBadge(icon: "mappin.and.ellipse", color: Theme.orange, size: 32)
-                Text("Petrol station").font(.system(size: 16, weight: .bold)).foregroundColor(.white)
-            }
-            field("Petrol station name", $station, keyboard: .default)
-            HStack(spacing: 10) {
-                Button { useLocation(manual: true) } label: { btn("Use my location", Theme.orange) }
-                Button { lat = nil; lon = nil; address = "" } label: { btn("Clear", Color.white.opacity(0.08)) }
-            }
-            if let la = lat, let lo = lon {
-                let c = CLLocationCoordinate2D(latitude: la, longitude: lo)
-                Map(initialPosition: .region(MKCoordinateRegion(center: c, latitudinalMeters: 500, longitudinalMeters: 500))) {
-                    Marker("", coordinate: c).tint(.orange)
-                }.id("\(la),\(lo)").frame(height: 140).clipShape(RoundedRectangle(cornerRadius: 14)).allowsHitTesting(false)
-                Text(address.isEmpty ? String(format: "%.5f, %.5f", la, lo) : address).font(.system(size: 12.5)).foregroundColor(.white)
-            } else {
-                Text("No location attached – tap \"Use my location\" while at the station.").font(.system(size: 12)).foregroundColor(Theme.dim)
-            }
-        }.padding(14).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-    }
-
-    private func useLocation(manual: Bool) {
+    func useLocation(manual: Bool) {
         locator.get { l in
             guard let l = l else { if manual { msg = "No GPS fix yet – allow location and wait a few seconds outdoors" }; return }
             lat = l.coordinate.latitude; lon = l.coordinate.longitude
@@ -957,38 +432,7 @@ struct FuelAddView: View {
         }
     }
 
-    private var receiptCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                IconBadge(icon: "doc.text.fill", color: Theme.good, size: 32)
-                Text("Receipt").font(.system(size: 16, weight: .bold)).foregroundColor(.white)
-            }
-            HStack(spacing: 10) {
-                Button { camera = true } label: { btn("Take photo", Theme.good) }
-                PhotosPicker(selection: $pick, matching: .images) { btn("Choose image", Color.white.opacity(0.08)) }
-            }
-            if let r = receipt {
-                Image(uiImage: r).resizable().scaledToFill().frame(height: 190).frame(maxWidth: .infinity).clipped()
-                    .clipShape(RoundedRectangle(cornerRadius: 14)).onTapGesture { fullSize = true }
-                HStack(spacing: 10) {
-                    Button { fullSize = true } label: { btn("View full size", Color.white.opacity(0.08)) }
-                    Button { confirmRemove = true } label: { btn("Remove", Theme.bad) }
-                }
-            } else {
-                Text("No receipt attached.").font(.system(size: 12)).foregroundColor(Theme.dim)
-            }
-        }.padding(14).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-    }
-
-    private var fullView: some View {
-        ZStack(alignment: .topTrailing) {
-            Color.black.ignoresSafeArea()
-            if let r = receipt { ScrollView([.vertical, .horizontal]) { Image(uiImage: r).resizable().scaledToFit().frame(width: UIScreen.main.bounds.width) } }
-            Button { fullSize = false } label: { Text("Close").bold().padding(.horizontal, 16).padding(.vertical, 8).background(Theme.card).foregroundColor(.white).clipShape(Capsule()) }.padding()
-        }
-    }
-
-    private func load() {
+    func load() {
         if loaded { return }
         loaded = true
         if let e = editing {
@@ -1009,7 +453,7 @@ struct FuelAddView: View {
         }
     }
 
-    private func save() {
+    func save() {
         guard let q = num(qty), q > 0 else { msg = "Enter fuel quantity and price or cost"; return }
         let p = num(price)
         guard let c = num(cost) ?? p.map({ q * $0 }) else { msg = "Enter fuel quantity and price or cost"; return }

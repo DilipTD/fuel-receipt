@@ -95,3 +95,6 @@ Alert log, notifications and emission readiness, and hands-free voice commands.
 - `Alerts.swift`
 - `VoiceCmd.swift`
 
+
+## Screen layout files (`*UI.swift`)
+Every page keeps its data and logic in `Name.swift`; the part that only controls how it LOOKS (stacks, spacing, colours, fonts, icons, texts) is in `NameUI.swift` in the same folder, as an `extension` of the same view. Edit the `...UI.swift` file to restyle a page; each view has a `// MARK:` heading and every layout part has a comment. After adding new files, register them with `python3 addui.py` (see below) or run `setup.command`.

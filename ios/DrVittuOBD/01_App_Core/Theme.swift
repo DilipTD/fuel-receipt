@@ -26,13 +26,6 @@ enum Theme {
 struct CardBox<Content: View>: View {
     let content: Content
     init(@ViewBuilder _ c: () -> Content) { content = c() }
-    var body: some View {
-        content
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.card)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
 }
 
 /// Square-ish icon tile used for the quick actions (every tile has the same size).
@@ -40,39 +33,16 @@ struct TileLabel: View {
     let icon: String
     let title: String
     let color: Color
-    var body: some View {
-        VStack(spacing: 8) {
-            Image(systemName: icon).font(.system(size: 24, weight: .semibold)).foregroundColor(color)
-            Text(LocalizedStringKey(title)).font(.system(size: 13, weight: .semibold)).foregroundColor(.white)
-                .lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.8)
-        }
-        .frame(maxWidth: .infinity, minHeight: 92)
-        .padding(.horizontal, 6)
-        .background(Theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
 }
 
 struct SectionTitle: View {
     let text: String
     let icon: String
-    var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: icon).foregroundColor(Theme.acc)
-            Text(LocalizedStringKey(text)).font(.system(size: 18, weight: .bold)).foregroundColor(.white)
-            Spacer()
-        }.padding(.top, 8)
-    }
 }
 
 struct Pill: View {
     let text: String
     let color: Color
-    var body: some View {
-        Text(text.loc).font(.system(size: 12, weight: .semibold)).foregroundColor(color)
-            .padding(.horizontal, 10).padding(.vertical, 4)
-            .background(color.opacity(0.18)).clipShape(Capsule())
-    }
 }
 
 /// Arc gauge (speed / rpm).
@@ -82,27 +52,12 @@ struct ArcGauge: View {
     let unit: String
     let color: Color
     var decimals = 0
-    var body: some View {
-        let f = max(0, min(1, maxValue > 0 ? value / maxValue : 0))
-        ZStack {
-            Circle().trim(from: 0.125, to: 0.875).stroke(Color.white.opacity(0.08), style: StrokeStyle(lineWidth: 12, lineCap: .round))
-                .rotationEffect(.degrees(90))
-            Circle().trim(from: 0.125, to: 0.125 + 0.75 * f).stroke(color, style: StrokeStyle(lineWidth: 12, lineCap: .round))
-                .rotationEffect(.degrees(90))
-                .animation(.easeOut(duration: 0.25), value: f)
-            VStack(spacing: 0) {
-                Text(String(format: "%.\(decimals)f", value)).font(.system(size: 34, weight: .bold, design: .rounded)).foregroundColor(.white)
-                Text(unit.loc).font(.system(size: 12, weight: .medium)).foregroundColor(Theme.dim)
-            }
-        }
-        .aspectRatio(1, contentMode: .fit)
-    }
 }
 
 enum Units {
     /// Distance unit (miles when true). Set from the vehicle record.
     static var miles = false
-    private static func pref(_ k: String) -> String? { UserDefaults.standard.string(forKey: k) }
+    static func pref(_ k: String) -> String? { UserDefaults.standard.string(forKey: k) }
     static var speedMph: Bool { switch pref("u_speed") { case "mph": return true; case "kmh": return false; default: return miles } }
     static var tempF: Bool { switch pref("u_temp") { case "f": return true; case "c": return false; default: return miles } }
     static var press: String { pref("u_press") ?? (miles ? "psi" : "kpa") }
@@ -150,40 +105,16 @@ extension Date {
 struct SwipeDelete<Content: View>: View {
     let onDelete: () -> Void
     let content: Content
-    @State private var off: CGFloat = 0
-    @State private var base: CGFloat = 0
+    @State var off: CGFloat = 0
+    @State var base: CGFloat = 0
     init(onDelete: @escaping () -> Void, @ViewBuilder _ c: () -> Content) { self.onDelete = onDelete; content = c() }
-    var body: some View {
-        ZStack(alignment: .trailing) {
-            if off < -4 {
-                Button {
-                    withAnimation(.spring()) { off = 0; base = 0 }
-                    onDelete()
-                } label: {
-                    VStack(spacing: 4) {
-                        Image(systemName: "trash.fill").font(.system(size: 18, weight: .semibold))
-                        Text("Delete").font(.system(size: 12, weight: .semibold))
-                    }
-                    .foregroundColor(.white).frame(width: 84).frame(maxHeight: .infinity)
-                    .background(Theme.bad).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                }.buttonStyle(.plain)
-            }
-            content.offset(x: off)
-                .gesture(DragGesture(minimumDistance: 22).onChanged { g in
-                    if abs(g.translation.width) > abs(g.translation.height) { off = min(0, max(-120, base + g.translation.width)) }
-                }.onEnded { _ in
-                    withAnimation(.spring()) { off = off < -46 ? -92 : 0 }
-                    base = off < -46 ? -92 : 0
-                })
-        }
-    }
 }
 
 /// App settings shared by the Settings page and the engine code (same options as the Android app).
 enum Prefs {
-    private static var u: UserDefaults { .standard }
-    private static func d(_ k: String, _ def: Double) -> Double { u.object(forKey: k) as? Double ?? def }
-    private static func b(_ k: String, _ def: Bool) -> Bool { u.object(forKey: k) as? Bool ?? def }
+    static var u: UserDefaults { .standard }
+    static func d(_ k: String, _ def: Double) -> Double { u.object(forKey: k) as? Double ?? def }
+    static func b(_ k: String, _ def: Bool) -> Bool { u.object(forKey: k) as? Bool ?? def }
     static var accelG: Double { d("accelG", 0.22) }
     static var brakeG: Double { d("brakeG", 0.24) }
     static var suddenG: Double { d("suddenG", 0.40) }
@@ -233,7 +164,7 @@ final class KeyboardDismisser: NSObject, UIGestureRecognizerDelegate {
             }
         }
     }
-    @objc private func tap(_ g: UITapGestureRecognizer) { g.view?.endEditing(true) }
+    @objc func tap(_ g: UITapGestureRecognizer) { g.view?.endEditing(true) }
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith o: UIGestureRecognizer) -> Bool { true }
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         var v: UIView? = touch.view
@@ -252,24 +183,10 @@ extension View {
     }
 }
 
-
 /// Floating "page up" and "+" buttons shown at the bottom-right of long lists (Drives, Fill-ups).
 struct FloatingActions: View {
     let proxy: ScrollViewProxy
     let add: () -> Void
-    var body: some View {
-        VStack(spacing: 12) {
-            Button { withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo("top", anchor: .top) } } label: {
-                Image(systemName: "chevron.up").font(.system(size: 18, weight: .bold)).frame(width: 46, height: 46)
-                    .background(Theme.card).foregroundColor(.white).clipShape(Circle())
-                    .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 1)).shadow(color: .black.opacity(0.4), radius: 6, y: 3)
-            }
-            Button(action: add) {
-                Image(systemName: "plus").font(.system(size: 24, weight: .bold)).frame(width: 58, height: 58)
-                    .background(Theme.acc).foregroundColor(.white).clipShape(Circle()).shadow(color: .black.opacity(0.4), radius: 6, y: 3)
-            }
-        }.padding(.trailing, 18).padding(.bottom, 18)
-    }
 }
 
 // MARK: - Collapsing large title (like the iOS large-title bar)
@@ -300,22 +217,12 @@ final class ScrollTracker: ObservableObject { @Published var y: CGFloat = 0 }
 struct CollapsingTitle: View {
     let title: String
     @ObservedObject var tracker: ScrollTracker
-    var body: some View {
-        let p = min(1, max(0, (tracker.y - 6) / 40))
-        Text(title.loc).font(.system(size: 34, weight: .bold)).foregroundColor(.white)
-            .scaleEffect(1 - 0.18 * p, anchor: .leading).opacity(1 - p)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
 }
 
 /// Small centred title shown in the top bar once the big one has gone.
 struct BarTitle: View {
     let title: String
     @ObservedObject var tracker: ScrollTracker
-    var body: some View {
-        Text(title.loc).font(.system(size: 17, weight: .semibold)).foregroundColor(.white)
-            .opacity(min(1, max(0, (tracker.y - 24) / 24)))
-    }
 }
 
 /// Round glass icon button for the top bar.
@@ -323,16 +230,6 @@ struct GlassIcon: View {
     let icon: String
     var tint: Color = .white
     var filled = false
-    var body: some View {
-        Image(systemName: icon).font(.system(size: 16, weight: .semibold))
-            .foregroundColor(filled ? .white : tint)
-            .frame(width: 36, height: 36)
-            .background(filled ? AnyShapeStyle(LinearGradient(colors: [Theme.acc, Theme.violet], startPoint: .topLeading, endPoint: .bottomTrailing)) : AnyShapeStyle(Color.white.opacity(0.10)))
-            .background(.ultraThinMaterial, in: Circle())
-            .clipShape(Circle())
-            .overlay(Circle().stroke(LinearGradient(colors: [Color.white.opacity(0.6), Color.white.opacity(0.05)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
-            .shadow(color: (filled ? Theme.acc : Color.black).opacity(0.35), radius: 5, y: 2)
-    }
 }
 
 /// Localised string with values: the key is the English text with %@ where each value goes (a literal % is written %%).

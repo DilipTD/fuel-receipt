@@ -85,7 +85,7 @@ enum VehicleCatalog {
         "F": "Plug-in hybrid (petrol)", "S": "Hybrid (diesel)", "E": "Electric (EV)", "X": "Hydrogen (fuel cell)", "A": "E85 flex-fuel"]
     static let makes: [CatalogMake] = parse(DATA)
 
-    private static func parse(_ text: String) -> [CatalogMake] {
+    static func parse(_ text: String) -> [CatalogMake] {
         var out: [CatalogMake] = []
         var name = "", cls = "Car", models: [CatalogModel] = []
         func flush() { if !name.isEmpty { out.append(CatalogMake(name: name, vclass: cls, models: models)) } }
@@ -561,51 +561,16 @@ P7|E|0|0|86
 struct GarageView: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var obd: OBDManager
-    @State private var cars = Garage.list()
-    @State private var active = Garage.activeId
-    @State private var adding = false
-    @State private var confirmDelete: GarageCar?
+    @State var cars = Garage.list()
+    @State var active = Garage.activeId
+    @State var adding = false
+    @State var confirmDelete: GarageCar?
 
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 10) {
-                ForEach(cars) { c in
-                    HStack(spacing: 12) {
-                        if let p = c.photo, let img = Receipts.load(p) {
-                            Image(uiImage: img).resizable().scaledToFill().frame(width: 64, height: 48).clipShape(RoundedRectangle(cornerRadius: 10))
-                        } else { IconBadge(icon: vehicleIcon, color: c.id == active ? Theme.acc : Theme.dim, size: 48) }
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(c.id == active ? store.vehicle.name : c.name).font(.system(size: 16, weight: .bold)).foregroundColor(.white)
-                            Text(c.detail.isEmpty ? (c.id == active ? "Active vehicle" : "Tap to switch") : c.detail).font(.system(size: 12)).foregroundColor(Theme.dim)
-                        }
-                        Spacer()
-                        if c.id == active { Image(systemName: "checkmark.circle.fill").foregroundColor(Theme.good).font(.system(size: 22)) }
-                    }
-                    .padding(12).background(c.id == active ? Theme.acc.opacity(0.15) : Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .onTapGesture { switchTo(c) }
-                    .contextMenu { if c.id != "main" && c.id != active { Button(role: .destructive) { confirmDelete = c } label: { Label("Remove vehicle", systemImage: "trash") } } }
-                }
-                Button { adding = true } label: {
-                    Label("Add vehicle", systemImage: "plus.circle.fill").font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 12)
-                        .background(Theme.acc).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
-                }
-                Text("Each vehicle keeps its own drives, fill-ups, service schedule and fault-code history. Long-press a vehicle to remove it.").font(.system(size: 11)).foregroundColor(Theme.dim)
-            }.padding(16)
-        }
-        .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Garage").navigationBarTitleDisplayMode(.inline)
-        .sheet(isPresented: $adding) { NavigationStack { AddVehicleView { car in cars.append(car); Garage.save(cars); switchTo(car) } } }
-        .confirmationDialog("Remove this vehicle and all its data?", isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } }), titleVisibility: .visible) {
-            Button("Remove", role: .destructive) { if let c = confirmDelete { cars.removeAll { $0.id == c.id }; Garage.save(cars); try? FileManager.default.removeItem(at: Garage.dir(c.id)) }; confirmDelete = nil }
-        }
-        .onAppear { syncActiveName() }
-    }
-
-    private func syncActiveName() {
+    func syncActiveName() {
         if let i = cars.firstIndex(where: { $0.id == active }), cars[i].name != store.vehicle.name { cars[i].name = store.vehicle.name; Garage.save(cars) }
     }
 
-    private func switchTo(_ c: GarageCar) {
+    func switchTo(_ c: GarageCar) {
         guard c.id != active else { return }
         syncActiveName()
         if obd.connected { obd.disconnect() }
@@ -618,89 +583,37 @@ struct GarageView: View {
 struct AddVehicleView: View {
     @Environment(\.dismiss) var dismiss
     let onAdd: (GarageCar) -> Void
-    @State private var step = 0
-    @State private var q = ""
-    @State private var make: CatalogMake?
-    @State private var model: CatalogModel?
-    @State private var manualMake = ""
-    @State private var manualModel = ""
-    @State private var fuel = "Petrol"
-    @State private var gtank = ""
+    @State var step = 0
+    @State var q = ""
+    @State var make: CatalogMake?
+    @State var model: CatalogModel?
+    @State var manualMake = ""
+    @State var manualModel = ""
+    @State var fuel = "Petrol"
+    @State var gtank = ""
     /// Every fuel type, not only what the catalogue lists for the model.
-    private var fuelOptions: [String] {
+    var fuelOptions: [String] {
         var o: [String] = []
         for f in (model?.fuels ?? []) + FuelType.all.map({ $0.name }) + ["Electric (EV)", "Hydrogen (fuel cell)"] where !o.contains(f) { o.append(f) }
         return o
     }
-    private var chosenType: FuelType? { FuelType.all.first { $0.name == fuel } }
-    @State private var year = Calendar.current.component(.year, from: Date())
-    @State private var disp = "1.2"
-    @State private var tank = "40"
-    @State private var odo = ""
-    @State private var nick = ""
-    @State private var pick: PhotosPickerItem?
-    @State private var photo: UIImage?
+    var chosenType: FuelType? { FuelType.all.first { $0.name == fuel } }
+    @State var year = Calendar.current.component(.year, from: Date())
+    @State var disp = "1.2"
+    @State var tank = "40"
+    @State var odo = ""
+    @State var nick = ""
+    @State var pick: PhotosPickerItem?
+    @State var photo: UIImage?
 
-    var body: some View {
-        Form {
-            switch step {
-            case 0:
-                Section("Step 1 of 3 · Manufacturer") {
-                    TextField("Search", text: $q)
-                    ForEach(VehicleCatalog.makes.filter { q.isEmpty || $0.name.lowercased().contains(q.lowercased()) }) { m in
-                        Button { make = m; q = ""; step = 1 } label: { HStack { Text(m.name.loc).foregroundColor(.primary); Spacer(); if m.vclass != "Car" { Text(m.vclass.loc).font(.caption).foregroundColor(.secondary) } } }
-                    }
-                }
-                Section("Not listed") {
-                    TextField("Manufacturer", text: $manualMake)
-                    Button("Continue with this name") { make = CatalogMake(name: manualMake, vclass: "Car", models: []); step = 1 }.disabled(manualMake.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
-            case 1:
-                Section(Lf("Step 2 of 3 · %@ model", "\(make?.name ?? "")")) {
-                    TextField("Search", text: $q)
-                    ForEach((make?.models ?? []).filter { q.isEmpty || $0.name.lowercased().contains(q.lowercased()) }) { m in
-                        Button { choose(m) } label: { Text(m.name.loc).foregroundColor(.primary) }
-                    }
-                }
-                Section("Not listed") {
-                    TextField("Model", text: $manualModel)
-                    Button("Continue with this name") { choose(CatalogModel(name: manualModel, fuels: ["Petrol", "Diesel", "CNG", "Hybrid (petrol)", "Electric (EV)"], dispL: 1.2, tankL: 40, kwh: 0)) }
-                        .disabled(manualModel.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
-                Section { Button("Back") { step = 0; q = "" } }
-            default:
-                Section("Step 3 of 3 · Specification") {
-                    Picker("Fuel", selection: $fuel) { ForEach(fuelOptions, id: \.self) { Text(LocalizedStringKey($0)).tag($0) } }
-                    Stepper(Lf("Year: %@", "\(String(year))"), value: $year, in: 1980...2030)
-                    if !fuel.hasPrefix("Electric") { HStack { Text("Engine (litres)"); Spacer(); TextField("1.2", text: $disp).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 90) } }
-                    HStack { Text(fuel.hasPrefix("Electric") ? "Battery (kWh)" : "Tank (litres)"); Spacer(); TextField("40", text: $tank).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 90) }
-                    if let g = chosenType?.gas { HStack { Text(LocalizedStringKey(Lf("%@ tank (%@)", "\(g)", "\(g == "CNG" ? "kg" : "litres")"))); Spacer(); TextField("0", text: $gtank).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 90) } }
-                    HStack { Text("Odometer (km)"); Spacer(); TextField("0", text: $odo).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 110) }
-                    TextField("Nickname (optional)", text: $nick)
-                }
-                Section("Photo (optional)") {
-                    if let p = photo { Image(uiImage: p).resizable().scaledToFit().frame(maxHeight: 160) }
-                    PhotosPicker(selection: $pick, matching: .images) { Label("Choose a photo of the car", systemImage: "photo") }
-                }
-                Section {
-                    Button("Add vehicle") { add() }.bold()
-                    Button("Back") { step = 1 }
-                }
-            }
-        }
-        .navigationTitle("Add vehicle").navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
-        .onChange(of: pick) { _, it in Task { if let d = try? await it?.loadTransferable(type: Data.self), let img = UIImage(data: d) { photo = img } } }
-    }
-
-    private func choose(_ m: CatalogModel) {
+    func choose(_ m: CatalogModel) {
         model = m; fuel = m.fuels.first ?? "Petrol"
         disp = String(format: "%g", m.dispL > 0 ? m.dispL : 1.2)
         tank = String(format: "%g", fuel.hasPrefix("Electric") ? (m.kwh > 0 ? m.kwh : 50) : (m.tankL > 0 ? m.tankL : 40))
         q = ""; step = 2
     }
 
-    private func add() {
+    func add() {
         let id = String(UUID().uuidString.prefix(8))
         var v = Vehicle()
         let mk = make?.name ?? "", md = model?.name ?? ""

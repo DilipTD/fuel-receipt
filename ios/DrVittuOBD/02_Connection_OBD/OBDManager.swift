@@ -52,19 +52,19 @@ final class OBDManager: ObservableObject {
     var battHist: [Double] = Store.load("battHist") ?? []
     /// (volts, rpm, load %) while the engine runs, for the charging-circuit analysis.
     var altSamples: [(Double, Double, Double)] = (Store.load("altSamples") as [[Double]]?)?.compactMap { $0.count == 3 ? ($0[0], $0[1], $0[2]) : nil } ?? []
-    private var battSaveN = 0
+    var battSaveN = 0
     /// Keeps the running-voltage history and charging samples on the phone so the Battery AI survives restarts and disconnects.
     func saveBattData() {
         Store.save("battHist", Array(battHist.suffix(300)))
         Store.save("altSamples", altSamples.suffix(600).map { [$0.0, $0.1, $0.2] })
     }
-    private var restV: [Double] = []
-    private var lastRpm = 0.0
+    var restV: [Double] = []
+    var lastRpm = 0.0
     /// Performance timing: poll only vehicle speed, as fast as the adapter allows.
     var perfMode = false
 
     let ble = BLEManager()
-    private var bleSink: AnyCancellable?
+    var bleSink: AnyCancellable?
 
     init() {
         // the connect screen watches this object: pass on every change of the Bluetooth scanner (state, adapters found)
@@ -76,14 +76,14 @@ final class OBDManager: ObservableObject {
         autoTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in Task { @MainActor in self?.autoConnect() } }
     }
 
-    private var autoTimer: Timer?
-    private var parkedSince: Date?
+    var autoTimer: Timer?
+    var parkedSince: Date?
     /// False while the app is in the background: no adapter searching then, so a disconnected app uses no power.
     var appActive = true
     /// The user pressed Disconnect: do not reconnect by ourselves until the next manual connect.
-    private var userStopped = false
-    private var auto = false
-    private var lastKind: String {
+    var userStopped = false
+    var auto = false
+    var lastKind: String {
         get { UserDefaults.standard.string(forKey: "lastKind") ?? "" }
         set { UserDefaults.standard.set(newValue, forKey: "lastKind") }
     }
@@ -106,13 +106,13 @@ final class OBDManager: ObservableObject {
         }
     }
 
-    private func remember(_ kind: String) {
+    func remember(_ kind: String) {
         lastKind = kind
         UserDefaults.standard.set(adapterName, forKey: "lastName")
     }
     var link: ELMLink?
-    private var transport: Transport?
-    private var pollTask: Task<Void, Never>?
+    var transport: Transport?
+    var pollTask: Task<Void, Never>?
 
     var connected: Bool { state == .connected }
     var engineOn: Bool { connected && (values[0x0C] ?? 0) > 300 }
@@ -121,15 +121,15 @@ final class OBDManager: ObservableObject {
     /// Readings that are still meaningful after the car is off. They are kept on the phone (UserDefaults) so the dashboards show
     /// the last known value instead of "--" when the adapter is not connected.
     static let keepIds: [UInt8] = [0x05, 0x0F, 0x2F, 0x42, 0x46, 0x5C, 0x06, 0x07]
-    private var saved: [UInt8: Double] = {
+    var saved: [UInt8: Double] = {
         let d = UserDefaults.standard.dictionary(forKey: "lastValues") as? [String: Double] ?? [:]
         return Dictionary(uniqueKeysWithValues: d.compactMap { k, v in UInt8(k).map { ($0, v) } })
     }()
-    private var savedAt = Date.distantPast
-    private var dirty = false
+    var savedAt = Date.distantPast
+    var dirty = false
     /// Live readings, with the last known value for the ones kept above.
     var shown: [UInt8: Double] { saved.merging(values) { _, new in new } }
-    private func saveValues() {
+    func saveValues() {
         saveBattData()
         for p in Self.keepIds { if let v = values[p] { saved[p] = v } }
         UserDefaults.standard.set(Dictionary(uniqueKeysWithValues: saved.map { (String($0.key), $0.value) }), forKey: "lastValues")
@@ -139,7 +139,7 @@ final class OBDManager: ObservableObject {
     var fuelLevel: Double? { values[0x2F] ?? saved[0x2F] ?? Self.savedFuel }
     /// Fuel level only while the car is answering (used for trips, never the saved one).
     var liveFuel: Double? { values[0x2F] }
-    private static var savedFuel: Double? {
+    static var savedFuel: Double? {
         let d = UserDefaults.standard
         return d.object(forKey: "lastFuelPct") == nil ? nil : d.double(forKey: "lastFuelPct")
     }
@@ -159,18 +159,18 @@ final class OBDManager: ObservableObject {
 
     /// Number of the running connection attempt. Every callback of an attempt compares it with this number; a cancelled or
     /// replaced attempt sees a different number and does nothing, so an old attempt can never spoil the next one.
-    private var attempt = 0
+    var attempt = 0
     /// The adapter link that is still being opened (not yet handed to begin()), so Cancel can really stop it.
-    private var opening: Transport?
+    var opening: Transport?
 
     /// Ends the running attempt: its late callbacks become void and a half-open link is dropped.
-    private func cancelAttempt() {
+    func cancelAttempt() {
         attempt += 1                                  // a new number: the old attempt is void
         opening?.close(); opening = nil               // drop a link that is still being opened
     }
 
     /// Drops a connection that is still being set up (state .connecting) and returns to .disconnected.
-    private func abortConnecting() {
+    func abortConnecting() {
         guard state == .connecting else { return }    // nothing is being set up
         cancelAttempt()                               // void the attempt and close its half-open link
         pollTask?.cancel(); pollTask = nil            // stop the adapter set-up that may already run
@@ -200,7 +200,7 @@ final class OBDManager: ObservableObject {
 
     /// One WiFi attempt. A quick failure (refused / reset: the adapter's server is still starting) is repeated `retries` more times;
     /// no answer at all is not repeated, a second try would only wait again.
-    private func startWiFi(host: String, port: Int, retries: Int) {
+    func startWiFi(host: String, port: Int, retries: Int) {
         attempt += 1                                  // number of this attempt
         let mine = attempt
         let t = WiFiTransport()
@@ -241,7 +241,7 @@ final class OBDManager: ObservableObject {
     }
 
     /// One Bluetooth attempt. When it fails quickly it is repeated `retries` more times after a short pause: BLE adapters often need a second try.
-    private func startBLE(id: UUID, waiting: Bool, retries: Int) {
+    func startBLE(id: UUID, waiting: Bool, retries: Int) {
         attempt += 1                                  // number of this attempt
         let mine = attempt
         let started = Date()                          // when this attempt began
@@ -270,7 +270,7 @@ final class OBDManager: ObservableObject {
         }
     }
 
-    private var kind = ""
+    var kind = ""
 
     /// App went to the background while no adapter is connected: drop any half-open connection attempt and stop scanning,
     /// so the app can be suspended by iOS and uses no power. Auto-reconnect resumes when the app is opened again.
@@ -289,7 +289,7 @@ final class OBDManager: ObservableObject {
         state = .disconnected; status = "Not connected"; values = [:]; texts = [:]; UIApplication.shared.isIdleTimerDisabled = false
     }
 
-    private func fail(_ msg: String) {
+    func fail(_ msg: String) {
         saveValues()
         cancelAttempt()                               // late callbacks of this attempt must not touch the next one
         pollTask?.cancel(); pollTask = nil
@@ -299,14 +299,14 @@ final class OBDManager: ObservableObject {
         status = auto ? "Waiting for the adapter – reconnects by itself" : msg
     }
 
-    private func lost() {
+    func lost() {
         if state == .disconnected { return }
         auto = Prefs.autoReconnect
         fail("Connection lost")
         if Prefs.autoReconnect { DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in self?.autoConnect() } }
     }
 
-    private func begin(_ t: Transport) {
+    func begin(_ t: Transport) {
         pollTask?.cancel(); pollTask = nil               // never two polling tasks (a duplicate begin() would double the traffic)
         transport = t
         let l = ELMLink(t)
@@ -354,7 +354,7 @@ final class OBDManager: ObservableObject {
         }
     }
 
-    private func pollLoop(_ l: ELMLink) async {
+    func pollLoop(_ l: ELMLink) async {
         let fast: [UInt8] = [0x0D, 0x0C]
         let first: [UInt8] = [0x05, 0x04, 0x11, 0x2F, 0x42, 0x10, 0x0F, 0x0B, 0x06, 0x07]
         var slow: [UInt8] = first.filter { supported.contains($0) }
@@ -535,7 +535,6 @@ final class OBDManager: ObservableObject {
         freeze = out.isEmpty ? ["No freeze-frame data stored (it exists only after a fault code was set)."] : out
     }
 }
-
 
 struct UdsModule: Identifiable {
     var id: String { header }

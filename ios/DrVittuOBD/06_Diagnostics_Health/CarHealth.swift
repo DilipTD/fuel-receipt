@@ -49,7 +49,7 @@ enum CarHealth {
         return out
     }
 
-    @MainActor private static func liveItems(_ obd: OBDManager, _ store: Store) -> [HealthItem] {
+    @MainActor static func liveItems(_ obd: OBDManager, _ store: Store) -> [HealthItem] {
         let v = obd.values
         func t(_ c: Double) -> String { Units.tempF ? String(format: "%.0f °F", c * 1.8 + 32) : String(format: "%.0f °C", c) }
         var o: [HealthItem] = []
@@ -116,28 +116,14 @@ struct CarHealthView: View {
     let items: [HealthItem]
     let score: Int
 
-    private let places: [(String, CGFloat, CGFloat, Bool)] = [
+    let places: [(String, CGFloat, CGFloat, Bool)] = [
         ("Cooling", -0.50, 0.135, true), ("Battery", 0.50, 0.135, false), ("Intake air", -0.25, 0.20, true),
         ("Fuel", 0.0, 0.89, false), ("Catalyst", -0.35, 0.80, true), ("Fault codes", 0.30, 0.36, false),
         ("Service", -0.55, 0.55, true), ("Driving", 0.55, 0.66, false)
     ]
 
-    var body: some View {
-        GeometryReader { _ in
-            ZStack {
-                LinearGradient(colors: [Color(red: 0.05, green: 0.12, blue: 0.16), Color(red: 0.02, green: 0.04, blue: 0.07)], startPoint: .top, endPoint: .bottom)
-                TimelineView(.animation(minimumInterval: 0.05)) { tl in
-                    Canvas { ctx, size in draw(ctx, size, tl.date.timeIntervalSinceReferenceDate) }
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color(red: 0.24, green: 0.86, blue: 0.59).opacity(0.35), lineWidth: 1))
-        }
-        .aspectRatio(1 / 1.55, contentMode: .fit)
-    }
-
     /// Original top-view "scan" drawing of a car (body, glass, wheels, engine, battery, exhaust, fuel tank).
-    private func drawCar(_ ctx: GraphicsContext, _ size: CGSize, _ time: Double) {
+    func drawCar(_ ctx: GraphicsContext, _ size: CGSize, _ time: Double) {
         let w = size.width, h = size.height
         let cx = w / 2, hw = w * 0.235
         let top = h * 0.04, bot = h * 0.96
@@ -221,7 +207,7 @@ struct CarHealthView: View {
         ctx.fill(Path(CGRect(x: cx - hw - 6, y: sy - 1, width: 2 * hw + 12, height: 2)), with: .color(teal.opacity(0.35)))
     }
 
-    private func draw(_ ctx: GraphicsContext, _ size: CGSize, _ time: Double) {
+    func draw(_ ctx: GraphicsContext, _ size: CGSize, _ time: Double) {
         let w = size.width, h = size.height
         let cx = w / 2, cw = w * 0.33
         let top = h * 0.06, bot = h * 0.94

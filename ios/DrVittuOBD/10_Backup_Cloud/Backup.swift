@@ -61,7 +61,7 @@ enum BackupCenter {
         return try dec.decode(Backup.self, from: json)
     }
 
-    private static func derive(_ pw: String, _ salt: Data) -> SymmetricKey {
+    static func derive(_ pw: String, _ salt: Data) -> SymmetricKey {
         var out = [UInt8](repeating: 0, count: 32)
         let pwd = Array(pw.utf8)
         _ = salt.withUnsafeBytes { s in
@@ -131,106 +131,42 @@ enum BackupCenter {
         return "Backup restored: \(b.trips.count) drives, \(b.fuel.count) fill-ups, \(b.maint.count + b.records.count) service records."
     }
 
-    private static func saveTracks(_ b: Backup) {
+    static func saveTracks(_ b: Backup) {
         for (k, v) in b.tracks ?? [:] { Store.save("track_" + k, v) }
     }
 }
 
 struct BackupView: View {
     @EnvironmentObject var store: Store
-    @State private var parts = BackupCenter.Parts()
-    @State private var password = ""
-    @State private var entries: [BackupCenter.Entry] = []
-    @State private var share: PDFItem?
-    @State private var msg = ""
-    @State private var showMsg = false
-    @State private var importing = false
-    @State private var pending: Data?
-    @State private var askPw = false
-    @State private var pw2 = ""
-    @State private var merge = true
-    @AppStorage("autoBackup") private var auto = "off"
-    @AppStorage("backupKeep") private var keep = 10
+    @State var parts = BackupCenter.Parts()
+    @State var password = ""
+    @State var entries: [BackupCenter.Entry] = []
+    @State var share: PDFItem?
+    @State var msg = ""
+    @State var showMsg = false
+    @State var importing = false
+    @State var pending: Data?
+    @State var askPw = false
+    @State var pw2 = ""
+    @State var merge = true
+    @AppStorage("autoBackup") var auto = "off"
+    @AppStorage("backupKeep") var keep = 10
 
-    var body: some View {
-        Form {
-            ExportSections()
-            Section {
-                Toggle(isOn: $parts.drives) { Label("Drives", systemImage: "point.topleft.down.curvedto.point.bottomright.up") }
-                Toggle(isOn: $parts.tracks) { Label("GPS tracks (bigger file)", systemImage: "map") }.disabled(!parts.drives)
-                Toggle(isOn: $parts.fuel) { Label("Fill-ups", systemImage: "fuelpump.fill") }
-                Toggle(isOn: $parts.service) { Label("Service and records", systemImage: "wrench.and.screwdriver.fill") }
-                Toggle(isOn: $parts.codes) { Label("Fault code history", systemImage: "exclamationmark.triangle.fill") }
-                SecureField("Password (optional)", text: $password)
-                Button { run(share: false) } label: { Label("Back up now", systemImage: "externaldrive.fill.badge.plus") }
-                Button { run(share: true) } label: { Label("Back up and share / save to Files", systemImage: "square.and.arrow.up") }
-            } header: { Label("Create backup", systemImage: "externaldrive.fill") } footer: { Text("Your vehicle settings are always included. A password encrypts the file (AES-256). Keep it safe – a lost password cannot be recovered.") }
+    func refresh() { entries = BackupCenter.list() }
+    func say(_ s: String) { msg = s; showMsg = true }
 
-            Section {
-                Picker(selection: $auto) {
-                    Text("Off").tag("off"); Text("Daily").tag("daily"); Text("Weekly").tag("weekly")
-                } label: { Label("Automatic backup", systemImage: "clock.arrow.circlepath") }
-                Stepper(Lf("Keep last %@ copies", "\(keep)"), value: $keep, in: 3...30)
-            } header: { Label("Schedule", systemImage: "calendar") } footer: { Text("Automatic copies are made when the app opens and are not password protected. They stay on this iPhone; share one to Files or iCloud Drive to keep it off the phone.") }
-
-            Section {
-                if entries.isEmpty { Text("No saved backups yet.").foregroundColor(.secondary) }
-                ForEach(entries) { e in
-                    HStack {
-                        Image(systemName: e.encrypted ? "lock.fill" : "doc.fill").foregroundColor(e.encrypted ? Theme.warn : Theme.acc)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(e.date.text("d MMM yyyy, HH:mm")).font(.system(size: 15, weight: .semibold))
-                            Text(ByteCountFormatter.string(fromByteCount: Int64(e.size), countStyle: .file) + (e.url.lastPathComponent.contains("_auto_") ? " · auto" : "")).font(.footnote).foregroundColor(.secondary)
-                        }
-                        Spacer()
-                        Menu {
-                            Button { open(e) } label: { Label("Restore", systemImage: "arrow.uturn.backward") }
-                            Button { share = PDFItem(url: e.url) } label: { Label("Share", systemImage: "square.and.arrow.up") }
-                            Button(role: .destructive) { try? FileManager.default.removeItem(at: e.url); refresh() } label: { Label("Delete", systemImage: "trash") }
-                        } label: { Image(systemName: "ellipsis.circle").font(.system(size: 20)) }
-                    }
-                }
-            } header: { Label("Saved backups", systemImage: "tray.full.fill") }
-
-            Section {
-                Picker("When restoring", selection: $merge) { Text("Merge (keep current data)").tag(true); Text("Replace everything").tag(false) }
-                Button { importing = true } label: { Label("Restore from a file", systemImage: "square.and.arrow.down") }
-            } header: { Label("Restore", systemImage: "arrow.uturn.backward.circle") } footer: { Text("Merge adds only what is missing, so nothing is duplicated. Replace swaps all drives, fill-ups and service data for the backup. Works with iPhone backups and Android .carobd files.") }
-        }
-        .scrollContentBackground(.hidden).background(Theme.bg.ignoresSafeArea())
-        .keyboardDone()
-        .navigationTitle("Backup & Export").navigationBarTitleDisplayMode(.inline)
-        .onAppear { refresh() }
-        .sheet(item: $share) { ShareSheet(items: [$0.url]) }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.json, .zip, .data, .item]) { r in
-            if case .success(let u) = r {
-                let ok = u.startAccessingSecurityScopedResource(); defer { if ok { u.stopAccessingSecurityScopedResource() } }
-                if let d = try? Data(contentsOf: u), !d.isEmpty { handle(d) } else { say("Could not read that file.") }
-            }
-        }
-        .alert("Password", isPresented: $askPw) {
-            SecureField("Password", text: $pw2)
-            Button("Restore") { if let d = pending { handle(d, pw: pw2) }; pw2 = "" }
-            Button("Cancel", role: .cancel) { pending = nil; pw2 = "" }
-        } message: { Text("This backup is protected. Enter its password.") }
-        .alert("Backup", isPresented: $showMsg) { Button("OK", role: .cancel) {} } message: { Text(msg.loc) }
-    }
-
-    private func refresh() { entries = BackupCenter.list() }
-    private func say(_ s: String) { msg = s; showMsg = true }
-
-    private func run(share doShare: Bool) {
+    func run(share doShare: Bool) {
         guard let u = BackupCenter.save(store, parts, password: password) else { say("Could not write the backup."); return }
         refresh()
         if doShare { share = PDFItem(url: u) } else { say("Backup saved on this iPhone.") }
     }
 
-    private func open(_ e: BackupCenter.Entry) {
+    func open(_ e: BackupCenter.Entry) {
         guard let d = try? Data(contentsOf: e.url) else { say("Could not read that file."); return }
         handle(d)
     }
 
-    private func handle(_ d: Data, pw: String = "") {
+    func handle(_ d: Data, pw: String = "") {
         let head = [UInt8](d.prefix(16))
         if head.starts(with: [0x50, 0x4B]) || head.starts(with: Array("SQLite format 3".utf8)) {
             switch AndroidImport.run(d) {

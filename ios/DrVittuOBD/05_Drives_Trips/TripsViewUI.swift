@@ -1,0 +1,618 @@
+// TripsViewUI.swift
+//
+// SCREEN LAYOUT (graphics) for the pages defined in TripsView.swift.
+// Everything in this file is only about how the page LOOKS: stacks, spacing, colours, fonts, icons, text.
+// The data and logic (state, button actions, calculations) stay in TripsView.swift – change the look here safely.
+// Each section below is one page / view; the helper views it uses are listed under it.
+
+import SwiftUI
+import UniformTypeIdentifiers
+import MapKit
+import Charts
+import CoreLocation
+
+// MARK: - TripRow: layout
+
+extension TripRow {
+
+    // Layout part: body
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ZStack(alignment: .topLeading) {
+                if pts.count > 1 {
+                    RouteMap(points: pts, interactive: false, limits: lim).allowsHitTesting(false)
+                } else { Theme.bg.opacity(0.5) }
+                HStack(spacing: 5) { Image(systemName: "clock").font(.system(size: 10)); Text(timeRange).font(.system(size: 11.5, weight: .semibold)) }
+                    .foregroundColor(.white).padding(.horizontal, 9).padding(.vertical, 5).background(.ultraThinMaterial).clipShape(Capsule()).padding(8)
+                HStack(spacing: 8) {
+                    Spacer()
+                    Button { onShare() } label: { Image(systemName: "square.and.arrow.up").font(.system(size: 14, weight: .semibold)).foregroundColor(.white).frame(width: 34, height: 34).background(.ultraThinMaterial).clipShape(Circle()) }
+                    Button { onPlay() } label: { Image(systemName: "play.fill").font(.system(size: 13, weight: .semibold)).foregroundColor(.white).frame(width: 34, height: 34).background(.ultraThinMaterial).clipShape(Circle()) }
+                }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(8)
+            }.frame(height: 130).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            HStack(spacing: 6) {
+                Text(title).font(.system(size: 16, weight: .bold)).foregroundColor(.white).lineLimit(1)
+                if t.fav == true { Image(systemName: "star.fill").font(.system(size: 12)).foregroundColor(Theme.acc) }
+                Spacer()
+            }
+            place(Theme.good, dep)
+            place(Theme.bad, arr)
+            HStack {
+                stat(String(format: "%.1f", Units.dist(t.distanceKm)), Units.distLabel, "DISTANCE")
+                Spacer(); stat("\(Int(t.durationS / 60))m", "", "DURATION")
+                Spacer(); stat(String(format: "%.0f", Units.speed(t.maxSpeed)), Units.speedLabel, "MAX")
+            }.padding(.top, 2)
+        }
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .onAppear {
+            if pts.isEmpty { pts = store.track(t.id) }
+            if let a = pts.first, let b = pts.last { Places.name(a.lat, a.lon) { dep = $0 }; Places.name(b.lat, b.lon) { arr = $0 } } else { dep = "No GPS"; arr = "No GPS" }
+        }
+        .task { if lim == nil { let p = store.track(t.id); if p.count > 1 { lim = await RoadAssist.shared.limits(for: p) } } }
+    }
+
+    // Layout part: place
+    func place(_ c: Color, _ s: String) -> some View {
+        HStack(spacing: 8) { Circle().fill(c).frame(width: 7, height: 7); Text(s.loc).font(.system(size: 12.5)).foregroundColor(Theme.dim).lineLimit(1) }
+    }
+
+    // Layout part: stat
+    func stat(_ v: String, _ u: String, _ cap: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 2) { Text(v).font(.system(size: 20, weight: .bold)).foregroundColor(.white); Text(u).font(.system(size: 10)).foregroundColor(Theme.dim) }
+            Text(cap.loc).font(.system(size: 9.5, weight: .semibold)).foregroundColor(Theme.dim)
+        }
+    }
+
+}
+
+// MARK: - RecordingBar: layout
+
+extension RecordingBar {
+
+    // Layout part: btn
+    func btn(_ t: String, _ c: Color) -> some View {
+        Text(LocalizedStringKey(t)).font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 11).background(c).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+
+    // Layout part: body
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if rec.active {
+                Text(line).font(.system(size: 13)).foregroundColor(.white).padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 14))
+            }
+            HStack(spacing: 10) {
+                Button { rec.stopManual(); rec.startManual() } label: { btn("Start", Theme.good) }
+                Button { rec.stopManual() } label: { btn("Stop", Theme.bad) }
+            }
+        }
+    }
+
+}
+
+// MARK: - TripsView: layout
+
+extension TripsView {
+
+    // Layout part: body
+    var body: some View {
+        let r = TripFilter.range(filter, store)
+        let query = TripQuery.load(qRaw)
+        let list = filtered(r, query)
+        ScrollViewReader { proxy in
+            ZStack(alignment: .bottomTrailing) {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 10) {
+                        CollapsingTitle(title: "Trips", tracker: scroll).id("top").trackScroll(scroll)
+                        HStack(spacing: 8) {
+                            Image(systemName: "magnifyingglass").foregroundColor(Theme.dim)
+                            TextField("Search by name, city, date, note, tag...".loc, text: $search).foregroundColor(.white).autocorrectionDisabled()
+                            if !search.isEmpty { Button { search = "" } label: { Image(systemName: "xmark.circle.fill").foregroundColor(Theme.dim) } }
+                        }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                FilterChip(icon: query.sort.icon, text: query.sort.title)
+                                FilterChip(icon: "clock.arrow.circlepath", text: TripFilter.names[min(filter, TripFilter.names.count - 1)])
+                                if query.favOnly { FilterChip(icon: "star.fill", text: "Favorites") }
+                                if !query.tags.isEmpty { FilterChip(icon: "tag.fill", text: query.tags.map { "#" + $0 }.joined(separator: " ")) }
+                                if query.activeCount - (query.favOnly ? 1 : 0) - (query.tags.isEmpty ? 0 : 1) > 0 { FilterChip(icon: "slider.horizontal.3", text: "More filters") }
+                            }
+                        }
+                        if let n = note { Text(n.loc).font(.system(size: 12.5)).foregroundColor(Theme.acc) }
+                        RecordingBar()
+                        if list.isEmpty {
+                            HStack(spacing: 12) {
+                                IconBadge(icon: "point.topleft.down.curvedto.point.bottomright.up", color: Theme.acc, size: 40)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(store.trips.isEmpty ? "No drives yet" : "No trips match").font(.system(size: 15, weight: .bold)).foregroundColor(.white)
+                                    Text(store.trips.isEmpty ? "Trips are saved automatically" : "Change the search, period or filters").font(.system(size: 12)).foregroundColor(Theme.dim)
+                                }
+                                Spacer()
+                            }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous)).padding(.top, 14)
+                        }
+                        ForEach(groups(list), id: \.0) { day, items in
+                            Text(day.loc).font(.system(size: 20, weight: .bold)).foregroundColor(.white).padding(.top, 14)
+                            daySummary(items)
+                            ForEach(items) { t in card(t) }
+                        }
+                    }.padding(.horizontal, 16).padding(.top, 16).padding(.bottom, selecting ? 150 : 120)
+                }.coordinateSpace(name: "scrollSpace")
+                if selecting { selectBar() } else { FloatingActions(proxy: proxy) { adding = true } }
+            }
+        }
+        .background(Theme.bg.ignoresSafeArea())
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) { BarTitle(title: "Trips", tracker: scroll) }
+            ToolbarItemGroup(placement: .navigationBarTrailing) {
+                Button { selecting.toggle(); selected = []; note = nil } label: { GlassIcon(icon: "checkmark.circle", tint: selecting ? Theme.acc : .white, filled: selecting) }
+                Button { showFilter = true } label: { GlassIcon(icon: "line.3.horizontal.decrease.circle", tint: query.activeCount > 0 ? Theme.acc : .white, filled: query.activeCount > 0) }
+                Menu {
+                    Button { selecting = true; selected = []; note = "Select two or more trips, then tap Merge." } label: { Label("Merge Trips", systemImage: "figure.walk") }
+                    Button { importing = true } label: { Label("Import GPX", systemImage: "square.and.arrow.down") }
+                    Button { if let u = exportAll(list) { share = PDFItem(url: u) } } label: { Label("Export CSV", systemImage: "square.and.arrow.up") }
+                    Button { adding = true } label: { Label("Add Trip Manually", systemImage: "plus") }
+                } label: { GlassIcon(icon: "ellipsis.circle") }
+            }
+        }
+        .sheet(item: $share) { ShareSheet(items: [$0.url]) }
+        .sheet(isPresented: $adding) { NavigationStack { ManualTripView() } }
+        .sheet(isPresented: $showFilter) { TripFilterSheet(q: q, period: $filter, tags: allTags) }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [UTType(filenameExtension: "gpx") ?? .xml, .xml, .data]) { res in
+            if case .success(let u) = res { note = store.importGPX(u) ? "GPX imported as a new trip." : "That file has no usable route." }
+        }
+        .navigationDestination(isPresented: Binding(get: { playing != nil }, set: { if !$0 { playing = nil } })) {
+            if let t = playing { TripReplayView(trip: t, points: store.track(t.id)) }
+        }
+        .confirmationDialog("Delete this drive?", isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } }), titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { if let t = confirmDelete { store.delete(trip: t) }; confirmDelete = nil }
+        } message: { Text(deleteMessage()) }
+        .confirmationDialog("Delete \(selected.count) trips?", isPresented: $confirmBulk, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { for t in store.trips where selected.contains(t.id) { store.delete(trip: t) }; selected = []; selecting = false }
+        }
+    }
+
+    // Layout part: card
+    @ViewBuilder func card(_ t: Trip) -> some View {
+        if selecting {
+            Button { if selected.contains(t.id) { selected.remove(t.id) } else { selected.insert(t.id) } } label: {
+                TripRow(t: t).overlay(alignment: .topTrailing) {
+                    Image(systemName: selected.contains(t.id) ? "checkmark.circle.fill" : "circle").font(.system(size: 24)).foregroundColor(selected.contains(t.id) ? Theme.acc : .white).padding(18)
+                }
+            }.buttonStyle(.plain)
+        } else {
+            SwipeDelete(onDelete: { confirmDelete = t }) {
+                NavigationLink { TripDetailView(trip: t) } label: {
+                    TripRow(t: t, onShare: { if let u = TripExport.gpx(t, store.track(t.id)) { share = PDFItem(url: u) } }, onPlay: { playing = t })
+                }.buttonStyle(.plain)
+            }
+            .contextMenu { Button(role: .destructive) { confirmDelete = t } label: { Label("Delete drive", systemImage: "trash") } }
+        }
+    }
+
+    // Layout part: selectBar
+    func selectBar() -> some View {
+        HStack(spacing: 10) {
+            Button { store.merge(selected); selected = []; selecting = false; note = "Trips merged." } label: { btn(Lf("Merge (%@)", "\(selected.count)"), selected.count > 1 ? Theme.acc : Theme.dim) }.disabled(selected.count < 2)
+            Button { for id in selected { store.edit(id) { $0.fav = !($0.fav ?? false) } }; selected = []; selecting = false } label: { btn("Favorite", Theme.orange) }.disabled(selected.isEmpty)
+            Button { confirmBulk = true } label: { btn("Delete", Theme.bad) }.disabled(selected.isEmpty)
+        }.padding(.horizontal, 16).padding(.bottom, 14).padding(.top, 10).frame(maxWidth: .infinity).background(.ultraThinMaterial)
+    }
+
+    // Layout part: daySummary
+    func daySummary(_ items: [Trip]) -> some View {
+        let km: Double = items.reduce(0.0) { $0 + $1.distanceKm }
+        let secs: Double = items.reduce(0.0) { $0 + $1.durationS }
+        let top: Double = items.map { $0.maxSpeed }.max() ?? 0
+        return VStack(spacing: 6) {
+            HStack {
+                daySt(String(format: "%.1f", Units.dist(km)), Units.distLabel, "DISTANCE"); Spacer()
+                daySt("\(Int(secs / 60))m", "", "DURATION"); Spacer()
+                daySt(String(format: "%.0f", Units.speed(top)), Units.speedLabel, "TOP SPEED")
+            }
+            HStack { Rectangle().fill(Color.white.opacity(0.1)).frame(height: 1); Text(Lf(items.count == 1 ? "%@ trip" : "%@ trips", "\(items.count)")).font(.system(size: 10.5, weight: .semibold)).foregroundColor(Theme.acc).padding(.horizontal, 8).padding(.vertical, 2).background(Theme.acc.opacity(0.15)).clipShape(Capsule()); Rectangle().fill(Color.white.opacity(0.1)).frame(height: 1) }
+        }.padding(.bottom, 4)
+    }
+
+    // Layout part: daySt
+    func daySt(_ v: String, _ u: String, _ cap: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 2) { Text(v).font(.system(size: 18, weight: .bold)).foregroundColor(.white); Text(u).font(.system(size: 9.5)).foregroundColor(Theme.dim) }
+            Text(cap.loc).font(.system(size: 9.5, weight: .semibold)).foregroundColor(Theme.dim)
+        }
+    }
+
+    // Layout part: btn
+    func btn(_ t: String, _ c: Color) -> some View {
+        Text(LocalizedStringKey(t)).font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 11).background(c).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+
+}
+
+// MARK: - ManualTripView: layout
+
+extension ManualTripView {
+
+    // Layout part: body
+    var body: some View {
+        Form {
+            Section("Add a drive manually") {
+                DatePicker("Start", selection: $date)
+                TextField("Distance (km)", text: $dist).keyboardType(.decimalPad)
+                TextField("Duration (minutes)", text: $mins).keyboardType(.numberPad)
+            }
+            Section {
+                Button("Save") {
+                    guard let km = Double(dist.replacingOccurrences(of: ",", with: ".")), km > 0 else { return }
+                    let m = Double(mins) ?? 0
+                    var t = Trip(start: date, end: date.addingTimeInterval(m * 60), distanceKm: km, fuelL: 0, maxSpeed: 0, idleS: 0, movingS: m * 60, odoStart: store.vehicle.odoKm)
+                    if let e = store.avgEconomy(), e > 0 { t.fuelL = km / e }
+                    t.fuelPrice = store.vehicle.fuelPrice
+                    store.trips.append(t); store.trips.sort { $0.start > $1.start }
+                    dismiss()
+                }.bold()
+            }
+        }
+        .navigationTitle("Add drive").navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+    }
+
+}
+
+// MARK: - TripDetailView: layout
+
+extension TripDetailView {
+
+    // Layout part: body
+    var body: some View {
+        let t = self.t
+        let tagInfo = t.tag
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Text(t.name ?? t.start.text("EEE/MMM/dd")).font(.system(size: 28, weight: .bold)).foregroundColor(.white)
+                    if t.fav == true { Image(systemName: "star.fill").foregroundColor(.yellow) }
+                    if t.excluded == true { Image(systemName: "chart.bar.xaxis").foregroundColor(Theme.dim).font(.system(size: 14)) }
+                }
+                if let img = TripPhoto.image(t) { Image(uiImage: img).resizable().scaledToFill().frame(height: 170).frame(maxWidth: .infinity).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous)) }
+                if let tg = t.tags, !tg.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 6) { ForEach(tg, id: \.self) { Text("#" + $0).font(.system(size: 12, weight: .semibold)).padding(.horizontal, 10).padding(.vertical, 5).background(Theme.acc.opacity(0.2)).foregroundColor(Theme.acc).clipShape(Capsule()) } } }
+                }
+                if let n = t.note, !n.isEmpty { Label(n, systemImage: "note.text").font(.system(size: 13)).foregroundColor(Theme.dim).padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 14)) }
+                if points.count < 2 {
+                    card { HStack(spacing: 12) { IconBadge(icon: "point.topleft.down.curvedto.point.bottomright.up", color: Theme.warn, size: 40)
+                        VStack(alignment: .leading) { Text("No GPS route").font(.system(size: 15, weight: .bold)).foregroundColor(.white); Text("Allow location access to record the route of your drives").font(.system(size: 12)).foregroundColor(Theme.dim) } } }
+                } else {
+                    ZStack {
+                        RouteMap(points: points, interactive: false, limits: limits, events: TripEvents.analyze(points, limit: Double(store.vehicle.speedAlert)),
+                                 onTap: { _ in showReplay = true },
+                                 maxIdx: points.count > 4 ? points.indices.max(by: { points[$0].speed < points[$1].speed }).flatMap { points[$0].speed >= 1 ? $0 : nil } : nil,
+                                 onMaxTap: { showShort = true })
+                        VStack {
+                            HStack(alignment: .top) {
+                                if let mi = points.indices.max(by: { points[$0].speed < points[$1].speed }), points[mi].speed >= 1, points.count > 4 {
+                                    let from = max(0, mi - 15), to = min(points.count - 1, mi + 15)
+                                    NavigationLink { TripReplayView(trip: t, points: Array(points[from...to]), startFrac: Double(mi - from) / Double(max(1, to - from))) } label: {
+                                        HStack(spacing: 5) { Image(systemName: "play.circle.fill").foregroundColor(Theme.acc); Text(String(format: "Max %.0f %@ · short replay", Units.speed(points[mi].speed), Units.speedLabel)).foregroundColor(.white) }
+                                            .font(.system(size: 12, weight: .semibold)).padding(.horizontal, 12).padding(.vertical, 9).background(Color(red: 0.06, green: 0.09, blue: 0.12).opacity(0.85)).clipShape(Capsule())
+                                    }
+                                }
+                                Spacer(); Button { shareText() } label: { Image(systemName: "square.and.arrow.up").font(.system(size: 16, weight: .semibold)).foregroundColor(.white).frame(width: 40, height: 40).background(Color(red: 0.06, green: 0.09, blue: 0.12).opacity(0.8)).clipShape(Circle()) } }
+                            Spacer()
+                            NavigationLink { TripReplayView(trip: t, points: points) } label: {
+                                HStack(spacing: 4) { Text("Want to see precise data?  ").foregroundColor(.white); Text("Driving Replay").bold().foregroundColor(Theme.acc); Image(systemName: "chevron.right").foregroundColor(Theme.acc) }
+                                    .font(.system(size: 12.5)).padding(.horizontal, 16).padding(.vertical, 10).background(Color(red: 0.06, green: 0.09, blue: 0.12).opacity(0.9)).clipShape(Capsule())
+                            }
+                        }.padding(10).padding(.bottom, 6)
+                    }.frame(height: 300).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                }
+
+                if points.count > 1 { TripAnalysisView(part: .top, trip: t, points: points, limits: limits).padding(.top, 4) }
+
+                // driving records
+                HStack(spacing: 10) {
+                    IconBadge(icon: "doc.text.fill", color: Theme.acc, size: 28)
+                    Text("Driving records").font(.system(size: 16, weight: .bold)).foregroundColor(.white)
+                    Spacer()
+                    Button("Edit ›") { editing = true }.font(.system(size: 15, weight: .bold)).foregroundColor(Theme.acc)
+                }.padding(.top, 20).padding(.bottom, 4)
+                card {
+                    Label(LocalizedStringKey(tagInfo.0), systemImage: "flag.fill").font(.system(size: 13, weight: .bold)).foregroundColor(tagInfo.1).padding(.horizontal, 10).padding(.vertical, 5).background(tagInfo.1.opacity(0.18)).clipShape(Capsule())
+                    place("mappin.circle.fill", Theme.acc, "Dep.", t.start.text("HH:mm"), dep)
+                    place("mappin.circle.fill", Theme.bad, "Arr.", t.end.text("HH:mm"), arr)
+                    Divider().background(Color.white.opacity(0.12)).padding(.vertical, 4)
+                    dot("clock", "Time", "\(Int(t.durationS / 60))m")
+                    dot(vehicleIcon, "Dist.", Units.distText(t.distanceKm, 2))
+                    dot("checkmark.circle.fill", "Odometer on Dep.", t.odoStart > 0 ? Units.distText(t.odoStart, 0) : "- km", Theme.good)
+                    dot("checkmark.circle.fill", "Odometer on Arr.", t.odoStart > 0 ? Units.distText(t.odoStart + t.distanceKm, 0) : "- km", Theme.good)
+                    Text("You can write the total distance with edit function.").font(.system(size: 12)).foregroundColor(Theme.dim).padding(.top, 4)
+                }
+
+                // general data
+                SectionTitle(text: "General data", icon: "square.grid.2x2.fill").padding(.top, 10)
+                card { generalData(t, tagInfo.1) }
+
+                if !TripSections.hiddenSet(hiddenRaw).contains("limit") {
+                    speedProfile.padding(.top, 6)
+                    limitReport.padding(.top, 6)
+                }
+                if points.count > 1 { TripAnalysisView(part: .more, trip: t, points: points, limits: limits) }
+                if let sg = t.segs, !sg.isEmpty, points.count > 3 { segmentsCard(t, sg) }
+                if points.count > 1, !TripSections.hiddenSet(hiddenRaw).contains("routes") { TripRouteCards(trip: t, points: points, limits: limits).padding(.top, 10) }
+                if points.count > 1, !TripSections.hiddenSet(hiddenRaw).contains("health") { TripHealthCards(trip: t, points: points).padding(.top, 4) }
+
+                SectionTitle(text: "Export / manage", icon: "square.and.arrow.up").padding(.top, 10)
+                HStack(spacing: 8) {
+                    exportBtn("PDF") { TripReport.pdf(trip: t, points: points, events: TripEvents.analyze(points, limit: Double(store.vehicle.speedAlert)), score: t.driveScore, vehicle: store.vehicle) }
+                    exportBtn("GPX") { TripExport.gpx(t, points) }
+                    exportBtn("KML") { TripExport.kml(t, points) }
+                }
+                HStack(spacing: 8) {
+                    exportBtn("CSV") { store.csv(for: t) }
+                    exportBtn("Excel") { TripExport.xlsx(t, points, dep: dep, arr: arr, ecoRef: store.avgEconomy()) }
+                }
+                Button(role: .destructive) { confirm = true } label: { Text("Delete drive").font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 11).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 12)) }.padding(.top, 4)
+            }.padding(16)
+        }
+        .background(Theme.bg.ignoresSafeArea())
+        .navigationTitle("Trip details").navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItemGroup(placement: .navigationBarTrailing) {
+                Button { shareText() } label: { Image(systemName: "square.and.arrow.up").foregroundColor(.white) }
+                TripMenuButton(trip: t, points: points) { showReplay = true }
+            }
+        }
+        .navigationDestination(isPresented: $showReplay) { TripReplayView(trip: t, points: points) }
+        .navigationDestination(isPresented: $showShort) { shortReplayView() }
+        .onAppear {
+            points = store.track(trip.id)
+            if let a = points.first, let b = points.last { Places.name(a.lat, a.lon) { dep = $0 }; Places.name(b.lat, b.lon) { arr = $0 } } else { dep = "No GPS data"; arr = "No GPS data" }
+        }
+        .task { let p = store.track(trip.id); if p.count > 1 { limits = await RoadAssist.shared.limits(for: p) } }
+        .sheet(item: $share) { ShareSheet(items: [$0.url]) }
+        .sheet(isPresented: $editing) { NavigationStack { EditTripView(trip: t) } }
+        .sheet(isPresented: $limitsSheet) { NavigationStack { SpeedBandsView() } }
+        .confirmationDialog("Delete this drive?", isPresented: $confirm, titleVisibility: .visible) { Button("Delete drive", role: .destructive) { store.delete(trip: t); dismiss() } }
+    }
+
+    /// Values the drive did not store (older drives, GPS-only speed) are worked out from the route points.
+    /// Replay of about 30 points around the top-speed spot, starting at the spot.
+    @ViewBuilder func shortReplayView() -> some View {
+        if let mi = points.indices.max(by: { points[$0].speed < points[$1].speed }), points.count > 4 {
+            let from = max(0, mi - 15), to = min(points.count - 1, mi + 15)
+            TripReplayView(trip: t, points: Array(points[from...to]), startFrac: Double(mi - from) / Double(max(1, to - from)))
+        } else { TripReplayView(trip: t, points: points) }
+    }
+
+    // Layout part: generalData
+    @ViewBuilder func generalData(_ t: Trip, _ tc: Color) -> some View {
+        let rpms = points.map { $0.rpm }.filter { $0 > 300 }
+        let avgRpm: Double? = t.avgRpm ?? (rpms.isEmpty ? nil : rpms.reduce(0, +) / Double(rpms.count))
+        let ev = TripEvents.analyze(points, limit: Double(store.vehicle.speedAlert))
+        let brakes: Int = brakeCount(t, ev)
+        let accs: Int = t.hasCounters ? (t.rapidAcc ?? 0) : ev.filter { $0.kind == 2 }.count
+        let speeding: Int = t.hasCounters ? (t.overspeed ?? 0) : ev.filter { $0.kind == 0 }.count
+        let eco: Double = ecoScore(t, accs, brakes)
+        let f = facts(t)
+        let maxIdx = f.maxIdx, maxSp = f.maxSp, avgSp = f.avgSp, idleSec = f.idleSec, maxCool = f.maxCool
+        dot("shield.fill", "Safety score", "\(t.driveScore) P", tc)
+        dot("leaf.fill", "Economic score", String(format: "%.0f P", eco), Theme.good)
+        dot("chart.bar.fill", "Fuel efficiency", t.kmpl.map { Units.econText($0) } ?? "--")
+        dot("fuelpump.fill", "Fuel consumed", String(format: "%.2f L", t.fuelL))
+        dot("wind", "Carbon emissions", String(format: "%.2f kg CO₂", t.co2Kg))
+        dot("creditcard.fill", "Fuel cost (\(store.vehicle.currency))", String(format: "%.2f", t.cost(store.vehicle.fuelPrice)))
+        // rated mileage block: only when a rated km/L is set and this drive has fuel data
+        if let pc = Rated.pct(t) {
+            let good = pc >= 100   // at or above the rating
+            dot("leaf.fill", "Rated mileage", Units.econText(Rated.km))   // the rating itself
+            dot("chart.bar.fill", "Vs rated", Rated.line(t) ?? "-", good ? Theme.good : (pc >= 85 ? Theme.warn : Theme.bad))   // green / amber / red
+            if let ex = Rated.extraFuel(t) {
+                // extra litres (red) or saved litres (green) and what that is worth in money
+                dot("fuelpump.fill", ex > 0 ? "Extra fuel vs rated" : "Fuel saved vs rated", String(format: "%.2f L · %@%.2f", abs(ex), store.vehicle.currency, abs(ex) * (t.fuelPrice ?? store.vehicle.fuelPrice)), ex > 0 ? Theme.bad : Theme.good)
+            }
+            let why = Rated.causes(t)   // habits that cost fuel on this drive
+            if !good && !why.isEmpty { Text("Why it fell short: " + why.joined(separator: ", ") + ".").font(.system(size: 12.5)).foregroundColor(Theme.dim) }
+        }
+        dot("exclamationmark.triangle.fill", "Rapid decel.", "\(brakes) times")
+        dot("bolt.fill", "Rapid acc.", "\(accs) times")
+        dot("gauge.with.needle", "Speeding", "\(speeding) times")
+        dot("arrow.triangle.turn.up.right.diamond.fill", "Harsh cornering", "\(t.corner ?? 0) times")
+        dot("speedometer", "Avg. speed", String(format: "%.0f %@", Units.speed(avgSp), Units.speedLabel))
+        dot("speedometer", "Max speed", String(format: "%.0f %@", Units.speed(maxSp), Units.speedLabel))
+        if let mi = maxIdx, points.count > 4, maxSp >= 1 {
+            let from = max(0, mi - 15), to = min(points.count - 1, mi + 15)
+            NavigationLink { TripReplayView(trip: t, points: Array(points[from...to]), startFrac: Double(mi - from) / Double(max(1, to - from))) } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "play.circle.fill").foregroundColor(Theme.acc)
+                    Text("Short replay of the max speed spot").foregroundColor(Theme.acc)
+                    Spacer()
+                    Image(systemName: "chevron.right").foregroundColor(Theme.acc)
+                }.font(.system(size: 14, weight: .semibold)).padding(.vertical, 4)
+            }
+        }
+        dot("gauge.with.dots.needle.67percent", "Avg. RPM", avgRpm.map { String(format: "%.0f RPM", $0) } ?? "-")
+        dot("gauge.with.dots.needle.100percent", "Max RPM", maxRpmText(t))
+        dot("thermometer.medium", "Max coolant temp", maxCool.map { String(format: "%.0f %@", Units.temp($0), Units.tempLabel) } ?? "-")
+        dot("timer", "Idle", hms(idleSec))
+        if let b = t.best0100, b > 0 { dot("stopwatch", "0-100 km/h", String(format: "%.1f s", b)) }
+    }
+
+    // Layout part: speedProfile
+    var speedProfile: some View {
+        var sec = [0.0, 0, 0, 0], km = [0.0, 0, 0, 0], stops = 0, wasStopped = false
+        for i in 1..<max(1, points.count) {
+            let dt = min(5, max(0, points[i].t - points[i - 1].t)), v = points[i].speed
+            let b = v < 1 ? 0 : v <= Double(cityMax) ? 1 : v <= Double(roadMax) ? 2 : 3
+            sec[b] += dt; km[b] += v * dt / 3600
+            if b == 0 && !wasStopped && dt > 0 { stops += 1 }
+            wasStopped = b == 0
+        }
+        let cols: [Color] = TripDetailView.bandColors
+        let names = ["Stopped", "City speed", "Road speed", "Highway speed"]
+        let c = Int(Units.speed(Double(cityMax))), r = Int(Units.speed(Double(roadMax)))
+        let subs = ["\(stops) stop\(stops == 1 ? "" : "s")", "up to \(c) \(Units.speedLabel)", "\(c)–\(r) \(Units.speedLabel)", "over \(r) \(Units.speedLabel)"]
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack { Text("Speed profile").font(.system(size: 18, weight: .bold)).foregroundColor(.white); Spacer(); Button { limitsSheet = true } label: { Image(systemName: "slider.horizontal.3").foregroundColor(Theme.dim).font(.system(size: 20)) } }
+            bar(sec, cols).padding(.vertical, 10)
+            ForEach(0..<4, id: \.self) { i in
+                HStack(spacing: 14) {
+                    Circle().fill(cols[i]).frame(width: 14, height: 14)
+                    VStack(alignment: .leading, spacing: 1) { Text(LocalizedStringKey(names[i])).font(.system(size: 16)).foregroundColor(.white); Text(subs[i]).font(.system(size: 12.5)).foregroundColor(Theme.dim) }
+                    Spacer()
+                    Text(bandValue(i, sec, km)).font(.system(size: 15)).foregroundColor(.white)
+                }.padding(.vertical, 8)
+            }
+        }.padding(16).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    // Layout part: limitReport
+    var limitReport: some View {
+        var sec = [0.0, 0, 0, 0], km = [0.0, 0, 0, 0], maxOver = 0.0
+        if let lim = limits, lim.count == points.count {
+            for i in 1..<max(1, points.count) {
+                let p = points[i], dt = min(5, max(0, p.t - points[i - 1].t)), v = p.speed
+                if v < 3 || dt <= 0 { continue }
+                let l = lim[i]
+                let b: Int
+                if let l, l > 0 { b = v <= Double(l + margin) ? 0 : v <= Double(l + 10) ? 1 : 2; if v > Double(l) { maxOver = max(maxOver, v - Double(l)) } } else { b = 3 }
+                sec[b] += dt; km[b] += v * dt / 3600
+            }
+        }
+        let known = sec[0] + sec[1] + sec[2], over = sec[1] + sec[2]
+        let cols = [Theme.good, Theme.warn, Theme.bad, Theme.dim]
+        let names = ["Within the limit", "Over by up to 10 km/h", "Over by more than 10 km/h", "No limit data"]
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) { Image(systemName: "gauge.with.needle").foregroundColor(Theme.acc).font(.system(size: 20)); Text("Road speed limit vs actual").font(.system(size: 18, weight: .bold)).foregroundColor(.white) }
+            if limits == nil {
+                Text("Checking the road speed limits…").font(.system(size: 13)).foregroundColor(Theme.dim).padding(.top, 8)
+            } else if known <= 0 {
+                Text(sec[3] > 0 ? "No road speed-limit data was found for this drive. Turn on the Road assistant before driving to compare your speed with the limit." : "Not enough moving data on this drive.").font(.system(size: 13)).foregroundColor(Theme.dim).padding(.top, 8)
+            } else {
+                Text(over < 1 ? "You stayed within the limit" : Lf("Over the limit for %@ (%@ %% of the time)", hms(over), "\(Int(over * 100 / known))"))
+                    .font(.system(size: 15, weight: .bold)).foregroundColor(over < 1 ? Theme.good : sec[2] > 0 ? Theme.bad : Theme.warn).padding(.top, 8)
+                if maxOver > 0 { Text(Lf("Highest speed above the limit: +%@ %@", "\(Int(Units.speed(maxOver)))", "\(Units.speedLabel)")).font(.system(size: 12.5)).foregroundColor(Theme.dim).padding(.top, 2) }
+                bar(sec, cols).padding(.vertical, 10)
+                ForEach(0..<4, id: \.self) { i in
+                    if sec[i] > 0 {
+                        HStack(spacing: 14) {
+                            Circle().fill(cols[i]).frame(width: 14, height: 14)
+                            Text(LocalizedStringKey(names[i])).font(.system(size: 15)).foregroundColor(.white)
+                            Spacer()
+                                    Text(spanText(sec[i], km[i])).font(.system(size: 14)).foregroundColor(.white)
+                        }.padding(.vertical, 7)
+                    }
+                }
+            }
+        }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    // Layout part: segmentsCard
+    func segmentsCard(_ t: Trip, _ sg: [TripSeg]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack { Image(systemName: "scissors").foregroundColor(Theme.acc); Text("Segments").font(.system(size: 17, weight: .bold)).foregroundColor(.white) }
+            ForEach(sg) { g in
+                let st = TripCut.stats(TripCut.slice(points, g.from, g.to))
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(g.name).font(.system(size: 15, weight: .semibold)).foregroundColor(.white)
+                        Text("\(Units.distText(st.km, 2)) · \(Int(st.durS / 60)) min · max \(Int(Units.speed(st.maxSpeed))) \(Units.speedLabel)").font(.system(size: 12)).foregroundColor(Theme.dim)
+                    }
+                    Spacer()
+                    Button { store.edit(t.id) { $0.segs?.removeAll { $0.id == g.id } } } label: { Image(systemName: "trash").foregroundColor(Theme.dim) }
+                }
+            }
+        }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous)).padding(.top, 8)
+    }
+
+    // Layout part: bar
+    func bar(_ sec: [Double], _ cols: [Color]) -> some View {
+        let total = sec.reduce(0, +)
+        return GeometryReader { g in
+            HStack(spacing: 2) {
+                ForEach(0..<sec.count, id: \.self) { i in
+                    if sec[i] > 0 { RoundedRectangle(cornerRadius: 4).fill(cols[i]).frame(width: segWidth(g.size.width, sec[i], total)) }
+                }
+            }
+        }.frame(height: 16)
+    }
+
+    // Layout part: card
+    func card<C: View>(@ViewBuilder _ c: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 6) { c() }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    // Layout part: place
+    func place(_ icon: String, _ c: Color, _ label: String, _ time: String, _ name: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: icon).foregroundColor(c).font(.system(size: 20))
+            Text(LocalizedStringKey(label)).font(.system(size: 17, weight: .bold)).foregroundColor(.white).frame(width: 52, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) { Text(time.loc).font(.system(size: 15)).foregroundColor(.white); Text(name.loc).font(.system(size: 14)).foregroundColor(Theme.dim) }
+            Spacer()
+        }.padding(.top, 8)
+    }
+
+    // Layout part: dot
+    func dot(_ icon: String, _ label: String, _ value: String, _ c: Color = Theme.dim) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon).foregroundColor(c).font(.system(size: 14)).frame(width: 20)
+            Text(LocalizedStringKey(label)).font(.system(size: 14)).foregroundColor(Theme.dim)
+            Spacer()
+            Text(value.loc).font(.system(size: 14, weight: .semibold)).foregroundColor(.white)
+        }.padding(.vertical, 5)
+    }
+
+    // Layout part: exportBtn
+    func exportBtn(_ t: String, _ make: @escaping () -> URL?) -> some View {
+        Button { if let u = make() { share = PDFItem(url: u) } } label: {
+            Text(t.loc).font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 11).background(Theme.card).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12))
+        }
+    }
+
+}
+
+// MARK: - EditTripView: layout
+
+extension EditTripView {
+
+    // Layout part: body
+    var body: some View {
+        Form {
+            Section("Edit driving record") {
+                HStack { Text("Total distance (km)"); Spacer(); TextField("", text: $dist).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 110) }
+                HStack { Text("Odometer on departure (km)"); Spacer(); TextField("", text: $odo).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 110) }
+            }
+            Section {
+                Button("Save") {
+                    if let i = store.trips.firstIndex(where: { $0.id == trip.id }) {
+                        if let d = Double(dist.replacingOccurrences(of: ",", with: ".")), d >= 0 { store.trips[i].distanceKm = d }
+                        if let o = Double(odo.replacingOccurrences(of: ",", with: ".")), o >= 0 { store.trips[i].odoStart = o }
+                    }
+                    dismiss()
+                }.bold()
+            }
+        }
+        .navigationTitle("Edit").navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        .onAppear { dist = String(format: "%.2f", trip.distanceKm); odo = trip.odoStart > 0 ? String(format: "%.0f", trip.odoStart) : "" }
+    }
+
+}
+
+// MARK: - SpeedBandsView: layout
+
+extension SpeedBandsView {
+
+    // Layout part: body
+    var body: some View {
+        Form {
+            Section("Speed profile limits (km/h)") {
+                Stepper(Lf("City up to %@", "\(cityMax)"), value: $cityMax, in: 10...200, step: 5)
+                Stepper(Lf("Road up to %@", "\(roadMax)"), value: $roadMax, in: 20...250, step: 5)
+                Stepper(Lf("Allowed margin over the limit: %@", "\(margin)"), value: $margin, in: 0...30)
+            }
+        }
+        .navigationTitle("Speed bands").navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { if roadMax <= cityMax { roadMax = cityMax + 5 }; dismiss() } } }
+    }
+
+}

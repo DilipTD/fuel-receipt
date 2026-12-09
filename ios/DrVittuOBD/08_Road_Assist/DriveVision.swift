@@ -27,9 +27,9 @@ final class VisionEngine: NSObject, ObservableObject, AVCaptureVideoDataOutputSa
     @Published var signs: [SignDet] = []
     /// Signs recognised this drive, newest first.
     @Published var seen: [SignSeen] = []
-    private var labelHits: [String: Int] = [:]
-    private var lastSaid: [String: Date] = [:]
-    private var detBuffer: CVPixelBuffer?
+    var labelHits: [String: Int] = [:]
+    var lastSaid: [String: Date] = [:]
+    var detBuffer: CVPixelBuffer?
 
     /// Teach the sign in this box: remember its look under a name.
     func teach(_ d: SignDet, name: String, speak: Bool, done: @escaping (Bool) -> Void) {
@@ -42,13 +42,13 @@ final class VisionEngine: NSObject, ObservableObject, AVCaptureVideoDataOutputSa
         }
     }
 
-    private let queue = DispatchQueue(label: "vision", qos: .userInitiated)
-    private var lastRun = Date.distantPast
-    private var candidate: (Int, Int) = (0, 0)   // value, hits
-    private var lastLight: String?
-    private var lightHits = 0
-    private var lastBuffer: CVPixelBuffer?
-    private let ctx = CIContext()
+    let queue = DispatchQueue(label: "vision", qos: .userInitiated)
+    var lastRun = Date.distantPast
+    var candidate: (Int, Int) = (0, 0)   // value, hits
+    var lastLight: String?
+    var lightHits = 0
+    var lastBuffer: CVPixelBuffer?
+    let ctx = CIContext()
 
     static let allowed: Set<Int> = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 110, 120]
 
@@ -123,7 +123,7 @@ final class VisionEngine: NSObject, ObservableObject, AVCaptureVideoDataOutputSa
 
     func stop() { queue.async { self.session.stopRunning(); DispatchQueue.main.async { self.running = false } } }
 
-    private func configure() {
+    func configure() {
         if session.inputs.isEmpty {
             session.beginConfiguration()
             session.sessionPreset = .hd1280x720
@@ -160,7 +160,7 @@ final class VisionEngine: NSObject, ObservableObject, AVCaptureVideoDataOutputSa
         analyse(pb, dt)
     }
 
-    private func analyse(_ pb: CVPixelBuffer, _ dt: Double) {
+    func analyse(_ pb: CVPixelBuffer, _ dt: Double) {
         let W = CVPixelBufferGetWidth(pb), H = CVPixelBufferGetHeight(pb)
         let text = VNRecognizeTextRequest()
         text.recognitionLevel = .accurate
@@ -305,141 +305,35 @@ struct CameraPreview: UIViewRepresentable {
 }
 
 struct DriveVisionView: View {
-    @StateObject private var eng = VisionEngine()
-    @StateObject private var road = RoadAssist.shared
+    @StateObject var eng = VisionEngine()
+    @StateObject var road = RoadAssist.shared
     @EnvironmentObject var rec: Recorder
     @EnvironmentObject var obd: OBDManager
     @Environment(\.dismiss) var dismiss
-    @State private var prevLight: String?
-    @State private var lastWarn = Date.distantPast
-    @State private var note = ""
-    @State private var teachDet: SignDet?
-    @State private var teachName = ""
-    @State private var teachSpeak = true
+    @State var prevLight: String?
+    @State var lastWarn = Date.distantPast
+    @State var note = ""
+    @State var teachDet: SignDet?
+    @State var teachName = ""
+    @State var teachSpeak = true
 
-    private let hazards: [(String, String)] = [("pothole", "Pothole"), ("bump", "Speed breaker"), ("accident", "Accident"), ("work", "Road work"), ("animal", "Animals"), ("flood", "Water logging")]
+    let hazards: [(String, String)] = [("pothole", "Pothole"), ("bump", "Speed breaker"), ("accident", "Accident"), ("work", "Road work"), ("animal", "Animals"), ("flood", "Water logging")]
 
-    var body: some View {
-        let speed = obd.speed ?? rec.liveSpeed
-        let limit = road.effectiveLimit
-        let over = limit.map { speed > Double($0) + 3 } ?? false
-        GeometryReader { geo in
-            ZStack {
-                CameraPreview(session: eng.session).ignoresSafeArea()
-                // boxes (aspect-fill mapping)
-                ForEach(Array(eng.people.enumerated()), id: \.offset) { _, r in
-                    Rectangle().stroke(Theme.warn, lineWidth: 3).frame(width: mapRect(r, geo.size).width, height: mapRect(r, geo.size).height).position(x: mapRect(r, geo.size).midX, y: mapRect(r, geo.size).midY)
-                }
-                ForEach(eng.signs) { d in signBox(d, geo.size) }
-
-                VStack(spacing: 10) {
-                    HStack(alignment: .top) {
-                        Button { dismiss() } label: { Image(systemName: "xmark").font(.system(size: 16, weight: .bold)).frame(width: 40, height: 40).background(.black.opacity(0.6)).clipShape(Circle()) }
-                        Spacer()
-                        if let l = limit { LimitSign(limit: l, size: 74) }
-                    }
-                    HStack(spacing: 8) {
-                        chip(eng.running ? "Camera on" : "Starting camera…", "camera.fill", Theme.acc)
-                        if let l = eng.light { chip(l == "red" ? "Red light" : l == "amber" ? "Amber light" : "Green light", "light.beacon.max.fill", l == "red" ? Theme.bad : l == "amber" ? Theme.warn : Theme.good) }
-                        if !eng.people.isEmpty { chip("\(eng.people.count) person\(eng.people.count == 1 ? "" : "s")", "figure.walk", Theme.warn) }
-                        Spacer()
-                    }
-                    if !eng.seen.isEmpty {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 6) {
-                                ForEach(eng.seen.prefix(6)) { s in chip(s.label, "exclamationmark.triangle.fill", Theme.violet) }
-                            }
-                        }
-                    }
-                    if !eng.error.isEmpty { Text(eng.error.loc).font(.system(size: 14, weight: .bold)).padding(10).background(Theme.bad.opacity(0.85)).clipShape(RoundedRectangle(cornerRadius: 10)) }
-                    Spacer()
-                    HStack(alignment: .bottom) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(String(format: "%.0f", Units.speed(speed))).font(.system(size: 64, weight: .heavy, design: .rounded)).foregroundColor(over ? Theme.bad : .white)
-                            Text(speedCaption(limit)).font(.system(size: 12)).foregroundColor(.white.opacity(0.8))
-                        }
-                        Spacer()
-                        VoiceButton(compact: true)
-                    }
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(Array(hazards.enumerated()), id: \.offset) { _, k in
-                                Button { saveHazard(k.0, k.1) } label: {
-                                    Label(k.1.loc, systemImage: "camera.badge.ellipsis").font(.system(size: 13, weight: .semibold)).padding(.horizontal, 12).padding(.vertical, 9)
-                                        .background(.black.opacity(0.65)).clipShape(Capsule())
-                                }
-                            }
-                        }
-                    }
-                    if !note.isEmpty { Text(note.loc).font(.system(size: 12)).foregroundColor(.white).padding(6).background(.black.opacity(0.6)).clipShape(RoundedRectangle(cornerRadius: 8)) }
-                    Text("Warnings only – estimates from one phone camera. Keep your eyes on the road.").font(.system(size: 10.5)).foregroundColor(.white.opacity(0.75))
-                }
-                .foregroundColor(.white).padding(16)
-            }
-        }
-        .background(Color.black)
-        .navigationBarHidden(true)
-        .sheet(item: $teachDet) { d in
-            VStack(alignment: .leading, spacing: 14) {
-                Text(d.state == 2 ? "Teach this sign" : "Rename this sign").font(.system(size: 18, weight: .bold)).foregroundColor(.white)
-                Text("The camera remembers how this sign looks and names it every time it sees it again.").font(.system(size: 12)).foregroundColor(Theme.dim)
-                TextField("Name, e.g. No horn, School ahead, Hospital", text: $teachName).padding(10).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 10)).foregroundColor(.white)
-                Toggle("Say it aloud when seen", isOn: $teachSpeak).foregroundColor(.white)
-                Button {
-                    let n = teachName.trimmingCharacters(in: .whitespaces)
-                    guard !n.isEmpty else { return }
-                    eng.teach(d, name: n, speak: teachSpeak) { ok in note = ok ? "Learned: " + n : "Could not read the sign – try again when it is larger" }
-                    teachDet = nil
-                } label: { Text("Save").font(.system(size: 15, weight: .bold)).frame(maxWidth: .infinity).padding(.vertical, 12).background(Theme.good).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 12)) }
-                Spacer()
-            }.padding(20).background(Theme.bg.ignoresSafeArea()).presentationDetents([.medium])
-        }
-        .onAppear { VoiceCmd.shared.startWake(); eng.start(); UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear { VoiceCmd.shared.stopWake(); eng.stop(); UIApplication.shared.isIdleTimerDisabled = false }
-        .onChange(of: eng.light) { _, l in
-            if prevLight == "red" && l == "green" && speed < 5 { road.say("Green light, go") }
-            if l == "red" && speed > 30 && Date().timeIntervalSince(lastWarn) > 8 { lastWarn = Date(); road.say("Red light ahead") }
-            prevLight = l
-        }
-        .onChange(of: eng.people.count) { _, n in
-            let centre = eng.people.contains { $0.midX > 0.3 && $0.midX < 0.7 && $0.height > 0.25 }
-            if n > 0, centre, speed > 15, Date().timeIntervalSince(lastWarn) > 6 { lastWarn = Date(); road.say("Person ahead") }
-        }
-    }
-
-    private func signBox(_ d: SignDet, _ size: CGSize) -> some View {
-        let r = mapRect(d.box, size)
-        return ZStack(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: 6).stroke(d.color, lineWidth: 3).frame(width: r.width, height: r.height)
-            Text(d.label.loc).font(.system(size: 12, weight: .bold)).foregroundColor(.white).lineLimit(1)
-                .padding(.horizontal, 6).padding(.vertical, 3).background(d.color.opacity(0.85)).clipShape(Capsule())
-                .offset(y: -24)
-        }
-        .frame(width: r.width, height: r.height, alignment: .topLeading)
-        .contentShape(Rectangle())
-        .position(x: r.midX, y: r.midY)
-        .onTapGesture { teachDet = d; teachName = d.state == 2 ? "" : d.label }
-    }
-
-    private func speedCaption(_ limit: Int?) -> String {
+    func speedCaption(_ limit: Int?) -> String {
         if eng.sign != nil { return Units.speedLabel + " · sign read by camera" }
         if limit != nil { return Units.speedLabel + " · map limit" }
         return Units.speedLabel
     }
 
     /// Normalized image rect → view rect for an aspect-fill camera preview.
-    private func mapRect(_ r: CGRect, _ size: CGSize) -> CGRect {
+    func mapRect(_ r: CGRect, _ size: CGSize) -> CGRect {
         let iw = eng.imageSize.width, ih = eng.imageSize.height
         let s = max(size.width / iw, size.height / ih)
         let ox = (size.width - iw * s) / 2, oy = (size.height - ih * s) / 2
         return CGRect(x: ox + r.minX * iw * s, y: oy + r.minY * ih * s, width: r.width * iw * s, height: r.height * ih * s)
     }
 
-    private func chip(_ t: String, _ icon: String, _ c: Color) -> some View {
-        Label(t.loc, systemImage: icon).font(.system(size: 12, weight: .semibold)).padding(.horizontal, 10).padding(.vertical, 6).background(c.opacity(0.85)).clipShape(Capsule())
-    }
-
-    private func saveHazard(_ kind: String, _ label: String) {
+    func saveHazard(_ kind: String, _ label: String) {
         guard road.hasFix else { note = "No GPS position yet"; return }
         let name = eng.snapshot().flatMap { Receipts.save($0) }
         road.report(kind, label, photo: name)

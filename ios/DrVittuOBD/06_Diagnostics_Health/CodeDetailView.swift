@@ -13,7 +13,7 @@ struct CodeDetailView: View {
     @EnvironmentObject var store: Store
     let code: String
 
-    private var related: [(String, UInt8)] {
+    var related: [(String, UInt8)] {
         let c = code
         if c.hasPrefix("P017") || c.hasPrefix("P010") || c.hasPrefix("P0171") || c.hasPrefix("P0172") { return [("Short fuel trim", 0x06), ("Long fuel trim", 0x07), ("Air flow (MAF)", 0x10), ("Intake pressure", 0x0B)] }
         let tempCodes = ["P0115", "P0116", "P0117", "P0118", "P0119", "P0125", "P0126", "P0128", "P0217", "P0218"]
@@ -27,70 +27,7 @@ struct CodeDetailView: View {
         return [("Engine speed", 0x0C), ("Coolant temperature", 0x05), ("Battery voltage", 0x42)]
     }
 
-    var body: some View {
-        let sev = DtcDb.severity(code)
-        let sevC = sev == 2 ? Theme.bad : sev == 1 ? Theme.warn : Theme.good
-        let seen = store.dtcLog.filter { $0.code == code }.map { $0.date }.sorted(by: >)
-        ScrollView {
-            VStack(spacing: 10) {
-                CardBox {
-                    HStack(spacing: 12) {
-                        IconBadge(icon: "exclamationmark.octagon.fill", color: sevC, size: 54)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(code.loc).font(.system(size: 28, weight: .heavy, design: .monospaced)).foregroundColor(.white)
-                            Text(DtcDb.describe(code)).font(.system(size: 14, weight: .semibold)).foregroundColor(.white)
-                        }
-                        Spacer()
-                    }
-                }
-                HStack(spacing: 10) {
-                    StatTile(icon: "square.stack.3d.up.fill", label: "System", value: String(DtcDb.category(code).prefix(28)), color: Theme.acc)
-                    StatTile(icon: "gauge.with.needle", label: "Urgency", value: sev == 2 ? "Stop soon" : sev == 1 ? "Fix soon" : "Monitor", color: sevC)
-                }
-                SectionTitle(text: "What it means", icon: "info.circle.fill")
-                CardBox { Text(meaning(sev)).font(.system(size: 14)).foregroundColor(.white) }
-                if let rep = SmartAi.analyze([code], obd: obd, store: store).first {
-                    SectionTitle(text: "AI ranked causes", icon: "brain.head.profile")
-                    ForEach(rep.causes.prefix(4)) { c in
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack { Text(c.name.loc).font(.system(size: 14, weight: .semibold)).foregroundColor(.white); Spacer(); Text("\(c.prob) %").bold().foregroundColor(Theme.acc) }
-                            if let w = c.why { Text("Why: " + w).font(.system(size: 11)).foregroundColor(Theme.warn) }
-                            ForEach(Array(c.steps.enumerated()), id: \.offset) { i, st in Text("\(i + 1). \(st)").font(.system(size: 12)).foregroundColor(Theme.dim) }
-                            if !c.parts.isEmpty { Text(Lf("Parts: %@ · %@", "\(c.parts)", (c.diy ? "DIY possible" : "workshop").loc)).font(.system(size: 11)).foregroundColor(Theme.dim) }
-                        }.padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 14))
-                    }
-                }
-                SectionTitle(text: "Likely causes & checks", icon: "wrench.and.screwdriver.fill")
-                CardBox {
-                    ForEach(causes, id: \.self) { s in
-                        HStack(alignment: .top, spacing: 8) { Image(systemName: "checkmark.circle").foregroundColor(Theme.acc); Text(s.loc).foregroundColor(.white) }.font(.system(size: 14))
-                    }
-                }
-                SectionTitle(text: "Related live data", icon: "waveform.path.ecg")
-                if !obd.connected { CardBox { Text("Connect the adapter with the engine running to see the readings that relate to this code.").font(.system(size: 13)).foregroundColor(Theme.dim) } }
-                else {
-                    ForEach(related, id: \.1) { name, pid in
-                        HStack {
-                            Text(name.loc).foregroundColor(Theme.dim); Spacer()
-                            Text(obd.values[pid].map { String(format: "%.1f %@", $0, Pids.byId[pid]?.unit ?? "") } ?? "not supported").foregroundColor(.white).bold()
-                        }.font(.system(size: 14)).padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 14))
-                    }
-                }
-                SectionTitle(text: "History", icon: "clock.arrow.circlepath")
-                CardBox {
-                    if seen.isEmpty { Text("Not seen on this car before.").font(.system(size: 13)).foregroundColor(Theme.dim) }
-                    else {
-                        Text(Lf("Seen on %@ day(s) · first %@ · last %@", "\(seen.count)", "\(seen.last!.text("dd MMM yyyy"))", "\(seen.first!.text("dd MMM yyyy"))")).font(.system(size: 13)).foregroundColor(.white)
-                        if seen.count >= 3 { Text("Keeps coming back: clearing it will not fix it – repair the cause.").font(.system(size: 12)).foregroundColor(Theme.warn) }
-                    }
-                }
-            }.padding(16)
-        }
-        .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle(code).navigationBarTitleDisplayMode(.inline)
-    }
-
-    private func meaning(_ sev: Int) -> String {
+    func meaning(_ sev: Int) -> String {
         let base = "The engine computer stored \(code): \(DtcDb.describe(code).lowercased())."
         switch sev {
         case 2: return base + " This can damage the engine, catalyst or safety systems. Drive gently and get it checked as soon as possible."
@@ -99,7 +36,7 @@ struct CodeDetailView: View {
         }
     }
 
-    private var causes: [String] {
+    var causes: [String] {
         var o: [String] = []
         if let h = DtcDb.hint(code) { o += h.split(separator: ".").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }
         let d = DtcDb.describe(code).lowercased()

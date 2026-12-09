@@ -40,7 +40,7 @@ enum AndroidImport {
         return out
     }
 
-    private static func inflate(_ src: Data, _ size: Int) -> Data? {
+    static func inflate(_ src: Data, _ size: Int) -> Data? {
         let cap = max(size, 1)
         var dst = [UInt8](repeating: 0, count: cap)
         let n = src.withUnsafeBytes { s in
@@ -50,7 +50,7 @@ enum AndroidImport {
     }
 
     // MARK: SQLite helpers
-    private static func rows(_ db: OpaquePointer?, _ sql: String) -> [[String: Any]] {
+    static func rows(_ db: OpaquePointer?, _ sql: String) -> [[String: Any]] {
         var st: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &st, nil) == SQLITE_OK else { return [] }
         defer { sqlite3_finalize(st) }
@@ -70,13 +70,13 @@ enum AndroidImport {
         }
         return out
     }
-    private static func dbl(_ v: Any?) -> Double { (v as? Double) ?? (v as? Int64).map(Double.init) ?? 0 }
-    private static func int(_ v: Any?) -> Int64 { (v as? Int64) ?? (v as? Double).map { Int64($0) } ?? 0 }
-    private static func str(_ v: Any?) -> String { v as? String ?? "" }
-    private static func date(_ ms: Any?) -> Date { Date(timeIntervalSince1970: Double(int(ms)) / 1000) }
-    private static func json(_ s: Any?) -> [String: Any] { (try? JSONSerialization.jsonObject(with: Data(str(s).utf8))) as? [String: Any] ?? [:] }
+    static func dbl(_ v: Any?) -> Double { (v as? Double) ?? (v as? Int64).map(Double.init) ?? 0 }
+    static func int(_ v: Any?) -> Int64 { (v as? Int64) ?? (v as? Double).map { Int64($0) } ?? 0 }
+    static func str(_ v: Any?) -> String { v as? String ?? "" }
+    static func date(_ ms: Any?) -> Date { Date(timeIntervalSince1970: Double(int(ms)) / 1000) }
+    static func json(_ s: Any?) -> [String: Any] { (try? JSONSerialization.jsonObject(with: Data(str(s).utf8))) as? [String: Any] ?? [:] }
 
-    private static func write<T: Encodable>(_ dir: URL, _ name: String, _ v: T) {
+    static func write<T: Encodable>(_ dir: URL, _ name: String, _ v: T) {
         if let d = try? JSONEncoder().encode(v) { try? d.write(to: dir.appendingPathComponent(name + ".json"), options: .atomic) }
     }
 

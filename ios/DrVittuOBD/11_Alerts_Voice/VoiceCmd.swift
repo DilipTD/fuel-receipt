@@ -17,10 +17,10 @@ final class VoiceCmd: ObservableObject {
     @Published var heard = ""
     @Published var reply = ""
 
-    private let engine = AVAudioEngine()
-    private var req: SFSpeechAudioBufferRecognitionRequest?
-    private var task: SFSpeechRecognitionTask?
-    private var stopTimer: Timer?
+    let engine = AVAudioEngine()
+    var req: SFSpeechAudioBufferRecognitionRequest?
+    var task: SFSpeechRecognitionTask?
+    var stopTimer: Timer?
 
     static let words: [(String, String, [String])] = [
         ("pothole", "Pothole", ["pothole", "pot hole", "hole"]),
@@ -68,14 +68,14 @@ final class VoiceCmd: ObservableObject {
 
     // MARK: hands-free "Hi Vittu" (only while Drive mode / Drive vision is on screen)
     @Published var wakeOn = false
-    private var wakeTask: SFSpeechRecognitionTask?
-    private var wakeReq: SFSpeechAudioBufferRecognitionRequest?
-    private let wakeEngine = AVAudioEngine()
+    var wakeTask: SFSpeechRecognitionTask?
+    var wakeReq: SFSpeechAudioBufferRecognitionRequest?
+    let wakeEngine = AVAudioEngine()
     /// True while a microphone session really runs (hands-free listening or a voice command): spoken alerts must then leave the audio session as it is.
     var micInUse: Bool { engine.isRunning || wakeEngine.isRunning }
-    private var wakeTimer: Timer?
-    private var awaiting = false
-    private var awaitBase = ""
+    var wakeTimer: Timer?
+    var awaiting = false
+    var awaitBase = ""
     static let wakeWords = ["hi vittu", "hey vittu", "hi vitu", "hey vitu", "hi vitta", "high vittu", "hi with you", "hi bittu", "hey bittu"]
     /// Words the recogniser should expect, so "Hi Vittu" and the commands are heard correctly.
     static var hints: [String] { ["Hi Vittu", "Hey Vittu", "Vittu", "speed report", "report pothole", "speed breaker"] + words.map { $0.1 } }
@@ -120,7 +120,7 @@ final class VoiceCmd: ObservableObject {
         wakeReq?.endAudio(); wakeTask?.cancel(); wakeReq = nil; wakeTask = nil
     }
 
-    private func wakeRound() {
+    func wakeRound() {
         guard wakeOn, !listening, let rec = SFSpeechRecognizer(), rec.isAvailable else { return }
         do {
             let s = AVAudioSession.sharedInstance()
@@ -148,13 +148,13 @@ final class VoiceCmd: ObservableObject {
         } catch { wakeOn = false }
     }
 
-    private func restartWake() {
+    func restartWake() {
         wakeEngine.stop(); wakeEngine.inputNode.removeTap(onBus: 0)
         wakeReq?.endAudio(); wakeTask?.cancel(); wakeReq = nil; wakeTask = nil
         if wakeOn { DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in self?.wakeRound() } }
     }
 
-    private func onWakeText(_ t: String, final: Bool) {
+    func onWakeText(_ t: String, final: Bool) {
         // "Hi Vittu" alone: say "Yes", then the next words are the command
         if awaiting, VoiceCmd.afterWake(t) == nil || (VoiceCmd.afterWake(t) ?? "").isEmpty {
             let cmd = t.replacingOccurrences(of: awaitBase, with: "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -189,9 +189,9 @@ final class VoiceCmd: ObservableObject {
         }
     }
 
-    private var resumeWake = false
+    var resumeWake = false
 
-    private func begin() {
+    func begin() {
         guard let rec = SFSpeechRecognizer(), rec.isAvailable else { done("Speech recognition is not available right now"); return }
         if wakeOn { resumeWake = true; stopWake() }
         do {
@@ -231,7 +231,7 @@ final class VoiceCmd: ObservableObject {
         if resumeWake { resumeWake = false; DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { VoiceCmd.shared.startWake() } }
     }
 
-    private func done(_ msg: String) {
+    func done(_ msg: String) {
         reply = msg
         RoadAssist.shared.say(msg, force: true)   // an answer to your voice is always spoken
     }
@@ -241,21 +241,6 @@ import SwiftUI
 
 /// Microphone button with the last heard phrase and reply.
 struct VoiceButton: View {
-    @ObservedObject private var v = VoiceCmd.shared
+    @ObservedObject var v = VoiceCmd.shared
     var compact = false
-    var body: some View {
-        Button { v.toggle() } label: {
-            HStack(spacing: 10) {
-                Image(systemName: v.listening ? "waveform" : "mic.fill").font(.system(size: 18, weight: .bold))
-                    .frame(width: 40, height: 40).background(v.listening ? Theme.bad : Theme.acc).foregroundColor(.white).clipShape(Circle())
-                if !compact {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(v.listening ? (v.heard.isEmpty ? "Listening…" : v.heard) : "Voice command").font(.system(size: 14, weight: .bold)).foregroundColor(.white).lineLimit(1)
-                        Text(v.reply.isEmpty ? "“Report pothole”, “speed breaker”, “speed report”" : v.reply).font(.system(size: 12)).foregroundColor(Theme.dim).lineLimit(2)
-                    }
-                    Spacer()
-                }
-            }.padding(compact ? 0 : 10).background(compact ? Color.clear : Theme.card).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        }.buttonStyle(.plain)
-    }
 }
