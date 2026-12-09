@@ -796,3 +796,14 @@
 "UK English" = "英式英语";
 "US English" = "美式英语";
 "India English" = "印度英语";
+/* Performance page – machine translation, native review recommended */
+"Rolling" = "滚动起步";
+"Personal bests" = "个人最佳";
+"NEW BEST" = "新纪录";
+"Clear history" = "清除历史";
+"Clear bests" = "清除纪录";
+"Share results" = "分享结果";
+"Connect the OBD adapter to measure speed." = "请连接 OBD 适配器以测量速度。";
+"Drive steadily below the start speed, then accelerate hard when safe." = "在起始速度以下匀速行驶，安全时再全力加速。";
+"Average braking: %@ g" = "平均制动：%@ g";
+"Stopping distance: %@ m" = "制动距离：%@ 米";

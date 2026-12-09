@@ -796,3 +796,14 @@
 "UK English" = "Британська англійська";
 "US English" = "Американська англійська";
 "India English" = "Індійська англійська";
+/* Performance page – machine translation, native review recommended */
+"Rolling" = "З ходу";
+"Personal bests" = "Особисті рекорди";
+"NEW BEST" = "НОВИЙ РЕКОРД";
+"Clear history" = "Очистити історію";
+"Clear bests" = "Очистити рекорди";
+"Share results" = "Поділитися результатами";
+"Connect the OBD adapter to measure speed." = "Підключіть адаптер OBD, щоб виміряти швидкість.";
+"Drive steadily below the start speed, then accelerate hard when safe." = "Їдьте рівно нижче стартової швидкості, потім різко розганяйтеся, коли це безпечно.";
+"Average braking: %@ g" = "Середнє гальмування: %@ g";
+"Stopping distance: %@ m" = "Гальмівний шлях: %@ м";

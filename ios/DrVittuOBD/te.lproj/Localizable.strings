@@ -796,3 +796,14 @@
 "UK English" = "బ్రిటిష్ ఇంగ్లీష్";
 "US English" = "అమెరికన్ ఇంగ్లీష్";
 "India English" = "భారతీయ ఇంగ్లీష్";
+/* Performance page – machine translation, native review recommended */
+"Rolling" = "రోలింగ్";
+"Personal bests" = "ఉత్తమ సమయాలు";
+"NEW BEST" = "కొత్త రికార్డు";
+"Clear history" = "చరిత్ర తొలగించు";
+"Clear bests" = "రికార్డులు తొలగించు";
+"Share results" = "ఫలితాలు షేర్ చేయి";
+"Connect the OBD adapter to measure speed." = "వేగం కొలవడానికి OBD అడాప్టర్ కనెక్ట్ చేయండి.";
+"Drive steadily below the start speed, then accelerate hard when safe." = "ప్రారంభ వేగం కంటే తక్కువగా స్థిరంగా నడిపి, సురక్షితంగా ఉన్నప్పుడు వేగంగా పెంచండి.";
+"Average braking: %@ g" = "సగటు బ్రేకింగ్: %@ g";
+"Stopping distance: %@ m" = "ఆగే దూరం: %@ మీ";

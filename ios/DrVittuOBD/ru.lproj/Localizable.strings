@@ -796,3 +796,14 @@
 "UK English" = "Британский английский";
 "US English" = "Американский английский";
 "India English" = "Индийский английский";
+/* Performance page – machine translation, native review recommended */
+"Rolling" = "С хода";
+"Personal bests" = "Личные рекорды";
+"NEW BEST" = "НОВЫЙ РЕКОРД";
+"Clear history" = "Очистить историю";
+"Clear bests" = "Очистить рекорды";
+"Share results" = "Поделиться результатами";
+"Connect the OBD adapter to measure speed." = "Подключите адаптер OBD для измерения скорости.";
+"Drive steadily below the start speed, then accelerate hard when safe." = "Езжайте ровно ниже стартовой скорости, затем резко разгоняйтесь, когда это безопасно.";
+"Average braking: %@ g" = "Среднее торможение: %@ g";
+"Stopping distance: %@ m" = "Тормозной путь: %@ м";

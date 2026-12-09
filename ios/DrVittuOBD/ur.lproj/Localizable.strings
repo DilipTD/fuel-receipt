@@ -796,3 +796,14 @@
 "UK English" = "برطانوی انگریزی";
 "US English" = "امریکی انگریزی";
 "India English" = "بھارتی انگریزی";
+/* Performance page – machine translation, native review recommended */
+"Rolling" = "رولنگ";
+"Personal bests" = "بہترین اوقات";
+"NEW BEST" = "نیا ریکارڈ";
+"Clear history" = "تاریخ صاف کریں";
+"Clear bests" = "ریکارڈ صاف کریں";
+"Share results" = "نتائج شیئر کریں";
+"Connect the OBD adapter to measure speed." = "رفتار ناپنے کے لیے OBD اڈاپٹر جوڑیں۔";
+"Drive steadily below the start speed, then accelerate hard when safe." = "ابتدائی رفتار سے نیچے یکساں چلائیں، پھر محفوظ ہونے پر زور سے رفتار بڑھائیں۔";
+"Average braking: %@ g" = "اوسط بریکنگ: %@ g";
+"Stopping distance: %@ m" = "رکنے کا فاصلہ: %@ م";

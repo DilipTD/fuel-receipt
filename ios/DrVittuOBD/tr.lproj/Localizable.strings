@@ -796,3 +796,14 @@
 "UK English" = "İngiliz İngilizcesi";
 "US English" = "Amerikan İngilizcesi";
 "India English" = "Hint İngilizcesi";
+/* Performance page – machine translation, native review recommended */
+"Rolling" = "Hareketli başlangıç";
+"Personal bests" = "Kişisel rekorlar";
+"NEW BEST" = "YENİ REKOR";
+"Clear history" = "Geçmişi temizle";
+"Clear bests" = "Rekorları temizle";
+"Share results" = "Sonuçları paylaş";
+"Connect the OBD adapter to measure speed." = "Hızı ölçmek için OBD adaptörünü bağlayın.";
+"Drive steadily below the start speed, then accelerate hard when safe." = "Başlangıç hızının altında sabit sürün, güvenli olduğunda sert hızlanın.";
+"Average braking: %@ g" = "Ortalama frenleme: %@ g";
+"Stopping distance: %@ m" = "Duruş mesafesi: %@ m";

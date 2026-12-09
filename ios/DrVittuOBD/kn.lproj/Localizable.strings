@@ -796,3 +796,14 @@
 "UK English" = "ಬ್ರಿಟಿಷ್ ಇಂಗ್ಲಿಷ್";
 "US English" = "ಅಮೇರಿಕನ್ ಇಂಗ್ಲಿಷ್";
 "India English" = "ಭಾರತೀಯ ಇಂಗ್ಲಿಷ್";
+/* Performance page – machine translation, native review recommended */
+"Rolling" = "ರೋಲಿಂಗ್";
+"Personal bests" = "ಉತ್ತಮ ಸಮಯಗಳು";
+"NEW BEST" = "ಹೊಸ ದಾಖಲೆ";
+"Clear history" = "ಇತಿಹಾಸ ಅಳಿಸಿ";
+"Clear bests" = "ದಾಖಲೆಗಳನ್ನು ಅಳಿಸಿ";
+"Share results" = "ಫಲಿತಾಂಶ ಹಂಚಿಕೊಳ್ಳಿ";
+"Connect the OBD adapter to measure speed." = "ವೇಗ ಅಳೆಯಲು OBD ಅಡಾಪ್ಟರ್ ಸಂಪರ್ಕಿಸಿ.";
+"Drive steadily below the start speed, then accelerate hard when safe." = "ಆರಂಭದ ವೇಗಕ್ಕಿಂತ ಕಡಿಮೆ ಸ್ಥಿರವಾಗಿ ಚಲಿಸಿ, ಸುರಕ್ಷಿತವಾದಾಗ ವೇಗವಾಗಿ ಹೆಚ್ಚಿಸಿ.";
+"Average braking: %@ g" = "ಸರಾಸರಿ ಬ್ರೇಕಿಂಗ್: %@ g";
+"Stopping distance: %@ m" = "ನಿಲ್ಲುವ ದೂರ: %@ ಮೀ";

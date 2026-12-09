@@ -53,63 +53,131 @@ struct TerminalView: View {
 
 @MainActor
 final class PerfMeter: ObservableObject {
-    enum Mode { case idle, armedLaunch, runLaunch, armedBrake, runBrake }
-    @Published var mode = Mode.idle
-    @Published var status = "Choose a test below."
-    @Published var liveT = 0.0
-    @Published var liveDist = 0.0
-    @Published var splits: [(String, Double)] = []
-    @Published var history: [String] = UserDefaults.standard.stringArray(forKey: "perfHist") ?? []
+    /// What the meter is doing: waiting, or armed / running for acceleration (launch), rolling start (roll) or braking.
+    enum Mode { case idle, armedLaunch, runLaunch, armedRoll, runRoll, armedBrake, runBrake }
+    @Published var mode = Mode.idle                      // current state of the test
+    @Published var status = "Choose a test below."       // sentence shown under the timer
+    @Published var liveT = 0.0                           // running time of the test, seconds
+    @Published var liveDist = 0.0                        // distance covered in the test, metres
+    @Published var splits: [(String, Double)] = []       // finished results: name and time in seconds
+    @Published var notes: [String] = []                  // extra result lines (stopping distance, average braking g)
+    @Published var newBest: Set<String> = []             // result names that beat the saved personal best in this run
+    @Published var history: [String] = UserDefaults.standard.stringArray(forKey: "perfHist") ?? []                                    // earlier runs as text
+    @Published var bests: [String: Double] = (UserDefaults.standard.dictionary(forKey: "perfBest") as? [String: Double]) ?? [:]       // personal best time per result name
     var ready = false, t0 = Date(), lastT: Date?, lastV = 0.0, dist = 0.0, brakeV0 = 0.0
 
-    func armLaunch(_ obd: OBDManager) { reset(); mode = .armedLaunch; status = "Stop the car completely. The timer starts the moment you move."; obd.perfMode = true }
-    func armBrake(_ obd: OBDManager) { reset(); mode = .armedBrake; status = "Drive above 100 km/h (only where safe and legal), then brake firmly to a stop."; obd.perfMode = true }
-    func cancel(_ obd: OBDManager) { mode = .idle; status = "Cancelled."; obd.perfMode = false }
-    func reset() { splits = []; liveT = 0; liveDist = 0; ready = false; dist = 0; lastT = nil }
-
-    func cross(_ target: Double, _ v: Double, _ t: Date) -> Double {
-        guard let lt = lastT, v - lastV > 1e-6 else { return t.timeIntervalSince(t0) }
-        return lt.timeIntervalSince(t0) + (target - lastV) / (v - lastV) * t.timeIntervalSince(lt)
+    /// Speed targets for the acceleration test, in km/h, with the name shown to the driver (follows the km/h or mph setting).
+    static var launchTargets: [(String, Double)] {
+        Units.speedMph ? [("0–30 mph", 48.28), ("0–60 mph", 96.56), ("0–80 mph", 128.75)]          // mph users: 0-60 mph is the classic number
+                       : [("0–60 km/h", 60), ("0–100 km/h", 100), ("0–120 km/h", 120)]              // km/h users: 0-100 is the classic number
+    }
+    /// Rolling start: the clock starts when this speed is passed (km/h) and stops at each target (km/h).
+    static var rollStart: (String, Double) { Units.speedMph ? ("40 mph", 64.37) : ("60 km/h", 60) }
+    static var rollTargets: [(String, Double)] {
+        Units.speedMph ? [("40–60 mph", 96.56), ("40–80 mph", 128.75)]                              // mph: 40 to 60 and 40 to 80
+                       : [("60–100 km/h", 100), ("60–120 km/h", 120)]                               // km/h: 60 to 100 and 60 to 120
     }
 
+    /// The target the car is heading for now (for the progress bar): the first one not reached yet, in km/h. nil when idle.
+    var nextTarget: Double? {
+        switch mode {
+        case .runLaunch, .armedLaunch: return Self.launchTargets.first { t in !splits.contains { $0.0 == t.0 } }?.1   // first launch target without a result
+        case .runRoll, .armedRoll: return Self.rollTargets.first { t in !splits.contains { $0.0 == t.0 } }?.1         // first rolling target without a result
+        default: return nil
+        }
+    }
+
+    func armLaunch(_ obd: OBDManager) { reset(); mode = .armedLaunch; status = "Stop the car completely. The timer starts the moment you move."; obd.perfMode = true }
+    func armRoll(_ obd: OBDManager) { reset(); mode = .armedRoll; status = "Drive steadily below the start speed, then accelerate hard when safe."; obd.perfMode = true }
+    func armBrake(_ obd: OBDManager) { reset(); mode = .armedBrake; status = "Drive above 100 km/h (only where safe and legal), then brake firmly to a stop."; obd.perfMode = true }
+    func cancel(_ obd: OBDManager) { mode = .idle; status = "Cancelled."; obd.perfMode = false }
+    func reset() { splits = []; notes = []; newBest = []; liveT = 0; liveDist = 0; ready = false; dist = 0; lastT = nil }
+
+    /// Time at which the speed crossed `target`, found by straight-line interpolation between the last two readings (more exact than the reading time).
+    func cross(_ target: Double, _ v: Double, _ t: Date) -> Double {
+        guard let lt = lastT, v - lastV > 1e-6 else { return t.timeIntervalSince(t0) }                                  // no earlier reading: use now
+        return lt.timeIntervalSince(t0) + (target - lastV) / (v - lastV) * t.timeIntervalSince(lt)                      // fraction of the gap
+    }
+
+    /// Called with every new speed reading (km/h) while a test is armed or running.
     func onSpeed(_ v: Double, _ obd: OBDManager) {
-        let t = Date()
-        let dt = lastT.map { t.timeIntervalSince($0) } ?? 0
+        let t = Date()                                                      // time of this reading
+        let dt = lastT.map { t.timeIntervalSince($0) } ?? 0                 // seconds since the previous reading
         switch mode {
         case .idle: break
         case .armedLaunch:
-            if v < 0.5 { ready = true; status = "READY – launch when safe!"; t0 = t }
-            else if ready { mode = .runLaunch; dist = v / 2 / 3.6 * dt; status = "Running…" }
+            if v < 0.5 { if !ready { Haptic.tap() }; ready = true; status = "READY – launch when safe!"; t0 = t }       // stopped: ready, buzz once
+            else if ready { mode = .runLaunch; dist = v / 2 / 3.6 * dt; status = "Running…" }                          // moved: the run starts
         case .runLaunch:
-            dist += (v + lastV) / 2 / 3.6 * dt
-            liveT = t.timeIntervalSince(t0); liveDist = dist
-            for (name, target) in [("0–60 km/h", 60.0), ("0–100 km/h", 100.0), ("0–120 km/h", 120.0)] where lastV < target && v >= target && !splits.contains(where: { $0.0 == name }) {
-                splits.append((name, cross(target, v, t)))
+            let prevDist = dist, prevT = liveT                              // distance and time before this reading
+            dist += (v + lastV) / 2 / 3.6 * dt                              // add the distance of this step (m)
+            liveT = t.timeIntervalSince(t0); liveDist = dist                // update the live display
+            for (name, target) in Self.launchTargets where lastV < target && v >= target && !splits.contains(where: { $0.0 == name }) {
+                splits.append((name, cross(target, v, t)))                  // speed target reached: exact crossing time
             }
-            for (name, m) in [("100 m", 100.0), ("201 m (⅛ mile)", 201.0), ("402 m (¼ mile)", 402.0)] where dist >= m && !splits.contains(where: { $0.0 == name }) {
-                splits.append((name + String(format: " @ %.0f km/h", v), liveT))
+            for (name, m) in [("100 m", 100.0), ("201 m (⅛ mile)", 201.0), ("402 m (¼ mile)", 402.0)] where dist >= m && !splits.contains(where: { $0.0.hasPrefix(name) }) {
+                let frac = dist > prevDist ? (m - prevDist) / (dist - prevDist) : 1             // how far into this step the distance mark was passed
+                splits.append((name + String(format: " @ %.0f %@", Units.speed(v), Units.speedLabel), prevT + frac * (liveT - prevT)))   // exact time and trap speed
             }
-            if dist >= 402 || liveT > 60 || (v < 2 && liveT > 3) { finish(obd) }
+            if dist >= 402 || liveT > 60 || (v < 2 && liveT > 3) { finish(obd) }               // ¼ mile done, too long, or stopped again
+        case .armedRoll:
+            let start = Self.rollStart.1                                    // speed where the clock starts (km/h)
+            if v < start - 3 { ready = true; status = "Drive steadily below the start speed, then accelerate hard when safe." }   // below the start: ready
+            if ready && lastV < start && v >= start { mode = .runRoll; t0 = t; dist = 0; liveT = 0; status = "Running…"; Haptic.tap() }   // passed the start speed: go
+        case .runRoll:
+            dist += (v + lastV) / 2 / 3.6 * dt                              // distance since the start speed (m)
+            liveT = t.timeIntervalSince(t0); liveDist = dist                // live display
+            for (name, target) in Self.rollTargets where lastV < target && v >= target && !splits.contains(where: { $0.0 == name }) {
+                splits.append((name, cross(target, v, t)))                  // target reached: exact crossing time
+            }
+            if splits.count >= Self.rollTargets.count || liveT > 40 || v < Self.rollStart.1 - 8 { finish(obd) }   // all done, too slow, or lifted off
         case .armedBrake:
-            if v >= 100 { ready = true; status = "Brake firmly when safe." }
-            if ready && v < lastV - 1 && lastV >= 95 { mode = .runBrake; t0 = t; dist = 0; brakeV0 = lastV; status = "Braking…" }
+            if v >= 100 { ready = true; status = "Brake firmly when safe." }                                           // fast enough: waiting for the brake
+            if ready && v < lastV - 1 && lastV >= 95 { mode = .runBrake; t0 = t; dist = 0; brakeV0 = lastV; status = "Braking…" }   // speed is dropping: start
         case .runBrake:
-            dist += (v + lastV) / 2 / 3.6 * dt
-            liveT = t.timeIntervalSince(t0); liveDist = dist
-            if v < 1 { splits.append((String(format: "%.0f–0 km/h", brakeV0), liveT)); splits.append((String(format: "Stopping distance %.1f m", dist), liveT)); finish(obd) }
+            dist += (v + lastV) / 2 / 3.6 * dt                              // braking distance so far (m)
+            liveT = t.timeIntervalSince(t0); liveDist = dist                // live display
+            if v < 1 {                                                      // stopped: report
+                splits.append((String(format: "%.0f–0 km/h", brakeV0), liveT))                                           // time from start speed to a stop
+                notes.append(Lf("Stopping distance: %@ m", String(format: "%.1f", dist)))                              // metres
+                notes.append(Lf("Average braking: %@ g", String(format: "%.2f", brakeV0 / 3.6 / max(liveT, 0.1) / 9.81)))   // mean deceleration in g
+                finish(obd)
+            }
         }
-        lastV = v; lastT = t
+        lastV = v; lastT = t                                                // remember this reading for the next step
     }
 
+    /// Result name without the trap speed, used as the key for personal bests ("402 m (¼ mile) @ 140 km/h" -> "402 m (¼ mile)").
+    func baseName(_ s: String) -> String { s.components(separatedBy: " @").first ?? s }
+
     func finish(_ obd: OBDManager) {
-        mode = .idle; obd.perfMode = false
+        mode = .idle; obd.perfMode = false                                  // stop the test and go back to normal polling
         status = splits.isEmpty ? "Run ended – no split reached." : "Done."
-        if !splits.isEmpty {
-            history.insert(Date().text("dd MMM HH:mm") + "  " + splits.map { String(format: "%@ %.2f s", $0.0, $0.1) }.joined(separator: " · "), at: 0)
-            if history.count > 30 { history.removeLast() }
-            UserDefaults.standard.set(history, forKey: "perfHist")
+        if splits.isEmpty { return }                                        // nothing to save
+        Haptic.done()                                                       // success buzz
+        for (n, t) in splits {                                              // check every result against the saved best
+            let k = baseName(n)
+            if bests[k] == nil || t < bests[k]! { bests[k] = t; newBest.insert(n) }
         }
+        UserDefaults.standard.set(bests, forKey: "perfBest")                // keep the bests
+        history.insert(Date().text("dd MMM HH:mm") + "  " + splits.map { String(format: "%@ %.2f s", $0.0, $0.1) }.joined(separator: " · "), at: 0)
+        if history.count > 30 { history.removeLast() }                      // keep the last 30 runs
+        UserDefaults.standard.set(history, forKey: "perfHist")
     }
+
+    func clearHistory() { history = []; UserDefaults.standard.removeObject(forKey: "perfHist") }
+    func clearBests() { bests = [:]; UserDefaults.standard.removeObject(forKey: "perfBest") }
+
+    /// Plain-text summary of the last run, for the Share button.
+    var summary: String {
+        (["Dr. Vittu OBDII Pro – performance run"] + splits.map { String(format: "%@: %.2f s", $0.0, $0.1) } + notes).joined(separator: "\n")
+    }
+}
+
+/// Small helper for the short buzzes used by the performance meter.
+enum Haptic {
+    @MainActor static func tap() { UIImpactFeedbackGenerator(style: .heavy).impactOccurred() }                       // "go" / "ready"
+    @MainActor static func done() { UINotificationFeedbackGenerator().notificationOccurred(.success) }               // run finished
 }
 
 struct PerformanceView: View {

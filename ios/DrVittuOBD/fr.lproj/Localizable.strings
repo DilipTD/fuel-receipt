@@ -796,3 +796,14 @@
 "UK English" = "Anglais britannique";
 "US English" = "Anglais américain";
 "India English" = "Anglais indien";
+/* Performance page – machine translation, native review recommended */
+"Rolling" = "Départ lancé";
+"Personal bests" = "Meilleurs temps";
+"NEW BEST" = "NOUVEAU RECORD";
+"Clear history" = "Effacer l'historique";
+"Clear bests" = "Effacer les records";
+"Share results" = "Partager les résultats";
+"Connect the OBD adapter to measure speed." = "Branchez l'adaptateur OBD pour mesurer la vitesse.";
+"Drive steadily below the start speed, then accelerate hard when safe." = "Roulez à vitesse stable sous la vitesse de départ, puis accélérez à fond quand c'est sûr.";
+"Average braking: %@ g" = "Freinage moyen : %@ g";
+"Stopping distance: %@ m" = "Distance d'arrêt : %@ m";

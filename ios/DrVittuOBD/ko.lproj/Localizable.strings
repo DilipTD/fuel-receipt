@@ -796,3 +796,14 @@
 "UK English" = "영국 영어";
 "US English" = "미국 영어";
 "India English" = "인도 영어";
+/* Performance page – machine translation, native review recommended */
+"Rolling" = "롤링 스타트";
+"Personal bests" = "최고 기록";
+"NEW BEST" = "신기록";
+"Clear history" = "기록 지우기";
+"Clear bests" = "최고 기록 지우기";
+"Share results" = "결과 공유";
+"Connect the OBD adapter to measure speed." = "속도를 측정하려면 OBD 어댑터를 연결하세요.";
+"Drive steadily below the start speed, then accelerate hard when safe." = "시작 속도보다 낮게 일정하게 달린 뒤, 안전할 때 힘껏 가속하세요.";
+"Average braking: %@ g" = "평균 제동: %@ g";
+"Stopping distance: %@ m" = "제동 거리: %@ m";

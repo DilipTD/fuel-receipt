@@ -796,3 +796,14 @@
 "UK English" = "イギリス英語";
 "US English" = "アメリカ英語";
 "India English" = "インド英語";
+/* Performance page – machine translation, native review recommended */
+"Rolling" = "ローリングスタート";
+"Personal bests" = "自己ベスト";
+"NEW BEST" = "新記録";
+"Clear history" = "履歴を消去";
+"Clear bests" = "記録を消去";
+"Share results" = "結果を共有";
+"Connect the OBD adapter to measure speed." = "速度を測るにはOBDアダプターを接続してください。";
+"Drive steadily below the start speed, then accelerate hard when safe." = "開始速度未満で一定速度で走り、安全なときに全開で加速してください。";
+"Average braking: %@ g" = "平均制動: %@ g";
+"Stopping distance: %@ m" = "停止距離: %@ m";

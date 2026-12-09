@@ -159,39 +159,67 @@ extension PerformanceView {
     @ViewBuilder var body: some View {
         ScrollView {
             VStack(spacing: 10) {
-                VStack(spacing: 4) {
-                    Text(String(format: "%.2f s", pm.liveT)).font(.system(size: 54, weight: .heavy, design: .rounded)).foregroundColor(.white)
-                    Text(String(format: "%.0f %@ · %.0f m", Units.speed(obd.speed ?? 0), Units.speedLabel, pm.liveDist)).font(.system(size: 15)).foregroundColor(Theme.acc)
-                    Text(pm.status.loc).font(.system(size: 13, weight: .semibold)).foregroundColor(pm.mode == .idle ? Theme.dim : Theme.warn).multilineTextAlignment(.center)
+                // --- big timer card: time, speed, distance, progress to the next target and the status sentence ---
+                VStack(spacing: 6) {
+                    Text(String(format: "%.2f s", pm.liveT)).font(.system(size: 54, weight: .heavy, design: .rounded)).foregroundColor(.white)    // running time
+                    Text(String(format: "%.0f %@ · %.0f m", Units.speed(obd.speed ?? 0), Units.speedLabel, pm.liveDist)).font(.system(size: 15)).foregroundColor(Theme.acc)   // speed and distance
+                    if let target = pm.nextTarget {                                                                                                  // bar towards the next speed target
+                        ProgressView(value: min(1, max(0, (obd.speed ?? 0) / target))).tint(Theme.acc)
+                    }
+                    Text(pm.status.loc).font(.system(size: 13, weight: .semibold)).foregroundColor(pm.mode == .idle ? Theme.dim : Theme.warn).multilineTextAlignment(.center)   // what to do now
                 }.frame(maxWidth: .infinity).padding(18).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                // --- test buttons: acceleration, rolling start, braking ---
                 HStack(spacing: 10) {
                     Button { pm.armLaunch(obd) } label: { big("Acceleration", "flag.checkered", Theme.acc) }
+                    Button { pm.armRoll(obd) } label: { big("Rolling", "speedometer", Theme.violet) }
                     Button { pm.armBrake(obd) } label: { big("Braking", "exclamationmark.octagon.fill", Theme.bad) }
                 }.disabled(!obd.connected || pm.mode != .idle)
-                if pm.mode != .idle { Button("Cancel") { pm.cancel(obd) }.foregroundColor(Theme.warn) }
+                if !obd.connected { Text("Connect the OBD adapter to measure speed.".loc).font(.system(size: 12)).foregroundColor(Theme.warn) }   // tests need the adapter
+                if pm.mode != .idle { Button("Cancel") { pm.cancel(obd) }.foregroundColor(Theme.warn) }                                           // stop a running test
+                // --- results of the last run, with the personal best next to each ---
                 if !pm.splits.isEmpty {
                     SectionTitle(text: "Results", icon: "stopwatch.fill")
                     ForEach(Array(pm.splits.enumerated()), id: \.offset) { _, s in
-                        HStack { Text(s.0.loc).foregroundColor(.white); Spacer(); Text(String(format: "%.2f s", s.1)).bold().foregroundColor(Theme.acc) }.font(.system(size: 14))
-                            .padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 14))
+                        HStack {
+                            Text(s.0.loc).foregroundColor(.white)                                                                                     // result name
+                            if pm.newBest.contains(s.0) { Text("NEW BEST".loc).font(.system(size: 10, weight: .heavy)).padding(.horizontal, 6).padding(.vertical, 2).background(Theme.good).foregroundColor(.black).clipShape(Capsule()) }   // record badge
+                            Spacer()
+                            Text(String(format: "%.2f s", s.1)).bold().foregroundColor(Theme.acc)                                                     // time
+                        }.font(.system(size: 14)).padding(12).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 14))
+                    }
+                    ForEach(pm.notes, id: \.self) { Text($0).font(.system(size: 13)).foregroundColor(.white) }                                          // stopping distance, average g
+                    ShareLink(item: pm.summary) { Label("Share results".loc, systemImage: "square.and.arrow.up").font(.system(size: 14, weight: .semibold)) }.foregroundColor(Theme.acc)   // send the run
+                }
+                // --- personal bests ---
+                if !pm.bests.isEmpty {
+                    SectionTitle(text: "Personal bests", icon: "trophy.fill")
+                    CardBox {
+                        ForEach(pm.bests.keys.sorted(), id: \.self) { k in
+                            HStack { Text(k.loc).foregroundColor(.white); Spacer(); Text(String(format: "%.2f s", pm.bests[k] ?? 0)).bold().foregroundColor(Theme.good) }.font(.system(size: 13))   // best time per result
+                        }
+                        Button("Clear bests".loc) { pm.clearBests() }.font(.system(size: 12)).foregroundColor(Theme.warn)                         // forget the records
                     }
                 }
+                // --- earlier runs ---
                 if !pm.history.isEmpty {
                     SectionTitle(text: "Earlier runs", icon: "clock.arrow.circlepath")
-                    CardBox { ForEach(pm.history, id: \.self) { Text($0).font(.system(size: 12)).foregroundColor(.white) } }
+                    CardBox {
+                        ForEach(pm.history, id: \.self) { Text($0).font(.system(size: 12)).foregroundColor(.white) }
+                        Button("Clear history".loc) { pm.clearHistory() }.font(.system(size: 12)).foregroundColor(Theme.warn)                     // delete the list
+                    }
                 }
                 Text("Only on a closed road or track, where it is safe and legal. Timing uses OBD speed (about 5–10 readings a second), so expect ±0.2 s.").font(.system(size: 11)).foregroundColor(Theme.dim)
             }.padding(16)
         }
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle("Performance").navigationBarTitleDisplayMode(.inline)
-        .onReceive(obd.$values) { v in if pm.mode != .idle, let s = v[0x0D] { pm.onSpeed(s, obd) } }
+        .onReceive(obd.$values) { v in if pm.mode != .idle, let s = v[0x0D] { pm.onSpeed(s, obd) } }   // every new speed reading feeds the meter
         .onDisappear { pm.cancel(obd) }
     }
 
-    // Layout part: big
+    // Layout part: big (one test button: icon over a short title)
     func big(_ t: String, _ i: String, _ c: Color) -> some View {
-        VStack(spacing: 6) { Image(systemName: i).font(.system(size: 22)); Text(t.loc).font(.system(size: 14, weight: .bold)) }.frame(maxWidth: .infinity).padding(.vertical, 16).background(c).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 16))
+        VStack(spacing: 6) { Image(systemName: i).font(.system(size: 22)); Text(t.loc).font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7) }.frame(maxWidth: .infinity).padding(.vertical, 16).background(c).foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
 }

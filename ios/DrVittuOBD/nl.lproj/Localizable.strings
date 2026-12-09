@@ -796,3 +796,14 @@
 "UK English" = "Brits Engels";
 "US English" = "Amerikaans Engels";
 "India English" = "Indiaas Engels";
+/* Performance page – machine translation, native review recommended */
+"Rolling" = "Rollende start";
+"Personal bests" = "Persoonlijke records";
+"NEW BEST" = "NIEUW RECORD";
+"Clear history" = "Geschiedenis wissen";
+"Clear bests" = "Records wissen";
+"Share results" = "Resultaten delen";
+"Connect the OBD adapter to measure speed." = "Sluit de OBD-adapter aan om de snelheid te meten.";
+"Drive steadily below the start speed, then accelerate hard when safe." = "Rijd gelijkmatig onder de startsnelheid en geef daarna vol gas wanneer het veilig is.";
+"Average braking: %@ g" = "Gemiddeld remmen: %@ g";
+"Stopping distance: %@ m" = "Remweg: %@ m";

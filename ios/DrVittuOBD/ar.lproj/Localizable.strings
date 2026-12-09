@@ -796,3 +796,14 @@
 "UK English" = "إنجليزية بريطانية";
 "US English" = "إنجليزية أمريكية";
 "India English" = "إنجليزية هندية";
+/* Performance page – machine translation, native review recommended */
+"Rolling" = "انطلاق متحرك";
+"Personal bests" = "أفضل الأرقام";
+"NEW BEST" = "رقم قياسي جديد";
+"Clear history" = "مسح السجل";
+"Clear bests" = "مسح الأرقام القياسية";
+"Share results" = "مشاركة النتائج";
+"Connect the OBD adapter to measure speed." = "وصّل محول OBD لقياس السرعة.";
+"Drive steadily below the start speed, then accelerate hard when safe." = "قد بسرعة ثابتة دون سرعة البدء ثم سرّع بقوة عندما يكون ذلك آمنًا.";
+"Average braking: %@ g" = "متوسط الكبح: %@ g";
+"Stopping distance: %@ m" = "مسافة التوقف: %@ م";

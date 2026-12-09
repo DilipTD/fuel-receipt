@@ -796,3 +796,14 @@
 "UK English" = "英式英語";
 "US English" = "美式英語";
 "India English" = "印度英語";
+/* Performance page – machine translation, native review recommended */
+"Rolling" = "滾動起步";
+"Personal bests" = "個人最佳";
+"NEW BEST" = "新紀錄";
+"Clear history" = "清除歷史";
+"Clear bests" = "清除紀錄";
+"Share results" = "分享結果";
+"Connect the OBD adapter to measure speed." = "請連接 OBD 轉接器以測量速度。";
+"Drive steadily below the start speed, then accelerate hard when safe." = "在起始速度以下等速行駛，安全時再全力加速。";
+"Average braking: %@ g" = "平均煞車：%@ g";
+"Stopping distance: %@ m" = "煞車距離：%@ 公尺";

@@ -796,3 +796,14 @@
 "UK English" = "ब्रिटिश इंग्रजी";
 "US English" = "अमेरिकन इंग्रजी";
 "India English" = "भारतीय इंग्रजी";
+/* Performance page – machine translation, native review recommended */
+"Rolling" = "रोलिंग";
+"Personal bests" = "सर्वोत्तम वेळा";
+"NEW BEST" = "नवा विक्रम";
+"Clear history" = "इतिहास साफ करा";
+"Clear bests" = "विक्रम साफ करा";
+"Share results" = "निकाल शेअर करा";
+"Connect the OBD adapter to measure speed." = "वेग मोजण्यासाठी OBD अडॅप्टर जोडा.";
+"Drive steadily below the start speed, then accelerate hard when safe." = "सुरुवातीच्या वेगापेक्षा कमी स्थिर चालवा, मग सुरक्षित असताना जोरात वेग वाढवा.";
+"Average braking: %@ g" = "सरासरी ब्रेकिंग: %@ g";
+"Stopping distance: %@ m" = "थांबण्याचे अंतर: %@ मी";

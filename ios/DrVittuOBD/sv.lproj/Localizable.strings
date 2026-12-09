@@ -796,3 +796,14 @@
 "UK English" = "Brittisk engelska";
 "US English" = "Amerikansk engelska";
 "India English" = "Indisk engelska";
+/* Performance page – machine translation, native review recommended */
+"Rolling" = "Rullande start";
+"Personal bests" = "Personliga rekord";
+"NEW BEST" = "NYTT REKORD";
+"Clear history" = "Rensa historik";
+"Clear bests" = "Rensa rekord";
+"Share results" = "Dela resultat";
+"Connect the OBD adapter to measure speed." = "Anslut OBD-adaptern för att mäta hastighet.";
+"Drive steadily below the start speed, then accelerate hard when safe." = "Kör jämnt under starthastigheten och accelerera sedan kraftigt när det är säkert.";
+"Average braking: %@ g" = "Genomsnittlig inbromsning: %@ g";
+"Stopping distance: %@ m" = "Bromssträcka: %@ m";

@@ -796,3 +796,14 @@
 "UK English" = "ব্রিটিশ ইংরেজি";
 "US English" = "আমেরিকান ইংরেজি";
 "India English" = "ভারতীয় ইংরেজি";
+/* Performance page – machine translation, native review recommended */
+"Rolling" = "রোলিং";
+"Personal bests" = "সেরা ফলাফল";
+"NEW BEST" = "নতুন রেকর্ড";
+"Clear history" = "ইতিহাস মুছুন";
+"Clear bests" = "রেকর্ড মুছুন";
+"Share results" = "ফলাফল শেয়ার করুন";
+"Connect the OBD adapter to measure speed." = "গতি মাপতে OBD অ্যাডাপ্টার সংযুক্ত করুন।";
+"Drive steadily below the start speed, then accelerate hard when safe." = "শুরুর গতির নিচে স্থির গতিতে চালান, তারপর নিরাপদ হলে জোরে গতি বাড়ান।";
+"Average braking: %@ g" = "গড় ব্রেকিং: %@ g";
+"Stopping distance: %@ m" = "থামার দূরত্ব: %@ মি";
