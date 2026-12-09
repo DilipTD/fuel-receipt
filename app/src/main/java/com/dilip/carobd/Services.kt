@@ -125,7 +125,7 @@ object Alerts : TextToSpeech.OnInitListener {
     }
 
     private fun out(key: String, text: String, flush: Boolean) {
-        if (ready) tts?.speak(text, if (flush) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, key) else beep()
+        if (ready) tts?.speak(Lang.t(text), if (flush) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, key) else beep()
     }
 
     /** Speaks (or beeps) at most once per [cooldownMs] for each key. */
@@ -152,7 +152,7 @@ object Alerts : TextToSpeech.OnInitListener {
 
     /** Answer to a voice command: always spoken (not muted by the road-announcement switch), no cooldown. */
     fun reply(text: String) {
-        if (ready) tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "reply-${System.currentTimeMillis()}") else beep()
+        if (ready) tts?.speak(Lang.t(text), TextToSpeech.QUEUE_FLUSH, null, "reply-${System.currentTimeMillis()}") else beep()
     }
 
     /** Short beep for driving events when voice is off or busy. */

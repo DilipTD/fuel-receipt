@@ -23,8 +23,22 @@ object Lang {
 
     fun t(s: String): String {
         if (code != "hi" || s.isEmpty()) return s
-        return HI[s] ?: HI[s.trim()] ?: s
+        return HI[s] ?: HI[s.trim()] ?: SPOKEN[s] ?: s
     }
+
+    /** Spoken road alerts in Hindi (the voice reads these when the app language is Hindi). */
+    private val SPOKEN = mapOf(
+        "Dead end ahead" to "आगे बंद सड़क है", "Roundabout ahead, give way" to "आगे गोल चक्कर है, रास्ता दें", "Mini roundabout ahead" to "आगे छोटा गोल चक्कर है",
+        "Stop sign ahead, be ready to stop" to "आगे स्टॉप साइन है, रुकने के लिए तैयार रहें", "Give way ahead" to "आगे रास्ता देना है", "Tunnel ahead, headlights on" to "आगे सुरंग है, हेडलाइट चालू करें",
+        "Steep hill ahead" to "आगे तीखी ढलान है", "Water crossing ahead, slow down" to "आगे पानी का रास्ता है, धीरे चलें", "Road work ahead, slow down" to "आगे सड़क का काम है, धीरे चलें",
+        "Pedestrian crossing ahead" to "आगे पैदल पार पथ है", "Rumble strips ahead, slow down" to "आगे रंबल स्ट्रिप है, धीरे चलें", "Dangerous junction ahead" to "आगे खतरनाक चौराहा है",
+        "Slippery road ahead" to "आगे फिसलन भरी सड़क है", "Falling rocks area ahead" to "आगे पत्थर गिरने का क्षेत्र है", "Road narrows ahead" to "आगे सड़क संकरी है",
+        "Animals on the road ahead" to "आगे सड़क पर जानवर हैं", "Waterlogging ahead" to "आगे जलभराव है", "Traffic signal ahead, be ready to stop" to "आगे ट्रैफिक सिग्नल है, रुकने के लिए तैयार रहें",
+        "Speed camera ahead" to "आगे स्पीड कैमरा है", "Level crossing ahead, be ready to stop" to "आगे रेलवे क्रॉसिंग है, रुकने के लिए तैयार रहें", "Toll plaza ahead" to "आगे टोल प्लाज़ा है",
+        "School zone ahead, drive carefully" to "आगे स्कूल क्षेत्र है, सावधानी से चलें", "Hospital zone ahead, keep quiet and slow" to "आगे अस्पताल क्षेत्र है, शांत और धीरे चलें",
+        "Speed breaker ahead" to "आगे स्पीड ब्रेकर है", "Pothole ahead" to "आगे गड्ढा है", "Over speed limit." to "गति सीमा से ऊपर।", "Voice alerts are working" to "वॉइस अलर्ट काम कर रहे हैं",
+        "Roundabout ahead" to "आगे गोल चक्कर है", "Tunnel ahead" to "आगे सुरंग है", "Stop sign ahead" to "आगे स्टॉप साइन है"
+    )
 
     private val HI = mapOf(
         "Home" to "होम", "Drives" to "ड्राइव", "Fuel" to "ईंधन", "Nav" to "नेविगेट", "Navigate" to "नेविगेट", "More" to "और",
