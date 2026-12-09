@@ -778,3 +778,21 @@
 "Voice alerts are working" = "व्हॉइस अलर्ट काम करत आहेत";
 "%@ saved" = "%@ जतन केले";
 "Speed limit %@ saved for this road" = "या रस्त्यासाठी वेग मर्यादा %@ जतन केली";
+/* Map alerts + voice style – machine translation, native review recommended */
+"Dead end" = "बंद रस्ता";
+"Roundabout" = "गोल चौक";
+"Mini roundabout" = "लहान गोल चौक";
+"Stop sign" = "स्टॉप चिन्ह";
+"Give way" = "मार्ग द्या";
+"Tunnel" = "बोगदा";
+"Steep hill" = "तीव्र उतार";
+"Water crossing" = "पाण्याचा मार्ग";
+"Voice gender" = "आवाजाचे लिंग";
+"Any" = "कोणतेही";
+"Female" = "महिला";
+"Male" = "पुरुष";
+"English accent" = "इंग्रजी उच्चार";
+"Automatic" = "स्वयंचलित";
+"UK English" = "ब्रिटिश इंग्रजी";
+"US English" = "अमेरिकन इंग्रजी";
+"India English" = "भारतीय इंग्रजी";

@@ -778,3 +778,21 @@
 "Voice alerts are working" = "音声アラートは動作しています";
 "%@ saved" = "%@を保存しました";
 "Speed limit %@ saved for this road" = "この道路の制限速度 %@ を保存しました";
+/* Map alerts + voice style – machine translation, native review recommended */
+"Dead end" = "行き止まり";
+"Roundabout" = "ロータリー";
+"Mini roundabout" = "ミニロータリー";
+"Stop sign" = "一時停止";
+"Give way" = "徐行・譲れ";
+"Tunnel" = "トンネル";
+"Steep hill" = "急な坂";
+"Water crossing" = "冠水路";
+"Voice gender" = "声の性別";
+"Any" = "指定なし";
+"Female" = "女性";
+"Male" = "男性";
+"English accent" = "英語のアクセント";
+"Automatic" = "自動";
+"UK English" = "イギリス英語";
+"US English" = "アメリカ英語";
+"India English" = "インド英語";

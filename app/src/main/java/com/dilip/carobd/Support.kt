@@ -136,6 +136,12 @@ object Prefs {
         set(v) = putB("voiceVolKey", v)
     var voiceAlerts: Boolean get() = b("voice", true)
         set(v) = putB("voice", v)
+    /** Spoken voice: "any", "female" or "male". */
+    var voiceGender: String get() = sp.getString("voiceGender", "any") ?: "any"
+        set(v) { sp.edit().putString("voiceGender", v).apply() }
+    /** English accent for spoken alerts: "auto", "en-GB", "en-US" or "en-IN". */
+    var voiceAccent: String get() = sp.getString("voiceAccent", "auto") ?: "auto"
+        set(v) { sp.edit().putString("voiceAccent", v).apply() }
     var beepAlerts: Boolean get() = b("beep", true)
         set(v) = putB("beep", v)
     var eventAlerts: Boolean get() = b("eventAlerts", true)

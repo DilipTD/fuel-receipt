@@ -778,3 +778,21 @@
 "Voice alerts are working" = "Les alertes vocales fonctionnent";
 "%@ saved" = "%@ enregistré";
 "Speed limit %@ saved for this road" = "Limite de vitesse %@ enregistrée pour cette route";
+/* Map alerts + voice style – machine translation, native review recommended */
+"Dead end" = "Impasse";
+"Roundabout" = "Rond-point";
+"Mini roundabout" = "Mini rond-point";
+"Stop sign" = "Panneau stop";
+"Give way" = "Cédez le passage";
+"Tunnel" = "Tunnel";
+"Steep hill" = "Forte pente";
+"Water crossing" = "Passage à gué";
+"Voice gender" = "Genre de la voix";
+"Any" = "Indifférent";
+"Female" = "Féminine";
+"Male" = "Masculine";
+"English accent" = "Accent anglais";
+"Automatic" = "Automatique";
+"UK English" = "Anglais britannique";
+"US English" = "Anglais américain";
+"India English" = "Anglais indien";

@@ -778,3 +778,21 @@
 "Voice alerts are working" = "Sprachwarnungen funktionieren";
 "%@ saved" = "%@ gespeichert";
 "Speed limit %@ saved for this road" = "Tempolimit %@ für diese Straße gespeichert";
+/* Map alerts + voice style – machine translation, native review recommended */
+"Dead end" = "Sackgasse";
+"Roundabout" = "Kreisverkehr";
+"Mini roundabout" = "Mini-Kreisverkehr";
+"Stop sign" = "Stoppschild";
+"Give way" = "Vorfahrt gewähren";
+"Tunnel" = "Tunnel";
+"Steep hill" = "Starkes Gefälle";
+"Water crossing" = "Wasserdurchfahrt";
+"Voice gender" = "Stimme";
+"Any" = "Beliebig";
+"Female" = "Weiblich";
+"Male" = "Männlich";
+"English accent" = "Englischer Akzent";
+"Automatic" = "Automatisch";
+"UK English" = "Britisches Englisch";
+"US English" = "Amerikanisches Englisch";
+"India English" = "Indisches Englisch";

@@ -24,8 +24,7 @@ struct TripAn {
     var peakAcc = 0.0, peakBrake = 0.0
     var hardAcc = 0, hardBrake = 0
     var hours: [(Int, Double)] = []
-    var best060: Double? = nil, n060 = 0
-    var best2060: Double? = nil, n2060 = 0
+    var sprints: [(label: String, best: Double?, n: Int)] = []   // timed acceleration runs: 0→40, 0→60, 20→60, 40→80, 0→100
     var left = 0, right = 0
     var series: [Double] = []
     var viol: [Viol] = []
@@ -45,13 +44,11 @@ struct TripAn {
         var stopStart: Double? = nil
         var firstMove: Double? = nil
         var accFlag = false, brkFlag = false
-        var a060Armed = false, a060T = 0.0, a060Max = 0.0
-        var a2060Armed = false, a2060T = 0.0, a2060Max = 0.0
+        var runs = [SprintTrack(0, 40), SprintTrack(0, 60), SprintTrack(20, 60), SprintTrack(40, 80), SprintTrack(0, 100)]   // the sprint classes looked for
         var hourKm: [Int: Double] = [:]
         var bearingPrev: Double? = nil, lastBP: TrackPoint? = nil
         var acc = 0.0
         var inViol = false, violPeak = 0.0
-        var times060: [Double] = [], times2060: [Double] = []
         let cal = Calendar.current
 
         for i in 1..<p.count {
@@ -85,20 +82,8 @@ struct TripAn {
                 }
             }
 
-            // sprints
-            if v <= 2 { a060Armed = true; a060T = b.t; a060Max = v }
-            else if a060Armed {
-                a060Max = max(a060Max, v)
-                if v < a060Max - 5 { a060Armed = false }
-                else if v >= 60 { let d = b.t - a060T; if d > 0 && d <= 40 { times060.append(d) }; a060Armed = false }
-            }
-            if v < 18 { a2060Armed = false }
-            if !a2060Armed && a.speed < 20 && v >= 20 && v < 60 { a2060Armed = true; a2060T = b.t; a2060Max = v }
-            else if a2060Armed {
-                a2060Max = max(a2060Max, v)
-                if v < a2060Max - 5 { a2060Armed = false }
-                else if v >= 60 { let d = b.t - a2060T; if d > 0 && d <= 40 { times2060.append(d) }; a2060Armed = false }
-            }
+            // sprints: every class watches the speed and times its own run
+            for k in runs.indices { runs[k].feed(prev: a.speed, v: v, t: b.t) }
 
             // turns from the change of heading
             if v > 5 {
@@ -129,8 +114,7 @@ struct TripAn {
         }
         if inViol { viol.append(Viol(peakOver: violPeak)) }
         avgMoving = moveS > 0 ? distKm / (moveS / 3600) : 0
-        if let m = times060.min() { best060 = m }; n060 = times060.count
-        if let m = times2060.min() { best2060 = m }; n2060 = times2060.count
+        sprints = runs.map { ("\(Int($0.from)) → \(Int($0.to))", $0.times.min(), $0.times.count) }   // label, best time, number of runs
         if let lo = hourKm.keys.min(), let hi = hourKm.keys.max() { hours = (lo...hi).map { ($0, hourKm[$0] ?? 0) } }
         // speed series, ~70 points
         let step = max(1, p.count / 70)
@@ -339,9 +323,8 @@ struct TripAnalysisView: View {
     private func sprintCard(_ a: TripAn) -> some View {
         card {
             HStack { Image(systemName: "bolt.fill").foregroundColor(Theme.acc); Text("Sprint Results").font(.system(size: 16, weight: .semibold)).foregroundColor(.white); Spacer() }
-            sprintRow("0 → 60", a.best060, a.n060)
-            sprintRow("20 → 60", a.best2060, a.n2060)
-            Text(Lf("%@ sprints", "\(a.n060 + a.n2060)")).font(.system(size: 12)).foregroundColor(Theme.dim)
+            ForEach(a.sprints.indices, id: \.self) { sprintRow(a.sprints[$0].label, a.sprints[$0].best, a.sprints[$0].n) }
+            Text(Lf("%@ sprints", "\(a.sprints.reduce(0) { $0 + $1.n })")).font(.system(size: 12)).foregroundColor(Theme.dim)
         }
     }
 
@@ -645,5 +628,26 @@ private struct ViolRow: View {
             }.padding(.horizontal, 14).padding(.vertical, 10).frame(maxWidth: .infinity, alignment: .leading).background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }.buttonStyle(.plain)
         .onAppear { Places.name(p[v.peakIdx].lat, p[v.peakIdx].lon) { place = $0 } }
+    }
+}
+
+
+/// Timed acceleration run between two speeds (km/h), found while walking through a drive's GPS points.
+struct SprintTrack {
+    let from: Double, to: Double                                   // start and finish speed
+    var armed = false, t0 = 0.0, top = 0.0                         // a run is under way, when it began, the highest speed so far
+    var times: [Double] = []                                       // seconds taken by every clean run
+    init(_ from: Double, _ to: Double) { self.from = from; self.to = to }   // set the two speeds
+    /// Feed the next point: previous speed, this speed and the time in seconds.
+    mutating func feed(prev: Double, v: Double, t: Double) {
+        if from <= 0 {                                             // run from standstill
+            if v <= 2 { armed = true; t0 = t; top = v; return }    // still stopped: the clock starts at the last stopped point
+        } else if !armed, prev < from, v >= from, v < to {         // rolling start: speed just crossed the start speed
+            armed = true; t0 = t; top = v; return
+        }
+        guard armed else { return }                                // no run under way
+        top = max(top, v)                                          // remember the best speed so far
+        if v < top - 8 { armed = false }                           // lifted off or braked: not a clean run
+        else if v >= to { let d = t - t0; if d > 0 && d <= 60 { times.append(d) }; armed = false }   // reached the target: keep the time
     }
 }

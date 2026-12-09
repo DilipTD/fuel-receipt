@@ -778,3 +778,21 @@
 "Voice alerts are working" = "ਵੌਇਸ ਅਲਰਟ ਕੰਮ ਕਰ ਰਹੇ ਹਨ";
 "%@ saved" = "%@ ਸੰਭਾਲਿਆ ਗਿਆ";
 "Speed limit %@ saved for this road" = "ਇਸ ਸੜਕ ਲਈ ਗਤੀ ਸੀਮਾ %@ ਸੰਭਾਲੀ ਗਈ";
+/* Map alerts + voice style – machine translation, native review recommended */
+"Dead end" = "ਬੰਦ ਸੜਕ";
+"Roundabout" = "ਗੋਲ ਚੌਕ";
+"Mini roundabout" = "ਛੋਟਾ ਗੋਲ ਚੌਕ";
+"Stop sign" = "ਸਟਾਪ ਚਿੰਨ੍ਹ";
+"Give way" = "ਰਾਹ ਦਿਓ";
+"Tunnel" = "ਸੁਰੰਗ";
+"Steep hill" = "ਤਿੱਖੀ ਢਲਾਣ";
+"Water crossing" = "ਪਾਣੀ ਦਾ ਲਾਂਘਾ";
+"Voice gender" = "ਆਵਾਜ਼ ਦਾ ਲਿੰਗ";
+"Any" = "ਕੋਈ ਵੀ";
+"Female" = "ਔਰਤ";
+"Male" = "ਮਰਦ";
+"English accent" = "ਅੰਗਰੇਜ਼ੀ ਲਹਿਜ਼ਾ";
+"Automatic" = "ਆਟੋਮੈਟਿਕ";
+"UK English" = "ਬ੍ਰਿਟਿਸ਼ ਅੰਗਰੇਜ਼ੀ";
+"US English" = "ਅਮਰੀਕੀ ਅੰਗਰੇਜ਼ੀ";
+"India English" = "ਭਾਰਤੀ ਅੰਗਰੇਜ਼ੀ";

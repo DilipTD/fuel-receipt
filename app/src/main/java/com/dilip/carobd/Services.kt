@@ -59,8 +59,32 @@ object Alerts : TextToSpeech.OnInitListener {
                 @Deprecated("Deprecated in Java")
                 override fun onError(id: String?) { speakEnd = System.currentTimeMillis() }
             })
-            tts?.language = Lang.ttsLocale()
+            applyVoice()
         } catch (_: Exception) {
+        }
+    }
+
+    /** Applies the language, English accent (UK / US / India) and voice gender chosen in Settings. Safe to call again at any time. */
+    fun applyVoice() {
+        val t = tts ?: return
+        try {
+            val base = Lang.ttsLocale()
+            val accent = Prefs.voiceAccent
+            val loc = if (base.language == "en" && accent != "auto") java.util.Locale.forLanguageTag(accent) else base   // English: chosen accent
+            t.language = loc
+            t.setPitch(1.0f)
+            val g = Prefs.voiceGender
+            if (g == "any") return
+            // voices of this language (and region when an accent was chosen)
+            val pool = (t.voices ?: emptySet()).filter { it.locale.language == loc.language && (accent == "auto" || base.language != "en" || it.locale.country == loc.country) && !it.isNetworkConnectionRequired }
+            val femaleCodes = listOf("-tpf", "-tpc", "-sfg", "-iob", "-iog", "-gba", "-gbc", "-fis", "-ena", "-enc", "-cfn", "-hia", "-hic")
+            val maleCodes = listOf("-iom", "-iol", "-tpd", "-rjs", "-gbb", "-gbd", "-end", "-ene", "-hid", "-hie")
+            fun isFemale(n: String) = n.contains("female", true) || femaleCodes.any { n.contains("x$it") }
+            fun isMale(n: String) = (n.contains("male", true) && !n.contains("female", true)) || maleCodes.any { n.contains("x$it") }
+            val pick = pool.firstOrNull { if (g == "female") isFemale(it.name) else isMale(it.name) }
+            if (pick != null) t.voice = pick
+            else t.setPitch(if (g == "male") 0.78f else 1.15f)   // the phone has no such voice: shift the pitch instead
+        } catch (_: Throwable) {
         }
     }
 

@@ -778,3 +778,21 @@
 "Voice alerts are working" = "Голосовые оповещения работают";
 "%@ saved" = "%@ сохранено";
 "Speed limit %@ saved for this road" = "Ограничение скорости %@ сохранено для этой дороги";
+/* Map alerts + voice style – machine translation, native review recommended */
+"Dead end" = "Тупик";
+"Roundabout" = "Круговое движение";
+"Mini roundabout" = "Мини-круг";
+"Stop sign" = "Знак «Стоп»";
+"Give way" = "Уступите дорогу";
+"Tunnel" = "Тоннель";
+"Steep hill" = "Крутой склон";
+"Water crossing" = "Переход через воду";
+"Voice gender" = "Пол голоса";
+"Any" = "Любой";
+"Female" = "Женский";
+"Male" = "Мужской";
+"English accent" = "Английский акцент";
+"Automatic" = "Авто";
+"UK English" = "Британский английский";
+"US English" = "Американский английский";
+"India English" = "Индийский английский";

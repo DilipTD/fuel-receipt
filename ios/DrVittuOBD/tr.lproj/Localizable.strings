@@ -778,3 +778,21 @@
 "Voice alerts are working" = "Sesli uyarılar çalışıyor";
 "%@ saved" = "%@ kaydedildi";
 "Speed limit %@ saved for this road" = "Bu yol için %@ hız sınırı kaydedildi";
+/* Map alerts + voice style – machine translation, native review recommended */
+"Dead end" = "Çıkmaz sokak";
+"Roundabout" = "Dönel kavşak";
+"Mini roundabout" = "Mini kavşak";
+"Stop sign" = "Dur işareti";
+"Give way" = "Yol ver";
+"Tunnel" = "Tünel";
+"Steep hill" = "Dik yokuş";
+"Water crossing" = "Su geçidi";
+"Voice gender" = "Ses cinsiyeti";
+"Any" = "Fark etmez";
+"Female" = "Kadın";
+"Male" = "Erkek";
+"English accent" = "İngilizce aksan";
+"Automatic" = "Otomatik";
+"UK English" = "İngiliz İngilizcesi";
+"US English" = "Amerikan İngilizcesi";
+"India English" = "Hint İngilizcesi";

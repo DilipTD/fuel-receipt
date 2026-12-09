@@ -778,3 +778,21 @@
 "Voice alerts are working" = "음성 알림이 작동합니다";
 "%@ saved" = "%@ 저장됨";
 "Speed limit %@ saved for this road" = "이 도로의 제한 속도 %@ 저장됨";
+/* Map alerts + voice style – machine translation, native review recommended */
+"Dead end" = "막다른 길";
+"Roundabout" = "로터리";
+"Mini roundabout" = "미니 로터리";
+"Stop sign" = "정지 표지";
+"Give way" = "양보";
+"Tunnel" = "터널";
+"Steep hill" = "급경사";
+"Water crossing" = "물 건너는 길";
+"Voice gender" = "음성 성별";
+"Any" = "상관없음";
+"Female" = "여성";
+"Male" = "남성";
+"English accent" = "영어 억양";
+"Automatic" = "자동";
+"UK English" = "영국 영어";
+"US English" = "미국 영어";
+"India English" = "인도 영어";

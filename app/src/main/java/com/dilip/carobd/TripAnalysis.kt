@@ -30,8 +30,8 @@ class TripAn(p: List<TrackPoint>, limits: List<Int?>?, margin: Int) {
     val stops = ArrayList<Stop>()
     var peakAcc = 0.0; var peakBrake = 0.0; var hardAcc = 0; var hardBrake = 0
     val hours = ArrayList<Pair<Int, Double>>()
-    var best060: Double? = null; var n060 = 0
-    var best2060: Double? = null; var n2060 = 0
+    /** Timed acceleration runs: label, best seconds, number of runs (0→40, 0→60, 20→60, 40→80, 0→100). */
+    val sprints = ArrayList<Triple<String, Double?, Int>>()
     var left = 0; var right = 0
     var series = FloatArray(0)
     val viol = ArrayList<Double>()   // peak km/h over the limit of each violation
@@ -49,12 +49,10 @@ class TripAn(p: List<TrackPoint>, limits: List<Int?>?, margin: Int) {
             fun bucket(v: Double): Int { var b = 0; while (b < 5 && v >= ed[b]) b++; return b }
             var stopStart = -1L; var firstMove = -1L
             var accFlag = false; var brkFlag = false
-            var a060 = false; var a060T = 0L; var a060Max = 0.0
-            var a2060 = false; var a2060T = 0L; var a2060Max = 0.0
+            val runs = listOf(SprintTrack(0.0, 40.0), SprintTrack(0.0, 60.0), SprintTrack(20.0, 60.0), SprintTrack(40.0, 80.0), SprintTrack(0.0, 100.0))
             val hourKm = HashMap<Int, Double>()
             var bearingPrev: Double? = null; var lastBP: TrackPoint? = null; var acc = 0.0
             var inViol = false; var violPeak = 0.0
-            val t060 = ArrayList<Double>(); val t2060 = ArrayList<Double>()
             val cal = java.util.Calendar.getInstance()
             for (i in 1 until p.size) {
                 val a = p[i - 1]; val b = p[i]
@@ -87,20 +85,8 @@ class TripAn(p: List<TrackPoint>, limits: List<Int?>?, margin: Int) {
                     }
                 }
 
-                // sprints
-                if (v <= 2) { a060 = true; a060T = b.t; a060Max = v }
-                else if (a060) {
-                    a060Max = max(a060Max, v)
-                    if (v < a060Max - 5) a060 = false
-                    else if (v >= 60) { val d = (b.t - a060T) / 1000.0; if (d > 0 && d <= 40) t060.add(d); a060 = false }
-                }
-                if (v < 18) a2060 = false
-                if (!a2060 && a.speed < 20 && v >= 20 && v < 60) { a2060 = true; a2060T = b.t; a2060Max = v }
-                else if (a2060) {
-                    a2060Max = max(a2060Max, v)
-                    if (v < a2060Max - 5) a2060 = false
-                    else if (v >= 60) { val d = (b.t - a2060T) / 1000.0; if (d > 0 && d <= 40) t2060.add(d); a2060 = false }
-                }
+                // sprints: every class watches the speed and times its own run
+                for (r in runs) r.feed(a.speed, v, b.t / 1000.0)
 
                 // turns from the change of heading
                 val la = b.lat; val lo = b.lon
@@ -135,8 +121,7 @@ class TripAn(p: List<TrackPoint>, limits: List<Int?>?, margin: Int) {
             }
             if (inViol) viol.add(violPeak)
             avgMoving = if (moveS > 0) distKm / (moveS / 3600.0) else 0.0
-            best060 = t060.minOrNull(); n060 = t060.size
-            best2060 = t2060.minOrNull(); n2060 = t2060.size
+            for (r in runs) sprints.add(Triple("${r.from.toInt()} → ${r.to.toInt()}", r.times.minOrNull(), r.times.size))
             if (hourKm.isNotEmpty()) for (h in hourKm.keys.min()..hourKm.keys.max()) hours.add(h to (hourKm[h] ?: 0.0))
             val step = max(1, p.size / 70)
             series = FloatArray((p.size + step - 1) / step) { p[it * step].speed.toFloat() }
@@ -308,9 +293,8 @@ class TripAnalysis(private val a: MainActivity, private val ui: Ui) {
             fun srow(label: String, best: Double?, n: Int) = ui.row(
                 ui.vbox().apply { addView(ui.tv("$label km/h", 16f, Ui.WHITE, true)); addView(ui.tv("$n sprints", 11f, Ui.DIM)) },
                 ui.vbox().apply { gravity = Gravity.END; addView(ui.tv(if (best == null) "–" else "%.2f s".format(best), 20f, if (best == null) Ui.DIM else Ui.GOOD, true).apply { gravity = Gravity.END }); addView(ui.tv("Best", 11f, Ui.DIM).apply { gravity = Gravity.END }) })
-            addView(srow("0 → 60", an.best060, an.n060), ui.lp(10))
-            addView(srow("20 → 60", an.best2060, an.n2060), ui.lp(10))
-            addView(ui.tv("${an.n060 + an.n2060} sprints", 12f, Ui.DIM), ui.lp(8))
+            for (sp in an.sprints) addView(srow(sp.first, sp.second, sp.third), ui.lp(10))
+            addView(ui.tv("${an.sprints.sumOf { it.third }} sprints", 12f, Ui.DIM), ui.lp(8))
         }, ui.lp(6))
         }
         if (TripSections.on("viol")) { title(parent, "Speed Limit Violations", "Counted against the road limit when it is known")
@@ -439,5 +423,21 @@ class TripAnalysis(private val a: MainActivity, private val ui: Ui) {
             addView(View(a).apply { background = ui.rounded(Color.rgb(255, 153, 51), 8) }, LinearLayout.LayoutParams(0, ui.dp(8), max(1f - frac, 0.04f)))
         }, ui.lp(10))
         addView(ui.tv(bal, 14f, Ui.WHITE, true).apply { gravity = Gravity.CENTER }, ui.lp(10))
+    }
+}
+
+
+/** Timed acceleration run between two speeds (km/h), found while walking through a drive's GPS points. */
+class SprintTrack(val from: Double, val to: Double) {
+    private var armed = false; private var t0 = 0.0; private var top = 0.0   // run under way, start time, best speed so far
+    val times = ArrayList<Double>()                                        // seconds taken by every clean run
+    /** Feed the next point: previous speed, this speed and the time in seconds. */
+    fun feed(prev: Double, v: Double, t: Double) {
+        if (from <= 0) { if (v <= 2) { armed = true; t0 = t; top = v; return } }          // from standstill: clock starts at the last stopped point
+        else if (!armed && prev < from && v >= from && v < to) { armed = true; t0 = t; top = v; return }   // rolling start
+        if (!armed) return
+        top = maxOf(top, v)
+        if (v < top - 8) armed = false                                      // lifted off or braked: not a clean run
+        else if (v >= to) { val d = t - t0; if (d > 0 && d <= 60) times.add(d); armed = false }
     }
 }

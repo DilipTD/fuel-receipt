@@ -136,6 +136,8 @@ struct SettingsView: View {
     @AppStorage("rpmLimit") private var rpmLimit = 4500.0
     @State private var clearAlerts = false
     @State private var unitTick = 0
+    @AppStorage("voiceGender") private var voiceGender = "any"      // spoken voice: any / female / male
+    @AppStorage("voiceAccent") private var voiceAccent = "auto"     // English accent: auto / en-GB / en-US / en-IN
     @State private var voiceTest = ""   // result line of the "Test voice alert" button
 
     private let protos: [(String, String)] = [("0", "Auto"), ("6", "6 · CAN 11-bit 500k"), ("8", "8 · CAN 11-bit 250k"), ("7", "7 · CAN 29-bit 500k"), ("9", "9 · CAN 29-bit 250k"),
@@ -224,6 +226,12 @@ struct SettingsView: View {
                 Section {
                     Toggle("Show alert notifications (overheat, charging, low fuel, check-engine…)", isOn: $alertNotify)
                     Toggle("Voice alerts (text-to-speech)", isOn: $voiceAlerts)
+                    Picker("Voice gender", selection: $voiceGender) {                      // male or female voice
+                        Text("Any").tag("any"); Text("Female").tag("female"); Text("Male").tag("male")
+                    }
+                    Picker("English accent", selection: $voiceAccent) {                    // UK, US or India English
+                        Text("Automatic").tag("auto"); Text("UK English").tag("en-GB"); Text("US English").tag("en-US"); Text("India English").tag("en-IN")
+                    }
                     Button("Test voice alert") { voiceTest = RoadAssist.shared.testVoice() }   // speaks a short phrase the way real alerts are spoken
                     if !voiceTest.isEmpty { Text(voiceTest).font(.system(size: 12)).foregroundColor(Theme.dim) }   // what happened, in words
                     Stepper(String(format: "Charging min: %.1f V", chMin), value: $chMin, in: 11.5...14.5, step: 0.1)

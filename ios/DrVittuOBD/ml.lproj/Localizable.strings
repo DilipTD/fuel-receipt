@@ -778,3 +778,21 @@
 "Voice alerts are working" = "വോയ്‌സ് അലേർട്ടുകൾ പ്രവർത്തിക്കുന്നു";
 "%@ saved" = "%@ സേവ് ചെയ്തു";
 "Speed limit %@ saved for this road" = "ഈ റോഡിന് വേഗപരിധി %@ സേവ് ചെയ്തു";
+/* Map alerts + voice style – machine translation, native review recommended */
+"Dead end" = "അവസാനിക്കുന്ന റോഡ്";
+"Roundabout" = "റൗണ്ട് എബൗട്ട്";
+"Mini roundabout" = "ചെറിയ റൗണ്ട് എബൗട്ട്";
+"Stop sign" = "സ്റ്റോപ്പ് അടയാളം";
+"Give way" = "വഴി നൽകുക";
+"Tunnel" = "തുരങ്കം";
+"Steep hill" = "കുത്തനെയുള്ള ചരിവ്";
+"Water crossing" = "വെള്ളം കടക്കുന്ന ഭാഗം";
+"Voice gender" = "ശബ്ദത്തിന്റെ ലിംഗം";
+"Any" = "ഏതും";
+"Female" = "സ്ത്രീ";
+"Male" = "പുരുഷൻ";
+"English accent" = "ഇംഗ്ലീഷ് ഉച്ചാരണം";
+"Automatic" = "ഓട്ടോമാറ്റിക്";
+"UK English" = "ബ്രിട്ടീഷ് ഇംഗ്ലീഷ്";
+"US English" = "അമേരിക്കൻ ഇംഗ്ലീഷ്";
+"India English" = "ഇന്ത്യൻ ഇംഗ്ലീഷ്";

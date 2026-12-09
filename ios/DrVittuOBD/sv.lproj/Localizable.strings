@@ -778,3 +778,21 @@
 "Voice alerts are working" = "Röstvarningar fungerar";
 "%@ saved" = "%@ sparad";
 "Speed limit %@ saved for this road" = "Hastighetsgräns %@ sparad för denna väg";
+/* Map alerts + voice style – machine translation, native review recommended */
+"Dead end" = "Återvändsgränd";
+"Roundabout" = "Rondell";
+"Mini roundabout" = "Minirondell";
+"Stop sign" = "Stoppskylt";
+"Give way" = "Väjningsplikt";
+"Tunnel" = "Tunnel";
+"Steep hill" = "Brant backe";
+"Water crossing" = "Vattenpassage";
+"Voice gender" = "Röstens kön";
+"Any" = "Valfri";
+"Female" = "Kvinna";
+"Male" = "Man";
+"English accent" = "Engelsk accent";
+"Automatic" = "Automatisk";
+"UK English" = "Brittisk engelska";
+"US English" = "Amerikansk engelska";
+"India English" = "Indisk engelska";

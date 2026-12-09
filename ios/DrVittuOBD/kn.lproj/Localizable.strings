@@ -778,3 +778,21 @@
 "Voice alerts are working" = "ಧ್ವನಿ ಎಚ್ಚರಿಕೆಗಳು ಕೆಲಸ ಮಾಡುತ್ತಿವೆ";
 "%@ saved" = "%@ ಉಳಿಸಲಾಗಿದೆ";
 "Speed limit %@ saved for this road" = "ಈ ರಸ್ತೆಗೆ ವೇಗ ಮಿತಿ %@ ಉಳಿಸಲಾಗಿದೆ";
+/* Map alerts + voice style – machine translation, native review recommended */
+"Dead end" = "ಮುಚ್ಚಿದ ರಸ್ತೆ";
+"Roundabout" = "ವೃತ್ತ";
+"Mini roundabout" = "ಸಣ್ಣ ವೃತ್ತ";
+"Stop sign" = "ಸ್ಟಾಪ್ ಚಿಹ್ನೆ";
+"Give way" = "ದಾರಿ ಬಿಡಿ";
+"Tunnel" = "ಸುರಂಗ";
+"Steep hill" = "ಕಡಿದಾದ ಇಳಿಜಾರು";
+"Water crossing" = "ನೀರಿನ ದಾಟುವಿಕೆ";
+"Voice gender" = "ಧ್ವನಿಯ ಲಿಂಗ";
+"Any" = "ಯಾವುದೇ";
+"Female" = "ಮಹಿಳೆ";
+"Male" = "ಪುರುಷ";
+"English accent" = "ಇಂಗ್ಲಿಷ್ ಉಚ್ಚಾರಣೆ";
+"Automatic" = "ಸ್ವಯಂಚಾಲಿತ";
+"UK English" = "ಬ್ರಿಟಿಷ್ ಇಂಗ್ಲಿಷ್";
+"US English" = "ಅಮೇರಿಕನ್ ಇಂಗ್ಲಿಷ್";
+"India English" = "ಭಾರತೀಯ ಇಂಗ್ಲಿಷ್";

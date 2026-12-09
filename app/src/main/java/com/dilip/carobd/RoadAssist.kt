@@ -524,6 +524,7 @@ object RoadAssist {
                 "node(around:$ri,$la,$lo)[\"amenity\"~\"^(school|hospital)\$\"];node(around:$ri,$la,$lo)[\"railway\"=\"level_crossing\"];" +
                 "node(around:$ri,$la,$lo)[\"barrier\"=\"toll_booth\"];node(around:$ri,$la,$lo)[\"hazard\"];node(around:$ri,$la,$lo)[\"enforcement\"];node(around:$ri,$la,$lo)[\"highway\"=\"traffic_signals\"];" +
                 "node(around:$ri,$la,$lo)[\"highway\"=\"crossing\"][\"crossing\"!=\"unmarked\"];node(around:$ri,$la,$lo)[\"barrier\"=\"cattle_grid\"];" +
+                "node(around:$ri,$la,$lo)[\"noexit\"=\"yes\"];node(around:$ri,$la,$lo)[\"highway\"~\"^(mini_roundabout|stop|give_way)\$\"];node(around:$ri,$la,$lo)[\"ford\"=\"yes\"];" +
                 "way(around:$ri,$la,$lo)[\"highway\"=\"construction\"];);out tags geom;"
         var body: String? = null
         val errs = ArrayList<String>()
@@ -617,6 +618,11 @@ object RoadAssist {
                     tags.optString("amenity") == "hospital" -> hz += Hazard("hospital", nl, no, "Hospital zone")
                     tags.optString("railway") == "level_crossing" -> hz += Hazard("rail", nl, no, "Level crossing")
                     tags.optString("barrier") == "toll_booth" -> hz += Hazard("toll", nl, no, "Toll plaza")
+                    tags.optString("highway") == "mini_roundabout" -> hz += Hazard("round", nl, no, "Mini roundabout")
+                    tags.optString("highway") == "stop" -> hz += Hazard("stop", nl, no, "Stop sign")
+                    tags.optString("highway") == "give_way" -> hz += Hazard("giveway", nl, no, "Give way")
+                    tags.optString("ford") == "yes" -> hz += Hazard("ford", nl, no, "Water crossing")
+                    tags.optString("noexit") == "yes" -> hz += Hazard("deadend", nl, no, "Dead end")
                 }
             }
         }
@@ -1136,6 +1142,7 @@ object RoadAssist {
                 "signal" -> "Traffic signal ahead, be ready to stop"; "camera" -> "Speed camera ahead"; "bump", "pothole" -> "${z.label} ahead, slow down"
                 "curve" -> "Sharp curve ahead" + (if (z.adv > 0) ", ease to ${z.adv}" else ", slow down"); "rail" -> "Level crossing ahead, be ready to stop"; "toll" -> "Toll plaza ahead"
                 "school" -> "School zone ahead, drive carefully"; "hospital" -> "Hospital zone ahead, keep quiet and slow"
+                "deadend" -> "Dead end ahead"; "stop" -> "Stop sign ahead, be ready to stop"; "giveway" -> "Give way ahead"; "ford" -> "Water crossing ahead, slow down"
                 "sign" -> z.label
                 else -> "${z.label} ahead"
             }

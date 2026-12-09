@@ -778,3 +778,21 @@
 "Voice alerts are working" = "Spraakmeldingen werken";
 "%@ saved" = "%@ opgeslagen";
 "Speed limit %@ saved for this road" = "Snelheidslimiet %@ opgeslagen voor deze weg";
+/* Map alerts + voice style – machine translation, native review recommended */
+"Dead end" = "Doodlopende weg";
+"Roundabout" = "Rotonde";
+"Mini roundabout" = "Mini-rotonde";
+"Stop sign" = "Stopbord";
+"Give way" = "Voorrang verlenen";
+"Tunnel" = "Tunnel";
+"Steep hill" = "Steile helling";
+"Water crossing" = "Waterdoorgang";
+"Voice gender" = "Stemgeslacht";
+"Any" = "Geen voorkeur";
+"Female" = "Vrouw";
+"Male" = "Man";
+"English accent" = "Engels accent";
+"Automatic" = "Automatisch";
+"UK English" = "Brits Engels";
+"US English" = "Amerikaans Engels";
+"India English" = "Indiaas Engels";

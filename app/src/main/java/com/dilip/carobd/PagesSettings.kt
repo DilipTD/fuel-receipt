@@ -284,6 +284,13 @@ class SettingsPage(a: MainActivity) : Page(a) {
         toggle("Show alert notifications (overheat, charging, low fuel, check-engine…)", { Prefs.alertNotify }) { Prefs.alertNotify = it }
         toggle("Driving alerts (overspeed, over-rev, braking, faults)", { Prefs.eventAlerts }) { Prefs.eventAlerts = it }
         toggle("Voice alerts (text-to-speech)", { Prefs.voiceAlerts }) { Prefs.voiceAlerts = it }
+        val genders = listOf("any" to "Any", "female" to "Female", "male" to "Male")
+        val accents = listOf("auto" to "Automatic", "en-GB" to "UK English", "en-US" to "US English", "en-IN" to "India English")
+        cur.addView(ui.row(
+            spinner("Voice gender", genders.map { it.second }, genders.indexOfFirst { it.first == Prefs.voiceGender }) { Prefs.voiceGender = genders[it].first; Alerts.applyVoice() },
+            spinner("English accent", accents.map { it.second }, accents.indexOfFirst { it.first == Prefs.voiceAccent }) { Prefs.voiceAccent = accents[it].first; Alerts.applyVoice() }
+        ))
+        cur.addView(ui.btn("Test voice (save settings first)", Ui.CARD) { Alerts.applyVoice(); Alerts.reply("Voice alerts are working") })
         toggle("Beep when voice is off", { Prefs.beepAlerts }) { Prefs.beepAlerts = it }
         toggle("Also notify every driving event (hard braking, overspeed…)", { Prefs.notifyDrivingEvents }) { Prefs.notifyDrivingEvents = it }
 

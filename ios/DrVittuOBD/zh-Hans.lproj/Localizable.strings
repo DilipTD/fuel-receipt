@@ -778,3 +778,21 @@
 "Voice alerts are working" = "语音提醒正常工作";
 "%@ saved" = "已保存%@";
 "Speed limit %@ saved for this road" = "已保存此道路的限速 %@";
+/* Map alerts + voice style – machine translation, native review recommended */
+"Dead end" = "死胡同";
+"Roundabout" = "环岛";
+"Mini roundabout" = "小环岛";
+"Stop sign" = "停车标志";
+"Give way" = "让行";
+"Tunnel" = "隧道";
+"Steep hill" = "陡坡";
+"Water crossing" = "涉水路段";
+"Voice gender" = "语音性别";
+"Any" = "不限";
+"Female" = "女声";
+"Male" = "男声";
+"English accent" = "英语口音";
+"Automatic" = "自动";
+"UK English" = "英式英语";
+"US English" = "美式英语";
+"India English" = "印度英语";

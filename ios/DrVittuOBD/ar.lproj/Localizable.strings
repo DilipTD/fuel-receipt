@@ -778,3 +778,21 @@
 "Voice alerts are working" = "التنبيهات الصوتية تعمل";
 "%@ saved" = "تم حفظ %@";
 "Speed limit %@ saved for this road" = "تم حفظ حد السرعة %@ لهذا الطريق";
+/* Map alerts + voice style – machine translation, native review recommended */
+"Dead end" = "طريق مسدود";
+"Roundabout" = "دوار";
+"Mini roundabout" = "دوار صغير";
+"Stop sign" = "علامة قف";
+"Give way" = "أفسح الطريق";
+"Tunnel" = "نفق";
+"Steep hill" = "منحدر حاد";
+"Water crossing" = "عبور مائي";
+"Voice gender" = "صوت المتحدث";
+"Any" = "أي";
+"Female" = "أنثى";
+"Male" = "ذكر";
+"English accent" = "اللهجة الإنجليزية";
+"Automatic" = "تلقائي";
+"UK English" = "إنجليزية بريطانية";
+"US English" = "إنجليزية أمريكية";
+"India English" = "إنجليزية هندية";

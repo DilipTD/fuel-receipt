@@ -778,3 +778,21 @@
 "Voice alerts are working" = "Голосові сповіщення працюють";
 "%@ saved" = "%@ збережено";
 "Speed limit %@ saved for this road" = "Обмеження швидкості %@ збережено для цієї дороги";
+/* Map alerts + voice style – machine translation, native review recommended */
+"Dead end" = "Глухий кут";
+"Roundabout" = "Кільцева розв'язка";
+"Mini roundabout" = "Міні-коло";
+"Stop sign" = "Знак «Стоп»";
+"Give way" = "Дати дорогу";
+"Tunnel" = "Тунель";
+"Steep hill" = "Крутий схил";
+"Water crossing" = "Перетин води";
+"Voice gender" = "Стать голосу";
+"Any" = "Будь-який";
+"Female" = "Жіночий";
+"Male" = "Чоловічий";
+"English accent" = "Англійський акцент";
+"Automatic" = "Авто";
+"UK English" = "Британська англійська";
+"US English" = "Американська англійська";
+"India English" = "Індійська англійська";

@@ -203,7 +203,8 @@ enum RoadNet {
         "node(around:\(r),\(la),\(lo))[\"highway\"=\"speed_camera\"];node(around:\(r),\(la),\(lo))[\"traffic_calming\"];" +
         "node(around:\(r),\(la),\(lo))[\"railway\"=\"level_crossing\"];node(around:\(r),\(la),\(lo))[\"barrier\"=\"toll_booth\"];" +
         "node(around:\(r),\(la),\(lo))[\"amenity\"~\"^(school|hospital)$\"];node(around:\(r),\(la),\(lo))[\"highway\"=\"crossing\"][\"crossing\"!=\"unmarked\"];" +
-        "node(around:\(r),\(la),\(lo))[\"hazard\"];way(around:\(r),\(la),\(lo))[\"highway\"=\"construction\"];);out tags geom;"
+        "node(around:\(r),\(la),\(lo))[\"hazard\"];way(around:\(r),\(la),\(lo))[\"highway\"=\"construction\"];" +
+        "node(around:\(r),\(la),\(lo))[\"noexit\"=\"yes\"];node(around:\(r),\(la),\(lo))[\"highway\"~\"^(mini_roundabout|stop|give_way)$\"];node(around:\(r),\(la),\(lo))[\"ford\"=\"yes\"];);out tags geom;"
     }
 
     static func fetch(_ la: Double, _ lo: Double, _ r: Double) async -> (RTile?, String) {
@@ -250,6 +251,19 @@ enum RoadNet {
                 var l = lim(tags["maxspeed"]); if l == 0 { l = lim(tags["maxspeed:forward"]) }
                 let lh = lim(tags["maxspeed:hgv"] ?? tags["maxspeed:hgv:forward"]), lb = lim(tags["maxspeed:bus"] ?? tags["maxspeed:bus:forward"])
                 ways.append(RWay(id: id, name: tags["name"] ?? "", ref: tags["ref"] ?? "", hw: tags["highway"] ?? "", limit: l, oneway: ow, pts: pts, hgv: lh > 0 ? lh : nil, bus: lb > 0 ? lb : nil))
+                // warnings that come from the road itself (Android does the same)
+                let n2 = g.count                                                                   // number of points on this road
+                if tags["junction"] == "roundabout" {                                              // a roundabout: warn at its middle
+                    let ma = g.reduce(0.0) { $0 + ($1["lat"] ?? 0) } / Double(n2), mo = g.reduce(0.0) { $0 + ($1["lon"] ?? 0) } / Double(n2)
+                    hz.append(RHaz(id: "r\(id)", kind: "round", lat: ma, lon: mo, label: "Roundabout"))
+                }
+                if tags["tunnel"] == "yes" || tags["tunnel"] == "building_passage" {              // tunnel: warn at the start and the end
+                    hz.append(RHaz(id: "t\(id)a", kind: "tunnel", lat: g[0]["lat"] ?? 0, lon: g[0]["lon"] ?? 0, label: "Tunnel"))
+                    hz.append(RHaz(id: "t\(id)b", kind: "tunnel", lat: g[n2 - 1]["lat"] ?? 0, lon: g[n2 - 1]["lon"] ?? 0, label: "Tunnel"))
+                }
+                if let inc = tags["incline"], inc.contains("%"), let iv = Double(inc.filter { "-0123456789.".contains($0) }), abs(iv) >= 8 {   // steep slope
+                    hz.append(RHaz(id: "h\(id)", kind: "hill", lat: g[0]["lat"] ?? 0, lon: g[0]["lon"] ?? 0, label: "Steep hill"))
+                }
             } else if let la2 = e["lat"] as? Double, let lo2 = e["lon"] as? Double {
                 var kind = "", label = ""
                 let tc = tags["traffic_calming"] ?? ""
@@ -260,6 +274,11 @@ enum RoadNet {
                 else if tags["barrier"] == "toll_booth" { kind = "toll"; label = "Toll plaza" }
                 else if tags["amenity"] == "school" { kind = "school"; label = "School zone" }
                 else if tags["amenity"] == "hospital" { kind = "hospital"; label = "Hospital zone" }
+                else if tags["highway"] == "mini_roundabout" { kind = "round"; label = "Mini roundabout" }
+                else if tags["highway"] == "stop" { kind = "stop"; label = "Stop sign" }
+                else if tags["highway"] == "give_way" { kind = "giveway"; label = "Give way" }
+                else if tags["ford"] == "yes" { kind = "ford"; label = "Water crossing" }
+                else if tags["noexit"] == "yes" { kind = "deadend"; label = "Dead end" }
                 else if tags["hazard"] != nil { kind = "hazard"; label = "Hazard" }
                 if !kind.isEmpty { hz.append(RHaz(id: "n\(id)", kind: kind, lat: la2, lon: lo2, label: label)) }
             }
@@ -605,13 +624,24 @@ final class SpeechOut: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendabl
         return problem                                                // "" = all well
     }
 
-    /// A voice for the language the app is showing (nil = the phone's default voice, used for English).
+    /// A voice for the language the app is showing, shaped by the "Voice style" choices in More (gender and, for English, the accent).
     static func voice() -> AVSpeechSynthesisVoice? {
-        guard let lang = Bundle.main.preferredLocalizations.first, lang != "en" else { return nil }      // English: default voice
-        let want = lang == "zh-Hans" ? "zh-CN" : lang == "zh-Hant" ? "zh-TW" : lang                       // the voice list uses region codes for Chinese
+        let gender = UserDefaults.standard.string(forKey: "voiceGender") ?? "any"                          // "any", "female" or "male"
+        let accent = UserDefaults.standard.string(forKey: "voiceAccent") ?? "auto"                         // "auto", "en-GB", "en-US" or "en-IN"
+        let lang = Bundle.main.preferredLocalizations.first ?? "en"                                        // language the app is showing
+        var want = lang == "zh-Hans" ? "zh-CN" : lang == "zh-Hant" ? "zh-TW" : lang                       // the voice list uses region codes for Chinese
+        if lang == "en" && accent != "auto" { want = accent }                                              // English: the chosen accent
         let base = want.split(separator: "-").first.map(String.init) ?? want                               // "hi" from "hi-IN"
         let all = AVSpeechSynthesisVoice.speechVoices()                                                    // every voice installed on the iPhone
-        return all.first { $0.language == want } ?? all.first { $0.language.hasPrefix(base) }              // exact match, else the same language in any region
+        if lang == "en" && accent == "auto" && gender == "any" { return nil }                              // nothing chosen: the phone's default voice
+        var pool = all.filter { $0.language == want }                                                      // voices that match the exact language and region
+        if pool.isEmpty { pool = all.filter { $0.language.hasPrefix(base) } }                              // else the same language in any region
+        if gender != "any" {                                                                               // a gender was chosen
+            let g: AVSpeechSynthesisVoiceGender = gender == "male" ? .male : .female                       // the matching setting value
+            let same = pool.filter { $0.gender == g }                                                      // voices of that gender
+            if !same.isEmpty { pool = same }                                                               // use them when there are any
+        }
+        return pool.max { $0.quality.rawValue < $1.quality.rawValue }                                      // the best quality one (nil = default voice)
     }
 
     /// Where the sound goes right now, in words (shown by the test button).
