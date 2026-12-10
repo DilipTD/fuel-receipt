@@ -16,8 +16,7 @@ enum StatCalc {
     @MainActor static func elevation(_ t: Trip, _ store: Store) -> Double {
         if let c = elev[t.id] { return c }
         let alts = store.track(t.id).compactMap { $0.pids?["FFA1"] }
-        var gain = 0.0, ref = alts.first ?? 0
-        for a in alts { if a - ref >= 2 { gain += a - ref; ref = a } else if a < ref { ref = a } }
+        let gain = Elev.climbDescent(Elev.smooth(alts)).up          // shared rule, same as the trip card
         elev[t.id] = gain; return gain
     }
 

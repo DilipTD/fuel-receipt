@@ -92,8 +92,7 @@ object TripMetrics {
         val m = M()
         val alt = p.mapNotNull { it.pids?.get(TrackKeys.ALT) }
         if (alt.size > 2) {
-            val s = alt.indices.map { i -> (maxOf(0, i - 2)..minOf(alt.size - 1, i + 2)).map { alt[it] }.average() }
-            for (i in 1 until s.size) { val d = s[i] - s[i - 1]; if (d > 0.5) m.elevGain += d }
+            m.elevGain = Elev.climbDescent(Elev.smooth(alt)).first   // shared rule: only real climbs count
         }
         var still = false
         for (x in p) {

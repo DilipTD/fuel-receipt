@@ -96,8 +96,7 @@ enum TripMetrics {
         var m = M()
         let alt = p.compactMap { $0.pids?["FFA1"] }
         if alt.count > 2 {
-            let s = alt.indices.map { i -> Double in let lo = max(0, i - 2), hi = min(alt.count - 1, i + 2); return alt[lo...hi].reduce(0, +) / Double(hi - lo + 1) }
-            for i in 1..<s.count { let d = s[i] - s[i - 1]; if d > 0.5 { m.elevGain += d } }
+            m.elevGain = Elev.climbDescent(Elev.smooth(alt)).up      // shared rule: only real climbs count
         }
         var still = false
         for x in p {

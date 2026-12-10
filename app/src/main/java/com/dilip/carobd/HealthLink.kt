@@ -205,14 +205,37 @@ class TripEnvCards(private val a: MainActivity, private val ui: Ui) {
             c.addView(ui.tv("No altitude was recorded for this drive. Drives recorded from now on include it.", 12.5f, Ui.DIM), ui.lp(6))
         } else {
             // light smoothing so GPS noise does not count as climbing
-            val s = raw.indices.map { i -> (maxOf(0, i - 2)..minOf(raw.size - 1, i + 2)).map { raw[it] }.average() }
-            var up = 0.0; var down = 0.0
-            for (i in 1 until s.size) { val d = s[i] - s[i - 1]; if (d > 0.5) up += d else if (d < -0.5) down -= d }
+            val s = Elev.smooth(raw)
+            val (up, down) = Elev.climbDescent(s)   // shared rule, same as the trip list and statistics
             c.addView(ui.row(stat("%.0f".format(up), "m", "Climb", Ui.GOOD), stat("%.0f".format(down), "m", "Descent", Ui.BAD)), ui.lp(10))
             c.addView(ui.row(stat("%.0f".format(s.max()), "m", "Highest"), stat("%.0f".format(s.min()), "m", "Lowest")), ui.lp(10))
             val st = Math.max(1, s.size / 80)
             c.addView(LineChart(a, 110).apply { set(FloatArray((s.size + st - 1) / st) { s[it * st].toFloat() }, "Elevation", "m", Ui.GOOD) }, ui.lp(8))
         }
         parent.addView(c, ui.lp(10))
+    }
+}
+
+/** One shared rule for climb and descent, so the trip card, the trip list and the statistics agree. GPS altitude is noisy (±2–3 m),
+ *  so a climb or descent only counts once the altitude has really moved by [threshold] metres from the last turning point. */
+object Elev {
+    /** 5-point moving average of the raw altitude. */
+    fun smooth(r: List<Double>): List<Double> = r.indices.map { i -> (maxOf(0, i - 2)..minOf(r.size - 1, i + 2)).map { r[it] }.average() }
+
+    /** (total climb, total descent) in metres from smoothed altitudes. */
+    fun climbDescent(s: List<Double>, threshold: Double = 3.0): Pair<Double, Double> {
+        if (s.isEmpty()) return 0.0 to 0.0
+        var up = 0.0; var down = 0.0
+        var pivot = s[0]; var ext = s[0]; var dir = 0     // last turning point, furthest point since it, direction (0 unknown, 1 up, -1 down)
+        for (i in 1 until s.size) {
+            val v = s[i]
+            when (dir) {
+                0 -> if (v - pivot >= threshold) { dir = 1; ext = v } else if (pivot - v >= threshold) { dir = -1; ext = v }
+                1 -> if (v > ext) ext = v else if (ext - v >= threshold) { up += ext - pivot; pivot = ext; dir = -1; ext = v }
+                else -> if (v < ext) ext = v else if (v - ext >= threshold) { down += pivot - ext; pivot = ext; dir = 1; ext = v }
+            }
+        }
+        if (dir == 1) up += ext - pivot else if (dir == -1) down += pivot - ext
+        return up to down
     }
 }

@@ -31,9 +31,7 @@ object StatX {
 
     fun elevation(t: Trip): Double = elev.getOrPut(t.id) {
         val alts = try { Db.track(t.id).mapNotNull { it.pids?.get(TrackKeys.ALT) } } catch (_: Exception) { emptyList() }
-        var gain = 0.0; var ref = alts.firstOrNull() ?: 0.0
-        for (v in alts) { if (v - ref >= 2) { gain += v - ref; ref = v } else if (v < ref) ref = v }
-        gain
+        Elev.climbDescent(Elev.smooth(alts)).first   // shared rule, same as the trip card
     }
 
     /** (max acceleration g, max braking g) from the speed trace. */

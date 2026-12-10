@@ -292,6 +292,40 @@ struct HealthDetailView: View {
 
 }
 
+/// One shared rule for climb and descent, so the trip card, the trip list and the statistics always agree.
+/// GPS altitude is noisy (±2–3 m), so small ups and downs must not be added up: a climb or a descent only counts once the
+/// altitude has really moved by `threshold` metres from the last turning point (zig-zag filter).
+enum Elev {
+    /// Smooths the raw altitude with a 5-point moving average.
+    static func smooth(_ r: [Double]) -> [Double] {
+        r.indices.map { i in                                          // for every reading
+            let lo = max(0, i - 2), hi = min(r.count - 1, i + 2)      // window of up to 5 readings around it
+            return r[lo...hi].reduce(0, +) / Double(hi - lo + 1)      // their average
+        }
+    }
+    /// Total climb and total descent in metres from smoothed altitudes.
+    static func climbDescent(_ s: [Double], threshold: Double = 3) -> (up: Double, down: Double) {
+        guard let first = s.first else { return (0, 0) }              // nothing recorded
+        var up = 0.0, down = 0.0                                      // totals
+        var pivot = first, ext = first, dir = 0                       // last turning point, furthest point since it, direction (0 unknown, 1 up, -1 down)
+        for v in s.dropFirst() {                                      // walk along the drive
+            switch dir {
+            case 0:                                                   // direction not known yet
+                if v - pivot >= threshold { dir = 1; ext = v }        // rose enough: going up
+                else if pivot - v >= threshold { dir = -1; ext = v }  // fell enough: going down
+            case 1:                                                   // going up
+                if v > ext { ext = v }                                // new high point
+                else if ext - v >= threshold { up += ext - pivot; pivot = ext; dir = -1; ext = v }   // turned down: bank the climb
+            default:                                                  // going down
+                if v < ext { ext = v }                                // new low point
+                else if v - ext >= threshold { down += pivot - ext; pivot = ext; dir = 1; ext = v }  // turned up: bank the descent
+            }
+        }
+        if dir == 1 { up += ext - pivot } else if dir == -1 { down += pivot - ext }   // the last leg
+        return (up, down)
+    }
+}
+
 /// Elevation & Climb card from the altitude saved with every second of the drive (GPS altitude, key FFA1).
 struct ElevationCard: View {
     let points: [TrackPoint]
@@ -299,8 +333,7 @@ struct ElevationCard: View {
         r.indices.map { i in let lo = max(0, i - 2), hi = min(r.count - 1, i + 2); return r[lo...hi].reduce(0, +) / Double(hi - lo + 1) }
     }
     func climb(_ s: [Double]) -> (Double, Double) {
-        var u = 0.0, d = 0.0
-        for i in 1..<s.count { let x = s[i] - s[i - 1]; if x > 0.5 { u += x } else if x < -0.5 { d -= x } }
-        return (u, d)
+        let r = Elev.climbDescent(s)                                  // one shared rule for the card, the trip list and the statistics
+        return (r.up, r.down)
     }
 }
