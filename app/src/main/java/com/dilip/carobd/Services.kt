@@ -592,6 +592,7 @@ class ObdService : Service() {
         if (Prefs.gpsKeep) Gps.start(this)
         if (intent?.action == ACTION_HAZARD) intent.getStringExtra("kind")?.let { k -> try { HazardQuick.save(k) } catch (_: Throwable) {} }
         Mqtt.ensureStarted(applicationContext)
+        Sync.ensureStarted()
         inst = this
         applyWake()
         if ((Prefs.backgroundWatch || Prefs.gpsKeep) && watcher == null) {

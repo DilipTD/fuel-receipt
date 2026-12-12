@@ -680,6 +680,7 @@ object ObdManager {
                     Maint.checkAndNotify(app)
                 }
                 if (::app.isInitialized) AutoExport.run(app, t)
+                Sync.kick()   // send the finished drive to the other phone
             } else Db.deleteTrip(t.id)
         } catch (e: Exception) {
             log("DB: ${e.message}")

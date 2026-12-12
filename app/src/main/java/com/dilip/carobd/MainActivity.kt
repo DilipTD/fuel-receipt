@@ -296,6 +296,7 @@ class MainActivity : Activity() {
         if (!inSetup) { if (Legal.needsConsent(this)) Legal.consent(this) { requestPermsOnce() } else requestPermsOnce() }
         Maint.schedule(this)
         Mqtt.ensureStarted(applicationContext)
+        Sync.ensureStarted()
         if (Prefs.backgroundWatch || Prefs.gpsKeep || Prefs.wakeWord) ObdService.start(this)
         if (Prefs.gpsKeep) Gps.start(this)
         Thread { try { Backup.auto(applicationContext) } catch (_: Exception) {} }.start()

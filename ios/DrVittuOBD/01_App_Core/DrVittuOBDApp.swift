@@ -69,7 +69,7 @@ struct DrVittuOBDApp: App {
                     // Bluetooth / Local Network permission, Control Center, the app switcher) must not cancel it
                     if p == .active { obd.autoConnect() } else if p == .background, !obd.connected { obd.suspendSearch() }
                 }
-                .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { KeyboardDismisser.shared.install() }; rec.begin(); MqttBridge.shared.attach(obd: obd, store: store, rec: rec); Notify.ask(); Notify.refreshReminders(store); BackupCenter.autoIfDue(store) }
+                .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { KeyboardDismisser.shared.install() }; rec.begin(); MqttBridge.shared.attach(obd: obd, store: store, rec: rec); Notify.ask(); Notify.refreshReminders(store); BackupCenter.autoIfDue(store); SyncEngine.shared.start() }
         }
     }
 }

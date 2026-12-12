@@ -83,6 +83,7 @@ enum AndroidImport {
     struct Failure: Error { let message: String }
 
     @MainActor static func run(_ fileData: Data) -> Swift.Result<Result, Failure> {
+        SyncEngine.mute = true; defer { SyncEngine.mute = false }   // an import must not delete records on the other phone
         let legacy = fileData.prefix(15) == Data("SQLite format 3".utf8)
         let files = legacy ? ["carobd.db": fileData] : unzip(fileData)
         if files.isEmpty { return .failure(Failure(message: "The file is not a readable zip. Make the backup again in the Android app (Settings → Backup) and send the .carobd file without changing it.")) }

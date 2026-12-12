@@ -264,10 +264,11 @@ final class Store: ObservableObject {
             maint = maint.map { var m = $0; if m.lastKm == 0 { m.lastKm = vehicle.odoKm }; return m }
         }
     } }
-    @Published var trips: [Trip] { didSet { Store.save("trips", trips) } }
-    @Published var fuel: [FuelLog] { didSet { Store.save("fuel", fuel) } }
+    // trips, fuel and records also tell the phone-sync engine what changed (SyncEngine.noteChange finds deleted records)
+    @Published var trips: [Trip] { didSet { Store.save("trips", trips); SyncEngine.noteChange("trip", old: oldValue.map { SyncKeys.trip($0) }, new: trips.map { SyncKeys.trip($0) }) } }
+    @Published var fuel: [FuelLog] { didSet { Store.save("fuel", fuel); SyncEngine.noteChange("fuel", old: oldValue.map { SyncKeys.fuel($0) }, new: fuel.map { SyncKeys.fuel($0) }) } }
     @Published var maint: [MaintItem] { didSet { Store.save("maint", maint) } }
-    @Published var records: [MaintRecord] { didSet { Store.save("records", records) } }
+    @Published var records: [MaintRecord] { didSet { Store.save("records", records); SyncEngine.noteChange("rec", old: oldValue.map { SyncKeys.rec($0) }, new: records.map { SyncKeys.rec($0) }) } }
     @Published var dtcLog: [DtcSeen] { didSet { Store.save("dtclog", dtcLog) } }
 
     init() {
@@ -294,6 +295,7 @@ final class Store: ObservableObject {
 
     /// Loads the drives, fill-ups and service data of the vehicle that is now active in the garage.
     func reloadForActiveVehicle() {
+        SyncEngine.mute = true; defer { SyncEngine.mute = false }   // switching car is not a deletion for phone sync
         let v: Vehicle = Store.load("vehicle") ?? Vehicle()
         vehicle = v
         trips = Store.load("trips") ?? []

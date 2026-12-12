@@ -111,6 +111,7 @@ enum BackupCenter {
 
     // MARK: restore
     static func apply(_ b: Backup, to store: Store, merge: Bool) -> String {
+        SyncEngine.mute = true; defer { SyncEngine.mute = false }   // a restore must not delete records on the other phone
         func mix<T: Identifiable>(_ cur: [T], _ add: [T]) -> ([T], Int) where T.ID == UUID {
             let have = Set(cur.map { $0.id }); let new = add.filter { !have.contains($0.id) }
             return (cur + new, new.count)

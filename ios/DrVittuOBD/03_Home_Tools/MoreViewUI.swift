@@ -211,6 +211,7 @@ extension SettingsView {
                 } header: { Label("Driving-event thresholds", systemImage: "gauge.with.dots.needle.67percent") } footer: { Text("Defaults 0.22 g and 0.24 g follow published telematics calibration (about 7.8 and 8.5 km/h per second).") }
                 }
                 tile("network", "Web dashboard", Theme.cyan) {
+                SyncSettingsSection()
                 MqttSettingsSection()
                 }
                 tile("externaldrive.fill", "Backup & data", Theme.warn) {

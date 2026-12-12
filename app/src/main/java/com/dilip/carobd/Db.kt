@@ -331,6 +331,10 @@ object Db {
         query("SELECT id, vid, start, data FROM trips WHERE vid=? AND start>=? ORDER BY start DESC LIMIT $limit",
             arrayOf(vid.toString(), since.toString())) { tripFrom(it) }
 
+    /** The drive of that vehicle that started at (about) this time, used by phone sync to avoid duplicates. */
+    fun tripAt(vid: Long, start: Long): Trip? =
+        query("SELECT id, vid, start, data FROM trips WHERE vid=? AND start BETWEEN ? AND ? LIMIT 1", arrayOf(vid.toString(), (start - 1500).toString(), (start + 1500).toString())) { tripFrom(it) }.firstOrNull()
+
     fun trip(id: Long): Trip? =
         query("SELECT id, vid, start, data FROM trips WHERE id=?", arrayOf(id.toString())) { tripFrom(it) }.firstOrNull()
 
@@ -340,6 +344,7 @@ object Db {
 
     fun deleteTrip(id: Long) {
         val a = arrayOf(id.toString())
+        try { trip(id)?.let { Sync.tomb("trip", Sync.tripKey(it.start)) } } catch (_: Exception) {}   // tell the other phone (phone sync)
         db.delete("trips", "id=?", a)
         db.delete("events", "trip=?", a)
         db.delete("track", "trip=?", a)
@@ -415,13 +420,20 @@ object Db {
     /* fuel log */
     @Synchronized
     fun saveFuel(f: FuelLog) {
+        val oldKey = if (f.id != 0L) try { fuelRowKey(f.id) } catch (_: Exception) { null } else null
         val cv = ContentValues().apply {
             put("vid", f.vehicleId); put("t", f.t); put("odo", f.odo); put("qty", f.qty); put("cost", f.cost)
             put("full", if (f.full) 1 else 0); put("note", f.note)
             put("station", f.station); put("slat", f.lat); put("slon", f.lon); put("receipt", f.receipt); put("gas", if (f.gas) 1 else 0)
         }
         if (f.id == 0L) f.id = db.insert("fuel", null, cv) else db.update("fuel", cv, "id=?", arrayOf(f.id.toString()))
+        if (oldKey != null && oldKey != Sync.fuelKey(f)) Sync.tomb("fuel", oldKey)   // an edit that changed the record's identity
+        Sync.kick()
     }
+
+    /** Phone-sync key of a stored fill-up (time, litres, gas flag). */
+    private fun fuelRowKey(id: Long): String? = query("SELECT t, qty, gas FROM fuel WHERE id=?", arrayOf(id.toString())) {
+        "${it.getLong(0) / 1000}-${Math.round(it.getDouble(1) * 100)}-${it.getInt(2)}" }.firstOrNull()
 
     /** Fill-ups into the main (liquid) tank; all the economy maths uses only these. */
     fun fuelLogs(vid: Long): List<FuelLog> = fuelLogsAll(vid).filter { !it.gas }
@@ -436,6 +448,7 @@ object Db {
 
     @Synchronized
     fun deleteFuel(id: Long) {
+        try { fuelRowKey(id)?.let { Sync.tomb("fuel", it) } } catch (_: Exception) {}
         db.delete("fuel", "id=?", arrayOf(id.toString()))
     }
 
@@ -467,6 +480,7 @@ object Db {
             put("odo", r.odo); put("cost", r.cost); put("note", r.note)
         }
         r.id = db.insert("maint_rec", null, cv)
+        Sync.kick()
     }
 
     fun records(vid: Long): List<MaintRecord> =
@@ -477,6 +491,7 @@ object Db {
 
     @Synchronized
     fun deleteRecord(id: Long) {
+        try { query("SELECT t, name FROM maint_rec WHERE id=?", arrayOf(id.toString())) { "${it.getLong(0) / 1000}-" + (it.getString(1) ?: "").lowercase().filter { c -> c.isLetterOrDigit() }.take(16) }.firstOrNull()?.let { Sync.tomb("rec", it) } } catch (_: Exception) {}
         db.delete("maint_rec", "id=?", arrayOf(id.toString()))
     }
 

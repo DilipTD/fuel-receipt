@@ -16,7 +16,57 @@ class CloudPage(a: MainActivity) : Page(a) {
     override fun build(): View { box = ui.col(); return ui.scroll(box) }
     override fun onShow() { draw() }
     /** The page is refreshed often (status changes); rebuilding it would wipe the field being typed in, so only the status card is updated. */
-    override fun refresh() { drawStatus() }
+    override fun refresh() { drawStatus(); drawSyncStatus() }
+    private var syncBox: LinearLayout? = null
+
+    private fun drawSyncStatus() {
+        val sb = syncBox ?: return
+        sb.removeAllViews()
+        val st = Sync.status; val ok = st.startsWith("Connected")
+        val last = Prefs.syncLastT
+        sb.addView(ui.iconCard(Ic.PLUG, if (ok) Ui.GOOD else if (Prefs.syncOn) Ui.WARN else Ui.DIM, if (ok) "Phone sync is running" else st,
+            if (ok) st + (if (last > 0) " · last check " + ui.date(last, "HH:mm:ss") else "") else if (Prefs.syncKey.isBlank()) "Create a key below, then enter the same key on the other phone" else Prefs.syncHost, Ui.CARD), ui.lp(2))
+    }
+
+    /** iPhone ⇄ Android sync: same key on both phones, data travels encrypted through an MQTT broker. */
+    private fun drawSync() {
+        box.addView(ui.section("Phone sync · iPhone ⇄ Android", Ic.CLOUD))
+        box.addView(ui.hint("Keeps drives (with routes), fill-ups, service records and your car's settings the same on your iPhone and Android phone. Drive with either phone; the other one is updated automatically. Data is encrypted with your sync key before it leaves the phone.", 12.5f), ui.lp(4))
+        syncBox = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+        box.addView(syncBox, ui.lp(6)); drawSyncStatus()
+        if (Sync.norm(Prefs.syncKey).isEmpty()) {
+            box.addView(ui.btn("Create sync key (first phone)", Ui.GOOD) {
+                Prefs.syncKey = Sync.newKey(); Prefs.syncOn = true; Sync.apply(); ui.toast("Sync key created – enter the same key on the other phone"); draw()
+            }, ui.lp(6))
+            val key = ui.edit("XXXX-XXXX-XXXX-XXXX", "")
+            box.addView(ui.labeled("Or enter the key from your other phone", key), ui.lp(8))
+            box.addView(ui.btn("Join with this key", Ui.ACC) {
+                val k = key.text.toString()
+                if (Sync.norm(k).length < 12) ui.toast("The key has 16 letters and numbers") else { Prefs.syncKey = Sync.pretty(k); Prefs.syncOn = true; Sync.apply(); ui.toast("Joining…"); draw() }
+            }, ui.lp(6))
+        } else {
+            box.addView(ui.card("Your sync key (enter the same on the other phone):\n" + Sync.pretty(Prefs.syncKey), 13f), ui.lp(6))
+            box.addView(ui.row(
+                ui.btn("Copy key", Ui.ACC) { (a.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("sync key", Sync.pretty(Prefs.syncKey))); ui.toast("Key copied") },
+                ui.btn("Share", Ui.CARD) { a.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "Dr. Vittu OBDII sync key:\n" + Sync.pretty(Prefs.syncKey)) }, "Share sync key")) }
+            ), ui.lp(6))
+            box.addView(ui.check("Phone sync is on", Prefs.syncOn).apply { setOnCheckedChangeListener { _, on -> Prefs.syncOn = on; Sync.apply(); box.postDelayed({ drawSyncStatus() }, 1500) } }, ui.lp(6))
+            box.addView(ui.row(
+                ui.btn("Sync now", Ui.GOOD) { Sync.apply(); ui.toast("Syncing…"); box.postDelayed({ drawSyncStatus() }, 2500) },
+                ui.btn("Use another key", Ui.CARD) { Prefs.syncKey = ""; Prefs.syncOn = false; Prefs.syncPushed = "{}"; Prefs.syncTombs = "{}"; Sync.apply(); draw() }
+            ), ui.lp(6))
+        }
+        val sh = ui.edit("broker.emqx.io", Prefs.syncHost); val sp = ui.edit("8883", Prefs.syncPort.toString())
+        val su = ui.edit("optional", Prefs.syncUser); val spw = ui.edit("optional", Prefs.syncPass).apply { inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD }
+        box.addView(ui.hint("Broker for phone sync. The free public one works with no sign-up; your data stays encrypted. Use your own broker if you prefer.", 11.5f), ui.lp(8))
+        box.addView(ui.labeled("Broker address", sh), ui.lp(4)); box.addView(ui.labeled("Port (8883 = encrypted)", sp), ui.lp(4))
+        box.addView(ui.labeled("User", su), ui.lp(4)); box.addView(ui.labeled("Password", spw), ui.lp(4))
+        box.addView(ui.btn("Save broker settings", Ui.CARD) {
+            Prefs.syncHost = sh.text.toString().trim().ifEmpty { "broker.emqx.io" }; Prefs.syncPort = sp.text.toString().trim().toIntOrNull() ?: 8883
+            Prefs.syncTls = Prefs.syncPort != 1883; Prefs.syncUser = su.text.toString().trim(); Prefs.syncPass = spw.text.toString().trim()
+            Sync.apply(); ui.toast("Saved"); box.postDelayed({ drawSyncStatus() }, 2000)
+        }, ui.lp(6))
+    }
     private var statusBox: LinearLayout? = null
 
     private fun drawStatus() {
@@ -42,6 +92,7 @@ class CloudPage(a: MainActivity) : Page(a) {
 
     private fun draw() {
         box.removeAllViews()
+        drawSync()
         box.addView(ui.section("Web dashboard", Ic.CLOUD))
         box.addView(ui.hint("See your car live from any browser, on any network. The app sends data to a cloud broker; the dashboard reads it from there. Only while the adapter is connected.", 12.5f), ui.lp(4))
         statusBox = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }

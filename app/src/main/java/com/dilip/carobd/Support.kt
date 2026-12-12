@@ -253,6 +253,36 @@ object Prefs {
         set(v) = sp.edit().putBoolean("permsPrompted", v).apply()
     fun askedPerm(k: String) = sp.getBoolean("asked_$k", false)
     fun markAskedPerm(k: String) = sp.edit().putBoolean("asked_$k", true).apply()
+    /** Phone-to-phone sync (iPhone ⇄ Android) over an MQTT broker, encrypted with a shared sync key. */
+    var syncOn: Boolean get() = b("syncOn", false)
+        set(v) = putB("syncOn", v)
+    var syncKey: String get() = sp.getString("syncKey", "") ?: ""
+        set(v) = sp.edit().putString("syncKey", v).apply()
+    var syncHost: String get() = sp.getString("syncHost", "broker.emqx.io") ?: "broker.emqx.io"
+        set(v) = sp.edit().putString("syncHost", v).apply()
+    var syncPort: Int get() = sp.getInt("syncPort", 8883)
+        set(v) = sp.edit().putInt("syncPort", v).apply()
+    var syncTls: Boolean get() = b("syncTls", true)
+        set(v) = putB("syncTls", v)
+    var syncUser: String get() = sp.getString("syncUser", "") ?: ""
+        set(v) = sp.edit().putString("syncUser", v).apply()
+    var syncPass: String get() = sp.getString("syncPass", "") ?: ""
+        set(v) = sp.edit().putString("syncPass", v).apply()
+    /** Random id of this phone, so it ignores its own messages. */
+    val syncDev: String get() {
+        var t = sp.getString("syncDev", "") ?: ""
+        if (t.length < 8) { t = java.util.UUID.randomUUID().toString().replace("-", "").take(12); sp.edit().putString("syncDev", t).apply() }
+        return t
+    }
+    /** JSON maps kept by Sync: what was already sent/received, and deleted records still to announce. */
+    var syncPushed: String get() = sp.getString("syncPushed", "{}") ?: "{}"
+        set(v) = sp.edit().putString("syncPushed", v).apply()
+    var syncTombs: String get() = sp.getString("syncTombs", "{}") ?: "{}"
+        set(v) = sp.edit().putString("syncTombs", v).apply()
+    var syncVehU: Long get() = sp.getLong("syncVehU", 0L)
+        set(v) = sp.edit().putLong("syncVehU", v).apply()
+    var syncLastT: Long get() = sp.getLong("syncLastT", 0L)
+        set(v) = sp.edit().putLong("syncLastT", v).apply()
     var mqttOn: Boolean get() = b("mqttOn", false)
         set(v) = putB("mqttOn", v)
     var mqttHost: String get() = sp.getString("mqttHost", "") ?: ""
