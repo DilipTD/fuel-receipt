@@ -28,6 +28,7 @@
 <p>• OpenStreetMap tile servers – map tiles for the coordinates you view (your IP address and the tile position are visible to them).</p>
 <p>• Overpass API (OpenStreetMap) – coordinates near you to find the road speed limit, hazards and the nearest petrol station name.</p>
 <p>• Your own MQTT broker / Home Assistant – only if you turn on Home Assistant in Settings. The app then sends live car readings (speed, RPM, temperatures, fuel, battery, odometer, fault-code count) and the car&#x27;s GPS location to the broker address you enter. The developer never receives it; the broker&#x27;s owner (usually you) does. The password is kept only on the phone and is left out of backups.</p>
+<p>• Phone sync (iPhone ⇄ Android) – only if you turn it on and enter a sync key. Drives with routes, fill-ups, service records and car settings are encrypted on your phone with that key and sent to an MQTT broker (the free public broker.emqx.io unless you enter your own). The broker only sees scrambled data and the key never leaves your phone. The developer never receives it.</p>
 <p>These services have their own privacy policies. Their data is open data and may be inaccurate.</p>
 <h2>Backups and cloud</h2>
 <p>• Backup &amp; cloud lets you save one backup file (trips, routes, fuel log, receipts, documents, service, alerts, settings) to a location you pick – on the phone or in your own Google Drive, OneDrive, Dropbox or similar. The file goes directly to the provider you choose under your account; the developer never sees it. Anyone with access to that file or account can read it, so protect it.</p>
@@ -45,5 +46,5 @@
 <h2>Changes to this policy</h2>
 <p>If this policy changes, the new version will be shown in the app (More → Privacy &amp; legal) and you may be asked to accept it again. The date at the top shows when it was last updated.</p>
 <h2>Contact</h2>
-<p>Developer: Dilip Kumar TD.  Contact: <b>[add your support e-mail here]</b></p>
+<p>Developer: Dilip Kumar TD.  Contact: <span class=mail></span><script src=site.js></script></p>
 </body></html>
