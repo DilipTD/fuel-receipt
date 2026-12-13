@@ -118,6 +118,8 @@ final class SyncEngine: ObservableObject {
     func start() { if task == nil { task = Task { await self.loop() } } }
     /// Settings changed.
     func apply() { reconnect = true; dirty = true; start() }
+    /// Forget what was sent so every record goes out again (the other phone is asked to do the same).
+    func resendAll() { SyncPrefs.pushed = [:]; reconnect = true; dirty = true; start() }
     /// New data here (drive saved, fill-up added): send it soon.
     func kick() { dirty = true }
 
@@ -145,7 +147,7 @@ final class SyncEngine: ObservableObject {
     private func num(_ a: Any?) -> Double { (a as? NSNumber)?.doubleValue ?? 0 }                         // any JSON number → Double
     private func nn(_ v: Double?) -> Any { if let v { return v }; return NSNull() }                       // optional number → JSON number or null
     private func has(_ d: [String: Any], _ k: String) -> Bool { d[k] != nil && !(d[k] is NSNull) }       // key present and not null
-    private func vehSig(_ v: Vehicle) -> String { String(format: "%.2f|%.2f|%.3f|%.2f|%ld", v.tankL, v.fuelPrice, v.fuelCorr, v.ratedKmpl, v.speedAlert) }   // car profile signature
+    private func vehSig(_ v: Vehicle) -> String { String(format: "%.2f|%.2f|%.3f|%.2f|%ld", v.tankL, v.fuelPrice, v.fuelCorr, v.ratedKmpl, v.speedAlert) + "|" + v.name + "|" + String(v.dispL) }   // car profile signature
 
     /// One drive as a message (route thinned to about 300 points, only for the last 120 days).
     private func tripPayload(_ t: Trip, _ store: Store) -> [String: Any] {
@@ -198,7 +200,7 @@ final class SyncEngine: ObservableObject {
         }
         let vs = vehSig(v)
         if pushed["veh/p"] != vs {
-            try await send("veh", "p", ["tank": v.tankL, "price": v.fuelPrice, "corr": v.fuelCorr, "rated": v.ratedKmpl, "spd": v.speedAlert], vs)
+            try await send("veh", "p", ["tank": v.tankL, "price": v.fuelPrice, "corr": v.fuelCorr, "rated": v.ratedKmpl, "spd": v.speedAlert, "name": v.name, "disp": v.dispL, "fuel": v.fuelType], vs)
             SyncPrefs.vehU = Date().timeIntervalSince1970 * 1000
         }
         let os = String(Int(v.odoKm.rounded()))
@@ -217,6 +219,10 @@ final class SyncEngine: ObservableObject {
     private func handle(_ topic: String, _ payload: String, _ root: String) {
         guard topic.hasPrefix(root + "/") else { return }
         let rel = String(topic.dropFirst(root.count + 1)); let parts = rel.split(separator: "/", maxSplits: 1).map(String.init)
+        if parts.count == 2, parts[0] == "_hello" {                // a fresh phone asks for everything again
+            if parts[1] != SyncPrefs.dev { SyncPrefs.pushed = [:]; dirty = true }
+            return
+        }
         guard parts.count == 2, !parts[0].hasPrefix("_") else { return }
         guard let plain = SyncCrypto.dec(payload), let j = (try? JSONSerialization.jsonObject(with: Data(plain.utf8))) as? [String: Any] else { return }
         if (j["from"] as? String) == SyncPrefs.dev { return }
@@ -313,6 +319,8 @@ final class SyncEngine: ObservableObject {
                 var v = store.vehicle
                 if has(d, "tank") { v.tankL = num(d["tank"]) }; if has(d, "price") { v.fuelPrice = num(d["price"]) }; if has(d, "corr") { v.fuelCorr = num(d["corr"]) }
                 if has(d, "rated") { v.ratedKmpl = num(d["rated"]) }; if has(d, "spd") { v.speedAlert = Int(num(d["spd"])) }
+                if let n = d["name"] as? String, !n.isEmpty { v.name = n }; if has(d, "disp") { v.dispL = num(d["disp"]) }   // car name and engine size
+                if let f = d["fuel"] as? String, FuelType.all.contains(where: { $0.id == f.lowercased() }) { v.fuelType = f.lowercased() }   // fuel type (same ids on both phones for plain petrol/diesel)
                 store.vehicle = v; SyncPrefs.vehU = u
             }
             markPushed(k, vehSig(store.vehicle))
@@ -341,6 +349,7 @@ final class SyncEngine: ObservableObject {
                     n.close(); status = "Error: \(e) – retrying"; try? await Task.sleep(nanoseconds: UInt64(backoff * 1e9)); backoff = min(backoff * 2, 60); continue
                 }
                 do { try await n.subscribe("\(topic)/#") } catch { n.close(); continue }
+                if SyncPrefs.pushed.isEmpty { try? await n.publish("\(topic)/_hello/" + SyncPrefs.dev, "1", retain: false) }   // fresh install: ask the other phone to resend
                 conn = n; backoff = 3; opened = Date(); dirty = true; status = "Connected – reading what the other phone sent…"
             }
             guard let cl = conn else { continue }
@@ -350,6 +359,7 @@ final class SyncEngine: ObservableObject {
             // wait a moment after connecting so the other phone's data is read first (no double sends)
             if now.timeIntervalSince(opened) > 3.5, dirty || now.timeIntervalSince(lastScan) > 20 {
                 dirty = false; lastScan = now
+                if got == 0, SyncPrefs.pushed.isEmpty { try? await cl.publish("\(topic)/_hello/" + SyncPrefs.dev, "1", retain: false) }   // still nothing received: ask again
                 do { try await pushAll(cl, topic); SyncPrefs.lastT = now.timeIntervalSince1970 }
                 catch { status = "Disconnected: \(error.localizedDescription) – reconnecting"; cl.close(); conn = nil; continue }
             }

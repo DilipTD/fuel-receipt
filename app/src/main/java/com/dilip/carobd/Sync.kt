@@ -204,7 +204,7 @@ object Sync {
         return d
     }
 
-    private fun vehSig(v: Vehicle) = "%.2f|%.2f|%.3f|%.2f|%d".format(java.util.Locale.US, v.tankL, v.fuelPrice, v.fuelCorr, v.ratedKmpl, v.speedLimit)
+    private fun vehSig(v: Vehicle) = "%.2f|%.2f|%.3f|%.2f|%d".format(java.util.Locale.US, v.tankL, v.fuelPrice, v.fuelCorr, v.ratedKmpl, v.speedLimit) + "|" + v.name + "|" + v.dispL
 
     /** Sends everything that is new on this phone, and the deletions. */
     private fun pushAll(cl: Link, topic: String) {
@@ -236,7 +236,7 @@ object Sync {
             send("maint", key, JSONObject().put("name", m.name).put("ikm", m.intervalKm).put("idays", m.intervalDays).put("lkm", m.lastKm).put("lt", m.lastT), sig)
         }
         val vs = vehSig(v)
-        if (sigOf("veh/p") != vs) { send("veh", "p", JSONObject().put("tank", v.tankL).put("price", v.fuelPrice).put("corr", v.fuelCorr).put("rated", v.ratedKmpl).put("spd", v.speedLimit), vs); Prefs.syncVehU = now }
+        if (sigOf("veh/p") != vs) { send("veh", "p", JSONObject().put("tank", v.tankL).put("price", v.fuelPrice).put("corr", v.fuelCorr).put("rated", v.ratedKmpl).put("spd", v.speedLimit).put("name", v.name).put("disp", v.dispL).put("fuel", v.fuel), vs); Prefs.syncVehU = now }
         val os = Math.round(v.odoKm).toString()
         if (sigOf("odo/o") != os && v.odoKm > 0) send("odo", "o", JSONObject().put("odo", v.odoKm), os)
         // deletions
@@ -331,6 +331,7 @@ object Sync {
                 if (u > Prefs.syncVehU) {
                     v.tankL = d.optDouble("tank", v.tankL); v.fuelPrice = d.optDouble("price", v.fuelPrice); v.fuelCorr = d.optDouble("corr", v.fuelCorr)
                     v.ratedKmpl = d.optDouble("rated", v.ratedKmpl); v.speedLimit = d.optInt("spd", v.speedLimit)
+                    if (d.optString("name").isNotBlank()) v.name = d.optString("name"); if (d.has("disp")) v.dispL = d.optDouble("disp", v.dispL)
                     Db.saveVehicle(v); Prefs.syncVehU = u
                 }
                 markPushed(k, vehSig(v))

@@ -29,6 +29,7 @@ extension SyncSettingsSection {
                 ShareLink(item: "Dr. Vittu OBDII sync key: " + SyncCrypto.pretty(key)) { Label("Share key", systemImage: "square.and.arrow.up") }
                 Toggle("Phone sync is on", isOn: $on).onChange(of: on) { _, v in SyncPrefs.on = v; SyncEngine.shared.apply() }
                 Button("Sync now") { SyncEngine.shared.apply() }
+                Button("Resend everything") { SyncEngine.shared.resendAll() }   // send every record again
                 Button("Use another key", role: .destructive) { forget() }
             }
             // broker settings (the free public broker works with no sign-up)
