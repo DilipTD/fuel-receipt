@@ -102,6 +102,8 @@ object Sync {
     fun apply() { reconnect = true; dirty = true; ensureStarted(); wake() }
     /** New data on this phone (a trip was saved…): send it soon. */
     fun kick() { dirty = true; wake() }
+    /** Forget what was sent so every record is sent again (and ask the other phone to do the same). */
+    fun resendAll() { Prefs.syncPushed = "{}"; reconnect = true; dirty = true; ensureStarted(); wake() }
     private fun wake() { synchronized(lock) { lock.notifyAll() } }
     private fun sleepMs(ms: Long) { synchronized(lock) { try { lock.wait(ms) } catch (_: InterruptedException) {} } }
 
@@ -145,10 +147,10 @@ object Sync {
             catch (e: Exception) { close(); return e.message ?: e.javaClass.simpleName }
         }
 
-        fun publish(topic: String, payload: String) {
+        fun publish(topic: String, payload: String, retain: Boolean = true) {
             val b = ByteArrayOutputStream(); str(b, topic); b.write(payload.toByteArray(Charsets.UTF_8))
             val body = b.toByteArray(); val o = out ?: throw IOException("not connected")
-            o.write(0x31); o.write(remLen(body.size)); o.write(body); o.flush(); lastWrite = System.currentTimeMillis()
+            o.write(if (retain) 0x31 else 0x30); o.write(remLen(body.size)); o.write(body); o.flush(); lastWrite = System.currentTimeMillis()
         }
         fun subscribe(topic: String) {
             val b = ByteArrayOutputStream(); b.write(0); b.write(1); str(b, topic); b.write(0)
@@ -251,6 +253,10 @@ object Sync {
     private fun handle(topic: String, payload: String, root: String) {
         val rel = topic.removePrefix("$root/"); if (rel == topic) return
         val kind = rel.substringBefore('/'); val key = rel.substringAfter('/', "")
+        if (kind == "_hello") {                                   // a fresh phone asks for everything again
+            if (key != Prefs.syncDev) { Prefs.syncPushed = "{}"; dirty = true; wake() }
+            return
+        }
         if (kind.startsWith("_") || key.isEmpty()) return
         val j = try { JSONObject(dec(payload) ?: return) } catch (_: Exception) { return }
         if (j.optString("from") == Prefs.syncDev) return
@@ -355,7 +361,9 @@ object Sync {
                     val n = Link(Prefs.syncHost.trim(), Prefs.syncPort, Prefs.syncTls, Prefs.syncUser, Prefs.syncPass, "carobd-sync-" + Prefs.syncDev, "$topic/_will/" + Prefs.syncDev)
                     val err = n.connect()
                     if (err != null) { status = "Error: $err – retrying"; sleepMs(backoff); backoff = minOf(backoff * 2, 60_000); continue }
-                    n.subscribe("$topic/#"); c = n; backoff = 3000; opened = System.currentTimeMillis(); dirty = true
+                    n.subscribe("$topic/#")
+                    if (pushedMap().length() == 0) try { n.publish("$topic/_hello/" + Prefs.syncDev, "1", false) } catch (_: Exception) {}   // fresh install: ask the other phone to resend
+                    c = n; backoff = 3000; opened = System.currentTimeMillis(); dirty = true
                     status = "Connected – reading what the other phone sent…"
                 }
                 val cl: Link = c

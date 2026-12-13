@@ -53,6 +53,7 @@ class CloudPage(a: MainActivity) : Page(a) {
             box.addView(ui.check("Phone sync is on", Prefs.syncOn).apply { setOnCheckedChangeListener { _, on -> Prefs.syncOn = on; Sync.apply(); box.postDelayed({ drawSyncStatus() }, 1500) } }, ui.lp(6))
             box.addView(ui.row(
                 ui.btn("Sync now", Ui.GOOD) { Sync.apply(); ui.toast("Syncing…"); box.postDelayed({ drawSyncStatus() }, 2500) },
+                ui.btn("Resend everything", Ui.CARD) { Sync.resendAll(); ui.toast("Sending everything again…"); box.postDelayed({ drawSyncStatus() }, 2500) },
                 ui.btn("Use another key", Ui.CARD) { Prefs.syncKey = ""; Prefs.syncOn = false; Prefs.syncPushed = "{}"; Prefs.syncTombs = "{}"; Sync.apply(); draw() }
             ), ui.lp(6))
         }
